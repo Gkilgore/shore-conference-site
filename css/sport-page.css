@@ -181,3 +181,8 @@
 .sport-not-entered p { margin-top: 0.5rem; color: var(--muted); }
 .sport-files { margin-top: 2rem; }
 .sport-files h2 { margin-bottom: 0.9rem; }
+/* Co-champions: the second school on its own line, then the note. */
+.sport-co { display: block; margin-top: 0.25rem; }
+.sport-co .sport-name { display: inline; }
+.sport-co .sport-now { display: block; }
+@media (max-width: 640px) { .sport-table .sport-co { grid-column: 2 / -1; margin-top: 0; } }
