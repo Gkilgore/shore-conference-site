@@ -71,6 +71,23 @@ test('a successful venue load enables the add form and row editing controls', as
   assert.equal(document.getElementById('venue-add').hidden, false);
   const [venue] = document.getElementById('venue-list').children;
   assert.equal(venue.children[0].disabled, false);
-  assert.equal(venue.children[2].textContent, 'Save');
-  assert.equal(venue.children[3].hidden, false);
+  // Name, address, the off-site checkbox, then Save and Delete.
+  assert.equal(venue.children[2].hidden, false);
+  assert.equal(venue.children[3].textContent, 'Save');
+  assert.equal(venue.children[4].hidden, false);
+});
+
+test('a venue marked off-site makes home games there need a bus', async () => {
+  const { controller } = mount({
+    data: [{ id: 'venue-1', school_id: 'marlboro', name: 'JCC Deal', address: null, needs_bus: true },
+      { id: 'venue-2', school_id: 'marlboro', name: 'Main Gym', address: null, needs_bus: false },
+      { id: 'venue-3', school_id: 'colts-neck', name: 'Other Pool', address: null, needs_bus: true }],
+    error: null,
+  });
+  await controller.load();
+  assert.equal(controller.needsBus('JCC Deal'), true);
+  assert.equal(controller.needsBus(' jcc deal '), true);
+  assert.equal(controller.needsBus('Main Gym'), false);
+  assert.equal(controller.needsBus('Other Pool'), false);
+  assert.equal(controller.needsBus(''), false);
 });
