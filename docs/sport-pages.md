@@ -1,8 +1,21 @@
 # Sport pages
 
-Each sport and gender has its own public page, `sport.html?sport=<sport>` (Boys Basketball first). The page shows
-each conference tournament for that sport on its own tab: the latest champion in school colors, this season,
-most titles and past champions. Boys Basketball is the template for every other sport.
+Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on
+Information → Tournaments. The page shows each conference tournament for that sport on its own tab: the latest
+champion in school colors, this season, the saved brackets and rules, most titles and past champions.
+
+Every sport in the division lists has a page from the start. Before anything is entered, it shows the
+sport's saved brackets and rules (sorted onto the SCT, Coaches Cup or Kim Cole Cup tab) and says past
+champions have not been entered yet. Boys Basketball is the first sport with its history entered.
+
+## Format
+
+Each tournament has a format:
+
+- **Final** (default): champion, runner-up and the final score. Basketball, soccer, field hockey,
+  lacrosse, baseball, softball, volleyball, tennis, ice hockey.
+- **Points**: a team champion on points, with the runner-up and points when known. Wrestling, swimming,
+  track, cross country, golf and gymnastics start on this format. It can be changed per tournament.
 
 The content lives in `data/sport-pages.js` for now. The conference office will later edit it from
 Website updates, the same way it edits About and Divisions.
@@ -37,11 +50,12 @@ can be kept with that year.
 **Any time:** past years can be added or corrected. A year that was not held is entered with a note
 ("No tournament"). Photos can be attached to a year.
 
-## Optional: MVP or all-tournament team
+## Optional honors
 
-Each tournament can turn on one kind of honor: an MVP, an all-tournament team, or neither (the default).
+Each tournament can turn on one kind of honor: an MVP, an all-tournament team, individual champions
+(event or weight class, name, school), or none (the default).
 Nothing about honors shows until the office turns it on and enters at least one year. Then a column
-appears in Past champions and the year's pop-up lists the MVP or the team.
+appears in Past champions and the year’s pop-up lists them.
 
 ## Schools under older names
 
@@ -56,6 +70,7 @@ links to the school page with "now (today's name)" underneath. Its titles count 
 
 ## The sample bar
 
-While the page is a design sample, a yellow bar sits above the tabs. **Live** shows what visitors see
-today; **Before**, **During** and **After** preview each stage with a made-up 2027 season. The line under
-the buttons always says what visitors see today. The bar comes off before the page goes public.
+Visitors never see it. Staff add `&preview=1` to a page's address (for example
+`sport.html?sport=boys-basketball&preview=1`) to get a yellow bar: **Live** shows what visitors see today;
+**Before**, **During** and **After** preview each stage, using a made-up season where one is entered as a
+sample. The line under the buttons always says what visitors see today.

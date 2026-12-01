@@ -134,19 +134,43 @@
     }
   }
 
+  // Tournaments: one tile per sport, by season, like Divisions. Each opens that sport's page (sport.html), which
+  // shows its champions once they are entered and its saved brackets and rules.
+  const fileRow = record => {
+    const item = node('li');
+    item.append(link(record.title, record.url),
+      node('span', [record.format, record.category, record.version].join(' · '), 'doc-meta'),
+      node('p', record.description));
+    if (record.note) item.append(node('p', record.note, 'doc-meta'));
+    return item;
+  };
+  function drawTournamentTiles() {
+    const host = document.getElementById('tournament-tiles');
+    if (!host) return;
+    const pages = typeof shoreSportPages === 'undefined' ? {} : shoreSportPages;
+    const groups = tournamentTileGroups(shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
+    host.replaceChildren(...groups.flatMap(group => {
+      const tiles = node('div', '', 'division-teams tournament-tiles');
+      tiles.append(...group.tiles.map(tile => {
+        const meta = pages[tile.slug]?.tournaments?.some(item => item.history?.length) ? 'Past champions'
+          : tile.files.length ? tile.files.length + (tile.files.length === 1 ? ' file' : ' files') : 'Nothing entered yet';
+        const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug), 'button secondary tournament-tile');
+        element.append(node('span', tile.label), node('small', meta));
+        return element;
+      }));
+      return [node('h3', group.label, 'eyebrow'), tiles];
+    }));
+  }
+
   // Tournament files and conference documents: one framed row each, linking to the copy saved on this site.
   // Drawn again by js/document-archive.js once files uploaded by conference staff have loaded.
   window.drawResourceLists = () => {
+  drawTournamentTiles();
   for (const kind of ['tournaments', 'documents']) {
-    document.getElementById(kind + '-list').replaceChildren(...shorePublicResources[kind].map(record => {
-      const item = node('li');
-      item.append(link(record.title, record.url),
-        node('span', [record.format, record.category, record.version].join(' · '), 'doc-meta'),
-        node('p', record.description));
-      if (record.note) item.append(node('p', record.note, 'doc-meta'));
-      return item;
-    }));
+    document.getElementById(kind + '-list').replaceChildren(...shorePublicResources[kind].map(fileRow));
   }
   };
   drawResourceLists();
+  // Published division changes can rename or add sports; the tiles follow them.
+  addEventListener('shore:divisions-updated', drawTournamentTiles);
 })();

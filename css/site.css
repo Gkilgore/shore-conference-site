@@ -948,3 +948,9 @@ textarea { display: block; resize: vertical; }
 .team-prep-copy:is(:hover, :focus-visible) { background: var(--red); border-color: var(--red); }
 .team-prep-section .secondary { background: var(--paper); color: var(--ink); border-color: var(--steel); }
 .team-prep-section .secondary:is(:hover, :focus-visible) { background: var(--steel); }
+
+/* Tournament tiles: like the division buttons, with a short line under the sport saying what it opens. */
+.tournament-tile { flex-direction: column; gap: 0.1rem; line-height: 1.2; }
+.tournament-tile small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.tournament-tile:is(:hover, :focus-visible) small { color: var(--ink); }
+.tournament-files-heading { margin: 2rem 0 0.75rem; font-size: 1.2rem; }
