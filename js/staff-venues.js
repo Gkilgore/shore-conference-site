@@ -43,8 +43,20 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
         : 'Venue lists could not load. Check your connection or access, then refresh.'
       : '';
     showSettings();
-    document.getElementById('venue-add-offsite').hidden = !hasBusColumn;
+    showOffsiteSetup();
     syncPicker(fields.location.value);
+  }
+
+  // Before the off-site database update, the option stays in view but greyed out, with the reason.
+  const offsiteMissing = 'Off-site venues need a database update before they can be saved. Ask the site admin to apply it.';
+  function showOffsiteSetup() {
+    const box = addForm.elements.venue_needs_bus;
+    if (box) box.disabled = !hasBusColumn;
+    const note = document.getElementById('venue-offsite-note');
+    if (note) {
+      note.textContent = hasBusColumn || !editable ? '' : offsiteMissing;
+      note.hidden = !note.textContent;
+    }
   }
 
   // ----- Game editor dropdown -----
@@ -129,6 +141,11 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
       offsiteBox.disabled = !editable || !hasBusColumn;
       offsite.append(offsiteBox, ' Off-site, needs a bus');
       offsite.hidden = !hasBusColumn;
+      // A saved off-site venue says so at a glance, beside its name.
+      const tag = document.createElement('span');
+      tag.className = 'venue-offsite-tag';
+      tag.textContent = 'Off-site · bus';
+      tag.hidden = !venue.needs_bus;
       const save = button('Save', async () => {
         if (!name.value.trim()) { status.textContent = 'A venue needs a name.'; return; }
         save.disabled = true;
@@ -136,9 +153,11 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
           .update({ name: name.value.trim(), address: address.value.trim() || null,
             ...(hasBusColumn ? { needs_bus: offsiteBox.checked } : {}) }).eq('id', venue.id);
         if (!active) return;
+        const changed = hasBusColumn && offsiteBox.checked !== Boolean(venue.needs_bus);
         status.textContent = error
           ? 'That venue could not be saved. Each venue name must be different.'
-          : 'Venue saved. Games already saved keep the old name.';
+          : 'Venue saved.' + (changed ? (offsiteBox.checked ? ' It is now off-site: home games there will show bus times.'
+            : ' It is no longer off-site.') : '') + ' Games already saved keep the old name.';
         load();
       }, 'Save ' + venue.name);
       save.hidden = true;
@@ -157,7 +176,7 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
         load();
       }, 'Delete ' + venue.name);
       remove.hidden = !editable;
-      item.append(name, address, offsite, save, remove);
+      item.append(name, tag, address, offsite, save, remove);
       return item;
     }) : [Object.assign(document.createElement('li'), { className: 'staff-empty', textContent: 'No venues yet. Add your fields, gyms and courts below.' })]));
   }
@@ -169,12 +188,19 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
       status.textContent = name + ' is already on the list.';
       return;
     }
-    const { error } = await client.from('school_venues').insert({
-      school_id: currentSchool().slug, name, address: addForm.elements.venue_address.value.trim() || null,
-      ...(hasBusColumn ? { needs_bus: addForm.elements.venue_needs_bus.checked } : {}),
-    });
+    const offsite = hasBusColumn && addForm.elements.venue_needs_bus.checked;
+    const row = { school_id: currentSchool().slug, name, address: addForm.elements.venue_address.value.trim() || null };
+    let { error } = await client.from('school_venues').insert(offsite ? { ...row, needs_bus: true } : row);
+    let offsiteLost = false;
+    // The database doesn't have the off-site column yet: add the venue anyway and say the setting was not saved.
+    if (error && offsite && ['42703', 'PGRST204'].includes(error.code)) {
+      ({ error } = await client.from('school_venues').insert(row));
+      offsiteLost = !error;
+    }
     if (!active) return;
-    status.textContent = error ? 'That venue could not be added. Try again.' : name + ' was added.';
+    status.textContent = error ? 'That venue could not be added. Try again.'
+      : offsiteLost ? name + ' was added, but not as off-site. ' + offsiteMissing
+      : name + ' was added' + (offsite ? ' as an off-site venue. Home games there will show bus times.' : '.');
     if (!error) addForm.reset();
     load();
   };
