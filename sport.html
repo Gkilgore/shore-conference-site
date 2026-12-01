@@ -1,0 +1,67 @@
+<!-- A sport's own page: its conference tournaments, this season, the latest champion and past champions. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/logos/shore-conference.svg">
+  <title>Tournaments | The Shore Conference</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/tournament-public.css">
+  <link rel="stylesheet" href="css/sport-page.css">
+  <script defer src="js/site.js"></script>
+  <script defer src="data/school-directory.js"></script>
+  <script defer src="data/sport-pages.js"></script>
+  <script defer src="js/sport-page.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="site-header wrap">
+      <a class="brand" href="index.html">The Shore Conference</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="schools.html">Schools</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="resources.html" class="section-active">Information</a>
+      </nav>
+      <a class="staff-link" href="admin.html">Staff sign-in</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg">
+      <div class="wrap">
+        <p class="eyebrow" id="sport-season-label">Tournaments</p>
+        <h1 id="sport-title">Tournaments</h1>
+        <p id="sport-subtitle">Conference tournaments, this season and past champions.</p>
+      </div>
+    </section>
+    <div class="sport-preview" id="sport-preview" hidden>
+      <div class="wrap">
+        <p><strong>Design sample.</strong> <span id="sport-preview-note">Results and names on this page are made up.</span></p>
+        <div class="sport-stage" role="group" aria-label="Show the page">
+          <span>Show the page</span>
+          <button type="button" class="button secondary" data-stage="live">Live</button>
+          <button type="button" class="button secondary" data-stage="before">Before the tournament</button>
+          <button type="button" class="button secondary" data-stage="during">During</button>
+          <button type="button" class="button secondary" data-stage="after">After the final</button>
+        </div>
+        <p class="sport-live-note" id="sport-live-note"></p>
+      </div>
+    </div>
+    <div class="wrap section">
+      <div class="sport-tabs" id="sport-tabs" role="tablist" aria-label="Tournaments"></div>
+      <div id="sport-tournament" role="tabpanel"><noscript><p>Turn on JavaScript to see the tournaments.</p></noscript></div>
+      <p class="sport-back"><a href="resources.html#tournaments">All tournaments</a></p>
+    </div>
+    <dialog class="game-details sport-year" id="sport-year" aria-labelledby="sport-year-title">
+      <div id="sport-year-body"></div>
+      <form method="dialog"><button class="button secondary" type="submit">Close</button></form>
+    </dialog>
+  </main>
+  <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics</span></div></footer>
+</body>
+</html>
