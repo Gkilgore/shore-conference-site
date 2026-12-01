@@ -33,6 +33,11 @@ function startStaffWebsite(client) {
   let adding = null;         // Position where the "Add" menu is open.
   let undoStack = [];
   let pendingNew = null;     // A block just added: { index, before }. Saving it is one change; Cancel removes it.
+  // The assistant: a suggestion under review, this session's earlier requests, and an attached PDF.
+  let proposal = null;       // { blocks, summary, needsDeveloper, notes }
+  let assistantHistory = [];
+  let attachedPdf = null;    // { name, data } with data as base64
+  let asking = false;
   let saveTimer = null;
   let active = true;
 
@@ -48,6 +53,7 @@ function startStaffWebsite(client) {
     blocks = copy(page?.draft?.blocks ?? page?.published?.blocks ?? aboutDefaultBlocks);
     undoStack = [];
     openEditor = pendingRemove = adding = null;
+    proposal = null;
     describe();
     render();
   }
@@ -63,8 +69,19 @@ function startStaffWebsite(client) {
 
   function render() {
     panel.classList.toggle('is-editing', editing);
+    panel.classList.toggle('is-reviewing', Boolean(proposal));
     banner.hidden = !editing;
-    toolbar.hidden = editing;
+    toolbar.hidden = editing || Boolean(proposal);
+    assistantForm.hidden = editing;
+    review.hidden = !proposal;
+    if (proposal) {
+      // The suggestion stands in for the page, with its new and changed blocks marked.
+      const before = new Set(blocks.map(blockKey));
+      renderSitePage(container, proposal.blocks, { staffLinks: true,
+        wrap: (node, index) => before.has(blockKey(proposal.blocks[index])) ? node : marked(node) });
+      renderVersions();
+      return;
+    }
     publishViewButton.hidden = !hasDraft || !ready;
     publishButton.disabled = !ready;
     discardButton.disabled = !ready || (!hasDraft && !undoStack.length);
@@ -426,6 +443,127 @@ function startStaffWebsite(client) {
       return item;
     }));
   }
+
+  // ----- The assistant: describe a change, review the suggestion, use it or not -----
+  const assistantForm = document.getElementById('website-assistant');
+  const askBox = document.getElementById('website-ask');
+  const askButton = document.getElementById('website-ask-go');
+  const pdfInput = document.getElementById('website-pdf');
+  const pdfName = document.getElementById('website-pdf-name');
+  const pdfClear = document.getElementById('website-pdf-clear');
+  const review = document.getElementById('website-review');
+  const reviewSummary = document.getElementById('website-review-summary');
+  const reviewDeveloper = document.getElementById('website-review-developer');
+  const reviewNotes = document.getElementById('website-review-notes');
+  const askPlaceholder = askBox.placeholder;
+
+  // Two blocks are the same when they draw the same: a one-text paragraph equals its one-piece form.
+  function blockKey(block) {
+    const same = block.type === 'paragraph' ? { type: 'paragraph', parts: paragraphParts(block) } : block;
+    return JSON.stringify(same, (key, value) => value === '' ? undefined : value);
+  }
+
+  function marked(node) {
+    const box = document.createElement('div');
+    box.className = 'suggested-block';
+    const tag = document.createElement('span');
+    tag.className = 'suggested-tag';
+    tag.textContent = 'New or changed';
+    box.append(tag, node);
+    return box;
+  }
+
+  function showPdf() {
+    pdfName.textContent = attachedPdf ? 'Attached: ' + attachedPdf.name : '';
+    pdfClear.hidden = !attachedPdf;
+  }
+
+  pdfInput.onchange = () => {
+    const file = pdfInput.files?.[0];
+    pdfInput.value = '';
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return say('Choose a PDF file.');
+    if (file.size > 10 * 1024 * 1024) return say('That PDF is larger than 10 MB. Try a smaller file.');
+    const reader = new FileReader();
+    reader.onload = () => {
+      attachedPdf = { name: file.name, data: String(reader.result).split(',')[1] ?? '' };
+      showPdf();
+      say('Attached ' + file.name + '. Now type what you would like done with it.');
+      askBox.focus();
+    };
+    reader.onerror = () => say('That file could not be read. Try choosing it again.');
+    reader.readAsDataURL(file);
+  };
+  pdfClear.onclick = () => { attachedPdf = null; showPdf(); };
+
+  // The function's own message when it sends one; otherwise a plain one.
+  async function assistantError(error) {
+    try {
+      const body = await error?.context?.json?.();
+      if (body?.error) return body.error;
+    } catch { /* fall through */ }
+    return 'The website assistant could not be reached. Check your connection and try again.';
+  }
+
+  assistantForm.onsubmit = async event => {
+    event.preventDefault();
+    const request = askBox.value.trim();
+    if (!request) { say('Type what you would like to change first.'); askBox.focus(); return; }
+    if (asking) return;
+    asking = true;
+    askButton.disabled = true;
+    askButton.textContent = 'Working on it…';
+    say('Working on a suggestion. This can take up to a minute' + (attachedPdf ? ' with a PDF' : '') + '.');
+    const { data, error } = await client.functions.invoke('website-assistant', { body: {
+      request, blocks: proposal?.blocks ?? blocks, history: assistantHistory, pdf: attachedPdf,
+    } });
+    asking = false;
+    askButton.disabled = false;
+    askButton.textContent = proposal ? 'Update the suggestion' : 'Suggest a version';
+    if (!active) return;
+    if (error || !Array.isArray(data?.blocks)) return say(error ? await assistantError(error) : 'The suggestion could not be read. Try again.');
+    proposal = data;
+    assistantHistory.push({ request, summary: data.summary ?? '' });
+    askBox.value = '';
+    reviewSummary.textContent = data.summary || 'Here is a suggested version.';
+    reviewDeveloper.textContent = data.needsDeveloper ? 'Needs a developer: ' + data.needsDeveloper : '';
+    reviewDeveloper.hidden = !data.needsDeveloper;
+    reviewNotes.replaceChildren(...(data.notes ?? []).map(note => Object.assign(document.createElement('li'), { textContent: note })));
+    reviewNotes.hidden = !data.notes?.length;
+    askBox.placeholder = 'What should change in this suggestion? For example: make it shorter, or move it higher.';
+    askButton.textContent = 'Update the suggestion';
+    say('A suggested version is ready below. Nothing has changed on the site.');
+    render();
+    review.querySelector('.website-review-title').focus?.();
+  };
+
+  function endReview() {
+    proposal = null;
+    assistantHistory = [];
+    askBox.value = '';
+    askBox.placeholder = askPlaceholder;
+    askButton.textContent = 'Suggest a version';
+  }
+
+  document.getElementById('website-review-use').onclick = () => {
+    const chosen = proposal.blocks;
+    endReview();
+    attachedPdf = null;
+    showPdf();
+    change(() => { blocks = copy(chosen); });
+    say('Saved as your draft. Visitors still see the published page until you press Publish changes.');
+  };
+  document.getElementById('website-review-more').onclick = () => {
+    askBox.focus();
+    say('Type what should change in the suggestion, then press Update the suggestion.');
+  };
+  document.getElementById('website-review-reset').onclick = () => {
+    endReview();
+    attachedPdf = null;
+    showPdf();
+    render();
+    describe();
+  };
 
   return {
     load,
