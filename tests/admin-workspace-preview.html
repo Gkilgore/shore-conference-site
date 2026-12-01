@@ -118,6 +118,8 @@ const saveCalls = [];
 let uploadCount = 0;
 const transportationEmails = [];
 // Website updates preview store: draft, published copy and versions, in memory only.
+const websiteAsks = [];
+window.previewWebsiteAsks = websiteAsks;
 // One in-memory store per site page (about, divisions, sports).
 const sitePages = {};
 const pageStore = slug => sitePages[slug] ??= {draft:null, published:null, published_at:null, draft_updated_at:null, versions:[]};
@@ -126,7 +128,27 @@ window.previewSitePage = sitePage;
 window.previewSitePages = sitePages;
 const client = {
   storage: {from: () => ({upload: async () => ({}), remove: async () => ({})})},
-  functions: {invoke: async (name, options) => { transportationEmails.push({name,options}); return {data:{sent:true}}; }},
+  functions: {invoke: async (name, options) => {
+    // Website assistant stand-in: canned suggestions, so the review flow can be tried without an AI service.
+    if (name === 'website-assistant') {
+      websiteAsks.push(options.body);
+      const blocks = JSON.parse(JSON.stringify(options.body.blocks));
+      if (/timeline/i.test(options.body.request)) {
+        const at = blocks.findIndex(block => block.type === 'facts') + 1;
+        blocks.splice(at, 0, {type:'heading', text:'Key moments'},
+          {type:'list', items:[{title:'1936', text:'The Shore Conference is founded.'}, {title:'Today', text:'Member schools across Monmouth and Ocean counties.'}]},
+          {type:'paragraph', parts:[{text:'Read the'}, {text:'full history', href:'#history'}, {text:'.'}]});
+        return {data:{blocks, summary:'I added a short Key moments list near the top of About with a link to the full History.',
+          needsDeveloper:'Making the timeline its own main page needs a developer to change the site navigation.', notes:[]}};
+      }
+      const at = blocks.findIndex(block => block.type === 'heading' && block.text === 'Official documents');
+      blocks.splice(at, 0, {type:'heading', text:'Winter 2027 tournament dates'},
+        {type:'list', items:[{title:'Seeding meeting', text:'February 2, 2027.'}, {title:'Finals', text:'February 20, 2027.'}]});
+      return {data:{blocks, summary:'I added a Winter 2027 tournament dates section above Official documents, using the two dates in your PDF. I left out the bracket table because it does not fit this page.',
+        needsDeveloper:'', notes:[]}};
+    }
+    transportationEmails.push({name,options}); return {data:{sent:true}};
+  }},
   from(table) {
     if (table === 'school_social_accounts') return socialTable();
     if (table === 'school_live_streams') return streamTable();

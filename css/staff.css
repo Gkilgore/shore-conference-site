@@ -1234,3 +1234,28 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .tournament-settings { background: white; }
 .tournament-wide { grid-column: 1 / -1; }
 .tournament-field small.staff-hint { text-transform: none; letter-spacing: normal; font-size: 0.85rem; }
+
+/* Website assistant: the request box comes first; a suggestion is reviewed in yellow (yellow means "previewing")
+   with its new and changed blocks framed, before anything is saved. */
+.website-assistant { display: grid; gap: 0.6rem; padding: 1rem; border: 2px solid var(--school-color); background: white; }
+.website-assistant > label { font-size: 1.2rem; font-weight: 800; }
+.website-assistant textarea { font-size: 1.05rem; line-height: 1.45; }
+.website-assistant .staff-hint { margin: 0; }
+.website-assistant-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.website-assistant-row #website-ask-go { margin-left: auto; }
+.website-attach { position: relative; cursor: pointer; }
+.website-attach input { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+.website-attach:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.website-pdf-name { font-weight: 700; overflow-wrap: anywhere; }
+.website-pdf-name:empty { display: none; }
+.website-review { position: sticky; top: 4rem; z-index: 5; display: grid; gap: 0.5rem; padding: 1rem; border: 2px solid var(--ink); background: var(--yellow); color: var(--ink); }
+.website-review p { margin: 0; font-size: 1.05rem; line-height: 1.45; }
+.website-review .website-review-title { font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.website-review .website-review-title:focus { outline: none; }
+.website-review .website-review-developer { padding: 0.5rem 0.75rem; background: white; border: 1px solid var(--ink); font-weight: 700; }
+.website-review-notes { margin: 0; padding-left: 1.2rem; font-size: 0.95rem; }
+.website-review .actions { margin: 0; }
+.website-review .button.secondary { background: white; }
+@media (max-width: 640px) { .website-review { top: 3.2rem; } }
+.suggested-block { display: grid; gap: 0.4rem; padding: 0.6rem 0.75rem 0.75rem; border: 3px solid var(--yellow); }
+.suggested-tag { justify-self: start; padding: 0.1rem 0.5rem; background: var(--yellow); color: var(--ink); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
