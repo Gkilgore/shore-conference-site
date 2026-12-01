@@ -6,7 +6,8 @@ import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const sandbox = vm.createContext({});
-for (const file of ['data/school-directory.js', 'data/sport-pages.js', 'js/sport-page.js']) vm.runInContext(read(file), sandbox);
+for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/sport-pages.js',
+  'js/sport-page.js']) vm.runInContext(read(file), sandbox);
 const run = code => vm.runInContext(code, sandbox);
 
 test('the live stage stays on after until next season is entered, then follows the dates', () => {
@@ -48,4 +49,48 @@ test('every directory school named in a result exists, and no sample season show
       assert.equal(run(`sportLiveStage(${JSON.stringify(tournament.current)}, '2027-02-10')`), 'after', tournament.key);
     }
   }
+});
+
+test('tournament tiles follow the division sports and pick up each sport’s files and page', () => {
+  const box = vm.createContext({});
+  for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/sport-pages.js']) {
+    vm.runInContext(read(file), box);
+  }
+  const groups = JSON.parse(vm.runInContext(
+    'JSON.stringify(tournamentTileGroups(shoreConferenceResources.divisionLists, shorePublicResources.tournaments, shoreSportPages))', box));
+  const tile = label => groups.flatMap(group => group.tiles).find(item => item.label === label);
+  assert.equal(tile('Boys Basketball').page, true);
+  assert.equal(tile('Boys Basketball').slug, 'boys-basketball');
+  assert.equal(tile('Girls Basketball').page, false);
+  // A soccer file with no gender in its title belongs to both soccer teams; a girls' volleyball file only to girls.
+  assert.equal(tile('Boys Soccer').files.length, 1);
+  assert.equal(tile('Girls Soccer').files.length, 1);
+  assert.ok(tile('Girls Volleyball').files.length >= 2);
+  assert.equal(tile('Boys Volleyball').files.length, 0);
+  assert.equal(tile('Field Hockey').files.length, 3);
+});
+
+test('every sport gets a page: entered history plus its saved files on the right tab', () => {
+  const page = slug => JSON.parse(run(`JSON.stringify(sportPageFor('${slug}', shoreConferenceResources.divisionLists,
+    shorePublicResources.tournaments, shoreSportPages))`));
+  const basketball = page('boys-basketball');
+  assert.deepEqual(basketball.tournaments.map(item => item.key), ['sct', 'coaches-cup']);
+  assert.ok(basketball.tournaments[0].history.length > 90);
+  const hockey = page('field-hockey');
+  assert.equal(hockey.season, 'Fall');
+  assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
+  const volleyball = page('girls-volleyball');
+  assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
+  const wrestling = page('boys-wrestling');
+  assert.deepEqual(wrestling.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
+  assert.equal(page('girls-basketball').tournaments[0].format, 'final');
+  assert.equal(page('not-a-sport'), null);
+});
+
+test('a points result reads as a team title, with or without points', () => {
+  assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell', runnerUp: 'jackson-township', score: '212–180' })"),
+    'Ahead of Jackson Township, 212–180 points');
+  assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell', runnerUp: 'jackson-township' })"), 'Ahead of Jackson Township');
+  assert.equal(run("sportResultLine({ format: 'final' }, { season: '2026', champion: 'manasquan', runnerUp: 'neptune', score: '50–40' })"),
+    'Beat Neptune 50–40 in the 2026 final');
 });
