@@ -1094,14 +1094,41 @@ function startStaffSchedule(client, invite) {
     if (focus) coachesTitle.focus();
   }
 
+  // School settings tabs: Logo and colors, Venues, Social media, one section shown at a time.
+  const settingsSections = ['branding', 'venues', 'social'];
+  function showSettingsSection(name) {
+    for (const section of settingsSections) {
+      const tab = document.getElementById('settings-tab-' + section);
+      const selected = section === name;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById('settings-' + section).hidden = !selected;
+    }
+  }
+  for (const section of settingsSections) {
+    const tab = document.getElementById('settings-tab-' + section);
+    tab.onclick = () => showSettingsSection(section);
+    // Left and right arrows move between the visible tabs, as tab lists do.
+    tab.onkeydown = event => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const visible = settingsSections.filter(name => !document.getElementById('settings-tab-' + name).hidden);
+      const next = visible[(visible.indexOf(section) + (event.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length];
+      showSettingsSection(next);
+      document.getElementById('settings-tab-' + next).focus();
+      event.preventDefault();
+    };
+  }
+
   function openSettings(focus = true) {
     if (!selector.value) return;
     hidePanels();
     settingsPanel.hidden = false;
     settingsTab.setAttribute('aria-current', 'true');
     // Conference admins manage only the social media links; logo, colors and venues stay with the school.
-    document.getElementById('settings-branding').hidden = !canEdit;
-    document.getElementById('settings-venues').hidden = !canEdit;
+    document.getElementById('settings-tab-branding').hidden = !canEdit;
+    document.getElementById('settings-tab-venues').hidden = !canEdit;
+    // Always opens on the first section this account can use: Logo and colors, or Social media.
+    showSettingsSection(canEdit ? 'branding' : 'social');
     document.getElementById('settings-school').textContent = currentSchool()?.name ?? '';
     if (canEdit) {
       settings.load();

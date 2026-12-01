@@ -843,6 +843,20 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .staff-section .branding-layout { margin-top: 0.4rem; }
 [data-generator][hidden] { display: none !important; }
 .staff-tab[hidden] { display: none; }
+/* School settings: horizontal tabs above one section at a time, styled like the sidebar tabs. */
+.settings-tabs { display: flex; flex-wrap: wrap; gap: 1px; margin-top: 0.75rem; border: var(--frame); background: var(--steel); }
+.settings-tab { flex: 1 1 auto; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; background: white; color: var(--ink);
+  font: inherit; font-weight: 700; cursor: pointer; }
+.settings-tab:is(:hover, :focus-visible) { background: var(--school-accent); color: var(--accent-ink); }
+.settings-tab[aria-selected="true"] { background: var(--school-color); color: var(--school-ink); }
+.settings-tab[aria-selected="true"]:is(:hover, :focus-visible) { background: var(--ink); color: white; }
+.settings-tab:focus-visible { outline-offset: -5px; outline-color: white; }
+.settings-tab[hidden] { display: none; }
+/* Phones: the three tabs share one row; longer names wrap inside their tab. */
+@media (max-width: 40rem) {
+  .settings-tab { flex: 1 1 0; padding-inline: 0.4rem; font-size: 0.88rem; line-height: 1.15; }
+}
+#staff-settings-panel [role="tabpanel"] { margin-top: 0; }
 
 /* Teams tab: a compact list of teams, then one team's schedule, unmatched games and coaches. */
 .team-prep-season + .team-prep-season { margin-top: 1rem; }
