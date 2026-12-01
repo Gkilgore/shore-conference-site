@@ -35,6 +35,16 @@
     });
   }
   for (const panel of panels) panel.querySelector('h2').tabIndex = -1;
+
+  // About: once the conference office publishes it from Website Updates, show that version instead of the
+  // built-in text. If nothing is published or it can't load, the built-in text stays.
+  if (typeof loadPublishedSitePage === 'function') loadPublishedSitePage('about').then(page => {
+    const about = document.getElementById('about');
+    if (!page || !about) return;
+    const body = document.createElement('div');
+    renderSitePage(body, page.blocks);
+    about.replaceChildren(about.querySelector('h2'), ...body.childNodes);
+  });
   addEventListener('hashchange', () => show());
   addEventListener('popstate', () => show());
   const chapter = show();
