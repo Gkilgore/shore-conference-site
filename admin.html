@@ -389,12 +389,13 @@
             </section>
             <section id="settings-venues" class="staff-section" aria-labelledby="venues-title">
               <h4 id="venues-title">Venues</h4>
-              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so the venue always matches.</p>
+              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so the venue always matches. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
               <p id="venue-status" class="venue-status" role="status"></p>
               <ul id="venue-list" class="venue-list"></ul>
               <form id="venue-add" class="filters venue-add">
                 <label>New venue <input name="venue_name" required maxlength="160" placeholder="e.g. Main Gym" autocomplete="off"></label>
                 <label>Address <input name="venue_address" maxlength="200" placeholder="Optional" autocomplete="off"></label>
+                <label class="staff-check venue-offsite" id="venue-add-offsite"><input name="venue_needs_bus" type="checkbox"> Off-site, needs a bus</label>
                 <button class="button primary" type="submit">Add venue</button>
               </form>
             </section>
@@ -594,6 +595,8 @@
                 <label id="venue-pick" hidden>Venue <select id="venue-select"></select></label>
                 <label id="venue-typed">Venue <input name="location" required maxlength="160" autocomplete="off"></label>
               </div>
+              <!-- Home games at an off-site venue (a pool, a bowling alley) still need a bus. No name: not saved itself. -->
+              <label class="staff-check" id="home-bus-toggle" hidden><input id="home-needs-bus" type="checkbox"> This home game needs a bus (off-site venue)</label>
               <label>Game notes <textarea name="notes" maxlength="1000" rows="2"></textarea></label>
               <p class="staff-hint">Game notes appear on the public school calendar and subscription feed. Keep private student details out of them.</p>
             </fieldset>

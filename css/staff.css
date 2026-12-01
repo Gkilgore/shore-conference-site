@@ -712,6 +712,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 #workspace .venue-list .button.is-danger { background: var(--red); border-color: var(--red); color: white; }
 .venue-list > li.staff-empty { display: block; color: var(--muted); }
 .venue-add { margin-top: 0.25rem; }
+/* "Off-site, needs a bus": a checkbox beside each venue and in the add form. */
+.venue-offsite { display: flex; flex: 0 0 auto; align-items: center; gap: 0.45rem; min-height: 2.5rem; font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: normal; cursor: pointer; }
+.venue-offsite input { width: 1.2rem; min-height: 1.2rem; margin: 0; accent-color: var(--school-color); }
+.venue-add label.venue-offsite { display: flex; flex: 0 0 auto; align-self: end; min-height: 2.75rem; font-size: 0.95rem; text-transform: none; letter-spacing: normal; }
 
 /* Transportation contact. */
 #transportation-contact-form { display: grid; gap: 0.6rem; max-width: 30rem; margin-top: 0.75rem; }

@@ -14,6 +14,8 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
   let active = true;
   let request = 0;
   let loadErrorMessage = '';
+  // False until the off-site migration is applied; the venue lists keep working without it.
+  let hasBusColumn = true;
 
   function namesFor(slug) {
     return venues.filter(venue => venue.school_id === slug).map(venue => venue.name)
@@ -29,7 +31,9 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
 
   async function load() {
     const current = ++request;
-    const { data, error } = await client.from('school_venues').select('id,school_id,name,address');
+    let { data, error } = await client.from('school_venues').select('id,school_id,name,address,needs_bus');
+    hasBusColumn = !error;
+    if (error) ({ data, error } = await client.from('school_venues').select('id,school_id,name,address'));
     if (!active || current !== request) return;
     editable = !error;
     venues = error ? demoVenues() : data;
@@ -39,6 +43,7 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
         : 'Venue lists could not load. Check your connection or access, then refresh.'
       : '';
     showSettings();
+    document.getElementById('venue-add-offsite').hidden = !hasBusColumn;
     syncPicker(fields.location.value);
   }
 
@@ -115,11 +120,21 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
       const name = input(venue.name, 'Venue name', 'Venue name', 160);
       const address = input(venue.address, 'Address for ' + venue.name, 'Address (optional)', 200);
       name.disabled = address.disabled = !editable;
+      // Off-site home venues (a pool, a bowling alley) need a bus; home games there open the bus fields.
+      const offsite = document.createElement('label');
+      offsite.className = 'staff-check venue-offsite';
+      const offsiteBox = document.createElement('input');
+      offsiteBox.type = 'checkbox';
+      offsiteBox.checked = Boolean(venue.needs_bus);
+      offsiteBox.disabled = !editable || !hasBusColumn;
+      offsite.append(offsiteBox, ' Off-site, needs a bus');
+      offsite.hidden = !hasBusColumn;
       const save = button('Save', async () => {
         if (!name.value.trim()) { status.textContent = 'A venue needs a name.'; return; }
         save.disabled = true;
         const { error } = await client.from('school_venues')
-          .update({ name: name.value.trim(), address: address.value.trim() || null }).eq('id', venue.id);
+          .update({ name: name.value.trim(), address: address.value.trim() || null,
+            ...(hasBusColumn ? { needs_bus: offsiteBox.checked } : {}) }).eq('id', venue.id);
         if (!active) return;
         status.textContent = error
           ? 'That venue could not be saved. Each venue name must be different.'
@@ -127,7 +142,7 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
         load();
       }, 'Save ' + venue.name);
       save.hidden = true;
-      name.oninput = address.oninput = () => { save.hidden = false; };
+      name.oninput = address.oninput = offsiteBox.onchange = () => { save.hidden = false; };
       const remove = button('Delete', async () => {
         if (remove.dataset.confirm !== 'yes') {
           remove.dataset.confirm = 'yes';
@@ -142,7 +157,7 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
         load();
       }, 'Delete ' + venue.name);
       remove.hidden = !editable;
-      item.append(name, address, save, remove);
+      item.append(name, address, offsite, save, remove);
       return item;
     }) : [Object.assign(document.createElement('li'), { className: 'staff-empty', textContent: 'No venues yet. Add your fields, gyms and courts below.' })]));
   }
@@ -156,6 +171,7 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
     }
     const { error } = await client.from('school_venues').insert({
       school_id: currentSchool().slug, name, address: addForm.elements.venue_address.value.trim() || null,
+      ...(hasBusColumn ? { needs_bus: addForm.elements.venue_needs_bus.checked } : {}),
     });
     if (!active) return;
     status.textContent = error ? 'That venue could not be added. Try again.' : name + ' was added.';
@@ -166,6 +182,9 @@ function startStaffVenues(client, { currentSchool, schools, fields }) {
   return {
     load,
     sync: syncPicker,
+    // Whether this name is one of the school's own venues marked off-site (needs a bus for home games).
+    needsBus: name => Boolean(name) && venues.some(venue => venue.school_id === currentSchool()?.slug &&
+      venue.needs_bus && venue.name.toLowerCase() === name.trim().toLowerCase()),
     // The school's own venues, for bulk-changing home games in Copy schedule.
     homeNames: () => currentSchool() ? namesFor(currentSchool().slug) : [],
     showSettings() {

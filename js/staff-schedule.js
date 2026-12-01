@@ -157,6 +157,7 @@ function startStaffSchedule(client, invite) {
   const fields = form.elements;
   const gameSportHint = document.getElementById('game-sport-hint');
   const startTimeTbd = document.getElementById('start-time-tbd');
+  const homeNeedsBus = document.getElementById('home-needs-bus');
   const saveButton = form.querySelector('#save-draft');
   const venues = startStaffVenues(client, { currentSchool, schools: () => schools, fields });
   opponents = startStaffOpponents(client, {
@@ -395,7 +396,23 @@ function startStaffSchedule(client, invite) {
     syncStatusHint();
     venues.sync(game?.location ?? '');
     transportation.setPreview(game, true);
-    document.getElementById('game-transportation-fieldset').hidden = fields.home_away.value !== 'Away';
+    homeNeedsBus.checked = fields.home_away.value === 'Home' &&
+      (hasBusDetails() || venues.needsBus(fields.location.value));
+    syncBusSection();
+  }
+
+  // Away games always have bus fields. A home game has them when it needs a bus: its venue is marked
+  // off-site in School settings (ticked automatically) or the AD ticks the box for a one-off.
+  function hasBusDetails() {
+    return ['bus_departure', 'pickup_location', 'early_dismissal_time', 'return_time', 'transport_notes']
+      .some(name => fields[name]?.value);
+  }
+  function syncBusSection({ venueChanged = false } = {}) {
+    const home = fields.home_away.value === 'Home';
+    if (home && venueChanged) homeNeedsBus.checked = venues.needsBus(fields.location.value) || hasBusDetails();
+    document.getElementById('home-bus-toggle').hidden = !home;
+    document.getElementById('game-transportation-fieldset').hidden = !(fields.home_away.value === 'Away' ||
+      (home && homeNeedsBus.checked));
   }
 
   function syncStatusHint() {
@@ -1179,11 +1196,15 @@ function startStaffSchedule(client, invite) {
   preview.onchange = selectView;
   selector.onchange = selectSchool;
   fields.home_away.onchange = () => {
-    document.getElementById('game-transportation-fieldset').hidden = fields.home_away.value !== 'Away';
     fields.location.value = opponentAwayVenue(fields.home_away.value, fields.location.value,
       opponentPicker.selected());
     venues.sync(fields.location.value);
+    syncBusSection({ venueChanged: true });
   };
+  homeNeedsBus.onchange = () => syncBusSection();
+  // Picking or typing a venue checks whether it is off-site.
+  document.getElementById('venue-select').addEventListener('change', () => syncBusSection({ venueChanged: true }));
+  fields.location.addEventListener('change', () => syncBusSection({ venueChanged: true }));
   closeEditor.onclick = () => askToLeave(leaveEditor);
   form.oninput = () => { dirty = true; syncStatusHint(); };
   document.getElementById('discard-confirm').onclick = () => {
@@ -1284,6 +1305,10 @@ function startStaffSchedule(client, invite) {
     }
     Object.assign(input, opponentSelection(chosenOpponent));
     input.start_time = startTimeTbd.checked ? null : fields.start_time.value || null;
+    // Hidden bus fields still submit; a home game that doesn't need a bus saves none.
+    if (input.home_away === 'Home' && !homeNeedsBus.checked) {
+      for (const name of ['bus_departure', 'pickup_location', 'early_dismissal_time', 'return_time', 'transport_notes']) input[name] = null;
+    }
     input.school_id = selector.value;
     input.id = activeGame?.id ?? null;
     input.revision = activeGame?.revision ?? null;
