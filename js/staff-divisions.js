@@ -30,8 +30,6 @@ function startStaffDivisions(client) {
   let ready = false;
   let hasDraft = false;
   let selected = null;       // Key of the list being edited.
-  let renaming = null;       // Index of the division whose name is being changed.
-  let removing = null;       // Index of the division awaiting "Yes, remove".
   let undoStack = [];
   let saveTimer = null;
   let loaded = false;
@@ -75,7 +73,6 @@ function startStaffDivisions(client) {
     edits = cleanDivisionEdits(page?.draft ?? page?.published ?? { lists: [] }).map(edit => ({
       key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt }));
     undoStack = [];
-    renaming = removing = null;
     describe();
     render();
   }
@@ -101,7 +98,6 @@ function startStaffDivisions(client) {
     undoStack.push(copy(edits));
     if (undoStack.length > 50) undoStack.shift();
     apply();
-    renaming = removing = null;
     render();
     saveSoon();
   }
@@ -133,7 +129,7 @@ function startStaffDivisions(client) {
       const buttons = node('div', '', 'division-teams');
       buttons.append(...group.teams.map(team => {
         const changed = edits.some(item => item.key === divisionListKey(team.list));
-        const pick = button(team.label, () => { selected = divisionListKey(team.list); renaming = removing = null; render();
+        const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
           document.getElementById('website-divisions-title').focus(); });
         if (changed) pick.append(node('small', 'Changed', 'divisions-changed'));
         return pick;
@@ -142,46 +138,36 @@ function startStaffDivisions(client) {
     }));
   }
 
+  // ----- One sport: each division a card of school chips. Drag a school to move it; click a school or a
+  // division's name for its options (also the keyboard way to move things). Add buttons sit at the bottom.
   function drawList(list) {
     const state = current(list);
-    const teams = divisionGroups(official).flatMap(group => group.teams);
-    const team = teams.find(item => item.list === list);
-    const used = new Set(state.divisions.flatMap(division => division.entries));
+    const team = divisionGroups(official).flatMap(group => group.teams).find(item => item.list === list);
     const head = node('div', '', 'divisions-head');
-    const title = node('h3', team.label + ' · ' + divisionSeasonLabel(list));
-    const back = button('Back to all sports', () => { selected = null; render(); });
-    head.append(title, back);
+    head.append(node('h3', team.label + ' · ' + divisionSeasonLabel(list)),
+      button('Back to all sports', () => { selected = null; render(); }));
     if (state.edited) {
-      head.append(button('Go back to the official list', () => askInline(head,
-        'Throw away every change to ' + team.label + ' and show the official list again?', 'Yes, go back',
-        () => change(() => { edits = edits.filter(item => item.key !== divisionListKey(list)); }))));
+      head.append(button('Go back to the official list', () => openDialog('Go back to the official list?', body => {
+        body.append(node('p', 'This throws away every change to ' + team.label + ' and shows the official list again.'));
+        body.append(actions(button('Yes, go back', () => { closeDialog(); change(() => {
+          edits = edits.filter(item => item.key !== divisionListKey(list)); }); }, 'button primary is-danger'),
+        button('Keep my changes', closeDialog)));
+      })));
     }
-    const note = node('p', state.edited
-      ? 'Changed by the conference office. The public pop-up will say so, and still link to the original list.'
-      : 'This is the official list. Any change you make here is saved as the conference office’s version.', 'staff-hint');
+    const note = node('p', (state.edited ? 'Changed by the conference office; the public list will say so. ' : '') +
+      'Drag a school onto another division to move it, or onto a school to put it in that spot. ' +
+      'Click a school or a division’s name for more options.', 'staff-hint');
 
     const cards = node('div', '', 'divisions-cards');
-    state.divisions.forEach((division, index) => cards.append(divisionCard(list, state, division, index, used)));
+    state.divisions.forEach((division, index) => cards.append(divisionCard(list, state, division, index)));
+    if (!state.divisions.length) cards.append(node('p', 'This sport has no divisions yet. Add one below.', 'staff-empty'));
 
-    // A new division at the end.
-    const add = node('form', '', 'divisions-add');
-    const addLabel = node('label', 'New division name');
-    const addInput = node('input');
-    addInput.maxLength = 80;
-    addInput.placeholder = 'For example: C North';
-    addLabel.append(addInput);
-    const addProblem = node('p', '', 'edit-problem');
-    add.append(addLabel, button('Add a division', null, 'button primary'), addProblem);
-    add.lastElementChild.previousElementSibling.type = 'submit';
-    add.onsubmit = event => {
-      event.preventDefault();
-      const name = addInput.value.replace(/\s+/g, ' ').trim();
-      const problem = nameProblem(state, name, -1);
-      if (problem) { addProblem.textContent = problem; return; }
-      change(() => setList(list, { ...state, divisions: [...state.divisions, { name, entries: [] }] }));
-    };
+    // Always in reach at the bottom of the screen.
+    const bottom = node('div', '', 'divisions-bottom');
+    bottom.append(button('Add a new division', () => addDivisionDialog(list, state), 'button primary'),
+      button('Add a new team', () => addTeamDialog(list, state), 'button primary'));
 
-    const parts = [head, note, cards, add];
+    const parts = [head, note, cards];
     if (state.notes.length) {
       const notes = node('section', '', 'divisions-notes');
       notes.append(node('h4', 'To confirm'), node('p', 'Notes shown on the public list. Remove one once it is settled.', 'staff-hint'));
@@ -195,24 +181,152 @@ function startStaffDivisions(client) {
       notes.append(items);
       parts.push(notes);
     }
+    parts.push(bottom);
     listBox.replaceChildren(...parts);
   }
 
-  function nameProblem(state, name, index) {
-    if (!name) return 'Type a name for the division.';
-    const same = state.divisions.find((division, at) => at !== index && division.name.toLowerCase() === name.toLowerCase());
-    if (same) return 'This sport already has a division called ' + same.name + '.';
-    return '';
+  function divisionCard(list, state, division, index) {
+    const card = node('section', '', 'divisions-card');
+    card.dataset.division = index;
+    card.setAttribute('aria-label', division.name);
+    const title = button('', () => divisionDialog(list, state, index), 'divisions-card-title');
+    title.append(node('span', division.name), node('small', 'Options'));
+    title.setAttribute('aria-haspopup', 'dialog');
+    title.setAttribute('aria-label', division.name + ': options');
+    const chips = node('ul', '', 'divisions-chips');
+    if (!division.entries.length) chips.append(node('li', 'Drag schools here.', 'divisions-empty'));
+    division.entries.forEach((entry, position) => {
+      const item = node('li');
+      const chip = button(divisionEntryName(entry, schools), null, 'divisions-chip');
+      chip.dataset.division = index;
+      chip.dataset.position = position;
+      chip.setAttribute('aria-haspopup', 'dialog');
+      dragOrClick(chip, list, state, index, position);
+      item.append(chip);
+      chips.append(item);
+    });
+    card.append(title, chips);
+    return card;
   }
 
-  function divisionCard(list, state, division, index, used) {
-    const card = node('section', '', 'divisions-card');
-    card.setAttribute('aria-label', division.name);
-    const bar = node('div', '', 'divisions-card-bar');
-    const update = divisions => change(() => setList(list, { ...state, divisions }));
-    const withDivision = (at, replacement) => state.divisions.map((item, position) => position === at ? replacement : item);
+  // A press that moves becomes a drag (mouse, pen or finger); a press that doesn't is a click and opens the
+  // school's options. Keyboard Enter or Space also opens them, which is the way to move without dragging.
+  function dragOrClick(chip, list, state, from, position) {
+    chip.addEventListener('click', event => { if (event.detail === 0) teamDialog(list, state, from, position); });
+    chip.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      const start = { x: event.clientX, y: event.clientY };
+      let ghost = null;
+      let target = null;
+      chip.setPointerCapture?.(event.pointerId);
+      const clear = () => listBox.querySelectorAll('.is-drop-target, .is-drop-before')
+        .forEach(item => item.classList.remove('is-drop-target', 'is-drop-before'));
+      const move = moved => {
+        if (!ghost && Math.hypot(moved.clientX - start.x, moved.clientY - start.y) < 6) return;
+        if (!ghost) {
+          ghost = node('div', chip.textContent, 'divisions-ghost');
+          document.body.append(ghost);
+          chip.classList.add('is-dragging');
+        }
+        ghost.style.left = moved.clientX + 'px';
+        ghost.style.top = moved.clientY + 'px';
+        const under = document.elementFromPoint(moved.clientX, moved.clientY);
+        const card = under?.closest?.('.divisions-card');
+        const before = under?.closest?.('.divisions-chip:not(.is-dragging)');
+        clear();
+        target = card ? { division: Number(card.dataset.division),
+          before: before && before.dataset.division === card.dataset.division ? Number(before.dataset.position) : null } : null;
+        card?.classList.add('is-drop-target');
+        if (target?.before !== null) before?.classList.add('is-drop-before');
+        // Near the top or bottom of the window, scroll so far-away divisions can be reached.
+        if (moved.clientY < 90) scrollBy(0, -14);
+        else if (moved.clientY > innerHeight - 90) scrollBy(0, 14);
+      };
+      const finish = done => {
+        chip.removeEventListener('pointermove', move);
+        chip.removeEventListener('pointerup', up);
+        chip.removeEventListener('pointercancel', cancel);
+        ghost?.remove();
+        chip.classList.remove('is-dragging');
+        clear();
+        done();
+      };
+      const up = () => finish(() => {
+        if (!ghost) teamDialog(list, state, from, position);
+        else if (target) moveEntry(list, state, from, position, target.division, target.before);
+      });
+      const cancel = () => finish(() => {});
+      chip.addEventListener('pointermove', move);
+      chip.addEventListener('pointerup', up);
+      chip.addEventListener('pointercancel', cancel);
+    });
+  }
 
-    if (renaming === index) {
+  // Moves one school: to the end of another division, or in front of the school it was dropped on.
+  function moveEntry(list, state, from, position, to, before) {
+    const divisions = copy(state.divisions);
+    const [entry] = divisions[from].entries.splice(position, 1);
+    let at = before ?? divisions[to].entries.length;
+    if (to === from && before !== null && before > position) at -= 1;
+    if (to === from && at === position) return;
+    divisions[to].entries.splice(at, 0, entry);
+    change(() => setList(list, { ...state, divisions }));
+    say(divisionEntryName(entry, schools) + (to === from ? ' moved within ' : ' moved to ') + divisions[to].name + '. Saving your draft…');
+  }
+
+  // ----- Pop-ups -----
+  const dialog = node('dialog', '', 'game-details divisions-dialog');
+  dialog.setAttribute('aria-labelledby', 'divisions-dialog-title');
+  editor.append(dialog);
+  dialog.addEventListener('click', event => { if (event.target === dialog) closeDialog(); });
+  function openDialog(title, build) {
+    const heading = node('h2', title);
+    heading.id = 'divisions-dialog-title';
+    const body = node('div', '', 'divisions-dialog-body');
+    dialog.replaceChildren(heading, body);
+    build(body);
+    dialog.append(actions(button('Close', closeDialog)));
+    if (!dialog.open) dialog.showModal();
+    body.querySelector('input, select, button')?.focus();
+  }
+  function closeDialog() { if (dialog.open) dialog.close(); }
+  function actions(...buttons) {
+    const row = node('div', '', 'actions');
+    row.append(...buttons);
+    return row;
+  }
+
+  // A school: move it, or delete it from this sport.
+  function teamDialog(list, state, from, position) {
+    const entry = state.divisions[from].entries[position];
+    const name = divisionEntryName(entry, schools);
+    openDialog(name, body => {
+      body.append(node('p', 'In ' + state.divisions[from].name + '.'));
+      const others = state.divisions.map((division, at) => ({ division, at })).filter(item => item.at !== from);
+      if (others.length) {
+        body.append(node('h3', 'Move to'));
+        const moves = node('div', '', 'divisions-dialog-moves');
+        moves.append(...others.map(({ division, at }) => button(division.name, () => {
+          closeDialog();
+          moveEntry(list, state, from, position, at, null);
+        })));
+        body.append(moves);
+      }
+      body.append(node('h3', 'Remove'), actions(button('Delete team', () => openDialog('Delete ' + name + '?', confirm => {
+        confirm.append(node('p', 'Remove ' + name + ' from this sport’s divisions? You can add it back later.'),
+          actions(button('Yes, delete team', () => {
+            closeDialog();
+            change(() => setList(list, { ...state, divisions: state.divisions.map((division, at) => at === from
+              ? { ...division, entries: division.entries.filter((_, p) => p !== position) } : division) }));
+          }, 'button primary is-danger'), button('Keep it', () => teamDialog(list, state, from, position))));
+      }), 'button secondary is-danger-outline')));
+    });
+  }
+
+  // A division: rename, reorder, or delete it.
+  function divisionDialog(list, state, index) {
+    const division = state.divisions[index];
+    openDialog(division.name, body => {
       const form = node('form', '', 'divisions-rename');
       const label = node('label', 'Division name');
       const input = node('input');
@@ -222,72 +336,95 @@ function startStaffDivisions(client) {
       const problem = node('p', '', 'edit-problem');
       const save = button('Save name', null, 'button primary');
       save.type = 'submit';
-      form.append(label, save, button('Cancel', () => { renaming = null; render(); }), problem);
+      form.append(label, save, problem);
       form.onsubmit = event => {
         event.preventDefault();
         const name = input.value.replace(/\s+/g, ' ').trim();
         const issue = nameProblem(state, name, index);
         if (issue) { problem.textContent = issue; return; }
-        update(withDivision(index, { ...division, name }));
+        closeDialog();
+        if (name !== division.name) change(() => setList(list, { ...state, divisions: state.divisions.map((item, at) =>
+          at === index ? { ...item, name } : item) }));
       };
-      bar.append(form);
-      setTimeout(() => input.focus(), 0);
-    } else if (removing === index) {
-      bar.append(node('h4', division.name), node('p', 'Remove ' + division.name +
-        (division.entries.length ? ' and its ' + division.entries.length + (division.entries.length === 1 ? ' school' : ' schools') : '') +
-        ' from this sport?', 'divisions-question'),
-        button('Yes, remove', () => update(state.divisions.filter((_, at) => at !== index)), 'button primary is-danger'),
-        button('Keep it', () => { removing = null; render(); }));
-    } else {
-      const up = button('Move up', () => update(swap(state.divisions, index, index - 1)));
-      const down = button('Move down', () => update(swap(state.divisions, index, index + 1)));
+      const up = button('Move up', () => { closeDialog(); change(() => setList(list, { ...state, divisions: swap(state.divisions, index, index - 1) })); });
+      const down = button('Move down', () => { closeDialog(); change(() => setList(list, { ...state, divisions: swap(state.divisions, index, index + 1) })); });
       up.disabled = index === 0;
       down.disabled = index === state.divisions.length - 1;
-      bar.append(node('h4', division.name),
-        button('Rename', () => { renaming = index; removing = null; render(); }), up, down,
-        button('Remove', () => { removing = index; renaming = null; render(); }));
-    }
-    card.append(bar);
-
-    // The schools, each with "Move to" and Remove.
-    const members = node('ul', '', 'divisions-members');
-    if (!division.entries.length) members.append(node('li', 'No schools yet.', 'staff-empty'));
-    division.entries.forEach((entry, position) => {
-      const item = node('li');
-      const name = node('span', divisionEntryName(entry, schools), divisionEntrySchools(entry, schools).length ? '' : 'printed-name');
-      const move = node('select');
-      move.setAttribute('aria-label', 'Move ' + divisionEntryName(entry, schools) + ' to another division');
-      move.append(new Option('Move to…', ''), ...state.divisions.filter((_, at) => at !== index).map(other => new Option(other.name, other.name)));
-      move.disabled = state.divisions.length < 2;
-      move.onchange = () => {
-        const target = state.divisions.findIndex(other => other.name === move.value);
-        if (target < 0) return;
-        update(state.divisions.map((other, at) => at === index ? { ...other, entries: other.entries.filter((_, p) => p !== position) }
-          : at === target ? { ...other, entries: [...other.entries, entry] } : other));
-      };
-      item.append(name, move, button('Remove', () =>
-        update(withDivision(index, { ...division, entries: division.entries.filter((_, p) => p !== position) }))));
-      members.append(item);
+      const count = division.entries.length;
+      body.append(form, node('h3', 'Order'), actions(up, down), node('h3', 'Remove'),
+        actions(button('Delete division', () => openDialog('Delete ' + division.name + '?', confirm => {
+          confirm.append(node('p', 'Remove ' + division.name + (count ? ' and its ' + count + (count === 1 ? ' school' : ' schools') : '') +
+            ' from this sport?' + (count ? ' Those schools will no longer be in any division for this sport.' : '')),
+          actions(button('Yes, delete division', () => {
+            closeDialog();
+            change(() => setList(list, { ...state, divisions: state.divisions.filter((_, at) => at !== index) }));
+          }, 'button primary is-danger'), button('Keep it', () => divisionDialog(list, state, index))));
+        }), 'button secondary is-danger-outline')));
     });
-    card.append(members);
+  }
 
-    // Add a school that isn't already in this sport.
-    const add = node('div', '', 'divisions-add-school');
-    const choose = node('select');
-    choose.setAttribute('aria-label', 'Add a school to ' + division.name);
-    const available = Object.entries(schools).filter(([slug]) => !used.has(slug) &&
-      ![...used].some(entry => entry.split('/').includes(slug)))
+  function addDivisionDialog(list, state) {
+    openDialog('Add a new division', body => {
+      const form = node('form', '', 'divisions-rename');
+      const label = node('label', 'Division name');
+      const input = node('input');
+      input.maxLength = 80;
+      input.placeholder = 'For example: C North';
+      label.append(input);
+      const problem = node('p', '', 'edit-problem');
+      const add = button('Add division', null, 'button primary');
+      add.type = 'submit';
+      form.append(label, add, problem);
+      form.onsubmit = event => {
+        event.preventDefault();
+        const name = input.value.replace(/\s+/g, ' ').trim();
+        const issue = nameProblem(state, name, -1);
+        if (issue) { problem.textContent = issue; return; }
+        closeDialog();
+        change(() => setList(list, { ...state, divisions: [...state.divisions, { name, entries: [] }] }));
+      };
+      body.append(node('p', 'It is added at the end. Drag schools into it, or use Add a new team.'), form);
+    });
+  }
+
+  // A school not already in this sport, into the division the editor picks.
+  function addTeamDialog(list, state) {
+    const used = state.divisions.flatMap(division => division.entries.flatMap(entry => entry.split('/')));
+    const available = Object.entries(schools).filter(([slug]) => !used.includes(slug))
       .sort(([, a], [, b]) => a.name.localeCompare(b.name));
-    choose.append(new Option(available.length ? 'Add a school…' : 'Every school is already in this sport', ''),
-      ...available.map(([slug, school]) => new Option(school.name, slug)));
-    choose.disabled = !available.length;
-    choose.onchange = () => {
-      if (!choose.value) return;
-      update(withDivision(index, { ...division, entries: [...division.entries, choose.value] }));
-    };
-    add.append(choose);
-    card.append(add);
-    return card;
+    openDialog('Add a new team', body => {
+      if (!state.divisions.length) { body.append(node('p', 'Add a division first, then add teams to it.')); return; }
+      if (!available.length) { body.append(node('p', 'Every school in the directory is already in this sport.')); return; }
+      const form = node('form', '', 'divisions-add-team');
+      const schoolLabel = node('label', 'School');
+      const school = node('select');
+      school.append(new Option('Choose a school', ''), ...available.map(([slug, item]) => new Option(item.name, slug)));
+      schoolLabel.append(school);
+      const divisionLabel = node('label', 'Division');
+      const division = node('select');
+      division.append(...state.divisions.map((item, at) => new Option(item.name, String(at))));
+      divisionLabel.append(division);
+      const problem = node('p', '', 'edit-problem');
+      const add = button('Add team', null, 'button primary');
+      add.type = 'submit';
+      form.append(schoolLabel, divisionLabel, add, problem);
+      form.onsubmit = event => {
+        event.preventDefault();
+        if (!school.value) { problem.textContent = 'Choose a school.'; return; }
+        const at = Number(division.value);
+        closeDialog();
+        change(() => setList(list, { ...state, divisions: state.divisions.map((item, position) => position === at
+          ? { ...item, entries: [...item.entries, school.value] } : item) }));
+      };
+      body.append(form);
+    });
+  }
+
+  function nameProblem(state, name, index) {
+    if (!name) return 'Type a name for the division.';
+    const same = state.divisions.find((division, at) => at !== index && division.name.toLowerCase() === name.toLowerCase());
+    if (same) return 'This sport already has a division called ' + same.name + '.';
+    return '';
   }
 
   function swap(items, from, to) {
@@ -304,16 +441,6 @@ function startStaffDivisions(client) {
       button('Not yet', () => { confirmBox.hidden = true; }));
     confirmBox.append(node('p', question), actions);
     confirmBox.hidden = false;
-    actions.firstChild.focus();
-  }
-
-  // A question beside the control that asked it (for a single list's reset).
-  function askInline(place, question, yesText, onYes) {
-    const box = node('div', '', 'website-confirm');
-    const actions = node('div', '', 'actions');
-    actions.append(button(yesText, onYes, 'button primary'), button('Not yet', () => box.remove()));
-    box.append(node('p', question), actions);
-    place.after(box);
     actions.firstChild.focus();
   }
 
@@ -352,7 +479,6 @@ function startStaffDivisions(client) {
   undoButton.onclick = () => {
     if (!undoStack.length) return;
     edits = undoStack.pop();
-    renaming = removing = null;
     render();
     saveSoon();
   };
