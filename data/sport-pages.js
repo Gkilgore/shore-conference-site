@@ -260,7 +260,7 @@ const shoreSportPages = {
         name: 'Coaches Cup',
         short: 'Coaches Cup',
         about: 'First played in 2024.',
-        // Real finals, newest first. Jackson Memorial stays a plain name until it is matched to a directory school.
+        // Real finals, newest first. Jackson Memorial is not the directory’s Jackson Township, so it stays a plain name.
         history: [
           { season: '2026', champion: 'wall-township', championSeed: 2, runnerUp: 'freehold-boro', runnerUpSeed: 1, score: '55–40' },
           { season: '2025', champion: 'Jackson Memorial', championSeed: 1, runnerUp: 'manchester-township', runnerUpSeed: 2, score: '65–57' },
