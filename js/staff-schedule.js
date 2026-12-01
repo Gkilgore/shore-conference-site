@@ -141,7 +141,8 @@ function startStaffSchedule(client, invite) {
   function addGameFor(team) {
     openEditor(null);
     if (!team) return;
-    for (const name of ['sport', 'gender', 'level', 'season']) fields[name].value = team[name];
+    // Rebuild the dropdowns for this team: the empty editor has no gender or level options to pick from.
+    refreshGameSports({ sport: team.sport, gender: team.gender, level: team.level, season: team.season });
     fields.game_date.focus();
   }
   function feedback(text) {
@@ -286,7 +287,12 @@ function startStaffSchedule(client, invite) {
     fields.sport.value = preferredTeam.sport && sports.includes(preferredTeam.sport) ? preferredTeam.sport : '';
     fields.sport.disabled = state !== 'ready' || !teams.sports().length;
 
-    const sportTeams = listedTeams.filter(team => team.sport === fields.sport.value);
+    // A team known only from its games or posting records may be missing from the list; keep it choosable.
+    const preferredListed = preferredTeam.sport === fields.sport.value && preferredTeam.gender && preferredTeam.level;
+    const sportTeams = listedTeams.filter(team => team.sport === fields.sport.value)
+      .concat(preferredListed && !listedTeams.some(team => team.sport === preferredTeam.sport &&
+        team.gender === preferredTeam.gender && team.level === preferredTeam.level)
+        ? [{ sport: preferredTeam.sport, gender: preferredTeam.gender, level: preferredTeam.level, season: preferredTeam.season }] : []);
     const genders = [...new Set(sportTeams.map(team => team.gender))]
       .sort((first, second) => ['Boys', 'Girls', 'Coed'].indexOf(first) - ['Boys', 'Girls', 'Coed'].indexOf(second));
     fields.gender.replaceChildren(...genders.map(gender => new Option(gender, gender)));
@@ -529,7 +535,9 @@ function startStaffSchedule(client, invite) {
     if (!calendar) showList(visible);
     if (canEdit) await teams.load();
     if (stopped || request !== loadNumber) return;
-    refreshGameSports(activeGame?.teams ?? { sport: fields.sport.value });
+    // Keep what the editor already shows (a team picked for a new game) when the team list arrives.
+    refreshGameSports(activeGame?.teams ?? { sport: fields.sport.value, gender: fields.gender.value,
+      level: fields.level.value, season: fields.season.value });
     teams.render();
     teamSchedule.render();
   }
