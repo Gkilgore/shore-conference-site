@@ -275,19 +275,19 @@ const shoreSportPages = {
     tournaments: [
       {
         key: 'sct',
-        name: 'Shore Conference Tournament',
+        name: 'Shore Conference Tournament Team Champions',
         short: 'SCT',
         format: 'points',
         about: 'Team champions since 1975.',
         // Real team champions, newest first. Jackson Memorial is not the directory's Jackson Township, so it
-        // stays a plain name. 1992, 1994 and 2021 were not in the list provided.
+        // stays a plain name. No tournament was held in 1992, 1994 or 2021.
         history: [
           { season: '2026', champion: 'howell' },
           { season: '2025', champion: 'saint-john-vianney' },
           { season: '2024', champion: 'saint-john-vianney' },
           { season: '2023', champion: 'christian-brothers-academy' },
           { season: '2022', champion: 'christian-brothers-academy' },
-          { season: '2021', note: 'Result not entered yet' },
+          { season: '2021', note: 'No tournament (COVID-19)' },
           { season: '2020', champion: 'howell' },
           { season: '2019', champion: 'howell' },
           { season: '2018', champion: 'saint-john-vianney' },
@@ -314,9 +314,9 @@ const shoreSportPages = {
           { season: '1997', champion: 'southern-regional' },
           { season: '1996', champion: 'brick-memorial' },
           { season: '1995', champion: 'brick-memorial' },
-          { season: '1994', note: 'Result not entered yet' },
+          { season: '1994', note: 'No tournament (severe snowstorm)' },
           { season: '1993', champion: 'brick-memorial' },
-          { season: '1992', note: 'Result not entered yet' },
+          { season: '1992', note: 'No tournament (skin infection outbreak)' },
           { season: '1991', champion: 'brick-memorial' },
           { season: '1990', champion: 'brick-memorial' },
           { season: '1989', champion: 'brick-memorial' },
