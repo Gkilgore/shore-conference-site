@@ -715,6 +715,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* "Off-site, needs a bus": a checkbox beside each venue and in the add form. */
 .venue-offsite { display: flex; flex: 0 0 auto; align-items: center; gap: 0.45rem; min-height: 2.5rem; font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: normal; cursor: pointer; }
 .venue-offsite input { width: 1.2rem; min-height: 1.2rem; margin: 0; accent-color: var(--school-color); }
+.venue-offsite-tag { flex: 0 0 auto; padding: 0.15rem 0.5rem; background: var(--school-color); color: var(--school-ink); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.venue-offsite:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+#venue-offsite-note { flex-basis: 100%; }
 .venue-add label.venue-offsite { display: flex; flex: 0 0 auto; align-self: end; min-height: 2.75rem; font-size: 0.95rem; text-transform: none; letter-spacing: normal; }
 
 /* Transportation contact. */
