@@ -1,5 +1,6 @@
 // Groups and labels the division lists for the Information page. No page access, so tests can run it.
-function seasonLabel(list) {
+// Named for division lists: js/team-info.js has its own seasonLabel(season, year), and pages load both.
+function divisionSeasonLabel(list) {
   return list.season === 'Winter' ? 'Winter ' + list.year + '–' + String(list.year + 1).slice(2) : list.season + ' ' + list.year;
 }
 
@@ -19,7 +20,7 @@ function divisionListKey(list) {
 function divisionGroups(lists) {
   const groups = [];
   for (const list of lists) {
-    const label = seasonLabel(list);
+    const label = divisionSeasonLabel(list);
     let group = groups.find(item => item.label === label);
     if (!group) groups.push(group = { label, teams: [] });
     group.teams.push({ label: divisionTeamLabel(list, lists), list });

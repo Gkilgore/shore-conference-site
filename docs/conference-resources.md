@@ -48,11 +48,19 @@ How each list was checked on November 13:
 - Gymnastics, track, softball and both basketball lists have uneven column layouts, so their pages were read by eye as well.
 - Baseball, both golf lists, both lacrosse lists, boys' tennis, boys' volleyball and flag football were checked against their PDFs' text in page layout.
 
+## Division changes from Website updates (December 1, 2026)
+
+Conference admins and site admins can change any sport's divisions in the staff **Website updates** tab, **Divisions**: add, rename, reorder or remove divisions, and move, add or remove schools. Changes save as a private draft and go public only with **Publish changes**; each publish keeps a version to restore.
+
+- Only changed lists are stored, as the `divisions` site page (`site_pages`, migration `20261211000100_division_pages.sql`), keyed like `resources.html?team=` (`divisionListKey`). A sport nobody changed keeps showing its official list from `data/conference-resources.js`.
+- `js/division-edits.js` applies the published changes on the Information page and school pages. A changed list's pop-up says "Updated by the conference office on …" and its button reads **Original saved list**.
+- `tests/division-breakdowns.test.mjs` still checks the official lists against the transcriptions; office changes are not part of that check.
+
 ## Where each fact lives
 
 | Fact | Where | Who can change it |
 | --- | --- | --- |
-| Division lists and a team's division | `data/conference-resources.js`, `divisionLists` | Greg, by pull request |
+| Division lists and a team's division | The official lists in `data/conference-resources.js`, `divisionLists`; changes made in the staff Website updates tab, Divisions | Official lists: Greg, by pull request. Changes: conference admins and site admins, private until published |
 | School athletics website links | `data/conference-resources.js`, `schoolSites` | Greg, by pull request |
 | What the conference has posted for a tournament | `data/conference-resources.js`, `tournamentSources` | Greg, by pull request |
 | A tournament's rules link, director and key dates | The tournament itself, "Rules and dates" on the staff Tournaments tab | Conference admins and site admins. Private until published. |

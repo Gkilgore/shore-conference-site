@@ -40,6 +40,8 @@ function startStaffSchedule(client, invite) {
   const websiteTab = document.getElementById('staff-website-tab');
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
+  // Its Divisions side tab: change a sport's divisions and schools.
+  const divisionsEditor = startStaffDivisions(client);
   const status = document.getElementById('schedule-status');
   const list = document.getElementById('schedule-games');
   const calendarTarget = document.getElementById('calendar');
@@ -1440,6 +1442,7 @@ function startStaffSchedule(client, invite) {
     tournaments.stop();
     documents.stop();
     website.stop();
+    divisionsEditor.stop();
     social.stop();
     documentsTab.onclick = null;
     websiteTab.onclick = null;

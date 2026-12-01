@@ -52,6 +52,8 @@
   <script defer src="js/staff-documents.js"></script>
   <script defer src="js/site-pages.js"></script>
   <script defer src="js/staff-website.js"></script>
+  <script defer src="js/division-edits.js"></script>
+  <script defer src="js/staff-divisions.js"></script>
   <script defer src="js/admin.js"></script>
 </head>
 <body>
@@ -502,45 +504,74 @@
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
           <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
             <h3 id="website-title" tabindex="-1">Website updates</h3>
-            <p class="staff-hint">This is the public Information page exactly as visitors see it. Choose Edit this page to change it.</p>
-            <div id="website-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>
-              <p class="website-banner-title" tabindex="-1">Editing mode</p>
-              <p>You are changing the public website. Your changes save as a private draft. Visitors see nothing new until you press Publish changes.</p>
-              <div class="actions">
-                <button id="website-publish" class="button primary" type="button">Publish changes</button>
-                <button id="website-undo" class="button secondary" type="button" disabled>Undo last change</button>
-                <button id="website-discard" class="button secondary" type="button">Discard all changes</button>
-                <button id="website-done" class="button secondary" type="button">Done editing</button>
-              </div>
-              <div id="website-confirm" class="website-confirm" hidden></div>
-            </div>
-            <div id="website-toolbar" class="website-toolbar">
-              <button id="website-edit" class="button primary" type="button">Edit this page</button>
-              <button id="website-publish-view" class="button secondary" type="button" hidden>Publish changes</button>
-              <a class="button secondary" href="resources.html#about" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
-            </div>
-            <p id="website-status" class="website-status" role="status" aria-live="polite"></p>
+            <p class="staff-hint">Change what visitors see on the public Information page. Choose a section on the left.</p>
             <div class="side-layout website-page">
               <nav class="side-tabs" aria-label="Information page sections">
-                <span class="side-tab" aria-current="true">About</span>
+                <button id="website-tab-about" class="side-tab" type="button" aria-current="true">About</button>
                 <span class="side-tab is-soon">History <small>Coming soon</small></span>
-                <span class="side-tab is-soon">Divisions <small>Coming soon</small></span>
+                <button id="website-tab-divisions" class="side-tab" type="button">Divisions</button>
                 <span class="side-tab is-soon">Tournaments <small>Coming soon</small></span>
                 <span class="side-tab is-soon">Documents <small>Coming soon</small></span>
                 <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
               </nav>
               <div class="side-panels">
-                <section class="panel" aria-labelledby="website-about-title">
-                  <h2 id="website-about-title">About the conference</h2>
-                  <div id="website-blocks" class="website-blocks"></div>
-                </section>
+                <div id="website-about-editor" class="website-editor">
+                  <p class="staff-hint">This is the About section exactly as visitors see it. Choose Edit this page to change it.</p>
+                  <div id="website-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>
+                    <p class="website-banner-title" tabindex="-1">Editing mode</p>
+                    <p>You are changing the public website. Your changes save as a private draft. Visitors see nothing new until you press Publish changes.</p>
+                    <div class="actions">
+                      <button id="website-publish" class="button primary" type="button">Publish changes</button>
+                      <button id="website-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                      <button id="website-discard" class="button secondary" type="button">Discard all changes</button>
+                      <button id="website-done" class="button secondary" type="button">Done editing</button>
+                    </div>
+                    <div id="website-confirm" class="website-confirm" hidden></div>
+                  </div>
+                  <div id="website-toolbar" class="website-toolbar">
+                    <button id="website-edit" class="button primary" type="button">Edit this page</button>
+                    <button id="website-publish-view" class="button secondary" type="button" hidden>Publish changes</button>
+                    <a class="button secondary" href="resources.html#about" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                  </div>
+                  <p id="website-status" class="website-status" role="status" aria-live="polite"></p>
+                  <section class="panel" aria-labelledby="website-about-title">
+                    <h2 id="website-about-title">About the conference</h2>
+                    <div id="website-blocks" class="website-blocks"></div>
+                  </section>
+                  <details id="website-versions" class="website-versions" hidden>
+                    <summary>Past published versions</summary>
+                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                    <ul id="website-version-list"></ul>
+                  </details>
+                </div>
+                <!-- Divisions: pick a sport, then add, rename, reorder or remove divisions and move, add or remove schools.
+                     Changes are a private draft until Publish changes; sports nobody changed keep the official lists. -->
+                <div id="website-divisions-editor" class="website-editor" hidden>
+                  <div id="divisions-banner" class="website-banner" role="region" aria-label="Editing divisions">
+                    <p class="website-banner-title" tabindex="-1">Editing divisions</p>
+                    <p>Your changes save as a private draft. Visitors keep seeing the current lists until you press Publish changes.</p>
+                    <div class="actions">
+                      <button id="divisions-publish" class="button primary" type="button">Publish changes</button>
+                      <button id="divisions-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                      <button id="divisions-discard" class="button secondary" type="button">Discard all changes</button>
+                      <a class="button secondary" href="resources.html#divisions" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                    </div>
+                    <div id="divisions-confirm" class="website-confirm" hidden></div>
+                  </div>
+                  <p id="divisions-status" class="website-status" role="status" aria-live="polite"></p>
+                  <section class="panel" aria-labelledby="website-divisions-title">
+                    <h2 id="website-divisions-title" tabindex="-1">Divisions</h2>
+                    <div id="divisions-picker" class="divisions-picker"></div>
+                    <div id="divisions-list" class="divisions-list" hidden></div>
+                  </section>
+                  <details id="divisions-versions" class="website-versions" hidden>
+                    <summary>Past published versions</summary>
+                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                    <ul id="divisions-version-list"></ul>
+                  </details>
+                </div>
               </div>
             </div>
-            <details id="website-versions" class="website-versions" hidden>
-              <summary>Past published versions</summary>
-              <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
-              <ul id="website-version-list"></ul>
-            </details>
           </section>
           <section id="staff-documents-panel" class="staff-panel" aria-labelledby="documents-title" hidden>
             <h3 id="documents-title" tabindex="-1">Documents</h3>

@@ -96,8 +96,12 @@ if (showTeams) {
 const saveCalls = [];
 const transportationEmails = [];
 // Website updates preview store: draft, published copy and versions, in memory only.
-const sitePage = {draft:null, published:null, published_at:null, draft_updated_at:null, versions:[]};
+// One in-memory store per site page (about, divisions).
+const sitePages = {};
+const pageStore = slug => sitePages[slug] ??= {draft:null, published:null, published_at:null, draft_updated_at:null, versions:[]};
+const sitePage = pageStore('about');
 window.previewSitePage = sitePage;
+window.previewSitePages = sitePages;
 const client = {
   storage: {from: () => ({upload: async () => ({}), remove: async () => ({})})},
   functions: {invoke: async (name, options) => { transportationEmails.push({name,options}); return {data:{sent:true}}; }},
@@ -118,16 +122,16 @@ const client = {
       return {data:{...item,added:true}};
     }
     // Website updates: an in-memory page with a draft, a published copy and versions.
-    if (name === 'read_site_page_draft') return {data:{...sitePage, versions:sitePage.versions.slice().reverse()}};
-    if (name === 'save_site_page_draft') { sitePage.draft = args.p_content; sitePage.draft_updated_at = new Date().toISOString(); return {data:sitePage.draft_updated_at}; }
+    if (name === 'read_site_page_draft') return {data:{...pageStore(args.p_slug), versions:pageStore(args.p_slug).versions.slice().reverse()}};
+    if (name === 'save_site_page_draft') { pageStore(args.p_slug).draft = args.p_content; pageStore(args.p_slug).draft_updated_at = new Date().toISOString(); return {data:pageStore(args.p_slug).draft_updated_at}; }
     if (name === 'publish_site_page') {
-      if (!sitePage.draft) return {data:null,error:{message:'There are no changes to publish.'}};
-      sitePage.published = sitePage.draft; sitePage.published_at = new Date().toISOString(); sitePage.draft = null;
-      sitePage.versions.push({id:sitePage.versions.length + 1, published_at:sitePage.published_at, published_by:'office@example.org', content:sitePage.published});
-      return {data:sitePage.published_at};
+      if (!pageStore(args.p_slug).draft) return {data:null,error:{message:'There are no changes to publish.'}};
+      pageStore(args.p_slug).published = pageStore(args.p_slug).draft; pageStore(args.p_slug).published_at = new Date().toISOString(); pageStore(args.p_slug).draft = null;
+      pageStore(args.p_slug).versions.push({id:pageStore(args.p_slug).versions.length + 1, published_at:pageStore(args.p_slug).published_at, published_by:'office@example.org', content:pageStore(args.p_slug).published});
+      return {data:pageStore(args.p_slug).published_at};
     }
-    if (name === 'discard_site_page_draft') { sitePage.draft = null; return {data:null}; }
-    if (name === 'restore_site_page_version') { sitePage.draft = sitePage.versions.find(v => v.id === args.p_version).content; return {data:sitePage.draft}; }
+    if (name === 'discard_site_page_draft') { pageStore(args.p_slug).draft = null; return {data:null}; }
+    if (name === 'restore_site_page_version') { const store = pageStore(args.p_slug); store.draft = store.versions.find(v => v.id === args.p_version).content; return {data:store.draft}; }
     if (name === 'list_staff_access') return {data:{actor_role:'site_admin',accounts}};
     if (name === 'review_schedule_publication' && showTeams) return {data:previewGroups};
     if (name === 'game_link_status' && showTeams) return {data:previewGames.map((game, index) => ({game_id:game.id, linked:index % 3 !== 1, reason:index % 3 !== 1 ? 'On the conference calendar' : 'Time doesn’t match'}))};
