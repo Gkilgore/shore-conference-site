@@ -502,7 +502,30 @@
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
           <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
             <h3 id="website-title" tabindex="-1">Website updates</h3>
-            <p class="staff-hint">This is the public Information page exactly as visitors see it. Choose Edit this page to change it.</p>
+            <!-- Ask the assistant: describe the change (and attach a PDF if it helps); review the suggestion before using it. -->
+            <form id="website-assistant" class="website-assistant" aria-labelledby="website-ask-label">
+              <label id="website-ask-label" for="website-ask">What would you like to change?</label>
+              <textarea id="website-ask" rows="3" maxlength="2000" placeholder="For example: Add the dates from this PDF where they fit best. Or: Make the mission section shorter and easier to read."></textarea>
+              <div class="website-assistant-row">
+                <label class="button secondary website-attach">Attach a PDF<input id="website-pdf" type="file" accept="application/pdf,.pdf"></label>
+                <span id="website-pdf-name" class="website-pdf-name"></span>
+                <button id="website-pdf-clear" class="button secondary" type="button" hidden>Remove the PDF</button>
+                <button id="website-ask-go" class="button primary" type="submit">Suggest a version</button>
+              </div>
+              <p class="staff-hint">Use public conference information only. An attached PDF is sent to the AI service so it can be read.</p>
+            </form>
+            <div id="website-review" class="website-review" role="region" aria-label="Suggested version" hidden>
+              <p class="website-review-title" tabindex="-1">Suggested version: nothing has changed yet</p>
+              <p id="website-review-summary"></p>
+              <p id="website-review-developer" class="website-review-developer" hidden></p>
+              <ul id="website-review-notes" class="website-review-notes" hidden></ul>
+              <p>Changed and new parts are marked below. Use this version to save it as your draft; it goes public only when you publish.</p>
+              <div class="actions">
+                <button id="website-review-use" class="button primary" type="button">Use this version</button>
+                <button id="website-review-more" class="button secondary" type="button">Ask for changes</button>
+                <button id="website-review-reset" class="button secondary" type="button">Start over</button>
+              </div>
+            </div>
             <div id="website-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>
               <p class="website-banner-title" tabindex="-1">Editing mode</p>
               <p>You are changing the public website. Your changes save as a private draft. Visitors see nothing new until you press Publish changes.</p>
@@ -515,7 +538,7 @@
               <div id="website-confirm" class="website-confirm" hidden></div>
             </div>
             <div id="website-toolbar" class="website-toolbar">
-              <button id="website-edit" class="button primary" type="button">Edit this page</button>
+              <button id="website-edit" class="button secondary" type="button">Fine-tune by hand</button>
               <button id="website-publish-view" class="button secondary" type="button" hidden>Publish changes</button>
               <a class="button secondary" href="resources.html#about" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
             </div>
