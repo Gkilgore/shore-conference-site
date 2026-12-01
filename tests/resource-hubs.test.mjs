@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(read('data/conference-resources.js') + read('js/resource-lists.js') +
-  ';globalThis.api = { divisionGroups, divisionTeamLabel, seasonLabel, lists: shoreConferenceResources.divisionLists, resources: shorePublicResources };', context);
+  ';globalThis.api = { divisionGroups, divisionTeamLabel, seasonLabel: divisionSeasonLabel, lists: shoreConferenceResources.divisionLists, resources: shorePublicResources };', context);
 const { divisionGroups, lists, resources } = context.api;
 const groups = divisionGroups(lists);
 const teams = label => groups.find(group => group.label === label).teams.map(team => team.label);

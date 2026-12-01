@@ -1119,3 +1119,53 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-versions summary { cursor: pointer; font-weight: 800; }
 .website-versions ul { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .website-versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border: var(--frame); background: white; }
+
+/* Website updates side tabs are buttons here (About, Divisions). */
+.website-page button.side-tab { border: 0; font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.website-editor { display: grid; gap: 0.75rem; min-width: 0; }
+
+/* Divisions editor: one sport at a time; each division a framed card with its schools. */
+.divisions-picker { display: grid; gap: 0.6rem; }
+.divisions-picker .division-teams .button { display: grid; gap: 0.15rem; }
+.divisions-changed { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+.divisions-list { display: grid; gap: 0.9rem; }
+.divisions-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+#staff-website-panel .divisions-head h3 { margin: 0 auto 0 0; font-size: 1.3rem; font-weight: 800; letter-spacing: normal; }
+.divisions-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
+.divisions-card { display: grid; align-content: start; gap: 0.5rem; padding: 0 0.75rem 0.75rem; border: 2px solid var(--school-color); background: white; min-width: 0; }
+.divisions-card.is-drop-target { border-color: var(--ink); background: var(--paper); }
+/* The division's name is its options button. */
+.divisions-card-title { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0 -0.75rem; padding: 0.6rem 0.75rem;
+  border: 0; background: var(--school-color); color: var(--school-ink); font: inherit; font-size: 1.05rem; font-weight: 800; text-align: left; cursor: pointer; }
+.divisions-card-title small { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.divisions-card-title:is(:hover, :focus-visible) { background: var(--ink); color: white; }
+.divisions-chips { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+/* A school: drag it to move it, or click it for its options. No page scrolling starts on a chip, so a finger can drag. */
+.divisions-chip { width: 100%; min-height: 2.75rem; padding: 0.45rem 0.65rem; border: var(--control-frame); background: white; color: var(--ink);
+  font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: grab; touch-action: none; user-select: none; }
+.divisions-chip:is(:hover, :focus-visible) { background: var(--school-accent); color: var(--accent-ink); }
+.divisions-chip.is-dragging { opacity: 0.35; }
+.divisions-chip.is-drop-before { outline: 3px solid var(--ink); outline-offset: 1px; }
+.divisions-empty { padding: 0.6rem; border: var(--frame); color: var(--muted); text-align: center; }
+.divisions-ghost { position: fixed; z-index: 1000; transform: translate(-50%, -60%); padding: 0.45rem 0.75rem; border: 2px solid var(--ink);
+  background: var(--yellow); color: var(--ink); font-weight: 800; pointer-events: none; white-space: nowrap; }
+/* Add buttons, always at the bottom of the screen. */
+.divisions-bottom { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 0.6rem; padding: 0.75rem; border: var(--frame); background: white; }
+/* Options pop-ups. */
+.game-details.divisions-dialog { width: min(30rem, calc(100% - 2rem)); }
+.divisions-dialog h2 { margin: 0 0 0.5rem; }
+.divisions-dialog-body { display: grid; gap: 0.6rem; }
+.divisions-dialog-body h3 { margin: 0.4rem 0 0; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+.divisions-dialog-body p { margin: 0; }
+.divisions-dialog-body .actions { margin: 0; }
+.divisions-dialog-moves { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#workspace .divisions-dialog .button.is-danger { background: var(--red); border-color: var(--red); color: white; }
+#workspace .divisions-dialog .button.is-danger-outline { border-color: var(--red); color: var(--red); }
+#workspace .divisions-dialog .button.is-danger-outline:is(:hover, :focus-visible) { background: var(--red); color: white; }
+.divisions-rename, .divisions-add-team { display: grid; gap: 0.5rem; }
+.divisions-rename label, .divisions-add-team label { display: grid; gap: 0.3rem; font-weight: 700; }
+.divisions-rename .button, .divisions-add-team .button { justify-self: start; }
+.divisions-notes { display: grid; gap: 0.4rem; padding: 0.85rem; border: var(--frame); background: white; }
+.divisions-notes h4 { margin: 0; }
+.divisions-notes ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.divisions-notes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }

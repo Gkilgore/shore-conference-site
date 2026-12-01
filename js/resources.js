@@ -93,7 +93,12 @@
     const notes = dialog.querySelector('.division-notes');
     notes.hidden = !breakdown.notes.length;
     notes.querySelector('ul').replaceChildren(...breakdown.notes.map(note => node('li', note)));
-    dialog.querySelector('.doc-meta').textContent = 'From the saved conference list. Checked ' + breakdown.reviewed + '.';
+    // A list the conference office changed says so; the official list stays one click away.
+    const edited = team.list.editedAt;
+    dialog.querySelector('.doc-meta').textContent = edited
+      ? 'Updated by the conference office on ' + new Date(edited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '.'
+      : 'From the saved conference list. Checked ' + breakdown.reviewed + '.';
+    dialog.querySelector('.actions a').textContent = edited ? 'Original saved list' : 'Saved list';
     dialog.querySelector('.actions a').href = team.list.url;
     opener = button;
     dialog.showModal();
@@ -101,6 +106,8 @@
   }
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); opener = null; });
+  // Changes the conference office published replace those lists in place, so the buttons below open them.
+  if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
   // A link such as resources.html?team=girls-soccer-fall-2026&division=A%20Central#divisions (from a school
   // page's Division line) opens that sport's pop-up, scrolled to the named division.
   const wanted = new URLSearchParams(location.search);

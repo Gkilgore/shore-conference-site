@@ -62,8 +62,12 @@ if (school) {
     siteLink.href = site.url;
     siteLink.hidden = false;
   }
-  window.addEventListener('shore:calendar-view', ({ detail }) =>
-    renderTeamInfo(document.getElementById('team-info'), { school: schoolSlug, ...detail }, { quietWhenAll: true }));
+  // The division line follows the calendar's team, and redraws if the conference office's changes arrive later.
+  let teamView = null;
+  const showTeamInfo = () => teamView && renderTeamInfo(document.getElementById('team-info'), { school: schoolSlug, ...teamView }, { quietWhenAll: true });
+  window.addEventListener('shore:calendar-view', ({ detail }) => { teamView = detail; showTeamInfo(); });
+  window.addEventListener('shore:divisions-updated', showTeamInfo);
+  if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
 
   let games = sample ? sampleGames.filter(game => game.school === schoolSlug).map(game => ({
     title: teamLabel(game) + (game.home_away === 'Home' ? ' vs. ' : ' at ') +
