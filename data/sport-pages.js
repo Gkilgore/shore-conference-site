@@ -255,6 +255,18 @@ const shoreSportPages = {
           { season: '1972', champion: 'brick-township', runnerUp: 'point-pleasant-borough', score: '37–27' },
         ],
       },
+      {
+        key: 'coaches-cup',
+        name: 'Coaches Cup',
+        short: 'Coaches Cup',
+        about: 'First played in 2024.',
+        // Real finals, newest first. Jackson Memorial stays a plain name until it is matched to a directory school.
+        history: [
+          { season: '2026', champion: 'wall-township', championSeed: 2, runnerUp: 'freehold-boro', runnerUpSeed: 1, score: '55–40' },
+          { season: '2025', champion: 'Jackson Memorial', championSeed: 1, runnerUp: 'manchester-township', runnerUpSeed: 2, score: '65–57' },
+          { season: '2024', champion: 'middletown-south', runnerUp: 'toms-river-north', score: '41–29' },
+        ],
+      },
     ],
   },
 };
