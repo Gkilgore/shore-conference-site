@@ -36,6 +36,10 @@ function startStaffSchedule(client, invite) {
   const documentsTab = document.getElementById('staff-documents-tab');
   const documentsPanel = document.getElementById('staff-documents-panel');
   const documents = startStaffDocuments(client);
+  // Website updates: the conference admin view edits the public Information page, like Documents.
+  const websiteTab = document.getElementById('staff-website-tab');
+  const websitePanel = document.getElementById('staff-website-panel');
+  const website = startStaffWebsite(client);
   const status = document.getElementById('schedule-status');
   const list = document.getElementById('schedule-games');
   const calendarTarget = document.getElementById('calendar');
@@ -241,7 +245,7 @@ function startStaffSchedule(client, invite) {
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
   const addressTabs = { schedule: scheduleTab, games: gamesTab, teams: teamsTab, opponents: opponentsTab,
     transportation: transportationTab, settings: settingsTab, tournaments: tournamentsTab,
-    documents: documentsTab, access: accessTab };
+    documents: documentsTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
   const addressName = () => {
@@ -337,7 +341,9 @@ function startStaffSchedule(client, invite) {
     // Not for ADs, and not for a site admin looking at a school. A site admin reaches it through the Conference office view.
     tournamentsTab.hidden = role !== 'conference_office';
     documentsTab.hidden = role !== 'conference_office';
-    if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden)) showSchedule(true);
+    websiteTab.hidden = role !== 'conference_office';
+    if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
+      (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
@@ -1005,7 +1011,7 @@ function startStaffSchedule(client, invite) {
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [gamesPanel, gamesTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
-      [documentsPanel, documentsTab]]) {
+      [documentsPanel, documentsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
     }
@@ -1188,6 +1194,22 @@ function startStaffSchedule(client, invite) {
     document.getElementById('documents-title').focus();
   }
   documentsTab.onclick = openDocuments;
+
+  function openWebsite() {
+    hidePanels();
+    websitePanel.hidden = false;
+    websiteTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true;
+    addGame.hidden = true;
+    importButton.hidden = true;
+    title.textContent = 'Shore Conference';
+    applySchoolTheme(client, null);
+    conferenceTheme = true;
+    publicLink.hidden = true;
+    website.load();
+    document.getElementById('website-title').focus();
+  }
+  websiteTab.onclick = openWebsite;
 
   async function openStaffAccess() {
     if (!mayManageAccess || accessTab.hidden) return;
@@ -1417,8 +1439,10 @@ function startStaffSchedule(client, invite) {
     opponents.stop();
     tournaments.stop();
     documents.stop();
+    website.stop();
     social.stop();
     documentsTab.onclick = null;
+    websiteTab.onclick = null;
     tournamentsTab.onclick = null;
     tournamentsTab.disabled = false;
     accessTab.onclick = null;

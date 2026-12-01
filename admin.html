@@ -50,6 +50,8 @@
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
   <script defer src="js/staff-documents.js"></script>
+  <script defer src="js/site-pages.js"></script>
+  <script defer src="js/staff-website.js"></script>
   <script defer src="js/admin.js"></script>
 </head>
 <body>
@@ -112,6 +114,7 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
+            <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
           <div>
@@ -494,6 +497,50 @@
                 <p id="tournament-bus-status" role="status"></p><button class="button primary" type="submit">Save my school’s bus details</button>
               </form>
             </section>
+          </section>
+          <!-- Website updates: the Information page as visitors see it, edited in place. Edits are a private draft
+               until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
+          <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
+            <h3 id="website-title" tabindex="-1">Website updates</h3>
+            <p class="staff-hint">This is the public Information page exactly as visitors see it. Choose Edit this page to change it.</p>
+            <div id="website-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>
+              <p class="website-banner-title" tabindex="-1">Editing mode</p>
+              <p>You are changing the public website. Your changes save as a private draft. Visitors see nothing new until you press Publish changes.</p>
+              <div class="actions">
+                <button id="website-publish" class="button primary" type="button">Publish changes</button>
+                <button id="website-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                <button id="website-discard" class="button secondary" type="button">Discard all changes</button>
+                <button id="website-done" class="button secondary" type="button">Done editing</button>
+              </div>
+              <div id="website-confirm" class="website-confirm" hidden></div>
+            </div>
+            <div id="website-toolbar" class="website-toolbar">
+              <button id="website-edit" class="button primary" type="button">Edit this page</button>
+              <button id="website-publish-view" class="button secondary" type="button" hidden>Publish changes</button>
+              <a class="button secondary" href="resources.html#about" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+            </div>
+            <p id="website-status" class="website-status" role="status" aria-live="polite"></p>
+            <div class="side-layout website-page">
+              <nav class="side-tabs" aria-label="Information page sections">
+                <span class="side-tab" aria-current="true">About</span>
+                <span class="side-tab is-soon">History <small>Coming soon</small></span>
+                <span class="side-tab is-soon">Divisions <small>Coming soon</small></span>
+                <span class="side-tab is-soon">Tournaments <small>Coming soon</small></span>
+                <span class="side-tab is-soon">Documents <small>Coming soon</small></span>
+                <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
+              </nav>
+              <div class="side-panels">
+                <section class="panel" aria-labelledby="website-about-title">
+                  <h2 id="website-about-title">About the conference</h2>
+                  <div id="website-blocks" class="website-blocks"></div>
+                </section>
+              </div>
+            </div>
+            <details id="website-versions" class="website-versions" hidden>
+              <summary>Past published versions</summary>
+              <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+              <ul id="website-version-list"></ul>
+            </details>
           </section>
           <section id="staff-documents-panel" class="staff-panel" aria-labelledby="documents-title" hidden>
             <h3 id="documents-title" tabindex="-1">Documents</h3>
