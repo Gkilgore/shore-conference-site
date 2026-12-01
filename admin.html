@@ -344,8 +344,14 @@
           <section id="staff-settings-panel" class="staff-panel" aria-labelledby="settings-title" hidden>
             <h3 id="settings-title" tabindex="-1">School settings</h3>
             <p id="settings-school" class="staff-subhead"></p>
-            <section id="settings-branding" class="staff-section">
-            <h4>Logo and colors</h4>
+            <!-- One section at a time; School settings always opens on Logo and colors. -->
+            <div class="settings-tabs" role="tablist" aria-label="School settings sections">
+              <button id="settings-tab-branding" class="settings-tab" type="button" role="tab" aria-controls="settings-branding" aria-selected="true">Logo and colors</button>
+              <button id="settings-tab-venues" class="settings-tab" type="button" role="tab" aria-controls="settings-venues" aria-selected="false" tabindex="-1">Venues</button>
+              <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
+            </div>
+            <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
+            <h4 class="visually-hidden">Logo and colors</h4>
             <div class="branding-layout">
               <form id="branding-form" class="branding-form">
                 <fieldset>
@@ -387,8 +393,8 @@
               </div>
             </div>
             </section>
-            <section id="settings-venues" class="staff-section" aria-labelledby="venues-title">
-              <h4 id="venues-title">Venues</h4>
+            <section id="settings-venues" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-venues" hidden>
+              <h4 id="venues-title" class="visually-hidden">Venues</h4>
               <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so the venue always matches. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
               <p id="venue-status" class="venue-status" role="status"></p>
               <ul id="venue-list" class="venue-list"></ul>
@@ -400,8 +406,8 @@
                 <p id="venue-offsite-note" class="staff-hint" hidden></p>
               </form>
             </section>
-            <section id="settings-social" class="staff-section" aria-labelledby="social-accounts-title">
-              <h4 id="social-accounts-title">Social media</h4>
+            <section id="settings-social" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-social" hidden>
+              <h4 id="social-accounts-title" class="visually-hidden">Social media</h4>
               <p class="staff-hint">Add each school or team account. Links appear on the school page and conference home page right away.</p>
               <p id="social-status" class="venue-status" role="status" aria-live="polite"></p>
               <ul id="social-list" class="venue-list social-list"></ul>
