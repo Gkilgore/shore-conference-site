@@ -282,12 +282,9 @@ function buildStageLinks(current, stage, files = []) {
     list.append(item);
   };
   for (const key of sportStageLinks[stage]) {
-    // The bracket can be a website (links.bracket, such as TrackWrestling), a saved PDF, or both.
+    // The bracket can be a website (such as TrackWrestling), a PDF, or both, each with its own button.
     if (key === 'bracket') {
-      const site = current.links?.bracket;
-      const pdf = saved('Bracket');
-      if (site) add(current.links.bracketLabel ?? 'Live bracket', site, /^https?:/i.test(site));
-      if (pdf) add(site ? 'Bracket (PDF)' : 'Bracket', pdf);
+      for (const item of sportBracketButtons(current.links, saved('Bracket'))) add(item.label, item.href, item.external);
       continue;
     }
     const href = current.links?.[key] ?? (key === 'regulations' ? saved('Regulations') : null);

@@ -2,6 +2,19 @@
 // the office has changed are stored, each as its full list of tournaments; a sport nobody changed keeps the history
 // built into data/sport-pages.js. Public pages apply the published changes once they load, then redraw.
 
+// The bracket buttons a season shows, in order. A bracket can have a website (links.bracket, such as TrackWrestling)
+// and a PDF (links.bracketPdf, or a saved bracket file for the season); each has its own button. The public sport
+// page draws these, and the staff editor shows them under "Visitors will see".
+function sportBracketButtons(links = {}, savedPdf = '') {
+  const isSite = /^https?:/i.test(links.bracket ?? '');
+  const site = isSite ? links.bracket : '';
+  const pdf = links.bracketPdf || (!isSite && links.bracket) || savedPdf || '';
+  const buttons = [];
+  if (site) buttons.push({ kind: 'site', label: links.bracketLabel || 'Live bracket', href: site, external: true });
+  if (pdf) buttons.push({ kind: 'pdf', label: site ? 'Bracket (PDF)' : 'Bracket', href: pdf, external: false });
+  return buttons;
+}
+
 // Text, trimmed to a sensible length; anything else becomes ''.
 function sportEditText(value, max = 200) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
@@ -79,12 +92,12 @@ function sportEditCurrent(current) {
     if (text) clean[field] = text;
   }
   const links = {};
-  for (const field of ['regulations', 'bracket', 'seeding', 'watch', 'coverage']) {
+  for (const field of ['regulations', 'bracket', 'bracketPdf', 'seeding', 'watch', 'coverage']) {
     const href = sportEditHref(current.links?.[field]);
     if (href) links[field] = href;
   }
   const label = sportEditText(current.links?.bracketLabel, 60);
-  if (label && links.bracket) links.bracketLabel = label;
+  if (label && /^https?:/i.test(links.bracket ?? '')) links.bracketLabel = label;
   if (Object.keys(links).length) clean.links = links;
   if (Array.isArray(current.keyDates)) {
     const keyDates = current.keyDates.slice(0, 8).map(item => ({ label: sportEditText(item?.label, 60), date: sportEditDate(item?.date),

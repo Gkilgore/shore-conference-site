@@ -388,17 +388,27 @@ check('adding a result saves it as a draft, newest first, with its one filled-in
   !get('tournaments-publish').disabled && previewSitePages.sports.published === null);
 const bracketBox = [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Bracket');
 bracketBox.querySelector('input[type=url]').value = 'https://www.trackwrestling.com/preview';
-[...bracketBox.querySelectorAll('button')].find(item => item.textContent === 'Use this website').click();
+[...bracketBox.querySelectorAll('button')].find(item => item.textContent === 'Save website').click();
 await later();
-check('a bracket can be a website with its own label', draftSport()?.current?.links?.bracket === 'https://www.trackwrestling.com/preview' &&
+check('a bracket website fills the Live bracket button', draftSport()?.current?.links?.bracket === 'https://www.trackwrestling.com/preview' &&
   draftSport().current.links.bracketLabel === 'Live bracket');
+const bracketAgain = () => [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Bracket');
+const bracketPdf = new DataTransfer();
+bracketPdf.items.add(new File(['%PDF-1.4 preview'], 'bracket.pdf', {type:'application/pdf'}));
+bracketAgain().querySelector('.tournament-slot input[type=file]').files = bracketPdf.files;
+[...bracketAgain().querySelector('.tournament-slot').querySelectorAll('button')].find(item => item.textContent === 'Upload PDF').click();
+await later();
+check('a bracket PDF fills its own button, and visitors see both bracket buttons', draftSport()?.current?.links?.bracketPdf === 'document.html?doc=preview-doc-1' &&
+  draftSport().current.links.bracket === 'https://www.trackwrestling.com/preview' &&
+  [...bracketAgain().querySelectorAll('.tournament-preview-button')].map(item => item.textContent).join('|') === 'Live bracket|Bracket (PDF)' &&
+  bracketAgain().querySelectorAll('.tournament-slot').length === 2);
 const regulationsBox = [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Regulations');
 const files = new DataTransfer();
 files.items.add(new File(['%PDF-1.4 preview'], 'regulations.pdf', {type:'application/pdf'}));
 regulationsBox.querySelector('input[type=file]').files = files.files;
 [...regulationsBox.querySelectorAll('button')].find(item => item.textContent === 'Upload PDF').click();
 await later();
-check('uploading regulations links the Regulations button to the new document', draftSport()?.current?.links?.regulations === 'document.html?doc=preview-doc-1');
+check('uploading regulations links the Regulations button to the new document', draftSport()?.current?.links?.regulations === 'document.html?doc=preview-doc-2');
 get('tournaments-publish').click();
 get('tournaments-confirm').querySelector('button').click();
 await later();

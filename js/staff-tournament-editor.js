@@ -240,33 +240,31 @@ function startStaffTournamentEditor(client) {
       'Take ' + tournament.current.season + ' off the public page? Its dates, site and buttons are removed.', 'Yes, clear it',
       () => change((next, item) => { delete item.current; }))));
     card.append(grid, actions, problem);
-    if (tournament.current) card.append(fileRow(sport, tournament, 'regulations'), fileRow(sport, tournament, 'bracket'));
+    if (tournament.current) card.append(regulationsBox(sport, tournament), bracketBox(sport, tournament));
     else card.append(node('p', 'Save the season first, then add its regulations and bracket.', 'staff-hint'));
     return card;
   }
 
-  // Regulations or Bracket: what the button opens now, uploading a PDF, and for a bracket, a website instead.
-  function fileRow(sport, tournament, kind) {
-    const links = tournament.current.links ?? {};
-    const box = node('div', '', 'tournament-file');
-    const label = kind === 'regulations' ? 'Regulations' : 'Bracket';
-    box.append(node('h5', label));
+  // One way to fill a button: what it opens now (with Remove), then the controls to set it.
+  function slotRow(title, buttonName, href, controls, onRemove) {
+    const row = node('div', '', 'tournament-slot');
+    const head = node('div', '', 'tournament-slot-head');
+    head.append(node('h6', title), node('span', 'Button: ' + buttonName, 'tournament-slot-button'));
     const now = node('p');
-    if (links[kind]) {
-      const open = node('a', /^https?:/i.test(links[kind]) ? (links.bracketLabel ?? 'Website') : 'PDF');
-      open.href = links[kind];
+    if (href) {
+      const open = node('a', /^https?:/i.test(href) ? href : 'Open the PDF');
+      open.href = href;
       open.target = '_blank';
       open.rel = 'noopener';
-      now.append('The ' + label + ' button opens: ', open, ' ');
-      now.append(button('Remove', () => change((next, item) => {
-        delete item.current.links[kind];
-        if (kind === 'bracket') delete item.current.links.bracketLabel;
-      }), 'link-button'));
-    } else now.append('No ' + label.toLowerCase() + ' yet. The button appears once you add one.');
-    box.append(now);
+      now.append('Now: ', open, ' ', button('Remove', onRemove, 'link-button'));
+    } else now.append('Nothing yet.');
+    row.append(head, now, controls);
+    return row;
+  }
 
+  // A PDF upload control that saves the new document's link into one button's slot.
+  function uploadControl(sport, tournament, kind, slot, buttonName, problem) {
     const file = input('', { type: 'file', accept: '.pdf,application/pdf' });
-    const problem = node('p', '', 'edit-problem');
     const upload = button('Upload PDF', async () => {
       problem.textContent = '';
       const chosen = file.files[0];
@@ -278,31 +276,72 @@ function startStaffTournamentEditor(client) {
       upload.disabled = false;
       if (!href) { say('The PDF was not uploaded.'); return; }
       change((next, item) => {
-        item.current.links = { ...(item.current.links ?? {}), [kind]: href };
-        if (kind === 'bracket') delete item.current.links.bracketLabel;
+        const links = { ...(item.current.links ?? {}), [slot]: href };
+        // An older bracket PDF kept in the website slot moves out of the way.
+        if (slot === 'bracketPdf' && links.bracket && !/^https?:/i.test(links.bracket)) delete links.bracket;
+        item.current.links = links;
       });
-      say('Uploaded. The ' + label + ' button goes public when you publish.');
+      say('Uploaded. The ' + buttonName + ' button goes public when you publish.');
     });
-    const uploadRow = node('div', '', 'tournament-upload');
-    uploadRow.append(field('PDF', file), upload);
-    box.append(uploadRow);
+    const controls = node('div', '', 'tournament-upload');
+    controls.append(field('PDF file', file), upload);
+    return controls;
+  }
 
-    if (kind === 'bracket') {
-      const site = input(/^https?:/i.test(links.bracket ?? '') ? links.bracket : '', { type: 'url', placeholder: 'https://www.trackwrestling.com/…' });
-      const name = input(links.bracketLabel ?? '', { maxLength: 60, placeholder: 'Live bracket on TrackWrestling' });
-      const use = button('Use this website', () => {
-        const href = site.value.trim();
-        if (!/^https?:\/\/\S+$/i.test(href)) { problem.textContent = 'Paste the full web address, starting with https://'; return; }
-        problem.textContent = '';
-        change((next, item) => {
-          item.current.links = { ...(item.current.links ?? {}), bracket: href, bracketLabel: name.value.trim() || 'Live bracket' };
-        });
+  // Regulations: one PDF, one button.
+  function regulationsBox(sport, tournament) {
+    const links = tournament.current.links ?? {};
+    const box = node('div', '', 'tournament-file');
+    const problem = node('p', '', 'edit-problem');
+    box.append(node('h5', 'Regulations'),
+      slotRow('Regulations PDF', 'Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Regulations', problem),
+        () => change((next, item) => { delete item.current.links.regulations; })),
+      problem);
+    return box;
+  }
+
+  // Bracket: a PDF and a live website, each on its own line with its own button, then the buttons visitors will see.
+  function bracketBox(sport, tournament) {
+    const links = tournament.current.links ?? {};
+    const site = /^https?:/i.test(links.bracket ?? '') ? links.bracket : '';
+    const pdf = links.bracketPdf || (!site && links.bracket) || '';
+    const box = node('div', '', 'tournament-file');
+    const problem = node('p', '', 'edit-problem');
+    box.append(node('h5', 'Bracket'), node('p', 'Post a PDF, a live website, or both. Each gets its own button.', 'staff-hint'));
+
+    box.append(slotRow('1. Bracket PDF', site ? 'Bracket (PDF)' : 'Bracket', pdf,
+      uploadControl(sport, tournament, 'bracket', 'bracketPdf', 'Bracket', problem),
+      () => change((next, item) => {
+        delete item.current.links.bracketPdf;
+        if (!/^https?:/i.test(item.current.links.bracket ?? '')) delete item.current.links.bracket;
+      })));
+
+    const address = input(site, { type: 'url', placeholder: 'https://www.trackwrestling.com/…' });
+    const label = input(site ? links.bracketLabel ?? '' : '', { maxLength: 60, placeholder: 'Live bracket on TrackWrestling' });
+    const save = button('Save website', () => {
+      const href = address.value.trim();
+      if (!/^https?:\/\/\S+$/i.test(href)) { problem.textContent = 'Paste the full web address, starting with https://'; return; }
+      problem.textContent = '';
+      change((next, item) => {
+        const old = item.current.links ?? {};
+        // A bracket PDF kept in this slot before moves to the PDF line, so it is not lost.
+        const keptPdf = old.bracket && !/^https?:/i.test(old.bracket) ? { bracketPdf: old.bracketPdf || old.bracket } : {};
+        item.current.links = { ...old, ...keptPdf, bracket: href, bracketLabel: label.value.trim() || 'Live bracket' };
       });
-      const siteRow = node('div', '', 'tournament-upload');
-      siteRow.append(field('Or a website', site), field('Button label', name, 'For example, Live bracket on TrackWrestling'), use);
-      box.append(siteRow);
-    }
-    box.append(problem);
+    });
+    const siteControls = node('div', '', 'tournament-upload');
+    siteControls.append(field('Web address', address), field('Button label', label, 'For example, Live bracket on TrackWrestling'), save);
+    box.append(slotRow('2. Live bracket website', site ? links.bracketLabel || 'Live bracket' : 'Live bracket', site, siteControls,
+      () => change((next, item) => { delete item.current.links.bracket; delete item.current.links.bracketLabel; })));
+
+    // The bracket buttons exactly as the public page will show them.
+    const preview = node('div', '', 'tournament-preview');
+    const buttons = sportBracketButtons(links);
+    preview.append(node('span', 'Visitors will see:', 'tournament-preview-label'));
+    if (buttons.length) {
+      for (const [index, item] of buttons.entries()) preview.append(node('span', item.label, 'button ' + (index ? 'secondary' : 'dark') + ' tournament-preview-button'));
+    } else preview.append(node('span', 'No bracket button yet.'));
+    box.append(preview, problem);
     return box;
   }
 

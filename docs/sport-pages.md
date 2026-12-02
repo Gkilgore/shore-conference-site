@@ -27,7 +27,10 @@ The built-in history lives in `data/sport-pages.js`. The conference office chang
 2. **This season:** the year, first and last day, and site, then Save this season. Then:
    - **Regulations:** Upload PDF. The file is saved as a conference document straight away (it appears in the
      Information archive) and the Regulations button points to it.
-   - **Bracket:** Upload PDF, or paste a website (such as TrackWrestling) with a button label.
+   - **Bracket:** two separate lines, each filling its own button. **1. Bracket PDF** (Upload PDF) fills the
+     Bracket button, or "Bracket (PDF)" when there is also a website. **2. Live bracket website** (a web address
+     such as TrackWrestling, and a button label) fills the Live bracket button. "Visitors will see" shows the
+     bracket buttons exactly as the public page will.
    - Clear this season takes it off the public page.
 3. **Add a result:** the year, champion, runner-up and score (or points). For wrestling and swimming, a row per
    weight or event, started from the fullest recent year; rows left blank are skipped. Or tick
