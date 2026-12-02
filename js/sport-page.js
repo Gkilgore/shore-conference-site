@@ -197,7 +197,7 @@ function sportResultLine(tournament, row) {
     return 'Ahead of ' + runnerUp + (row.score ? ', ' + row.score + ' points' : '');
   }
   if (!row.runnerUp) return row.detail ? 'Team title at the ' + row.detail.toLowerCase() : '';
-  return 'Beat ' + runnerUp + ' ' + row.score + ' in the ' + (row.current ? '' : row.season + ' ') + 'final';
+  return 'Beat ' + runnerUp + (row.score ? ' ' + row.score : '') + ' in the ' + (row.current ? '' : row.season + ' ') + 'final';
 }
 
 // A year with a result: a team champion, or individual champions alone (a tournament with no team title).
@@ -347,6 +347,8 @@ function buildSeason(tournament, stage, current, rows) {
   } else if (finalRow && !finalRow.runnerUp) {
     fact('Champion', sportSchoolName(finalRow.champion));
     fact('Format', finalRow.detail);
+  } else if (finalRow && !finalRow.score) {
+    fact('Final', sportSchoolName(finalRow.champion) + ' over ' + sportSchoolName(finalRow.runnerUp));
   } else if (finalRow) {
     const [won, lost] = finalRow.score.split('–');
     fact('Final', sportSchoolName(finalRow.champion) + ' ' + won + ', ' + sportSchoolName(finalRow.runnerUp) + ' ' + lost);
@@ -607,6 +609,8 @@ function buildHistory(tournament, rows, openYear) {
           second.append('and ', sportSchoolLink(row.coChampion), sportNode('span', 'Co-champions', 'sport-now'));
           cell.append(second);
         }
+        // A short note on the year ("First title in program history"), under the champion.
+        if (key === 'champion' && row.highlight) cell.append(sportNode('span', row.highlight, 'sport-now sport-highlight'));
         tr.append(cell);
       }
       if (hasScore) {
@@ -694,6 +698,7 @@ function fillYear(body, tournament, row) {
   if (row.score) facts.append(sportNode('dt', tournament.format === 'points' ? 'Points' : 'Final score'), sportNode('dd', row.score));
   if (row.date) facts.append(sportNode('dt', 'Date'), sportNode('dd', sportDate(row.date)));
   if (row.detail) facts.append(sportNode('dt', 'Format'), sportNode('dd', row.detail));
+  if (row.highlight) facts.append(sportNode('dt', 'Note'), sportNode('dd', row.highlight));
   if (tournament.honors === 'mvp' && row.mvp) facts.append(sportNode('dt', 'MVP'), sportNode('dd', row.mvp));
   const parts = [head, facts];
 
