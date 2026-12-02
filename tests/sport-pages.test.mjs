@@ -62,7 +62,7 @@ test('tournament tiles follow the division sports and pick up each sport’s fil
   assert.equal(tile('Boys Basketball').page, true);
   assert.equal(tile('Boys Basketball').slug, 'boys-basketball');
   assert.equal(tile('Girls Basketball').page, true);
-  assert.equal(tile('Ice Hockey').page, false);
+  assert.equal(tile('Baseball').page, false);
   // A soccer file with no gender in its title belongs to both soccer teams; a girls' volleyball file only to girls.
   assert.equal(tile('Boys Soccer').files.length, 1);
   assert.equal(tile('Girls Soccer').files.length, 1);
@@ -82,8 +82,8 @@ test('every sport gets a page: entered history plus its saved files on the right
   assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
-  const swimming = page('girls-swimming');
-  assert.deepEqual(swimming.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
+  const track = page('track');
+  assert.deepEqual(track.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
   assert.equal(page('girls-basketball').tournaments[0].format, 'final');
   assert.equal(page('not-a-sport'), null);
 });
@@ -128,3 +128,18 @@ test('girls wrestling: team champions on points, and every individual champion',
   assert.equal(bySchool.howell, 7);
   assert.equal(Object.values(bySchool).reduce((a, b) => a + b), 70);
 });
+
+test('no swimming winning time beats its meet record', () => {
+  for (const slug of ['boys-swimming', 'girls-swimming']) checkRecords(slug);
+});
+
+function checkRecords(slug) {
+  const swim = JSON.parse(run(`JSON.stringify(shoreSportPages['${slug}'].tournaments[0])`));
+  assert.equal(swim.records.length, 11, slug);
+  const seconds = time => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  for (const row of swim.history) for (const [event, , , time] of row.individuals) {
+    const record = swim.records.find(item => item.event === event);
+    assert.ok(record, event);
+    if (time) assert.ok(seconds(time) >= seconds(record.time), slug + ' ' + row.season + ' ' + event + ' ' + time + ' beats ' + record.time);
+  }
+}
