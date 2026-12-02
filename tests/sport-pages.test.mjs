@@ -164,3 +164,26 @@ test('an uploaded bracket reaches its sport page and tab, however the sport is t
   assert.deepEqual(tile('Boys Basketball').files.map(file => file.competition).sort(), ['Coaches Cup', 'SCT']);
   assert.deepEqual(tile('Girls Basketball').files.map(file => file.title), ['2027 SCT Bracket']);
 });
+
+test('the bracket button takes a website, a saved PDF, or both', () => {
+  const labels = (current, files) => {
+    sandbox.args = { current, files };
+    return JSON.parse(run(`(() => {
+      const made = [];
+      const fake = tag => ({ tag, children: [], className: '', append(...parts) { this.children.push(...parts); }, set textContent(v) { this.text = v; } });
+      const saved = globalThis.document;
+      globalThis.document = { createElement: fake };
+      try {
+        const list = buildStageLinks(args.current, 'during', args.files);
+        return JSON.stringify(list ? list.children.map(item => ({ label: item.children[0].text, href: item.children[0].href,
+          newTab: item.children[0].target === '_blank' })) : []);
+      } finally { globalThis.document = saved; }
+    })()`));
+  };
+  const pdf = [{ category: 'Bracket', version: '2027', url: 'assets/documents/bracket.pdf' }];
+  const site = { season: '2027', links: { bracket: 'https://www.trackwrestling.com/x', bracketLabel: 'Live bracket on TrackWrestling' } };
+  assert.deepEqual(labels(site, []), [{ label: 'Live bracket on TrackWrestling', href: 'https://www.trackwrestling.com/x', newTab: true }]);
+  assert.deepEqual(labels({ season: '2027' }, pdf), [{ label: 'Bracket', href: 'assets/documents/bracket.pdf', newTab: false }]);
+  assert.deepEqual(labels(site, pdf).map(item => item.label), ['Live bracket on TrackWrestling', 'Bracket (PDF)']);
+  assert.deepEqual(labels({ season: '2028' }, pdf), [], 'a bracket from another season does not show');
+});

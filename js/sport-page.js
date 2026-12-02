@@ -37,7 +37,7 @@ function sportToday() {
 const sportLinkLabels = { regulations: 'Regulations', seeding: 'Seeding', bracket: 'Bracket', watch: 'Watch the final',
   coverage: 'Press coverage' };
 // Which links each stage offers, in order. A link shows only when it has an address.
-const sportStageLinks = { before: ['regulations', 'seeding'], during: ['bracket', 'watch', 'regulations'],
+const sportStageLinks = { before: ['regulations', 'seeding', 'bracket'], during: ['bracket', 'watch', 'regulations'],
   after: ['bracket', 'watch', 'coverage'] };
 
 // Conference tournaments a saved file can belong to, in tab order: key, full name, short name.
@@ -269,14 +269,29 @@ function buildChampionBanner(tournament, rows, openYear) {
 function buildStageLinks(current, stage, files = []) {
   const list = sportNode('ul', '', 'sport-links');
   const saved = category => files.find(file => file.category === category && String(file.version ?? file.year) === String(current.season))?.url;
-  for (const key of sportStageLinks[stage]) {
-    const href = current.links?.[key] ?? { regulations: saved('Regulations'), bracket: saved('Bracket') }[key];
-    if (!href) continue;
+  const add = (label, href, external) => {
     const item = sportNode('li');
-    const link = sportNode('a', sportLinkLabels[key], 'button ' + (list.children.length ? 'secondary' : 'dark'));
+    const link = sportNode('a', label, 'button ' + (list.children.length ? 'secondary' : 'dark'));
     link.href = href;
+    if (external) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.append(sportNode('span', ' (opens in a new tab)', 'visually-hidden'));
+    }
     item.append(link);
     list.append(item);
+  };
+  for (const key of sportStageLinks[stage]) {
+    // The bracket can be a website (links.bracket, such as TrackWrestling), a saved PDF, or both.
+    if (key === 'bracket') {
+      const site = current.links?.bracket;
+      const pdf = saved('Bracket');
+      if (site) add(current.links.bracketLabel ?? 'Live bracket', site, /^https?:/i.test(site));
+      if (pdf) add(site ? 'Bracket (PDF)' : 'Bracket', pdf);
+      continue;
+    }
+    const href = current.links?.[key] ?? (key === 'regulations' ? saved('Regulations') : null);
+    if (href) add(sportLinkLabels[key], href, /^https?:/i.test(href));
   }
   return list.children.length ? list : null;
 }
