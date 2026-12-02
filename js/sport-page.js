@@ -188,7 +188,7 @@ function sportResultLine(tournament, row) {
     if (!row.runnerUp) return row.score ? row.score + ' points' : '';
     return 'Ahead of ' + runnerUp + (row.score ? ', ' + row.score + ' points' : '');
   }
-  if (!row.runnerUp) return row.detail ?? '';
+  if (!row.runnerUp) return row.detail ? 'Team title at the ' + row.detail.toLowerCase() : '';
   return 'Beat ' + runnerUp + ' ' + row.score + ' in the ' + (row.current ? '' : row.season + ' ') + 'final';
 }
 
@@ -416,7 +416,11 @@ function buildHistory(tournament, rows, openYear) {
 
   // The honors column shows once at least one year has an MVP or a team.
   const hasHonors = rows.some(row => sportHonorsText(tournament, row));
-  const honorsLabel = hasHonors ? { mvp: 'MVP', team: 'All-tournament team', individuals: 'Individual champions' }[tournament.honors] : null;
+  // When years differ in format (row.detail), one Format column names each year's format and holds its honors
+  // link, so years from before the honors were kept read as a different format, not a gap.
+  const hasFormat = rows.some(row => row.detail);
+  const honorsLabel = hasFormat ? 'Format'
+    : hasHonors ? { mvp: 'MVP', team: 'All-tournament team', individuals: 'Individual champions' }[tournament.honors] : null;
   const table = sportNode('table', '', 'sport-table');
   const scoreLabel = tournament.format === 'points' ? 'Points' : 'Score';
   // Runner-up and score columns show once at least one year has them (a list of champions alone has neither).
@@ -506,7 +510,6 @@ function buildHistory(tournament, rows, openYear) {
         const name = sportSchoolLink(row[key]);
         const seed = sportSeed(row[key + 'Seed']);
         if (seed) name.append(sportNode('span', seed, 'sport-now'));
-        if (key === 'champion' && row.detail) name.append(sportNode('span', row.detail, 'sport-now'));
         cell.append(name);
         // A shared title: the second school follows, and both are marked co-champions.
         if (key === 'champion' && row.coChampion) {
@@ -523,14 +526,21 @@ function buildHistory(tournament, rows, openYear) {
         tr.append(score);
       }
       if (honorsLabel) {
-        const honors = sportNode('td');
+        const honors = sportNode('td', '', hasFormat ? 'sport-format' : '');
         honors.dataset.label = honorsLabel;
+        // One box for the format and its link, so they stay together in the phone card's value column.
+        const box = hasFormat ? sportNode('div') : honors;
+        if (hasFormat) honors.append(box);
+        if (hasFormat && row.detail) box.append(sportNode('span', row.detail));
+        const count = row.team?.length || row.individuals?.length;
         if ((tournament.honors === 'team' && row.team?.length) || (tournament.honors === 'individuals' && row.individuals?.length)) {
-          const open = sportNode('button', tournament.honors === 'team' ? 'See the team' : 'See the champions', 'sport-link-button');
+          const open = sportNode('button', tournament.honors === 'team' ? 'See the team'
+            : 'See the ' + count + ' champions', 'sport-link-button');
           open.type = 'button';
           open.addEventListener('click', () => openYear(row));
-          honors.append(open);
-        } else honors.textContent = sportHonorsText(tournament, row) || '—';
+          box.append(open);
+        } else if (!hasFormat) honors.textContent = sportHonorsText(tournament, row) || '—';
+        else if (!row.detail) honors.textContent = '—';
         tr.append(honors);
       }
       return tr;

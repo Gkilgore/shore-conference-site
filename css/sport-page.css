@@ -196,3 +196,7 @@
 .sport-count-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.7rem; }
 .sport-count-list li + li { border-top: var(--frame); }
 .sport-individuals .sport-team { background: white; }
+/* Format column: the year's format, with its honors link under it. */
+.sport-format span { display: block; }
+.sport-format .sport-link-button { margin-top: 0.1rem; }
+@media (max-width: 640px) { .sport-format { align-items: start; } }
