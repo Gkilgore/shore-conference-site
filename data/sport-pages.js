@@ -835,13 +835,12 @@ const shoreSportPages = {
         name: 'Shore Conference Tournament',
         short: 'SCT',
         about: 'First played in 1986.',
-        // Real finals, newest first. The 2023 runner-up and score are not confirmed, so that year shows the champion
-        // only. Jackson Memorial stays a plain name.
+        // Real finals, newest first. Jackson Memorial stays a plain name.
         history: [
           { season: '2026', champion: 'trinity-hall', runnerUp: 'toms-river-south', score: '1–0 OT' },
           { season: '2025', champion: 'manalapan', runnerUp: 'trinity-hall', score: '3–1' },
           { season: '2024', champion: 'freehold-township', runnerUp: 'point-pleasant-borough', score: '1–0' },
-          { season: '2023', champion: 'middletown-south' },
+          { season: '2023', champion: 'middletown-south', runnerUp: 'howell', score: '2–1' },
           { season: '2022', champion: 'freehold-township', runnerUp: 'howell', score: '1–0' },
           { season: '2021', champion: 'freehold-township', runnerUp: 'toms-river-north', score: '3–1' },
           { season: '2020', note: 'No tournament (COVID-19)' },
