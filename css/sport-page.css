@@ -200,3 +200,11 @@
 .sport-format span { display: block; }
 .sport-format .sport-link-button { margin-top: 0.1rem; }
 @media (max-width: 640px) { .sport-format { align-items: start; } }
+
+/* Meet records, and the record tag on a winning time. */
+.sport-records { margin-top: 2rem; }
+.sport-records h2 { margin-bottom: 0.4rem; }
+.sport-records-table { margin-top: 0.9rem; }
+.sport-time { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.sport-record { padding: 0 0.3rem; background: var(--navy); color: white; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 640px) { .sport-records-table tbody th { background: var(--navy); color: white; } }

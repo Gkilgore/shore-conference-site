@@ -128,3 +128,13 @@ test('girls wrestling: team champions on points, and every individual champion',
   assert.equal(bySchool.howell, 7);
   assert.equal(Object.values(bySchool).reduce((a, b) => a + b), 70);
 });
+
+test('no swimming winning time beats its meet record', () => {
+  const swim = JSON.parse(run("JSON.stringify(shoreSportPages['boys-swimming'].tournaments[0])"));
+  const seconds = time => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  for (const row of swim.history) for (const [event, , , time] of row.individuals) {
+    const record = swim.records.find(item => item.event === event);
+    assert.ok(record, event);
+    if (time) assert.ok(seconds(time) >= seconds(record.time), row.season + ' ' + event + ' ' + time + ' beats ' + record.time);
+  }
+});
