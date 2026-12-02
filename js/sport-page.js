@@ -192,9 +192,41 @@ function sportResultLine(tournament, row) {
   return 'Beat ' + runnerUp + ' ' + row.score + ' in the ' + (row.current ? '' : row.season + ' ') + 'final';
 }
 
+// A year with a result: a team champion, or individual champions alone (a tournament with no team title).
+function sportHasResult(row) {
+  return Boolean(row.champion || row.individuals?.length);
+}
+
+// With no team title, the banner leads with the latest year's individual champions.
+function buildIndividualsBanner(tournament, rows, openYear) {
+  const latest = rows.find(row => row.individuals?.length);
+  if (!latest) return null;
+  const banner = sportNode('section', '', 'sport-champion');
+  banner.setAttribute('aria-labelledby', 'sport-champion-name');
+  const text = sportNode('div', '', 'sport-champion-text');
+  text.append(sportNode('p', latest.season + ' ' + tournament.short + ' champions', 'eyebrow'));
+  const name = sportNode('h2', latest.individuals.length + ' individual champions');
+  name.id = 'sport-champion-name';
+  text.append(name);
+  const counts = new Map();
+  for (const [, , school] of latest.individuals) counts.set(sportTeam(school).key, (counts.get(sportTeam(school).key) ?? 0) + 1);
+  const most = Math.max(...counts.values());
+  const leaders = [...counts].filter(([, count]) => count === most).map(([key]) => sportKeyName(key));
+  if (most > 1) text.append(sportNode('p', leaders.join(' and ') + ' won ' + most + ' titles' + (leaders.length > 1 ? ' each' : '')
+    + ', the most of any school.', 'sport-champion-final'));
+  const actions = sportNode('div', '', 'actions');
+  const details = sportNode('button', 'See the champions', 'button secondary');
+  details.type = 'button';
+  details.addEventListener('click', () => openYear(latest));
+  actions.append(details);
+  text.append(actions);
+  banner.append(text);
+  return banner;
+}
+
 function buildChampionBanner(tournament, rows, openYear) {
   const latest = rows.find(row => row.champion);
-  if (!latest) return null;
+  if (!latest) return buildIndividualsBanner(tournament, rows, openYear);
   const banner = sportNode('section', '', 'sport-champion');
   banner.setAttribute('aria-labelledby', 'sport-champion-name');
   paintSchool(banner, latest.champion);
@@ -281,7 +313,7 @@ function buildMiniBracket(current) {
 
 // This season's box. With no next season entered, it shows the latest final and that year's links.
 function buildSeason(tournament, stage, current, rows) {
-  const latest = rows.find(row => row.champion);
+  const latest = rows.find(sportHasResult);
   const season = current ?? (stage === 'after' && latest ? { season: latest.season, links: latest.links } : null);
   if (!season) return null;
   const finalRow = stage === 'after' ? (current?.result ? rows.find(row => row.current) : current ? null : latest) : null;
@@ -297,7 +329,9 @@ function buildSeason(tournament, stage, current, rows) {
 
   const facts = sportNode('dl', '', 'sport-facts');
   const fact = (term, value) => { if (value) facts.append(sportNode('dt', term), sportNode('dd', value)); };
-  if (finalRow && tournament.format === 'points') {
+  if (finalRow && !finalRow.champion) {
+    fact('Individual champions', finalRow.individuals.length + ' weight classes');
+  } else if (finalRow && tournament.format === 'points') {
     fact('Champion', sportSchoolName(finalRow.champion));
     fact('Runner-up', finalRow.runnerUp ? sportSchoolName(finalRow.runnerUp) : '');
     fact('Points', finalRow.score);
@@ -355,7 +389,7 @@ function buildIndividualStats(tournament, rows) {
   const heading = sportNode('h2', 'Individual champions');
   heading.id = 'sport-individuals-title';
   const years = [...new Set(champions.map(item => item.season))].sort();
-  section.append(heading, sportNode('p', champions.length + ' titles in ' + years.length + ' individual-format tournaments, '
+  section.append(heading, sportNode('p', champions.length + ' titles in ' + years.length + (years.length === 1 ? ' tournament, ' : ' tournaments, ')
     + years[0] + ' to ' + years.at(-1) + '. Each year’s champions are in its pop-up below.', 'doc-meta'));
 
   const bySchool = new Map();
@@ -372,7 +406,7 @@ function buildIndividualStats(tournament, rows) {
 
   const byWrestler = new Map();
   for (const item of champions) {
-    const key = item.name + '|' + sportTeam(item.school).key;
+    const key = item.name.toLowerCase();
     byWrestler.set(key, [...(byWrestler.get(key) ?? []), item]);
   }
   const repeat = [...byWrestler.values()].filter(list => list.length > 1)
@@ -381,7 +415,7 @@ function buildIndividualStats(tournament, rows) {
   for (const list of repeat) {
     const item = sportNode('li');
     const who = sportNode('span');
-    who.append(sportNode('strong', list[0].name), ' ' + sportSchoolName(list[0].school));
+    who.append(sportNode('strong', list[0].name), ' ' + [...new Set(list.map(entry => sportSchoolName(entry.school)))].join(' / '));
     item.append(who, sportNode('span', list.length + ' titles: ' + list.map(entry => entry.season + ' (' + entry.weight + ')').sort().join(', ')));
     wrestlers.append(item);
   }
@@ -407,7 +441,8 @@ function buildHistory(tournament, rows, openYear) {
   filter.append(sportNode('span', 'School'));
   const select = sportNode('select');
   select.append(new Option('All schools', ''));
-  const schools = [...new Set(rows.flatMap(row => [row.champion, row.coChampion, row.runnerUp]).filter(Boolean).map(value => sportTeam(value).key))]
+  const schools = [...new Set(rows.flatMap(row => [row.champion, row.coChampion, row.runnerUp,
+    ...(row.individuals ?? []).map(([, , value]) => value)]).filter(Boolean).map(value => sportTeam(value).key))]
     .sort((a, b) => sportKeyName(a).localeCompare(sportKeyName(b)));
   for (const key of schools) select.append(new Option(sportKeyName(key), key));
   filter.append(select);
@@ -424,9 +459,10 @@ function buildHistory(tournament, rows, openYear) {
   const table = sportNode('table', '', 'sport-table');
   const scoreLabel = tournament.format === 'points' ? 'Points' : 'Score';
   // Runner-up and score columns show once at least one year has them (a list of champions alone has neither).
+  const hasChampion = rows.some(row => row.champion);
   const hasRunnerUp = rows.some(row => row.runnerUp);
   const hasScore = rows.some(row => row.score);
-  const columns = [['season', 'Season'], ['champion', 'Champion'], ...(hasRunnerUp ? [['runnerUp', 'Runner-up']] : []),
+  const columns = [['season', 'Season'], ...(hasChampion ? [['champion', 'Champion']] : []), ...(hasRunnerUp ? [['runnerUp', 'Runner-up']] : []),
     ...(hasScore ? [['score', scoreLabel]] : [])];
   if (honorsLabel) columns.push(['honors', honorsLabel]);
   const headRow = sportNode('tr');
@@ -465,7 +501,8 @@ function buildHistory(tournament, rows, openYear) {
     const school = select.value;
     const isSchool = value => Boolean(value) && sportTeam(value).key === school;
     const value = (row, key) => key === 'season' ? row.season : sportSchoolName(row[key] ?? '');
-    const matching = rows.filter(row => !school || isSchool(row.champion) || isSchool(row.coChampion) || isSchool(row.runnerUp))
+    const matching = rows.filter(row => !school || isSchool(row.champion) || isSchool(row.coChampion) || isSchool(row.runnerUp)
+      || (row.individuals ?? []).some(([, , value]) => isSchool(value)))
       .sort((a, b) => (sort.down ? -1 : 1) * value(a, sort.key).localeCompare(value(b, sort.key)));
     const shown = school || expanded ? matching : matching.slice(0, shortLength);
     more.hidden = Boolean(school) || matching.length <= shortLength;
@@ -481,7 +518,7 @@ function buildHistory(tournament, rows, openYear) {
       const seasonCell = sportNode('th');
       seasonCell.scope = 'row';
       seasonCell.dataset.label = 'Season';
-      if (row.champion) {
+      if (sportHasResult(row)) {
         const open = sportNode('button', row.season, 'sport-year-button');
         open.type = 'button';
         open.setAttribute('aria-label', row.season + ' details');
@@ -489,14 +526,14 @@ function buildHistory(tournament, rows, openYear) {
         seasonCell.append(open);
       } else seasonCell.textContent = row.season;
       tr.append(seasonCell);
-      if (!row.champion) {
+      if (!sportHasResult(row)) {
         const note = sportNode('td', row.note ?? 'Not held', 'sport-not-held');
         note.dataset.label = 'Result';
         note.colSpan = columns.length - 1;
         tr.append(note);
         return tr;
       }
-      for (const key of hasRunnerUp ? ['champion', 'runnerUp'] : ['champion']) {
+      for (const key of [...(hasChampion ? ['champion'] : []), ...(hasRunnerUp ? ['runnerUp'] : [])]) {
         const cell = sportNode('td', '', key === 'champion' ? 'sport-school is-champion' : 'sport-school');
         cell.dataset.label = key === 'champion' ? 'Champion' : 'Runner-up';
         if (!row[key]) {
@@ -589,9 +626,12 @@ function fillYear(body, tournament, row) {
   if (logo) head.append(logo);
   const text = sportNode('div');
   text.append(sportNode('p', row.season + ' ' + tournament.name, 'eyebrow'));
-  const title = sportNode('h2', [row.champion, row.coChampion].filter(Boolean).map(sportSchoolName).join(' and '));
+  const title = sportNode('h2', row.champion ? [row.champion, row.coChampion].filter(Boolean).map(sportSchoolName).join(' and ')
+    : 'Individual champions');
   title.id = 'sport-year-title';
-  text.append(title, sportNode('p', [row.coChampion ? 'Co-champions' : 'Champion', sportSeed(row.championSeed)].filter(Boolean).join(' · ')));
+  if (row.champion) {
+    text.append(title, sportNode('p', [row.coChampion ? 'Co-champions' : 'Champion', sportSeed(row.championSeed)].filter(Boolean).join(' · ')));
+  } else text.append(title, sportNode('p', row.individuals.length + ' weight classes'));
   head.append(text);
 
   const now = sportTeam(row.champion);
@@ -616,7 +656,7 @@ function fillYear(body, tournament, row) {
   }
 
   if (tournament.honors === 'individuals' && row.individuals?.length) {
-    parts.push(sportNode('h3', 'Individual champions'));
+    if (row.champion) parts.push(sportNode('h3', 'Individual champions'));
     const list = sportNode('ul', '', 'sport-team');
     for (const [event, player, slug] of row.individuals) {
       const item = sportNode('li');
