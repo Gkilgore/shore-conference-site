@@ -750,7 +750,7 @@ function startSportPage() {
   if (!sport) {
     const note = sportNode('p', 'That sport does not have a page. ');
     const back = sportNode('a', 'See all tournaments');
-    back.href = 'resources.html#tournaments';
+    back.href = 'tournaments.html';
     note.append(back);
     panel.replaceChildren(note);
     return;

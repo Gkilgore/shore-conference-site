@@ -34,7 +34,7 @@ test('resources urls are labeled Information in every masthead', () => {
 });
 test('old addresses keep their Information panel targets', () => {
   for (const [page, target] of [['about', 'resources.html'], ['divisions', 'resources.html#divisions'],
-    ['tournaments', 'resources.html#tournaments'], ['inside', 'resources.html#documents']]) {
+    ['inside', 'resources.html#documents']]) {
     const html = read(page + '.html');
     assert.ok(html.includes('url=' + target + '"'), page);
     assert.match(html, /is now under Information\./, page);
@@ -102,4 +102,21 @@ test('Information layouts use the shared design system', () => {
   for (const old of ['about-top', 'about-links', 'photo-slot', 'spread']) {
     assert.doesNotMatch(css + page + read('index.html'), new RegExp('\\.' + old + '\\b|class="[^"]*' + old), old + ' is gone');
   }
+});
+
+test('Tournaments is its own page in the top bar on every page', () => {
+  for (const name of mastheadPages) {
+    const page = read(name + '.html');
+    assert.match(page, /<a href="calendar\.html"[^>]*>Calendar<\/a>\s*<a href="tournaments\.html"[^>]*>Tournaments<\/a>\s*<a href="resources\.html"/, name);
+  }
+  const tournaments = read('tournaments.html');
+  assert.match(tournaments, /<a href="tournaments\.html" aria-current="page">Tournaments<\/a>/);
+  assert.ok(tournaments.includes('id="tournament-tiles"') && tournaments.includes('id="tournaments-list"'));
+  assert.doesNotMatch(tournaments, /http-equiv="refresh"/);
+  for (const name of ['sport', 'tournament']) {
+    assert.match(read(name + '.html'), /<a href="tournaments\.html" class="section-active">Tournaments<\/a>/, name);
+  }
+  // Information no longer has a Tournaments tab; its old address is sent to the new page.
+  assert.doesNotMatch(read('resources.html'), /href="#tournaments"/);
+  assert.match(read('js/resources.js'), /location\.hash === '#tournaments'[\s\S]*location\.replace\('tournaments\.html'\)/);
 });

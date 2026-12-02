@@ -141,9 +141,9 @@ function archiveYear(label, list) {
   return section;
 }
 
-// On the Information page: put added files on their tabs and list everything by year. This runs once with the
-// files saved on the site, and again when the files uploaded by conference staff have loaded.
-if (typeof document !== 'undefined' && document.getElementById('archive-list')) {
+// On the Information and Tournaments pages: put added files on their lists, and on Information list everything by
+// year. This runs once with the files saved on the site, and again when files uploaded by conference staff load.
+if (typeof document !== 'undefined' && (document.getElementById('archive-list') || document.getElementById('tournaments-list'))) {
   const original = JSON.parse(JSON.stringify(shorePublicResources));
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
@@ -155,7 +155,7 @@ if (typeof document !== 'undefined' && document.getElementById('archive-list')) 
     const archive = { ...shoreDocumentArchive, uploads: [...shoreDocumentArchive.uploads, ...uploadedDocuments(rows, documentStorageUrl())] };
     const records = allDocuments(archive, original, shoreConferenceResources.divisionLists);
     Object.assign(shorePublicResources, applyUploads(JSON.parse(JSON.stringify(original)), records));
-    document.getElementById('archive-list').replaceChildren(...archiveGroups(records).flatMap(group => {
+    document.getElementById('archive-list')?.replaceChildren(...archiveGroups(records).flatMap(group => {
       const list = node('ul', '', 'doc-list');
       for (const { type, records: files } of group.types) {
         for (const file of files) {

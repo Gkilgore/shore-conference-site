@@ -1,10 +1,56 @@
-<!-- Forwards the old Tournaments address to the Information page. -->
+<!-- Tournaments: one tile per sport, by season, each opening that sport's page; then every saved tournament file. -->
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=resources.html#tournaments">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/logos/shore-conference.svg">
   <title>Tournaments | The Shore Conference</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <script defer src="js/site.js"></script>
+  <script defer src="data/school-directory.js"></script>
+  <script defer src="data/conference-resources.js"></script>
+  <script defer src="js/resource-lists.js"></script>
+  <script defer src="js/division-edits.js"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="data/document-archive.js"></script>
+  <script defer src="js/document-archive.js"></script>
+  <script defer src="data/sport-pages.js"></script>
+  <script defer src="js/tournaments.js"></script>
 </head>
-<body><p><a href="resources.html#tournaments">Tournaments is now under Information.</a></p></body>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="site-header wrap">
+      <a class="brand" href="index.html">The Shore Conference</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="schools.html">Schools</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="tournaments.html" aria-current="page">Tournaments</a>
+        <a href="resources.html">Information</a>
+      </nav>
+      <a class="staff-link" href="admin.html">Staff sign-in</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg">
+      <div class="wrap">
+        <h1>Tournaments</h1>
+        <p>Champions, history, brackets and rules for every conference tournament. Pick a sport.</p>
+      </div>
+    </section>
+    <div class="wrap section">
+      <p class="tournaments-lead">The SCT, Coaches Cup and Kim Cole Cup are separate competitions.</p>
+      <div id="tournament-tiles" class="panel-list"><noscript><p>Turn on JavaScript to see the sports.</p></noscript></div>
+      <h2 class="tournament-files-heading">All tournament files</h2>
+      <ul id="tournaments-list" class="doc-list"><noscript><li>Turn on JavaScript to see the tournament files.</li></noscript></ul>
+      <p class="doc-meta">Brackets are images and can be hard to read with a screen reader. Ask the conference office for a readable copy.</p>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics</span></div></footer>
+</body>
 </html>
