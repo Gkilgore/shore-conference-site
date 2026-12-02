@@ -910,7 +910,8 @@ const shoreSportPages = {
         about: 'First played in 1984.',
         // Real finals, newest first. Monsignor Donovan is today's Donovan Catholic; Jackson Memorial stays a plain name.
         history: [
-          { season: '2026', champion: 'manasquan', runnerUp: 'christian-brothers-academy', score: '1–0' },
+          { season: '2026', champion: 'manasquan', runnerUp: 'christian-brothers-academy', score: '1–0',
+            links: { bracket: 'https://highschoolsports.nj.com/boyssoccer/brackets/season/2026-2027/13081' } },
           { season: '2025', champion: 'middletown-south', runnerUp: 'colts-neck', score: '0–0 (5–4 PKs)' },
           { season: '2024', champion: 'colts-neck', runnerUp: 'christian-brothers-academy', score: '3–2' },
           { season: '2023', champion: 'christian-brothers-academy', runnerUp: 'howell', score: '2–0' },
