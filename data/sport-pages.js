@@ -962,7 +962,8 @@ const shoreSportPages = {
         short: 'Coaches Cup',
         // Real finals, newest first, from 2021.
         history: [
-          { season: '2026', champion: 'holmdel', runnerUp: 'point-pleasant-beach', score: '1–0 2OT' },
+          { season: '2026', champion: 'holmdel', runnerUp: 'point-pleasant-beach', score: '1–0 2OT',
+            links: { bracket: 'https://highschoolsports.nj.com/boyssoccer/brackets/season/2026-2027/13083' } },
           { season: '2025', champion: 'toms-river-north', runnerUp: 'shore-regional', score: '1–0' },
           { season: '2024', champion: 'long-branch', runnerUp: 'shore-regional', score: '3–0' },
           { season: '2023', champion: 'holmdel', runnerUp: 'rumson-fair-haven-regional', score: '2–0' },
