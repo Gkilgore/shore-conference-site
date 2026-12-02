@@ -384,8 +384,10 @@ function buildSeason(tournament, stage, current, rows) {
   } else if (finalRow && !finalRow.score) {
     fact('Final', sportSchoolName(finalRow.champion) + ' over ' + sportSchoolName(finalRow.runnerUp));
   } else if (finalRow) {
-    const [won, lost] = finalRow.score.split('–');
-    fact('Final', sportSchoolName(finalRow.champion) + ' ' + won + ', ' + sportSchoolName(finalRow.runnerUp) + ' ' + lost);
+    // "2–1", "1–0 OT" or "0–0 (5–4 PKs)": each team's goals, then whatever follows (overtime, a shootout).
+    const [, won, lost, rest] = finalRow.score.match(/^(\d+)–(\d+)(.*)$/) ?? [];
+    fact('Final', won === undefined ? sportSchoolName(finalRow.champion) + ' over ' + sportSchoolName(finalRow.runnerUp) + ', ' + finalRow.score
+      : sportSchoolName(finalRow.champion) + ' ' + won + ', ' + sportSchoolName(finalRow.runnerUp) + ' ' + lost + rest);
   }
   fact('Dates', sportDateRange(current?.start, current?.end));
   if (stage !== 'after') fact('Site', current?.site);
