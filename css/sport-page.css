@@ -208,3 +208,6 @@
 .sport-time { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .sport-record { padding: 0 0.3rem; background: var(--navy); color: white; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 640px) { .sport-records-table tbody th { background: var(--navy); color: white; } }
+/* A year's note under its champion. */
+.sport-highlight { display: block; margin-top: 0.15rem; }
+@media (max-width: 640px) { .sport-table .sport-highlight { grid-column: 2 / -1; margin-top: 0; } }
