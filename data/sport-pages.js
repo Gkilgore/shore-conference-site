@@ -959,8 +959,15 @@ const shoreSportPages = {
         key: 'coaches-cup',
         name: 'Coaches Cup',
         short: 'Coaches Cup',
-        // Past champions not entered yet; the tab keeps the soccer regulations, which cover both brackets.
-        history: [],
+        // Real finals, newest first, from 2021.
+        history: [
+          { season: '2026', champion: 'holmdel', runnerUp: 'point-pleasant-beach', score: '1–0 2OT' },
+          { season: '2025', champion: 'toms-river-north', runnerUp: 'shore-regional', score: '1–0' },
+          { season: '2024', champion: 'long-branch', runnerUp: 'shore-regional', score: '3–0' },
+          { season: '2023', champion: 'holmdel', runnerUp: 'rumson-fair-haven-regional', score: '2–0' },
+          { season: '2022', champion: 'freehold-boro', runnerUp: 'shore-regional', score: '3–2' },
+          { season: '2021', champion: 'toms-river-south', runnerUp: 'southern-regional', score: '3–2 2OT' },
+        ],
       },
     ],
   },
