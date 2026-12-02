@@ -54,6 +54,9 @@
   <script defer src="js/staff-website.js"></script>
   <script defer src="js/division-edits.js"></script>
   <script defer src="js/staff-divisions.js"></script>
+  <script defer src="data/sport-pages.js"></script>
+  <script defer src="js/sport-edits.js"></script>
+  <script defer src="js/staff-tournament-editor.js"></script>
   <script defer src="js/admin.js"></script>
 </head>
 <body>
@@ -505,13 +508,13 @@
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
           <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
             <h3 id="website-title" tabindex="-1">Website updates</h3>
-            <p class="staff-hint">Change what visitors see on the public Information page. Choose a section on the left.</p>
+            <p class="staff-hint">Change what visitors see on the public site. Choose a section on the left.</p>
             <div class="side-layout website-page">
               <nav class="side-tabs" aria-label="Information page sections">
                 <button id="website-tab-about" class="side-tab" type="button" aria-current="true">About</button>
                 <span class="side-tab is-soon">History <small>Coming soon</small></span>
                 <button id="website-tab-divisions" class="side-tab" type="button">Divisions</button>
-                <span class="side-tab is-soon">Tournaments <small>Coming soon</small></span>
+                <button id="website-tab-tournaments" class="side-tab" type="button">Tournaments</button>
                 <span class="side-tab is-soon">Documents <small>Coming soon</small></span>
                 <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
               </nav>
@@ -569,6 +572,31 @@
                     <summary>Past published versions</summary>
                     <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
                     <ul id="divisions-version-list"></ul>
+                  </details>
+                </div>
+                <!-- Tournaments: pick a sport, then set this season (dates, site, regulations, bracket), add a result, or fix
+                     past champions. Changes are a private draft until Publish changes; uploaded PDFs post straight away. -->
+                <div id="website-tournaments-editor" class="website-editor" hidden>
+                  <div id="tournaments-banner" class="website-banner" role="region" aria-label="Editing tournaments">
+                    <p class="website-banner-title" tabindex="-1">Editing tournaments</p>
+                    <p>Your changes save as a private draft. Visitors keep seeing the current tournament pages until you press Publish changes.</p>
+                    <div class="actions">
+                      <button id="tournaments-publish" class="button primary" type="button">Publish changes</button>
+                      <button id="tournaments-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                      <button id="tournaments-discard" class="button secondary" type="button">Discard all changes</button>
+                      <a class="button secondary" href="tournaments.html" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                    </div>
+                    <div id="tournaments-confirm" class="website-confirm" hidden></div>
+                  </div>
+                  <p id="tournaments-status" class="website-status" role="status" aria-live="polite"></p>
+                  <section class="panel" aria-labelledby="website-tournaments-title">
+                    <h2 id="website-tournaments-title" tabindex="-1">Tournaments</h2>
+                    <div id="tournaments-editor-body" class="divisions-picker tournament-editor"></div>
+                  </section>
+                  <details id="tournaments-versions" class="website-versions" hidden>
+                    <summary>Past published versions</summary>
+                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                    <ul id="tournaments-version-list"></ul>
                   </details>
                 </div>
               </div>

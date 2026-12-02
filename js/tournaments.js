@@ -37,4 +37,7 @@
   // Published division changes can rename or add sports; the tiles follow them.
   if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
   addEventListener('shore:divisions-updated', drawTiles);
+  // So can the conference office's published tournament changes (a sport's first champions, for example).
+  addEventListener('shore:sports-updated', drawTiles);
+  if (typeof startPublicSportEdits === 'function') startPublicSportEdits();
 })();
