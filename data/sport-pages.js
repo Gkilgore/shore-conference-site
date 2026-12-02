@@ -983,7 +983,8 @@ const shoreSportPages = {
         short: 'SCT',
         // Real finals, newest first, from 2001.
         history: [
-          { season: '2026', champion: 'shore-regional', runnerUp: 'wall-township', score: '3–0' },
+          { season: '2026', champion: 'shore-regional', runnerUp: 'wall-township', score: '3–0',
+            links: { bracket: 'https://highschoolsports.nj.com/fieldhockey/brackets/season/2026-2027/13123' } },
           { season: '2025', champion: 'point-pleasant-borough', runnerUp: 'shore-regional', score: '2–1' },
           { season: '2024', champion: 'point-pleasant-borough', runnerUp: 'shore-regional', score: '2–1' },
           { season: '2023', champion: 'point-pleasant-borough', runnerUp: 'shore-regional', score: '1–0' },
