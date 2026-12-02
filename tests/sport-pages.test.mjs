@@ -240,3 +240,10 @@ test('files find tournaments by the names the conference gave them', () => {
   assert.deepEqual(tabs, [['sct', ['2027 Ice Hockey Bracket']], ['dowd-cup', ['2027 Ice Hockey Dowd Cup Bracket', 'Bracket']],
     ['holiday-classic', ['2027 Ice Hockey Holiday Classic Regulations']]]);
 });
+
+test('a file shared by two tournaments shows on both tabs', () => {
+  const tabs = slug => JSON.parse(run(`JSON.stringify(sportPageFor('${slug}', shoreConferenceResources.divisionLists,
+    shorePublicResources.tournaments, shoreSportPages).tournaments.map(item => [item.key, item.files.map(file => file.title)]))`));
+  assert.deepEqual(tabs('girls-soccer'), [['sct', ['2026 Soccer Rules and Entry Information']], ['coaches-cup', ['2026 Soccer Rules and Entry Information']]]);
+  assert.deepEqual(tabs('boys-soccer'), [['sct', ['2026 Soccer Rules and Entry Information']], ['coaches-cup', ['2026 Soccer Rules and Entry Information']]]);
+});

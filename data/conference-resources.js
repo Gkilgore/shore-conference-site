@@ -420,13 +420,13 @@ const shorePublicResources = {
     {
       "title": "2026 Soccer Rules and Entry Information",
       "url": "assets/documents/2026_SCT_Soccer_Rules_and_Regulations.pdf",
-      "description": "Boys' and girls' SCT regulations and entry information.",
+      "description": "Boys' and girls' SCT and Coaches Cup regulations: format, schedule, sites, tie-breakers and entry information.",
       "category": "Regulations",
       "version": "2026",
       "format": "PDF",
-      "reviewed": "2026-11-12",
+      "reviewed": "2026-12-02",
       "sport": "Soccer",
-      "competition": "SCT",
+      "competition": ["SCT", "Coaches Cup"],
       "year": 2026
     },
     {

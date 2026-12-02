@@ -70,3 +70,11 @@ test('a sport with no built-in page can be added by the office', () => {
     tournaments: [{ key: 'sct', name: 'Shore Conference Tournament', short: 'SCT', history: [{ season: '2026', champion: 'manasquan' }] }] } } })`);
   assert.equal(run('pages.baseball.tournaments[0].history[0].champion'), 'manasquan');
 });
+
+test('a past year keeps its own links, and unsafe ones are dropped', () => {
+  const row = links => clean({ sports: { 'girls-soccer': { tournaments: [{ key: 'sct', name: 'SCT', history: [{ season: '2026', champion: 'trinity-hall', links }] }] } } })
+    ['girls-soccer'].tournaments[0].history[0].links;
+  assert.deepEqual(row({ bracket: 'https://highschoolsports.nj.com/x', bracketLabel: 'Bracket on NJ.com' }),
+    { bracket: 'https://highschoolsports.nj.com/x', bracketLabel: 'Bracket on NJ.com' });
+  assert.equal(row({ bracket: 'javascript:alert(1)' }), undefined);
+});
