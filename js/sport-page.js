@@ -270,6 +270,8 @@ function buildStageLinks(current, stage, files = []) {
   const list = sportNode('ul', '', 'sport-links');
   const saved = category => files.find(file => file.category === category && String(file.version ?? file.year) === String(current.season))?.url;
   const add = (label, href, external) => {
+    // A button never opens a file that has been removed: an uploaded PDF must still be on the documents list.
+    if (typeof uploadedDocumentExists === 'function' && !uploadedDocumentExists(href)) return;
     const item = sportNode('li');
     const link = sportNode('a', label, 'button ' + (list.children.length ? 'secondary' : 'dark'));
     link.href = href;
