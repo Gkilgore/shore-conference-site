@@ -839,7 +839,7 @@ const shoreSportPages = {
         // plain name.
         history: [
           { season: '2026', champion: 'trinity-hall', runnerUp: 'toms-river-south', score: '1–0 OT',
-            links: { bracket: 'https://highschoolsports.nj.com/girlssoccer/brackets/season/2026-2027/13085', bracketLabel: 'Bracket on NJ.com' } },
+            links: { bracket: 'https://highschoolsports.nj.com/girlssoccer/brackets/season/2026-2027/13085' } },
           { season: '2025', champion: 'manalapan', runnerUp: 'trinity-hall', score: '3–1' },
           { season: '2024', champion: 'freehold-township', runnerUp: 'point-pleasant-borough', score: '1–0' },
           { season: '2023', champion: 'middletown-south', runnerUp: 'howell', score: '2–1' },
