@@ -49,7 +49,7 @@ h1, h2, p { margin: 0; }
 h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; }
 .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-/* Work screens (the conference calendar and the staff workspace) use more of a large monitor: from 1440px wide, up to
+/* Work screens (the conference and school calendars, and the staff workspace) use more of a large monitor: from 1440px wide, up to
    about 1660px. Every other page, and every laptop and phone, keeps 70rem. */
 @media (min-width: 90rem) { .wrap.wrap-wide { width: min(100% - 4rem, 104rem); } }
 .section { padding-block: clamp(1.5rem, 4vw, 3rem); }
