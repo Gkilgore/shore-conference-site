@@ -715,14 +715,17 @@ function buildHistory(tournament, rows, openYear) {
 }
 
 // This tab's saved brackets and rules, newest first.
-function buildFiles(tournament) {
-  if (!tournament.files?.length) return null;
+// The tab's saved files that no button already opens. A season's Regulations and Bracket buttons cover their files,
+// so this list only shows files without one (older editions, or a sport with no season entered).
+function buildFiles(tournament, shown = new Set()) {
+  const files = (tournament.files ?? []).filter(file => !shown.has(file.url));
+  if (!files.length) return null;
   const section = sportNode('section', '', 'sport-files');
   section.setAttribute('aria-labelledby', 'sport-files-title');
   const heading = sportNode('h2', 'Brackets and rules');
   heading.id = 'sport-files-title';
   const list = sportNode('ul', '', 'doc-list');
-  for (const file of tournament.files) {
+  for (const file of files) {
     const item = sportNode('li');
     const link = sportNode('a', file.title);
     link.href = file.url;
@@ -897,7 +900,8 @@ function startSportPage() {
     const top = columns.children.length ? columns : buildNotEntered(active);
     const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
     const pastChampions = rows.length ? buildHistory(active, rows, open) : null;
-    panel.replaceChildren(...[top, buildSchedule(current, stage), bracket, buildFiles(active), buildTitles(rows, active), buildRecords(active),
+    const shown = new Set([...top.querySelectorAll('.sport-links a')].map(link => link.getAttribute('href')));
+    panel.replaceChildren(...[top, buildSchedule(current, stage), bracket, buildFiles(active, shown), buildTitles(rows, active), buildRecords(active),
       buildIndividualStats(active, rows), pastChampions]
       .filter(Boolean));
   }

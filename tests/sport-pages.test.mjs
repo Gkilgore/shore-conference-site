@@ -187,3 +187,10 @@ test('the bracket button takes a website, a saved PDF, or both', () => {
   assert.deepEqual(labels(site, pdf).map(item => item.label), ['Live bracket on TrackWrestling', 'Bracket (PDF)']);
   assert.deepEqual(labels({ season: '2028' }, pdf), [], 'a bracket from another season does not show');
 });
+
+test('a file a button already opens is not listed again', () => {
+  const source = read('js/sport-page.js');
+  assert.match(source, /function buildFiles\(tournament, shown = new Set\(\)\)/);
+  assert.match(source, /filter\(file => !shown\.has\(file\.url\)\)/);
+  assert.match(source, /buildFiles\(active, shown\)/);
+});
