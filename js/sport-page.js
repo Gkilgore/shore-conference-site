@@ -5,9 +5,10 @@
 const sportStages = ['before', 'during', 'after'];
 const sportStageNames = { before: 'Coming up', during: 'Under way', after: 'Final played' };
 
-// "February 6, 2027" from 2027-02-06, read as a calendar day (no time zone shift).
+// "February 6, 2027" from 2027-02-06, read as a calendar day (no time zone shift); a bare year stays a year.
 function sportDate(iso, withYear = true) {
   if (!iso) return '';
+  if (/^\d{4}$/.test(iso)) return iso; // Only the year is known.
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('en-US',
     withYear ? { month: 'long', day: 'numeric', year: 'numeric' } : { month: 'long', day: 'numeric' });
@@ -97,7 +98,7 @@ function sportTeam(value) {
 }
 
 // What a tournament calls its individual honors. Wrestling crowns champions by weight class; swimming names
-// event winners (tournament.individualWords overrides any of these).
+// event winners (tournament.individualWords overrides any of these; showCount: false drops the number from links).
 function sportWords(tournament) {
   return { heading: 'Individual champions', people: 'champions', title: 'title', titles: 'titles', bySchool: 'Titles by school',
     repeat: 'More than one title', classes: 'weight classes', ...tournament.individualWords };
@@ -412,7 +413,7 @@ function buildRecords(tournament) {
     const event = sportNode('th', record.event);
     event.scope = 'row';
     event.dataset.label = 'Event';
-    const cells = [['Time', record.time], ['Record holder', record.holder], ['School', sportSchoolName(record.school)],
+    const cells = [['Time', record.time], ['Record holder', record.holder || 'Relay team'], ['School', sportSchoolName(record.school)],
       ['Set', sportDate(record.date)]].map(([label, value]) => {
       const cell = sportNode('td', value);
       cell.dataset.label = label;
@@ -454,8 +455,8 @@ function buildIndividualStats(tournament, rows) {
   }
 
   const byWrestler = new Map();
-  // A relay (several names, comma-separated) counts for its school but is not one person's win.
-  for (const item of champions.filter(entry => !entry.name.includes(','))) {
+  // A relay with no names, or several names, counts for its school but is not one person's win.
+  for (const item of champions.filter(entry => entry.name && !entry.name.includes(','))) {
     const key = item.name.toLowerCase();
     byWrestler.set(key, [...(byWrestler.get(key) ?? []), item]);
   }
@@ -623,7 +624,7 @@ function buildHistory(tournament, rows, openYear) {
         const count = row.team?.length || row.individuals?.length;
         if ((tournament.honors === 'team' && row.team?.length) || (tournament.honors === 'individuals' && row.individuals?.length)) {
           const open = sportNode('button', tournament.honors === 'team' ? 'See the team'
-            : 'See the ' + count + ' ' + sportWords(tournament).people, 'sport-link-button');
+            : 'See the ' + (sportWords(tournament).showCount === false ? '' : count + ' ') + sportWords(tournament).people, 'sport-link-button');
           open.type = 'button';
           open.addEventListener('click', () => openYear(row));
           box.append(open);
@@ -714,7 +715,7 @@ function fillYear(body, tournament, row) {
     for (const [event, player, slug, time, note] of row.individuals) {
       const item = sportNode('li');
       const who = sportNode('span');
-      who.append(sportNode('strong', event + ': ' + player));
+      who.append(sportNode('strong', player ? event + ': ' + player : event));
       const where = sportNode('span', [sportSchoolName(slug), time].filter(Boolean).join(' · '));
       if (note) where.append(' ', sportNode('mark', note, 'sport-record'));
       item.append(who, where);

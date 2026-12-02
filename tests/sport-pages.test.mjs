@@ -82,8 +82,8 @@ test('every sport gets a page: entered history plus its saved files on the right
   assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
-  const swimming = page('girls-swimming');
-  assert.deepEqual(swimming.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
+  const track = page('track');
+  assert.deepEqual(track.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
   assert.equal(page('girls-basketball').tournaments[0].format, 'final');
   assert.equal(page('not-a-sport'), null);
 });
@@ -130,11 +130,16 @@ test('girls wrestling: team champions on points, and every individual champion',
 });
 
 test('no swimming winning time beats its meet record', () => {
-  const swim = JSON.parse(run("JSON.stringify(shoreSportPages['boys-swimming'].tournaments[0])"));
+  for (const slug of ['boys-swimming', 'girls-swimming']) checkRecords(slug);
+});
+
+function checkRecords(slug) {
+  const swim = JSON.parse(run(`JSON.stringify(shoreSportPages['${slug}'].tournaments[0])`));
+  assert.equal(swim.records.length, 11, slug);
   const seconds = time => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
   for (const row of swim.history) for (const [event, , , time] of row.individuals) {
     const record = swim.records.find(item => item.event === event);
     assert.ok(record, event);
-    if (time) assert.ok(seconds(time) >= seconds(record.time), row.season + ' ' + event + ' ' + time + ' beats ' + record.time);
+    if (time) assert.ok(seconds(time) >= seconds(record.time), slug + ' ' + row.season + ' ' + event + ' ' + time + ' beats ' + record.time);
   }
-});
+}

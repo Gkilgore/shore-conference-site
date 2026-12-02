@@ -650,4 +650,78 @@ const shoreSportPages = {
       },
     ],
   },
+  'girls-swimming': {
+    name: 'Girls Swimming',
+    season: 'Winter',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Championship',
+        short: 'Shore Conference',
+        format: 'points',
+        honors: 'individuals',
+        individualWords: { heading: 'Event winners', people: 'winners', title: 'win', titles: 'wins', bySchool: 'Wins by school',
+          repeat: 'More than one win', classes: 'events', showCount: false },
+        about: 'Team champions and event winners since 2023, with the all-time meet records.',
+        // Event winners are [event, winner or relay, school, time, note]. Events whose winner is not in the source are
+        // left out of that year; two relays name only the school (name ''). Runner-ups and team points are left off.
+        history: [
+          { season: '2026', champion: 'trinity-hall', date: '2026-02-07',
+            individuals: [
+              ["200 Medley Relay", "A. Washington, A. VanDeBoe, M. Freeman, S. VanDeBoe", "red-bank-regional", "1:49.13"],
+              ["200 Freestyle", "Sevanah Oravets", "southern-regional", "1:54.89"],
+              ["200 Individual Medley", "Lauren Hanus", "trinity-hall", "2:08.70"],
+              ["100 Butterfly", "Amira Washington", "red-bank-regional", "56.57"],
+              ["100 Freestyle", "Sydney VanDeBoe", "red-bank-regional", "53.24"],
+              ["100 Breaststroke", "Sevanah Oravets", "southern-regional", "1:04.39"],
+              ["400 Freestyle Relay", "M. Freeman, E. Mannix, E. Richards, A. Washington", "red-bank-regional", "3:44.17"],
+            ] },
+          { season: '2025', champion: 'trinity-hall', date: '2025-01-30',
+            individuals: [
+              ["50 Freestyle", "Molly Cullen", "saint-rose", "23.17", "Meet record"],
+              ["100 Freestyle", "Molly Cullen", "saint-rose", "50.77", "Meet record"],
+              ["200 Freestyle Relay", "M. Cullen, A. Condon, L. Annitto, K. Whitaker", "saint-rose", "1:41.48"],
+              ["100 Backstroke", "Amira Washington", "red-bank-regional"],
+              ["100 Breaststroke", "Meghan Donovan", "rumson-fair-haven-regional", "1:04.15", "Meet record"],
+              ["400 Freestyle Relay", "", "red-bank-regional"],
+            ] },
+          { season: '2024', champion: 'trinity-hall', date: '2024-02-03',
+            individuals: [
+              ["200 Medley Relay", "M. Smith, J. Basile, M. Camillone, P. Gmelich", "trinity-hall", "1:51.21"],
+              ["200 Freestyle", "Maxine Camillone", "trinity-hall", "1:55.52"],
+              ["50 Freestyle", "Molly Cullen", "saint-rose", "23.43", "Meet record"],
+              ["100 Butterfly", "Amira Washington", "red-bank-regional", "58.87"],
+              ["100 Freestyle", "Molly Cullen", "saint-rose", "51.22"],
+              ["200 Freestyle Relay", "", "red-bank-regional", "1:41.14"],
+            ] },
+          { season: '2023', champion: 'trinity-hall', date: '2023-02-04',
+            individuals: [
+              ["200 Medley Relay", "M. Smith, J. Basile, M. Camillone, M. Gmelich", "trinity-hall", "1:51.70"],
+              ["50 Freestyle", "Amelia Obszarny", "middletown-south", "24.07"],
+              ["100 Butterfly", "Maxine Camillone", "trinity-hall"],
+              ["100 Freestyle", "Teresa Bendokas", "saint-john-vianney"],
+              ["200 Freestyle Relay", "O. Wheeler, N. Dapra, C. Evans, C. Trentalange", "red-bank-catholic", "1:42.68"],
+              ["100 Backstroke", "Teresa Bendokas", "saint-john-vianney"],
+              ["100 Breaststroke", "Lauren Zeni", "colts-neck", "1:06.65"],
+              ["400 Freestyle Relay", "G. Cofone, M. Smith, M. Camillone, M. Gmelich", "trinity-hall"],
+            ] },
+        ],
+        // All-time meet records. The 200 medley relay's swimmers are not in the source; the 500 freestyle record's date is
+        // known only as 1990.
+        records: [
+          { event: "200 Medley Relay", time: '1:48.02', holder: "", school: 'colts-neck', date: '2019-02-02' },
+          { event: "200 Freestyle", time: '1:50.33', holder: "Casey Lawson", school: 'saint-rose', date: '2015-01-31' },
+          { event: "200 Individual Medley", time: '2:04.06', holder: "Casey Lawson", school: 'saint-rose', date: '2014-02-02' },
+          { event: "50 Freestyle", time: '23.17', holder: "Molly Cullen", school: 'saint-rose', date: '2025-01-30' },
+          { event: "100 Butterfly", time: '54.49', holder: "Arabella Lee", school: 'colts-neck', date: '2022-02-01' },
+          { event: "100 Freestyle", time: '50.77', holder: "Molly Cullen", school: 'saint-rose', date: '2025-01-30' },
+          { event: "500 Freestyle", time: '4:52.19', holder: "Heather Gibbons", school: 'rumson-fair-haven-regional', date: '1990' },
+          { event: "200 Freestyle Relay", time: '1:37.93', holder: "A. Obszarny, K. Fahey, S. Celentano, M. Figueroa", school: 'middletown-south', date: '2022-02-01' },
+          { event: "100 Backstroke", time: '54.84', holder: "Arabella Lee", school: 'colts-neck', date: '2022-02-01' },
+          { event: "100 Breaststroke", time: '1:04.15', holder: "Meghan Donovan", school: 'rumson-fair-haven-regional', date: '2025-01-30' },
+          { event: "400 Freestyle Relay", time: '3:35.18', holder: "K. Rymer, S. Belforti, J. Crosby, J. VanLew", school: 'red-bank-catholic', date: '2013-02-02' },
+        ],
+      },
+    ],
+  },
 };
