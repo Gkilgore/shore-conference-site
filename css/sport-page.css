@@ -141,6 +141,8 @@
   .sport-table tbody :is(th, td) { display: grid; grid-template-columns: 7rem 1fr; align-items: center; gap: 0.5rem; border: 0; padding: 0.4rem 0.75rem; }
   .sport-table tbody :is(th, td)::before { content: attr(data-label); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   .sport-table tbody th { background: var(--navy); color: white; }
+  /* Meet event names are longer than season years and must wrap inside phone cards. */
+  .sport-table.sport-records-table tbody th { white-space: normal; }
   .sport-table tbody th::before { color: #dfe6f0; }
   .sport-table tbody th .sport-year-button { color: white; }
   .sport-table tbody th .sport-year-button:is(:hover, :focus-visible) { background: var(--red); }

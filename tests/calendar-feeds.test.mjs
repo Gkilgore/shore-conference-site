@@ -20,6 +20,15 @@ const away = { ...home, id: 'game-two', school_id: 'colts-neck', home_away: 'Awa
 const options = { scope: 'school', school: 'marlboro' };
 const project = (games, opts = options, directory = schools) => publicSchedule(directory, games, opts);
 
+test('fictional games keep their deployed DEMO label on school and conference calendars and feeds', () => {
+  const demo = { ...home, notes: 'DEMO ONLY: fictional presentation game.' };
+  for (const schedule of [project([demo]), project([demo, away], { scope: 'conference' })]) {
+    assert.match(schedule.events[0].title, /^\[DEMO\] /);
+    assert.match(buildCalendar(schedule), /SUMMARY:\[DEMO\] /);
+  }
+  assert.doesNotMatch(project([home]).events[0].title, /^\[DEMO\]/);
+});
+
 test('public school and conference events retain the home-side value for calendar labels', () => {
   const homeEvent = project([home]).events[0];
   const awayEvent = project([away], {scope: 'school', school: 'colts-neck'}).events[0];
@@ -198,6 +207,27 @@ test('a conference game shows a move recorded by either school, and nothing with
 
 // One-school listings: Colts Neck has no AD account, so Marlboro's posted entry shows by itself.
 const optedOut = schools.map(school => ({ ...school, on_platform: school.slug !== 'colts-neck' }));
+
+test('an old reciprocal entry from an off-platform school does not override the active school listing', () => {
+  const [event] = project([home, { ...away, status: 'Canceled' }], { scope: 'conference' }, optedOut).events;
+  assert.deepEqual(event.listed_by, { school: 'marlboro', name: 'Marlboro' });
+  assert.equal(event.matched, undefined);
+  assert.equal(event.status, 'Scheduled');
+  assert.equal(event.id, home.id);
+});
+
+test('an off-platform home entry cannot claim the active away school listing', () => {
+  const directory = schools.map(school => ({ ...school, on_platform: school.slug !== 'marlboro' }));
+  const [event] = project([home, away], { scope: 'conference' }, directory).events;
+  assert.deepEqual(event.listed_by, { school: 'colts-neck', name: 'Colts Neck' });
+  assert.equal(event.id, away.id);
+  assert.equal(event.matched, undefined);
+});
+
+test('old reciprocal entries from two off-platform schools do not appear on the conference calendar', () => {
+  const directory = schools.map(school => ({ ...school, on_platform: false }));
+  assert.equal(project([home, away], { scope: 'conference' }, directory).events.length, 0);
+});
 
 test('a game against a conference school that is not on the platform is listed by the posting school', () => {
   const events = project([home], { scope: 'conference' }, optedOut).events;

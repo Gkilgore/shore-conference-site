@@ -88,8 +88,12 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   if (isConference) {
     const members = publicGames.filter(game => game.start_time && directory.get(game.school_id).is_conference_member &&
       directory.get(game.opponent_school_id)?.is_conference_member && game.school_id !== game.opponent_school_id);
+    const offPlatform = slug => directory.get(slug)?.on_platform === false;
+    // Old public entries may remain after AD access is removed. Only active schools can match;
+    // otherwise the active school's entry is handled as a one-school listing below.
+    const matchingMembers = members.filter(game => !offPlatform(game.school_id) && !offPlatform(game.opponent_school_id));
     const awayByKey = new Map();
-    for (const game of [...members].sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const game of [...matchingMembers].sort((a, b) => a.id.localeCompare(b.id))) {
       if (game.home_away === 'Away' && !awayByKey.has(matchKey(game))) {
         awayByKey.set(matchKey(game), game);
       }
@@ -98,7 +102,7 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     // A matched game stays listed when either school postpones or cancels it, and carries that status.
     const shared = (...statuses) => statuses.includes('Canceled') ? 'Canceled'
       : statuses.includes('Postponed') ? 'Postponed' : 'Scheduled';
-    selected = members.filter(game => game.home_away === 'Home')
+    selected = matchingMembers.filter(game => game.home_away === 'Home')
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap(home => {
         const key = matchKey(home);
@@ -112,7 +116,6 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     // One school's listing: the opponent is a conference member that isn't on the platform (no AD account), so
     // its side can never be entered. The posting school's game shows alone, marked as listed by that school.
     // When the opponent joins, its schools row says so and the game goes back to two-school matching.
-    const offPlatform = slug => directory.get(slug)?.on_platform === false;
     for (const game of [...members].sort((a, b) => a.id.localeCompare(b.id))) {
       const key = matchKey(game);
       if (!offPlatform(game.opponent_school_id) || offPlatform(game.school_id) || emitted.has(key)) continue;
@@ -128,9 +131,9 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     // Conference games are written from the home school's side. A one-school listing may be the away entry.
     const [homeSlug, awaySlug] = isConference && game.listed_by && game.home_away === 'Away'
       ? [game.opponent_school_id, game.school_id] : [game.school_id, game.opponent_school_id];
-    const title = isConference
+    const title = (game.notes?.startsWith('DEMO ONLY:') ? '[DEMO] ' : '') + (isConference
       ? teamName + ' \u00b7 ' + (directory.get(awaySlug)?.name ?? opponent) + ' at ' + directory.get(homeSlug).name
-      : teamName + (game.home_away === 'Home' ? ' vs. ' : ' at ') + opponent;
+      : teamName + (game.home_away === 'Home' ? ' vs. ' : ' at ') + opponent);
     const event = {
       id: game.feed_id ?? game.id, revision: game.revision, updated_at: game.updated_at,
       title: title + (game.status === 'Scheduled' ? '' : ' \u00b7 ' + game.status),
