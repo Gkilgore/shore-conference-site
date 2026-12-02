@@ -414,6 +414,41 @@ get('tournaments-confirm').querySelector('button').click();
 await later();
 check('Publish changes makes the tournament changes public', previewSitePages.sports.published?.sports?.['boys-wrestling']?.tournaments?.[0]?.history?.[0]?.season === '2027' &&
   previewSitePages.sports.draft === null);
+// Tournaments go by the conference's own names: add one, rename it, and see which one every card changes.
+const bodyButton = text => [...tournamentsBody.querySelectorAll('button')].find(item => item.textContent === text);
+bodyButton('Choose another sport').click();
+await wait();
+[...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Ice Hockey')).click();
+await wait();
+check('a sport’s tournaments show by their own names, and the strip says which one is open',
+  [...tournamentsBody.querySelectorAll('.tournament-editor-tabs .button')].map(item => item.textContent).join('|') === 'Handchen Cup|Dowd Cup|+ Add a tournament' &&
+  tournamentsBody.querySelector('.tournament-current strong')?.textContent === 'Handchen Cup' &&
+  cards()[0].querySelector('h4').textContent === 'Handchen Cup · This season');
+bodyButton('Dowd Cup').click();
+await wait();
+check('choosing a tournament changes the strip and every card', tournamentsBody.querySelector('.tournament-current strong')?.textContent === 'Dowd Cup' &&
+  cards().map(card => card.querySelector('h4').textContent.split(' · ')[0]).every(name => name === 'Dowd Cup'));
+bodyButton('+ Add a tournament').click();
+await wait();
+const settings = () => tournamentsBody.querySelector('.tournament-settings');
+settings().querySelector('input').value = 'Holiday Classic';
+[...settings().querySelectorAll('button')].find(item => item.textContent === 'Add tournament').click();
+await later();
+const hockeyDraft = () => previewSitePages.sports?.draft?.sports?.['ice-hockey']?.tournaments ?? [];
+check('a tournament can be added under any name, and opens', hockeyDraft().map(item => item.name).join('|') === 'Handchen Cup|Dowd Cup|Holiday Classic' &&
+  hockeyDraft()[2].key === 'holiday-classic' && tournamentsBody.querySelector('.tournament-current strong')?.textContent === 'Holiday Classic');
+bodyButton('Tournament settings').click();
+await wait();
+settings().querySelector('input').value = 'Holiday Invitational';
+settings().querySelectorAll('select')[1].value = 'mvp';
+[...settings().querySelectorAll('button')].find(item => item.textContent === 'Save settings').click();
+await later();
+check('renaming keeps the tournament’s address and saves its honors', hockeyDraft()[2].name === 'Holiday Invitational' &&
+  hockeyDraft()[2].key === 'holiday-classic' && hockeyDraft()[2].honors === 'mvp');
+get('tournaments-undo').click();
+get('tournaments-undo').click();
+await later();
+check('Undo takes the new tournament back out', hockeyDraft().length === 2 || !previewSitePages.sports?.draft?.sports?.['ice-hockey']);
 get('website-tab-about').click();
 await wait();
 check('About closes the Tournaments editor', get('website-tournaments-editor').hidden && !get('website-about-editor').hidden);

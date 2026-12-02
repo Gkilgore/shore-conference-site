@@ -40,7 +40,7 @@ const sportLinkLabels = { regulations: 'Regulations', seeding: 'Seeding', bracke
 const sportStageLinks = { before: ['regulations', 'seeding', 'bracket'], during: ['bracket', 'watch', 'regulations'],
   after: ['bracket', 'watch', 'coverage'] };
 
-// Conference tournaments a saved file can belong to, in tab order: key, full name, short name.
+// Tournament names a saved file's label (file.competition) may use, for sports with no tournaments entered yet.
 const sportCompetitions = [['sct', 'Shore Conference Tournament', 'SCT'], ['coaches-cup', 'Coaches Cup', 'Coaches Cup'],
   ['kim-cole-cup', 'Kim Cole Cup', 'Kim Cole Cup']];
 // Sports that crown a team champion on points rather than in a final with a score.
@@ -56,21 +56,32 @@ function sportPageFor(slug, lists, records, pages) {
   if (!tile && !entered) return null;
   const name = entered?.name ?? tile.label;
   const format = sportPointsSports.test(name) ? 'points' : 'final';
+  const main = typeof sportDefaultTournament !== 'undefined' ? sportDefaultTournament : { key: 'sct', name: 'Shore Conference Tournament', short: 'SCT' };
+  // The office's tournaments in its own order; a sport with none entered starts from the conference's main one.
   const tournaments = (entered?.tournaments ?? []).map(tournament => ({ format, ...tournament, files: [] }));
-  const add = key => {
-    let tournament = tournaments.find(item => item.key === key);
-    if (!tournament) {
-      const [, full, short] = sportCompetitions.find(([id]) => id === key);
-      tournaments.push(tournament = { key, name: full, short, format, history: [], files: [] });
-    }
-    return tournament;
-  };
+  if (!tournaments.length) tournaments.push({ ...main, format, history: [], files: [] });
+  const lower = text => String(text ?? '').toLowerCase();
+  // A file goes on its tournament's tab: first by its own tournament label (file.competition) matching a tab's name or
+  // short name; then, for a sport with no tournaments entered, a label naming another tournament opens a tab for it
+  // (a Coaches Cup bracket before any Coaches Cup results); then by the most specific tab name its title or
+  // description mentions; otherwise the first tab.
+  const matches = (label, words) => new RegExp('(^|[^a-z0-9])' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(words);
+  const labelsOf = item => [item.name, item.short].filter(Boolean).map(lower);
   for (const file of tile?.files ?? []) {
-    add(sportCompetitions.find(([, , short]) => short === file.competition)?.[0] ?? 'sct').files.push(file);
+    const own = lower(file.competition);
+    let tab = own ? tournaments.find(item => labelsOf(item).includes(own)) : null;
+    if (!tab && own && !entered && own !== lower(main.short) && own !== lower(main.name)) {
+      const known = sportCompetitions.find(([, full, short]) => lower(short) === own || lower(full) === own);
+      tournaments.push(tab = { key: known?.[0] ?? own.replace(/[^a-z0-9]+/g, '-'), name: known?.[1] ?? file.competition,
+        short: known?.[2] ?? file.competition, format, history: [], files: [] });
+    }
+    if (!tab) {
+      const words = lower([file.title, file.description].join(' '));
+      tab = tournaments.flatMap(item => labelsOf(item).map(label => [item, label])).filter(([, label]) => matches(label, words))
+        .sort((x, y) => y[1].length - x[1].length)[0]?.[0];
+    }
+    (tab ?? tournaments[0]).files.push(file);
   }
-  if (!tournaments.length) add('sct');
-  const order = key => { const index = sportCompetitions.findIndex(([id]) => id === key); return index < 0 ? 99 : index; };
-  tournaments.sort((a, b) => order(a.key) - order(b.key));
   return { slug, name, season: entered?.season ?? tile.group.split(' ')[0], tournaments };
 }
 

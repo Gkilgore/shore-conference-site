@@ -123,10 +123,9 @@ function applyUploads(publicResources, records) {
     }
     const tab = documentTypeTabs[record.type];
     if (record === current && tab) {
-      // A tournament file keeps its sport and names its tournament, so it lands on the right sport page and tab.
-      const words = (record.title + ' ' + (record.description ?? '')).toLowerCase();
-      const tournament = tab === 'tournaments' ? { sport: record.sport || '',
-        competition: words.includes('coaches cup') ? 'Coaches Cup' : words.includes('kim cole cup') ? 'Kim Cole Cup' : 'SCT' } : {};
+      // A tournament file keeps its sport, so it lands on that sport's page; the page puts it on the tab whose
+      // tournament name its title or description mentions (js/sport-page.js), whatever the conference calls it.
+      const tournament = tab === 'tournaments' ? { sport: record.sport || '' } : {};
       publicResources[tab].push({ title: record.title, url: record.url, description: record.description, category: record.type,
         version: schoolYearLabel(record.schoolYear), format: 'PDF', reviewed: record.added, ...tournament,
         ...(record.note ? { note: record.note } : {}) });
