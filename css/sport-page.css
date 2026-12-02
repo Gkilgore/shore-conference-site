@@ -181,3 +181,18 @@
 .sport-not-entered p { margin-top: 0.5rem; color: var(--muted); }
 .sport-files { margin-top: 2rem; }
 .sport-files h2 { margin-bottom: 0.9rem; }
+/* Co-champions: the second school on its own line, then the note. */
+.sport-co { display: block; margin-top: 0.25rem; }
+.sport-co .sport-name { display: inline; }
+.sport-co .sport-now { display: block; }
+@media (max-width: 640px) { .sport-table .sport-co { grid-column: 2 / -1; margin-top: 0; } }
+
+/* Individual champions: titles by school beside wrestlers with more than one title. */
+.sport-individuals { margin-top: 2rem; }
+.sport-individual-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 1.5rem; margin-top: 0.9rem; }
+@media (max-width: 760px) { .sport-individual-columns { grid-template-columns: 1fr; } }
+.sport-individuals h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.sport-count-list { margin: 0; padding: 0; list-style: none; background: white; border: var(--frame); }
+.sport-count-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0.7rem; }
+.sport-count-list li + li { border-top: var(--frame); }
+.sport-individuals .sport-team { background: white; }

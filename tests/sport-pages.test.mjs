@@ -82,7 +82,7 @@ test('every sport gets a page: entered history plus its saved files on the right
   assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
-  const wrestling = page('boys-wrestling');
+  const wrestling = page('girls-wrestling');
   assert.deepEqual(wrestling.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
   assert.equal(page('girls-basketball').tournaments[0].format, 'final');
   assert.equal(page('not-a-sport'), null);
@@ -94,4 +94,22 @@ test('a points result reads as a team title, with or without points', () => {
   assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell', runnerUp: 'jackson-township' })"), 'Ahead of Jackson Township');
   assert.equal(run("sportResultLine({ format: 'final' }, { season: '2026', champion: 'manasquan', runnerUp: 'neptune', score: '50–40' })"),
     'Beat Neptune 50–40 in the 2026 final');
+});
+
+test('co-champions each get a title', () => {
+  const counts = JSON.parse(run("JSON.stringify(sportTitleCounts(shoreSportPages['boys-wrestling'].tournaments[0].history))"));
+  assert.deepEqual(counts.slice(0, 3), [['brick-memorial', 15, 15], ['Jackson Memorial', 6, 6], ['howell', 5, 5]]);
+  assert.deepEqual(counts.find(([key]) => key === 'brick-township'), ['brick-township', 2, 2]);
+});
+
+test('wrestling lists individual champions only for individual-format years', () => {
+  const history = JSON.parse(run("JSON.stringify(shoreSportPages['boys-wrestling'].tournaments[0].history)"));
+  const years = history.filter(row => row.individuals).map(row => row.season);
+  assert.deepEqual(years, ['2026', '2025', '2024', '2023', '2020', '2019', '2018']);
+  assert.ok(history.every(row => !row.runnerUp && !row.score));
+  const bySchool = {};
+  for (const row of history) for (const [, , school] of row.individuals ?? []) bySchool[school] = (bySchool[school] ?? 0) + 1;
+  assert.equal(bySchool['saint-john-vianney'], 20);
+  assert.equal(bySchool.howell, 13);
+  assert.equal(bySchool['rumson-fair-haven-regional'], 9);
 });
