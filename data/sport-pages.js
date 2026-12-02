@@ -462,11 +462,11 @@ const shoreSportPages = {
         short: 'SCT',
         format: 'points',
         honors: 'individuals',
-        about: 'First held in 2020. Team champions on points, and individual champions by weight class.',
-        // Real team and individual champions, newest first; individuals are [weight, name, school]. Team points are
-        // not recorded for 2022 and 2023. Jackson Memorial stays a plain name; Jackson Twp (2026) is Jackson Township.
+        about: 'First held in 2020. Team champions, and individual champions by weight class.',
+        // Real team and individual champions, newest first; individuals are [weight, name, school]. Runner-ups and team
+        // points are left off on purpose. Jackson Memorial stays a plain name; Jackson Twp (2026) is Jackson Township.
         history: [
-          { season: '2026', champion: 'jackson-township', runnerUp: 'central-regional', score: '197–192.5',
+          { season: '2026', champion: 'jackson-township',
             individuals: [
               ["100", "Ava Bonilla", "jackson-township"],
               ["107", "Madison Rucci", "jackson-township"],
@@ -481,7 +481,7 @@ const shoreSportPages = {
               ["185", "Chelsea Garay", "manasquan"],
               ["235", "Giavonna Farrell-Byers", "howell"],
             ] },
-          { season: '2025', champion: 'Jackson Memorial', runnerUp: 'howell', score: '209–125',
+          { season: '2025', champion: 'Jackson Memorial',
             individuals: [
               ["100", "Madison Rucci", "Jackson Memorial"],
               ["107", "Ava Bonilla", "Jackson Memorial"],
@@ -496,7 +496,7 @@ const shoreSportPages = {
               ["185", "Daniela Palacios", "lakewood"],
               ["235", "Giavonna Farrell-Byers", "howell"],
             ] },
-          { season: '2024', champion: 'Jackson Memorial', runnerUp: 'lakewood', score: '167–141',
+          { season: '2024', champion: 'Jackson Memorial',
             individuals: [
               ["100", "Ava Bonilla", "Jackson Memorial"],
               ["107", "Madison Rucci", "Jackson Memorial"],
@@ -542,7 +542,7 @@ const shoreSportPages = {
               ["235", "Kiley Toti", "Jackson Memorial"],
             ] },
           { season: '2021', note: 'No tournament (COVID-19)' },
-          { season: '2020', champion: 'Jackson Memorial', runnerUp: 'manalapan', score: '167–82.5',
+          { season: '2020', champion: 'Jackson Memorial',
             individuals: [
               ["100", "Jada Ferrante", "southern-regional"],
               ["107", "Estefani Cortez", "lakewood"],

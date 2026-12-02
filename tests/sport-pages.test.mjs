@@ -118,7 +118,7 @@ test('girls wrestling: team champions on points, and every individual champion',
   const history = JSON.parse(run("JSON.stringify(shoreSportPages['girls-wrestling'].tournaments[0].history)"));
   assert.deepEqual(history.map(row => row.season), ['2026', '2025', '2024', '2023', '2022', '2021', '2020']);
   assert.equal(history[0].champion, 'jackson-township');
-  assert.equal(history[0].score, '197–192.5');
+  assert.ok(history.every(row => !row.runnerUp && !row.score));
   const bySchool = {};
   for (const row of history) for (const [, , school] of row.individuals ?? []) {
     const key = typeof school === 'string' ? school : school.school;
