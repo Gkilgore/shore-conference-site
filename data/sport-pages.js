@@ -888,7 +888,8 @@ const shoreSportPages = {
         short: 'Coaches Cup',
         // Real finals, newest first, from 2021. Jackson Memorial stays a plain name.
         history: [
-          { season: '2026', champion: 'holmdel', runnerUp: 'toms-river-north', score: '4–1' },
+          { season: '2026', champion: 'holmdel', runnerUp: 'toms-river-north', score: '4–1',
+            links: { bracket: 'https://highschoolsports.nj.com/girlssoccer/brackets/season/2026-2027/13088' } },
           { season: '2025', champion: 'shore-regional', runnerUp: 'freehold-boro', score: '3–0' },
           { season: '2024', champion: 'colts-neck', runnerUp: 'saint-rose', score: '7–1' },
           { season: '2023', champion: 'middletown-north', runnerUp: 'saint-john-vianney', score: '2–0' },
