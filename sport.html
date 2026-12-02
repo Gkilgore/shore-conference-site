@@ -17,6 +17,9 @@
   <script defer src="data/conference-resources.js"></script>
   <script defer src="js/resource-lists.js"></script>
   <script defer src="data/sport-pages.js"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="data/document-archive.js"></script>
+  <script defer src="js/document-archive.js"></script>
   <script defer src="js/sport-page.js"></script>
 </head>
 <body>
@@ -57,7 +60,7 @@
     </div>
     <div class="wrap section">
       <div class="sport-tabs" id="sport-tabs" role="tablist" aria-label="Tournaments"></div>
-      <div id="sport-tournament" role="tabpanel"><noscript><p>Turn on JavaScript to see the tournaments.</p></noscript></div>
+      <div id="sport-tournament" role="tabpanel" data-uploaded-files><noscript><p>Turn on JavaScript to see the tournaments.</p></noscript></div>
       <p class="sport-back"><a href="tournaments.html">All tournaments</a></p>
     </div>
     <dialog class="game-details sport-year" id="sport-year" aria-labelledby="sport-year-title">

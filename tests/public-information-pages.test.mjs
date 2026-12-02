@@ -111,7 +111,9 @@ test('Tournaments is its own page in the top bar on every page', () => {
   }
   const tournaments = read('tournaments.html');
   assert.match(tournaments, /<a href="tournaments\.html" aria-current="page">Tournaments<\/a>/);
-  assert.ok(tournaments.includes('id="tournament-tiles"') && tournaments.includes('id="tournaments-list"'));
+  assert.ok(tournaments.includes('id="tournament-tiles"'));
+  // Brackets and rules live on each sport's page, not in a list here.
+  assert.doesNotMatch(tournaments, /id="tournaments-list"|All tournament files/);
   assert.doesNotMatch(tournaments, /http-equiv="refresh"/);
   for (const name of ['sport', 'tournament']) {
     assert.match(read(name + '.html'), /<a href="tournaments\.html" class="section-active">Tournaments<\/a>/, name);

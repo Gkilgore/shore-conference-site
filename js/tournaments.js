@@ -1,6 +1,6 @@
 // Runs the Tournaments page (tournaments.html): one tile per sport, grouped by season like the division lists,
-// each opening that sport's page (sport.html); then every saved tournament file. js/document-archive.js adds files
-// uploaded by conference staff and calls drawResourceLists again once they load.
+// each opening that sport's page (sport.html), where its brackets and rules are. js/document-archive.js adds files
+// uploaded by conference staff and calls drawResourceLists again once they load, so the file counts include them.
 (() => {
   const host = document.getElementById('tournament-tiles');
   if (!host) return;
@@ -32,23 +32,8 @@
     }));
   }
 
-  // One framed row per saved file, linking to the copy kept on this site.
-  function drawFiles() {
-    document.getElementById('tournaments-list').replaceChildren(...shorePublicResources.tournaments.map(record => {
-      const item = node('li');
-      item.append(link(record.title, record.url),
-        node('span', [record.format, record.category, record.version].join(' · '), 'doc-meta'),
-        node('p', record.description));
-      if (record.note) item.append(node('p', record.note, 'doc-meta'));
-      return item;
-    }));
-  }
-
-  window.drawResourceLists = () => {
-    drawTiles();
-    drawFiles();
-  };
-  drawResourceLists();
+  window.drawResourceLists = drawTiles;
+  drawTiles();
   // Published division changes can rename or add sports; the tiles follow them.
   if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
   addEventListener('shore:divisions-updated', drawTiles);
