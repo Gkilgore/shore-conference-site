@@ -112,8 +112,13 @@ function applyUploads(publicResources, records) {
     }
     const tab = documentTypeTabs[record.type];
     if (record === current && tab) {
+      // A tournament file keeps its sport and names its tournament, so it lands on the right sport page and tab.
+      const words = (record.title + ' ' + (record.description ?? '')).toLowerCase();
+      const tournament = tab === 'tournaments' ? { sport: record.sport || '',
+        competition: words.includes('coaches cup') ? 'Coaches Cup' : words.includes('kim cole cup') ? 'Kim Cole Cup' : 'SCT' } : {};
       publicResources[tab].push({ title: record.title, url: record.url, description: record.description, category: record.type,
-        version: schoolYearLabel(record.schoolYear), format: 'PDF', reviewed: record.added, ...(record.note ? { note: record.note } : {}) });
+        version: schoolYearLabel(record.schoolYear), format: 'PDF', reviewed: record.added, ...tournament,
+        ...(record.note ? { note: record.note } : {}) });
     }
   }
   return publicResources;
@@ -141,9 +146,10 @@ function archiveYear(label, list) {
   return section;
 }
 
-// On the Information page: put added files on their tabs and list everything by year. This runs once with the
-// files saved on the site, and again when the files uploaded by conference staff have loaded.
-if (typeof document !== 'undefined' && document.getElementById('archive-list')) {
+// On the Information page, and on pages marked data-uploaded-files (Tournaments and each sport page): put added
+// files on their lists, and on Information list everything by year. This runs once with the files saved on the site,
+// and again when files uploaded by conference staff load.
+if (typeof document !== 'undefined' && (document.getElementById('archive-list') || document.querySelector('[data-uploaded-files]'))) {
   const original = JSON.parse(JSON.stringify(shorePublicResources));
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
@@ -155,7 +161,7 @@ if (typeof document !== 'undefined' && document.getElementById('archive-list')) 
     const archive = { ...shoreDocumentArchive, uploads: [...shoreDocumentArchive.uploads, ...uploadedDocuments(rows, documentStorageUrl())] };
     const records = allDocuments(archive, original, shoreConferenceResources.divisionLists);
     Object.assign(shorePublicResources, applyUploads(JSON.parse(JSON.stringify(original)), records));
-    document.getElementById('archive-list').replaceChildren(...archiveGroups(records).flatMap(group => {
+    document.getElementById('archive-list')?.replaceChildren(...archiveGroups(records).flatMap(group => {
       const list = node('ul', '', 'doc-list');
       for (const { type, records: files } of group.types) {
         for (const file of files) {

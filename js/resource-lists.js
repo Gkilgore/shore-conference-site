@@ -65,9 +65,13 @@ function tournamentTileGroups(lists, records, pages = {}) {
     tiles: group.teams.map(team => {
       const slug = tournamentSportSlug(team.label);
       const genders = (team.list.genders ?? []).map(gender => gender.toLowerCase());
+      // The sport may be typed as "Basketball", "Boys Basketball" or "boys' basketball"; the gender can be in the
+      // sport or the title.
+      const sports = (team.list.sports ?? []).map(sport => sport.toLowerCase());
       const files = records.filter(record => {
-        if (!(team.list.sports ?? []).includes(record.sport)) return false;
-        const named = String(record.title).match(/\b(boys|girls)\b/i)?.[1].toLowerCase();
+        const typed = String(record.sport ?? '').toLowerCase().replace(/’/g, "'");
+        if (!sports.includes(typed.replace(/\b(boys|girls)'?\s*/g, '').trim())) return false;
+        const named = (typed + ' ' + String(record.title)).match(/\b(boys|girls)\b/i)?.[1].toLowerCase();
         return !named || !genders.length || genders.includes(named);
       });
       return { label: team.label, slug, page: Boolean(pages[slug]), files };

@@ -149,3 +149,18 @@ test('the sport page never hides the browser history it uses to switch tabs', ()
   assert.doesNotMatch(source, /\b(const|let|var)\s+history\b/);
   assert.doesNotMatch(source, /(?<!window\.)\bhistory\.replaceState/);
 });
+
+test('an uploaded bracket reaches its sport page and tab, however the sport is typed', () => {
+  const box = vm.createContext({});
+  for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/document-archive.js',
+    'js/document-archive.js']) vm.runInContext(read(file), box);
+  const upload = (sport, title) => ({ title, type: 'Bracket', sport, school_year: '2026-27', description: '', added: '2027-02-01',
+    url: 'document.html?doc=1', fileUrl: '', schoolYear: '2026-27', uploaded: true });
+  box.records = [upload('Boys Basketball', '2027 Boys Basketball Coaches Cup Bracket'), upload("girls' basketball", '2027 SCT Bracket'),
+    upload('Basketball', '2027 Boys Basketball SCT Bracket')];
+  const groups = JSON.parse(vm.runInContext(`JSON.stringify(tournamentTileGroups(shoreConferenceResources.divisionLists,
+    applyUploads({ tournaments: [], documents: [] }, records).tournaments, {}))`, box));
+  const tile = label => groups.flatMap(group => group.tiles).find(item => item.label === label);
+  assert.deepEqual(tile('Boys Basketball').files.map(file => file.competition).sort(), ['Coaches Cup', 'SCT']);
+  assert.deepEqual(tile('Girls Basketball').files.map(file => file.title), ['2027 SCT Bracket']);
+});

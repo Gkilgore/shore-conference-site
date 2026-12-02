@@ -1,7 +1,7 @@
 # Sport pages
 
-Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on
-Information → Tournaments. The page shows each conference tournament for that sport on its own tab: the latest
+Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on the
+Tournaments page (`tournaments.html`, in the top bar of every page). The page shows each conference tournament for that sport on its own tab: the latest
 champion in school colors, this season, the saved brackets and rules, most titles and past champions.
 
 Every sport in the division lists has a page from the start. Before anything is entered, it shows the

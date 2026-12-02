@@ -662,7 +662,8 @@ function buildFiles(tournament) {
     if (file.description) item.append(sportNode('p', file.description));
     list.append(item);
   }
-  section.append(heading, list);
+  section.append(heading, list, sportNode('p',
+    'Brackets are images and can be hard to read with a screen reader. Ask the conference office for a readable copy.', 'doc-meta'));
   return section;
 }
 
@@ -745,12 +746,12 @@ function startSportPage() {
   const params = new URLSearchParams(location.search);
   const slug = params.get('sport') || 'boys-basketball';
   const pages = typeof shoreSportPages === 'undefined' ? {} : shoreSportPages;
-  const sport = sportPageFor(slug, shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
+  let sport = sportPageFor(slug, shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
   const panel = document.getElementById('sport-tournament');
   if (!sport) {
     const note = sportNode('p', 'That sport does not have a page. ');
     const back = sportNode('a', 'See all tournaments');
-    back.href = 'resources.html#tournaments';
+    back.href = 'tournaments.html';
     note.append(back);
     panel.replaceChildren(note);
     return;
@@ -843,6 +844,13 @@ function startSportPage() {
     window.history.replaceState(null, '', url);
     draw();
   });
+  // Files uploaded by conference staff arrive after the page draws (js/document-archive.js); sort them onto
+  // their tabs and draw again, keeping the open tab.
+  window.drawResourceLists = () => {
+    sport = sportPageFor(slug, shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages) ?? sport;
+    active = sport.tournaments.find(item => item.key === active.key) ?? sport.tournaments[0];
+    draw();
+  };
   draw();
 }
 

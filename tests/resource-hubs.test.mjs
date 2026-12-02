@@ -39,11 +39,11 @@ test('public resource records link to saved copies, with edition labels and revi
 });
 test('the old addresses forward to their Resources tab', () => {
   for (const [page, target] of [['about', 'resources.html'], ['divisions', 'resources.html#divisions'],
-    ['tournaments', 'resources.html#tournaments'], ['inside', 'resources.html#documents']]) {
+    ['inside', 'resources.html#documents']]) {
     assert.ok(read(page + '.html').includes('url=' + target + '"'), page);
   }
   const page = read('resources.html');
-  for (const id of ['about', 'history', 'divisions', 'tournaments', 'documents']) {
+  for (const id of ['about', 'history', 'divisions', 'documents']) {
     assert.ok(page.includes('href="#' + id + '"') && page.includes('id="' + id + '"'), id);
   }
 });
