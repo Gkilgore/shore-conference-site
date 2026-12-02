@@ -370,6 +370,18 @@ const shorePublicResources = {
   ],
   "tournaments": [
     {
+      "title": "2027 Boys Wrestling SCT Regulations",
+      "url": "assets/documents/2027_Shore_Conference_Wrestling_Tournament.pdf",
+      "description": "Format, schedule, seeding, weigh-ins, inclement weather plan and entry fee for the 2027 tournament at Lakewood High School.",
+      "category": "Regulations",
+      "version": "2027",
+      "format": "PDF",
+      "reviewed": "2026-12-02",
+      "sport": "Wrestling",
+      "competition": "SCT",
+      "year": 2027
+    },
+    {
       "title": "2026 Field Hockey SCT Bracket",
       "url": "assets/documents/FH_SCT_2026_SCT_2026.pdf",
       "description": "Official tournament bracket file for the field hockey SCT.",

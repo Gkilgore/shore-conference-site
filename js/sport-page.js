@@ -37,7 +37,7 @@ function sportToday() {
 const sportLinkLabels = { regulations: 'Regulations', seeding: 'Seeding', bracket: 'Bracket', watch: 'Watch the final',
   coverage: 'Press coverage' };
 // Which links each stage offers, in order. A link shows only when it has an address.
-const sportStageLinks = { before: ['regulations', 'seeding'], during: ['bracket', 'watch', 'regulations'],
+const sportStageLinks = { before: ['regulations', 'seeding', 'bracket'], during: ['bracket', 'watch', 'regulations'],
   after: ['bracket', 'watch', 'coverage'] };
 
 // Conference tournaments a saved file can belong to, in tab order: key, full name, short name.
@@ -264,16 +264,34 @@ function buildChampionBanner(tournament, rows, openYear) {
   return banner;
 }
 
-function buildStageLinks(current, stage) {
+// A season's links. Regulations and Bracket also come from the tab's saved files for that season, so posting the
+// PDF is enough to make its button appear.
+function buildStageLinks(current, stage, files = []) {
   const list = sportNode('ul', '', 'sport-links');
-  for (const key of sportStageLinks[stage]) {
-    const href = current.links?.[key];
-    if (!href) continue;
+  const saved = category => files.find(file => file.category === category && String(file.version ?? file.year) === String(current.season))?.url;
+  const add = (label, href, external) => {
     const item = sportNode('li');
-    const link = sportNode('a', sportLinkLabels[key], 'button ' + (list.children.length ? 'secondary' : 'dark'));
+    const link = sportNode('a', label, 'button ' + (list.children.length ? 'secondary' : 'dark'));
     link.href = href;
+    if (external) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.append(sportNode('span', ' (opens in a new tab)', 'visually-hidden'));
+    }
     item.append(link);
     list.append(item);
+  };
+  for (const key of sportStageLinks[stage]) {
+    // The bracket can be a website (links.bracket, such as TrackWrestling), a saved PDF, or both.
+    if (key === 'bracket') {
+      const site = current.links?.bracket;
+      const pdf = saved('Bracket');
+      if (site) add(current.links.bracketLabel ?? 'Live bracket', site, /^https?:/i.test(site));
+      if (pdf) add(site ? 'Bracket (PDF)' : 'Bracket', pdf);
+      continue;
+    }
+    const href = current.links?.[key] ?? (key === 'regulations' ? saved('Regulations') : null);
+    if (href) add(sportLinkLabels[key], href, /^https?:/i.test(href));
   }
   return list.children.length ? list : null;
 }
@@ -334,7 +352,8 @@ function buildSeason(tournament, stage, current, rows) {
   head.append(title, sportNode('span', stage === 'after' && tournament.format === 'points' ? 'Complete' : sportStageNames[stage],
     'sport-status is-' + stage));
   section.append(head);
-  if (tournament.about) section.append(sportNode('p', tournament.about, 'sport-about'));
+  // While a season with its own format note is coming up or under way, that note stands in for the general one.
+  if (tournament.about && !(stage !== 'after' && current?.formatNote)) section.append(sportNode('p', tournament.about, 'sport-about'));
 
   const facts = sportNode('dl', '', 'sport-facts');
   const fact = (term, value) => { if (value) facts.append(sportNode('dt', term), sportNode('dd', value)); };
@@ -354,12 +373,61 @@ function buildSeason(tournament, stage, current, rows) {
     fact('Final', sportSchoolName(finalRow.champion) + ' ' + won + ', ' + sportSchoolName(finalRow.runnerUp) + ' ' + lost);
   }
   fact('Dates', sportDateRange(current?.start, current?.end));
+  if (stage !== 'after') fact('Site', current?.site);
   if (stage === 'before') fact('Seeds announced', sportDate(current?.seedingDate));
   if (stage !== 'after' && current?.finalSite) fact('Final', current.finalSite + (current.end ? ', ' + sportDate(current.end, false) : ''));
   if (facts.children.length) section.append(facts);
+  if (stage !== 'after' && current?.formatNote) section.append(sportNode('p', current.formatNote, 'sport-format-note'));
 
-  const links = buildStageLinks(season, stage);
+  const links = buildStageLinks(season, stage, tournament.files);
   if (links) section.append(links);
+
+  // Deadlines for coaches and athletic directors, before the tournament starts.
+  if (stage === 'before' && current?.keyDates?.length) {
+    const box = sportNode('div', '', 'sport-key-dates');
+    box.append(sportNode('h3', 'For coaches'));
+    const list = sportNode('dl', '', 'sport-facts');
+    for (const item of current.keyDates) {
+      const value = sportNode('dd');
+      value.append([sportDate(item.date), item.detail].filter(Boolean).join(', '));
+      if (item.href) {
+        const link = sportNode('a', item.linkText ?? 'Open');
+        link.href = item.href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        value.append(' ', link);
+      }
+      list.append(sportNode('dt', item.label), value);
+    }
+    box.append(list);
+    section.append(box);
+  }
+  return section;
+}
+
+// The tournament's day-by-day schedule and its weather plan, from the regulations, until it ends.
+function buildSchedule(current, stage) {
+  if (stage === 'after' || !current?.schedule?.length) return null;
+  const section = sportNode('section', '', 'sport-schedule');
+  section.setAttribute('aria-labelledby', 'sport-schedule-title');
+  const heading = sportNode('h2', 'Schedule');
+  heading.id = 'sport-schedule-title';
+  section.append(heading);
+  const days = sportNode('div', '', 'sport-schedule-days');
+  for (const day of current.schedule) {
+    const box = sportNode('section', '', 'sport-schedule-day');
+    box.append(sportNode('h3', day.day));
+    const list = sportNode('ol');
+    for (const [time, what] of day.items) {
+      const item = sportNode('li');
+      item.append(sportNode('strong', time), sportNode('span', what));
+      list.append(item);
+    }
+    box.append(list);
+    days.append(box);
+  }
+  section.append(days);
+  if (current.weatherNote) section.append(sportNode('p', current.weatherNote, 'doc-meta sport-weather'));
   return section;
 }
 
@@ -829,7 +897,7 @@ function startSportPage() {
     const top = columns.children.length ? columns : buildNotEntered(active);
     const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
     const pastChampions = rows.length ? buildHistory(active, rows, open) : null;
-    panel.replaceChildren(...[top, bracket, buildFiles(active), buildTitles(rows, active), buildRecords(active),
+    panel.replaceChildren(...[top, buildSchedule(current, stage), bracket, buildFiles(active), buildTitles(rows, active), buildRecords(active),
       buildIndividualStats(active, rows), pastChampions]
       .filter(Boolean));
   }

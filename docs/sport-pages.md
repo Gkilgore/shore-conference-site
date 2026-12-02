@@ -42,6 +42,15 @@ top of the page until then.
 - seeding date and final site
 - links, each optional: Regulations, Seeding, Bracket, Watch the final, Press coverage. A button
   appears only once its link is entered.
+- the site, a one-line format summary, coach deadlines (entries, seeding meeting, forms), the day-by-day
+  schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.
+
+**Regulations and brackets.** Upload the PDF on the staff Documents tab (type Regulations or Bracket, the
+sport, and the season's year in the title). It appears under Brackets and rules on the sport page, and its
+button appears in the season box. "Coaches Cup" or "Kim Cole Cup" in the title or description puts it on that
+tab; anything else goes on the SCT tab. A bracket can also be a website, such as TrackWrestling for wrestling:
+its button reads "Live bracket" (or a chosen label) and opens in a new tab. With both, the page shows both
+buttons. The bracket button shows from the time it is posted, through the tournament and after it.
 
 **After the final:** enter the result (champion, runner-up, score, and seeds if known). It joins
 Past champions and the banner switches to the new champion. Bracket, Watch and Press coverage links

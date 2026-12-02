@@ -280,6 +280,28 @@ const shoreSportPages = {
         format: 'final',
         honors: 'individuals',
         about: 'Team champions since 1975: a dual-meet final through 2017 and in 2022, the individual tournament in 2018–2020 and since 2023.',
+        // 2027, from the regulations (assets/documents/2027_Shore_Conference_Wrestling_Tournament.pdf). The Regulations
+        // button comes from that saved file; a Bracket button appears once a 2027 bracket is saved.
+        current: {
+          season: '2027',
+          start: '2027-01-15',
+          end: '2027-01-16',
+          site: 'Lakewood High School',
+          formatNote: 'A 16-wrestler bracket at every weight. The top six place and receive medals, the team title is decided on NFHS tournament scoring, and coaches vote for the Most Outstanding Wrestler.',
+          keyDates: [
+            { label: 'Entries due', date: '2027-01-12', detail: '9 PM in TrackWrestling, with wildcards', linkText: 'Wildcard form',
+              href: 'https://docs.google.com/forms/d/e/1FAIpQLSfZTXa8DYIY6UdajR1xKr0fr9V2MIwTZmy9S9kCjGW0_TB95w/viewform?usp=header' },
+            { label: 'Seeding meeting', date: '2027-01-13', detail: '8 AM at Point Pleasant Boro High School' },
+          ],
+          schedule: [
+            { day: 'Friday, January 15', items: [['3:00 pm', 'Weight checks'], ['3:30 pm', 'Weigh-in and skin checks'],
+              ['5:30 pm', 'Round of 16 and first wrestlebacks']] },
+            { day: 'Saturday, January 16', items: [['8:00 am', 'Weight checks'], ['8:30 am', 'Weigh-in and skin checks'],
+              ['10:00 am', 'Quarterfinals and wrestlebacks'], ['1:00 pm', 'Semifinals and wrestlebacks'],
+              ['2:30 pm', 'Third- and fifth-place matches'], ['3:30 pm', 'Finals']] },
+          ],
+          weatherNote: 'Snow plan: if school is closed Friday, the tournament runs Saturday and Sunday. If the weather is bad Saturday, it becomes a one-day tournament on Sunday.',
+        },
         // Real team champions, newest first. Jackson Memorial is not the directory's Jackson Township, so it
         // stays a plain name. No tournament was held in 1992, 1994 or 2021. Individual champions are listed only for
         // individual-format years (individuals: [weight, name, school]).
