@@ -1012,11 +1012,19 @@ const shoreSportPages = {
         ],
       },
       {
-        // Kept so the saved Coaches Cup bracket keeps its own tab; results not entered yet.
         key: 'coaches-cup',
         name: 'Coaches Cup',
         short: 'Coaches Cup',
-        history: [],
+        about: 'First played in 2024.',
+        // Real finals, newest first, with seeds.
+        history: [
+          { season: '2026', champion: 'manasquan', championSeed: 4, runnerUp: 'toms-river-east', runnerUpSeed: 3, score: '2–1',
+            highlight: 'Third-quarter penalty corner goals by Emme Mimaud and Maya Amorelli lifted Manasquan' },
+          { season: '2025', champion: 'middletown-north', championSeed: 4, runnerUp: 'central-regional', runnerUpSeed: 2, score: '3–1',
+            highlight: 'Middletown North upset #1 Holmdel in the semifinals before topping Central' },
+          { season: '2024', champion: 'toms-river-north', championSeed: 12, runnerUp: 'middletown-north', runnerUpSeed: 15, score: '2–1 OT',
+            highlight: 'Inaugural Coaches Cup; Toms River North won its first-ever conference title in overtime' },
+        ],
       },
     ],
   },
