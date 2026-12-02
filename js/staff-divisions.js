@@ -56,6 +56,9 @@ function startStaffDivisions(client) {
     editor.hidden = !divisions;
     aboutTab.toggleAttribute('aria-current', !divisions);
     divisionsTab.toggleAttribute('aria-current', divisions);
+    // The Tournaments side tab (js/staff-tournament-editor.js) closes when another one opens.
+    document.getElementById('website-tournaments-editor')?.setAttribute('hidden', '');
+    document.getElementById('website-tab-tournaments')?.removeAttribute('aria-current');
     if (divisions && !loaded) load();
   }
   aboutTab.onclick = () => showSection('about');

@@ -270,6 +270,8 @@ function buildStageLinks(current, stage, files = []) {
   const list = sportNode('ul', '', 'sport-links');
   const saved = category => files.find(file => file.category === category && String(file.version ?? file.year) === String(current.season))?.url;
   const add = (label, href, external) => {
+    // A button never opens a file that has been removed: an uploaded PDF must still be on the documents list.
+    if (typeof uploadedDocumentExists === 'function' && !uploadedDocumentExists(href)) return;
     const item = sportNode('li');
     const link = sportNode('a', label, 'button ' + (list.children.length ? 'secondary' : 'dark'));
     link.href = href;
@@ -282,12 +284,9 @@ function buildStageLinks(current, stage, files = []) {
     list.append(item);
   };
   for (const key of sportStageLinks[stage]) {
-    // The bracket can be a website (links.bracket, such as TrackWrestling), a saved PDF, or both.
+    // The bracket can be a website (such as TrackWrestling), a PDF, or both, each with its own button.
     if (key === 'bracket') {
-      const site = current.links?.bracket;
-      const pdf = saved('Bracket');
-      if (site) add(current.links.bracketLabel ?? 'Live bracket', site, /^https?:/i.test(site));
-      if (pdf) add(site ? 'Bracket (PDF)' : 'Bracket', pdf);
+      for (const item of sportBracketButtons(current.links, saved('Bracket'))) add(item.label, item.href, item.external);
       continue;
     }
     const href = current.links?.[key] ?? (key === 'regulations' ? saved('Regulations') : null);
@@ -924,6 +923,9 @@ function startSportPage() {
     draw();
   };
   draw();
+  // Changes the conference office published replace the built-in history once they load.
+  addEventListener('shore:sports-updated', () => window.drawResourceLists());
+  if (typeof startPublicSportEdits === 'function') startPublicSportEdits();
 }
 
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', startSportPage);

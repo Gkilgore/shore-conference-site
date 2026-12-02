@@ -85,16 +85,27 @@ function uploadedDocuments(rows, storageUrl) {
 }
 const documentStorageUrl = () => shoreSupabase.url + '/storage/v1/object/public/conference-documents/';
 // Reads the uploaded files' list. The public page still works from the saved files if this fails.
+// When the list does load, window.shoreUploadedDocumentIds holds every uploaded file's id, so a page can leave out a
+// link to a file that has since been removed. It stays unset when the list cannot load, so nothing is hidden then.
 async function loadConferenceDocuments() {
   if (typeof shoreSupabase === 'undefined' || !shoreSupabase.url) return [];
   try {
     const response = await fetch(shoreSupabase.url + '/rest/v1/conference_documents?select=id,title,type,sport,school_year,file_path,description,note,added', {
       headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
       signal: AbortSignal.timeout(15000) });
-    return response.ok ? await response.json() : [];
+    if (!response.ok) return [];
+    const rows = await response.json();
+    if (typeof window !== 'undefined') window.shoreUploadedDocumentIds = new Set(rows.map(row => String(row.id)));
+    return rows;
   } catch {
     return [];
   }
+}
+
+// False only for a link to an uploaded file (document.html?doc=…) that the loaded list no longer has.
+function uploadedDocumentExists(href, ids = typeof window === 'undefined' ? undefined : window.shoreUploadedDocumentIds) {
+  const id = String(href ?? '').match(/^document\.html\?doc=([^&#]+)/)?.[1];
+  return !id || !ids || ids.has(decodeURIComponent(id));
 }
 
 // Puts each added file on its tab when it is the newest edition, and takes the edition it replaces off.
@@ -177,8 +188,8 @@ if (typeof document !== 'undefined' && (document.getElementById('archive-list') 
   };
   draw([]);
   loadConferenceDocuments().then(rows => {
-    if (!rows.length) return;
-    draw(rows);
-    window.drawResourceLists?.();
+    if (rows.length) draw(rows);
+    // Redraw even with no uploads, so a button pointing to a removed file comes off.
+    if (rows.length || window.shoreUploadedDocumentIds) window.drawResourceLists?.();
   });
 }

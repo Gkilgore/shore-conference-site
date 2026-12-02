@@ -17,8 +17,30 @@ Each tournament has a format:
 - **Points**: a team champion on points, with the runner-up and points when known. Wrestling, swimming,
   track, cross country, golf and gymnastics start on this format. It can be changed per tournament.
 
-The content lives in `data/sport-pages.js` for now. The conference office will later edit it from
-Website updates, the same way it edits About and Divisions.
+The built-in history lives in `data/sport-pages.js`. The conference office changes it from the staff site:
+**Website updates → Tournaments** (conference admins and site admins), the same way it edits About and Divisions.
+
+## Website updates → Tournaments
+
+1. **Pick a sport**, then its tournament (SCT, Coaches Cup, Kim Cole Cup). "Add a tournament" adds one the sport
+   does not have yet.
+2. **This season:** the year, first and last day, and site, then Save this season. Then:
+   - **Regulations:** Upload PDF. The file is saved as a conference document straight away (it appears in the
+     Information archive) and the Regulations button points to it.
+   - **Bracket:** two separate lines, each filling its own button. **1. Bracket PDF** (Upload PDF) fills the
+     Bracket button, or "Bracket (PDF)" when there is also a website. **2. Live bracket website** (a web address
+     such as TrackWrestling, and a button label) fills the Live bracket button. "Visitors will see" shows the
+     bracket buttons exactly as the public page will.
+   - Clear this season takes it off the public page.
+3. **Add a result:** the year, champion, runner-up and score (or points). For wrestling and swimming, a row per
+   weight or event, started from the fullest recent year; rows left blank are skipped. Or tick
+   "No tournament this year" and say why.
+4. **Past champions:** the latest 10 years, with Show all. Each has Edit (it loads into Add a result) and Delete.
+
+Every change saves as a private draft. **Publish changes** puts it on the public pages; **Undo last change**,
+**Discard all changes** and **Past published versions** work as they do for About and Divisions. A sport nobody
+has changed keeps its built-in history. The editor needs the database change in
+`supabase/migrations/20261212000100_tournament_pages.sql`.
 
 ## What the page shows, and when
 

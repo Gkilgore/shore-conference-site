@@ -94,9 +94,10 @@ if (showTeams) {
   });
 }
 const saveCalls = [];
+let uploadCount = 0;
 const transportationEmails = [];
 // Website updates preview store: draft, published copy and versions, in memory only.
-// One in-memory store per site page (about, divisions).
+// One in-memory store per site page (about, divisions, sports).
 const sitePages = {};
 const pageStore = slug => sitePages[slug] ??= {draft:null, published:null, published_at:null, draft_updated_at:null, versions:[]};
 const sitePage = pageStore('about');
@@ -110,8 +111,11 @@ const client = {
     const result = {data: table === 'schools' ? schools : table === 'opponent_directory' ? opponentDirectory
       : table === 'conference_documents' ? documents
       : table === 'games' ? previewGames : table === 'teams' ? listedTeams : []};
-    const query = {then: callback => Promise.resolve(result).then(callback)};
-    for (const name of ['select','order','eq','maybeSingle','insert','delete']) query[name] = () => query;
+    // An uploaded document gets an id back, as Supabase returns for insert(...).select('id').single().
+    let inserted = null;
+    const query = {then: callback => Promise.resolve(inserted ?? result).then(callback)};
+    for (const name of ['select','order','eq','maybeSingle','delete','single']) query[name] = () => query;
+    query.insert = row => { if (table === 'conference_documents') inserted = {data:{id:'preview-doc-' + (++uploadCount)}, row}; return query; };
     return query;
   },
   async rpc(name, args) {
@@ -354,6 +358,65 @@ check('Edit this page shows the yellow editing banner and a frame for each block
   get('website-blocks').querySelectorAll('.edit-block').length === 15);
 get('website-done').click();
 await wait();
+// Website updates, Tournaments: pick a sport, set its season, add a result, give it a bracket, publish.
+const later = () => new Promise(resolve => setTimeout(resolve, 700));
+get('website-tab-tournaments').click();
+await wait();
+const tournamentsBody = get('tournaments-editor-body');
+check('Tournaments opens beside About and Divisions with every sport to pick', !get('website-tournaments-editor').hidden &&
+  get('website-about-editor').hidden && get('website-divisions-editor').hidden &&
+  tournamentsBody.querySelectorAll('.division-teams .button').length === 25);
+[...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
+await wait();
+const cards = () => [...tournamentsBody.querySelectorAll('.tournament-card')];
+check('a sport opens on This season, Add a result and Past champions', tournamentsBody.querySelector('.tournament-editor-head h3')?.textContent === 'Boys Wrestling' &&
+  cards().length === 3 && cards()[0].querySelector('input').value === '2027' &&
+  cards()[2].querySelectorAll('tbody tr').length === 10 && [...cards()[2].querySelectorAll('button')].some(item => item.textContent === 'Show all 52 years'));
+const resultCard = cards()[1];
+check('a new result starts at the next year with last year’s weights', resultCard.querySelector('input').value === '2027' &&
+  resultCard.querySelectorAll('.tournament-individual').length === 14);
+const championSelect = resultCard.querySelector('.tournament-school select');
+championSelect.value = 'saint-john-vianney';
+const firstRow = resultCard.querySelector('.tournament-individual');
+firstRow.querySelectorAll('input')[1].value = 'Preview Wrestler';
+firstRow.querySelector('select').value = 'howell';
+[...resultCard.querySelectorAll('button')].find(item => item.textContent === 'Add to past champions').click();
+await later();
+const draftSport = () => previewSitePages.sports?.draft?.sports?.['boys-wrestling']?.tournaments?.[0];
+check('adding a result saves it as a draft, newest first, with its one filled-in champion', draftSport()?.history?.[0]?.season === '2027' &&
+  draftSport().history[0].champion === 'saint-john-vianney' && draftSport().history[0].individuals?.length === 1 &&
+  !get('tournaments-publish').disabled && previewSitePages.sports.published === null);
+const bracketBox = [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Bracket');
+bracketBox.querySelector('input[type=url]').value = 'https://www.trackwrestling.com/preview';
+[...bracketBox.querySelectorAll('button')].find(item => item.textContent === 'Save website').click();
+await later();
+check('a bracket website fills the Live bracket button', draftSport()?.current?.links?.bracket === 'https://www.trackwrestling.com/preview' &&
+  draftSport().current.links.bracketLabel === 'Live bracket');
+const bracketAgain = () => [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Bracket');
+const bracketPdf = new DataTransfer();
+bracketPdf.items.add(new File(['%PDF-1.4 preview'], 'bracket.pdf', {type:'application/pdf'}));
+bracketAgain().querySelector('.tournament-slot input[type=file]').files = bracketPdf.files;
+[...bracketAgain().querySelector('.tournament-slot').querySelectorAll('button')].find(item => item.textContent === 'Upload PDF').click();
+await later();
+check('a bracket PDF fills its own button, and visitors see both bracket buttons', draftSport()?.current?.links?.bracketPdf === 'document.html?doc=preview-doc-1' &&
+  draftSport().current.links.bracket === 'https://www.trackwrestling.com/preview' &&
+  [...bracketAgain().querySelectorAll('.tournament-preview-button')].map(item => item.textContent).join('|') === 'Live bracket|Bracket (PDF)' &&
+  bracketAgain().querySelectorAll('.tournament-slot').length === 2);
+const regulationsBox = [...tournamentsBody.querySelectorAll('.tournament-file')].find(box => box.querySelector('h5')?.textContent === 'Regulations');
+const files = new DataTransfer();
+files.items.add(new File(['%PDF-1.4 preview'], 'regulations.pdf', {type:'application/pdf'}));
+regulationsBox.querySelector('input[type=file]').files = files.files;
+[...regulationsBox.querySelectorAll('button')].find(item => item.textContent === 'Upload PDF').click();
+await later();
+check('uploading regulations links the Regulations button to the new document', draftSport()?.current?.links?.regulations === 'document.html?doc=preview-doc-2');
+get('tournaments-publish').click();
+get('tournaments-confirm').querySelector('button').click();
+await later();
+check('Publish changes makes the tournament changes public', previewSitePages.sports.published?.sports?.['boys-wrestling']?.tournaments?.[0]?.history?.[0]?.season === '2027' &&
+  previewSitePages.sports.draft === null);
+get('website-tab-about').click();
+await wait();
+check('About closes the Tournaments editor', get('website-tournaments-editor').hidden && !get('website-about-editor').hidden);
 get('staff-settings-tab').click();
 await wait();
 get('view-as').value = 'ad:marlboro';

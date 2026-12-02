@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const sandbox = vm.createContext({});
 for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/sport-pages.js',
-  'js/sport-page.js']) vm.runInContext(read(file), sandbox);
+  'js/sport-edits.js', 'js/sport-page.js']) vm.runInContext(read(file), sandbox);
 const run = code => vm.runInContext(code, sandbox);
 
 test('the live stage stays on after until next season is entered, then follows the dates', () => {
@@ -193,4 +193,28 @@ test('a file a button already opens is not listed again', () => {
   assert.match(source, /function buildFiles\(tournament, shown = new Set\(\)\)/);
   assert.match(source, /filter\(file => !shown\.has\(file\.url\)\)/);
   assert.match(source, /buildFiles\(active, shown\)/);
+});
+
+test('a bracket PDF and a bracket website each get their own button', () => {
+  const buttons = links => JSON.parse(run(`JSON.stringify(sportBracketButtons(${JSON.stringify(links)}))`)).map(item => item.label);
+  assert.deepEqual(buttons({ bracketPdf: 'document.html?doc=1' }), ['Bracket']);
+  assert.deepEqual(buttons({ bracket: 'https://www.trackwrestling.com/x', bracketLabel: 'Live bracket on TrackWrestling' }),
+    ['Live bracket on TrackWrestling']);
+  assert.deepEqual(buttons({ bracket: 'https://www.trackwrestling.com/x', bracketPdf: 'document.html?doc=1' }), ['Live bracket', 'Bracket (PDF)']);
+  assert.deepEqual(buttons({ bracket: 'document.html?doc=1' }), ['Bracket'], 'an older PDF in the website slot still shows as the PDF');
+  assert.deepEqual(buttons({}), [], 'nothing posted, no bracket button');
+  assert.deepEqual(buttons({ bracketLabel: 'Live bracket on TrackWrestling' }), [], 'a label alone makes no button');
+});
+
+test('a button to an uploaded PDF that was removed does not show', () => {
+  const box = vm.createContext({});
+  vm.runInContext(read('js/document-archive.js'), box);
+  box.ids = new Set(['abc']);
+  const exists = href => vm.runInContext(`uploadedDocumentExists(${JSON.stringify(href)}, ids)`, box);
+  assert.equal(exists('document.html?doc=abc'), true);
+  assert.equal(exists('document.html?doc=gone'), false);
+  assert.equal(exists('assets/documents/x.pdf'), true, 'saved files are not checked');
+  assert.equal(exists('https://www.trackwrestling.com/x'), true, 'websites are not checked');
+  assert.equal(vm.runInContext("uploadedDocumentExists('document.html?doc=gone', undefined)", box), true,
+    'if the list could not load, nothing is hidden');
 });

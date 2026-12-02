@@ -42,6 +42,8 @@ function startStaffSchedule(client, invite) {
   const website = startStaffWebsite(client);
   // Its Divisions side tab: change a sport's divisions and schools.
   const divisionsEditor = startStaffDivisions(client);
+  // Its Tournaments side tab: each sport's season, regulations, bracket and past champions.
+  const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client) : { stop() {} };
   const status = document.getElementById('schedule-status');
   const list = document.getElementById('schedule-games');
   const calendarTarget = document.getElementById('calendar');
@@ -1443,6 +1445,7 @@ function startStaffSchedule(client, invite) {
     documents.stop();
     website.stop();
     divisionsEditor.stop();
+    tournamentEditor.stop();
     social.stop();
     documentsTab.onclick = null;
     websiteTab.onclick = null;
