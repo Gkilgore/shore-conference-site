@@ -213,3 +213,17 @@
 /* A year's note under its champion. */
 .sport-highlight { display: block; margin-top: 0.15rem; }
 @media (max-width: 640px) { .sport-table .sport-highlight { grid-column: 2 / -1; margin-top: 0; } }
+
+/* Season details from the regulations: format, coach deadlines and the day-by-day schedule. */
+.sport-format-note { margin-top: 0.9rem; }
+.sport-key-dates { margin-top: 1.25rem; padding: 0.8rem 1rem; background: var(--paper); border: var(--frame); }
+.sport-key-dates h3 { margin: 0; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); }
+.sport-key-dates .sport-facts { margin-top: 0.5rem; }
+.sport-schedule { margin-top: 2rem; }
+.sport-schedule-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 0.9rem; }
+.sport-schedule-day { padding: 1rem 1.25rem; background: white; border: var(--frame); }
+.sport-schedule-day h3 { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.sport-schedule-day ol { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.sport-schedule-day li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; }
+.sport-schedule-day strong { font-variant-numeric: tabular-nums; }
+.sport-weather { margin-top: 0.75rem; }
