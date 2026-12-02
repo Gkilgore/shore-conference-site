@@ -60,6 +60,15 @@ function sportEditRow(row) {
   for (const field of ['championSeed', 'runnerUpSeed']) if (sportEditSeed(row[field])) clean[field] = row[field];
   const date = sportEditDate(row.date);
   if (date) clean.date = date;
+  // A past year's own links (its bracket, a video of the final, coverage), shown beside that year's final.
+  const links = {};
+  for (const field of ['bracket', 'bracketPdf', 'watch', 'coverage']) {
+    const href = sportEditHref(row.links?.[field]);
+    if (href) links[field] = href;
+  }
+  const label = sportEditText(row.links?.bracketLabel, 60);
+  if (label && /^https?:/i.test(links.bracket ?? '')) links.bracketLabel = label;
+  if (Object.keys(links).length) clean.links = links;
   if (Array.isArray(row.individuals)) {
     const individuals = row.individuals.filter(Array.isArray).slice(0, 40).map(([event, name, school, time, note]) => {
       const entry = [sportEditText(event, 40), sportEditText(name, 160), sportEditSchool(school)];

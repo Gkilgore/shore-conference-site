@@ -835,9 +835,11 @@ const shoreSportPages = {
         name: 'Shore Conference Tournament',
         short: 'SCT',
         about: 'First played in 1986.',
-        // Real finals, newest first. Jackson Memorial stays a plain name.
+        // Real finals, newest first; a year's links (its bracket) show beside that year's final. Jackson Memorial stays a
+        // plain name.
         history: [
-          { season: '2026', champion: 'trinity-hall', runnerUp: 'toms-river-south', score: '1–0 OT' },
+          { season: '2026', champion: 'trinity-hall', runnerUp: 'toms-river-south', score: '1–0 OT',
+            links: { bracket: 'https://highschoolsports.nj.com/girlssoccer/brackets/season/2026-2027/13085', bracketLabel: 'Bracket on NJ.com' } },
           { season: '2025', champion: 'manalapan', runnerUp: 'trinity-hall', score: '3–1' },
           { season: '2024', champion: 'freehold-township', runnerUp: 'point-pleasant-borough', score: '1–0' },
           { season: '2023', champion: 'middletown-south', runnerUp: 'howell', score: '2–1' },
