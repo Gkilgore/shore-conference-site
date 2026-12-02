@@ -882,6 +882,20 @@ const shoreSportPages = {
           { season: '1986', champion: 'manalapan', runnerUp: 'lacey-township', score: '1–0' },
         ],
       },
+      {
+        key: 'coaches-cup',
+        name: 'Coaches Cup',
+        short: 'Coaches Cup',
+        // Real finals, newest first, from 2021. Jackson Memorial stays a plain name.
+        history: [
+          { season: '2026', champion: 'holmdel', runnerUp: 'toms-river-north', score: '4–1' },
+          { season: '2025', champion: 'shore-regional', runnerUp: 'freehold-boro', score: '3–0' },
+          { season: '2024', champion: 'colts-neck', runnerUp: 'saint-rose', score: '7–1' },
+          { season: '2023', champion: 'middletown-north', runnerUp: 'saint-john-vianney', score: '2–0' },
+          { season: '2022', champion: 'Jackson Memorial', runnerUp: 'middletown-north', score: '3–2' },
+          { season: '2021', champion: 'marlboro', runnerUp: 'toms-river-south', score: '3–1' },
+        ],
+      },
     ],
   },
 };
