@@ -628,7 +628,7 @@ const shoreSportPages = {
               ["500 Freestyle", "Kiernan Leary", "christian-brothers-academy", "4:46.28"],
               ["200 Freestyle Relay", "L. Condon, M. Maycher, K. Leary, J. Donnelly", "christian-brothers-academy", "1:28.48"],
               ["100 Backstroke", "Joseph Busic", "central-regional"],
-              ["100 Breaststroke", "Daniel Listor", "freehold-boro", "55.66"],
+              ["100 Breaststroke", "Daniel Listor", "freehold-boro", "55.66", "Meet record"],
               ["400 Freestyle Relay", "M. Maycher, J. Butler, B. Wilkens, K. Leary", "christian-brothers-academy", "3:15.01"],
             ] },
         ],
