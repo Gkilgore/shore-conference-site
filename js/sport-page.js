@@ -797,7 +797,7 @@ function startSportPage() {
       tab.tabIndex = tournament === active ? 0 : -1;
       tab.addEventListener('click', () => {
         active = tournament;
-        history.replaceState(null, '', location.search + '#' + tournament.key);
+        window.history.replaceState(null, '', location.search + '#' + tournament.key);
         draw();
         document.getElementById('sport-tab-' + tournament.key).focus();
       });
@@ -827,9 +827,9 @@ function startSportPage() {
     for (const part of [buildChampionBanner(active, rows, open), buildSeason(active, stage, current, rows)]) if (part) columns.append(part);
     const top = columns.children.length ? columns : buildNotEntered(active);
     const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
-    const history = rows.length ? buildHistory(active, rows, open) : null;
+    const pastChampions = rows.length ? buildHistory(active, rows, open) : null;
     panel.replaceChildren(...[top, bracket, buildFiles(active), buildTitles(rows, active), buildRecords(active),
-      buildIndividualStats(active, rows), history]
+      buildIndividualStats(active, rows), pastChampions]
       .filter(Boolean));
   }
 
@@ -840,7 +840,7 @@ function startSportPage() {
     const url = new URL(location.href);
     if (mode === 'live') url.searchParams.delete('stage');
     else url.searchParams.set('stage', mode);
-    history.replaceState(null, '', url);
+    window.history.replaceState(null, '', url);
     draw();
   });
   draw();

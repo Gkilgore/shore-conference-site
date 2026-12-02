@@ -143,3 +143,9 @@ function checkRecords(slug) {
     if (time) assert.ok(seconds(time) >= seconds(record.time), slug + ' ' + row.season + ' ' + event + ' ' + time + ' beats ' + record.time);
   }
 }
+
+test('the sport page never hides the browser history it uses to switch tabs', () => {
+  const source = read('js/sport-page.js');
+  assert.doesNotMatch(source, /\b(const|let|var)\s+history\b/);
+  assert.doesNotMatch(source, /(?<!window\.)\bhistory\.replaceState/);
+});
