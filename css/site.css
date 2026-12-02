@@ -49,6 +49,8 @@ h1, h2, p { margin: 0; }
 h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; }
 .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+/* Large monitors (1440px and wider) get a wider page, up to about 1660px; laptops and phones keep 70rem. */
+@media (min-width: 90rem) { .wrap { width: min(100% - 4rem, 104rem); } }
 .section { padding-block: clamp(1.5rem, 4vw, 3rem); }
 .skip-link { position: absolute; left: 1rem; top: -10rem; }
 .skip-link:focus { top: 1rem; z-index: 5; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
