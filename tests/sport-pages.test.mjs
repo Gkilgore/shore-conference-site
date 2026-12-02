@@ -82,8 +82,8 @@ test('every sport gets a page: entered history plus its saved files on the right
   assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
-  const wrestling = page('girls-wrestling');
-  assert.deepEqual(wrestling.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
+  const swimming = page('girls-swimming');
+  assert.deepEqual(swimming.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
   assert.equal(page('girls-basketball').tournaments[0].format, 'final');
   assert.equal(page('not-a-sport'), null);
 });
@@ -112,4 +112,19 @@ test('wrestling lists individual champions only for individual-format years', ()
   assert.equal(bySchool['saint-john-vianney'], 20);
   assert.equal(bySchool.howell, 13);
   assert.equal(bySchool['rumson-fair-haven-regional'], 9);
+});
+
+test('girls wrestling: team champions on points, and every individual champion', () => {
+  const history = JSON.parse(run("JSON.stringify(shoreSportPages['girls-wrestling'].tournaments[0].history)"));
+  assert.deepEqual(history.map(row => row.season), ['2026', '2025', '2024', '2023', '2022', '2021', '2020']);
+  assert.equal(history[0].champion, 'jackson-township');
+  assert.ok(history.every(row => !row.runnerUp && !row.score));
+  const bySchool = {};
+  for (const row of history) for (const [, , school] of row.individuals ?? []) {
+    const key = typeof school === 'string' ? school : school.school;
+    bySchool[key] = (bySchool[key] ?? 0) + 1;
+  }
+  assert.equal(bySchool['Jackson Memorial'], 22);
+  assert.equal(bySchool.howell, 7);
+  assert.equal(Object.values(bySchool).reduce((a, b) => a + b), 70);
 });
