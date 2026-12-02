@@ -14,6 +14,10 @@
 // A school is a directory slug, a printed name for a school not in the directory ('Hoffman'), or
 // { school: slug, name: 'Red Bank' } when it won under an older name. key joins two printed names into one
 // school for title counts ({ key: 'Mater Dei Prep', name: 'Mater Dei' }).
+// The conference's main tournament: the first tab of every sport until the office names it otherwise. Another
+// conference changes this one line.
+const sportDefaultTournament = { key: 'sct', name: 'Shore Conference Tournament', short: 'SCT' };
+
 const shoreSportPages = {
   'boys-basketball': {
     name: 'Boys Basketball',

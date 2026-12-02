@@ -1218,3 +1218,15 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .tournament-slot, .tournament-file { min-width: 0; }
 .tournament-slot p { overflow-wrap: anywhere; }
 .tournament-slot > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
+
+/* The tournament being edited: chosen from the sport's own tournaments, then named in a navy strip above the cards. */
+.tournament-chooser { display: grid; gap: 0.5rem; }
+.tournament-chooser h4 { margin: 0; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); }
+.tournament-current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem; background: var(--navy); color: white; border: var(--frame); }
+.tournament-current p { margin: 0; font-size: 1.05rem; }
+.tournament-current strong { font-size: 1.25rem; }
+.tournament-current .button.secondary { border-color: white; }
+.tournament-settings { background: white; }
+.tournament-wide { grid-column: 1 / -1; }
+.tournament-field small.staff-hint { text-transform: none; letter-spacing: normal; font-size: 0.85rem; }

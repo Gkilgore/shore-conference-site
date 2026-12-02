@@ -49,8 +49,11 @@ function startStaffTournamentEditor(client) {
   const copy = value => JSON.parse(JSON.stringify(value));
   const schools = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
   const builtIn = copy(shoreSportPages);
-  const competitions = [['sct', 'Shore Conference Tournament', 'SCT'], ['coaches-cup', 'Coaches Cup', 'Coaches Cup'],
-    ['kim-cole-cup', 'Kim Cole Cup', 'Kim Cole Cup']];
+  // A new sport starts with the conference's main tournament (data/sport-pages.js can name it differently).
+  const firstTournament = typeof sportDefaultTournament !== 'undefined' ? sportDefaultTournament
+    : { key: 'sct', name: 'Shore Conference Tournament', short: 'SCT' };
+  const honorsChoices = [['', 'None'], ['mvp', 'An MVP each year'], ['team', 'An all-tournament team'],
+    ['individuals', 'Individual champions or event winners (a row per weight class or event)']];
   let edits = {};            // Changed sports only, by slug.
   let page = null;
   let ready = false;
@@ -59,6 +62,7 @@ function startStaffTournamentEditor(client) {
   let tournamentKey = null;
   let editing = null;        // The season of the past result loaded into the form, if any.
   let showAllHistory = false;
+  let settingsOpen = null;   // 'new' while adding a tournament, 'edit' while changing the open one's settings.
   let undoStack = [];
   let saveTimer = null;
   let loaded = false;
@@ -126,7 +130,7 @@ function startStaffTournamentEditor(client) {
   function sportNow(choice) {
     const sport = edits[choice.slug] ?? builtIn[choice.slug];
     if (sport) return copy(sport);
-    return { name: choice.label, season: choice.seasonName, tournaments: [{ key: 'sct', name: 'Shore Conference Tournament', short: 'SCT', history: [] }] };
+    return { name: choice.label, season: choice.seasonName, tournaments: [{ ...firstTournament, history: [] }] };
   }
 
   // Every change goes through here: remember the old state for Undo, apply to the open sport, redraw, save.
@@ -160,6 +164,7 @@ function startStaffTournamentEditor(client) {
           const pick = button(tile.label, () => {
             selected = { slug: tile.slug, label: tile.label, seasonName: group.label.split(' ')[0] };
             showAllHistory = false;
+            settingsOpen = null;
             tournamentKey = sportNow(selected).tournaments[0].key;
             editing = null;
             render();
@@ -186,28 +191,103 @@ function startStaffTournamentEditor(client) {
     view.append(node('span', ' (opens in a new tab)', 'visually-hidden'));
     head.append(node('h3', sport.name ?? selected.label), back, view);
 
-    // Tournament tabs, and adding one this sport does not have yet.
+    // The sport's tournaments, by their own names, and adding one under any name.
+    const chooser = node('div', '', 'tournament-chooser');
+    chooser.append(node('h4', sport.tournaments.length > 1 ? 'Choose a tournament' : 'Tournament'));
     const tabs = node('div', '', 'tournament-editor-tabs');
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', 'Tournaments for ' + (sport.name ?? selected.label));
     for (const item of sport.tournaments) {
-      const pick = button(item.name, () => { tournamentKey = item.key; editing = null; render(); }, 'button ' + (item.key === tournamentKey ? 'dark' : 'secondary'));
+      const pick = button(item.name, () => { tournamentKey = item.key; editing = null; settingsOpen = null; render(); },
+        'button ' + (item.key === tournamentKey ? 'dark' : 'secondary'));
       pick.setAttribute('aria-pressed', String(item.key === tournamentKey));
       tabs.append(pick);
     }
-    const missing = competitions.filter(([key]) => !sport.tournaments.some(item => item.key === key));
-    if (missing.length) {
-      const add = node('select', '', 'tournament-add');
-      add.setAttribute('aria-label', 'Add a tournament');
-      add.append(new Option('Add a tournament…', ''), ...missing.map(([key, name]) => new Option(name, key)));
-      add.onchange = () => {
-        const [key, name, short] = competitions.find(([id]) => id === add.value);
-        change(next => next.tournaments.push({ key, name, short, history: [] }));
-        tournamentKey = key;
-        render();
-      };
-      tabs.append(add);
-    }
-    body.replaceChildren(head, tabs, seasonCard(sport, tournament), resultCard(sport, tournament), historyCard(tournament));
+    tabs.append(button('+ Add a tournament', () => { settingsOpen = settingsOpen === 'new' ? null : 'new'; render(); }, 'button secondary tournament-add'));
+    chooser.append(tabs);
+
+    // Which tournament every card below changes, said plainly, with its settings one click away.
+    const strip = node('div', '', 'tournament-current');
+    const which = node('p');
+    which.append('You are editing: ', node('strong', tournament.name), ' · ' + (sport.name ?? selected.label));
+    strip.append(which, button(settingsOpen === 'edit' ? 'Close settings' : 'Tournament settings',
+      () => { settingsOpen = settingsOpen === 'edit' ? null : 'edit'; render(); }));
+
+    const parts = [head, chooser];
+    if (settingsOpen === 'new') parts.push(settingsForm(sport, null));
+    parts.push(strip);
+    if (settingsOpen === 'edit') parts.push(settingsForm(sport, tournament));
+    parts.push(seasonCard(sport, tournament), resultCard(sport, tournament), historyCard(tournament));
+    body.replaceChildren(...parts);
     body.parentElement.classList.add('is-editing-sport');
+  }
+
+  // A tournament's name and how it works: for adding one (tournament null) or changing the open one.
+  function settingsForm(sport, tournament) {
+    const adding = !tournament;
+    const card = node('section', '', 'staff-section tournament-card tournament-settings');
+    card.append(node('h4', adding ? 'Add a tournament to ' + (sport.name ?? selected.label) : tournament.name + ' · Settings'));
+    const name = input(tournament?.name ?? '', { maxLength: 80, placeholder: 'Coaches Cup' });
+    const short = input(tournament && tournament.short !== tournament.name ? tournament.short : '', { maxLength: 40, placeholder: 'Same as the name' });
+    const results = node('select');
+    results.append(new Option('A final, with a score', 'final'), new Option('Team points, champion and runner-up', 'points'));
+    results.value = tournament?.format ?? (/wrestling|swimming|track|cross country|golf|gymnastics/i.test(sport.name ?? '') ? 'points' : 'final');
+    const honors = node('select');
+    honors.append(...honorsChoices.map(([value, label]) => new Option(label, value)));
+    honors.value = tournament?.honors ?? '';
+    const about = input(tournament?.about ?? '', { maxLength: 400, placeholder: 'First played in 2024.' });
+    const grid = node('div', '', 'filters tournament-fields');
+    grid.append(field('Name', name, 'As visitors see it, for example Handchen Cup.'),
+      field('Short name, if any', short, 'Used on buttons and banners, for example SCT.'),
+      field('Results', results), field('Honors kept each year', honors));
+    const aboutField = field('One line about it, if any', about, 'Shown on the public page, for example First played in 2024.');
+    aboutField.classList.add('tournament-wide');
+    grid.append(aboutField);
+    const problem = node('p', '', 'edit-problem');
+    const save = button(adding ? 'Add tournament' : 'Save settings', () => {
+      const typed = name.value.replace(/\s+/g, ' ').trim();
+      if (!typed) { problem.textContent = 'Type the tournament’s name.'; return; }
+      if (sport.tournaments.some(item => item !== tournament && item.name.toLowerCase() === typed.toLowerCase())) {
+        problem.textContent = sport.name + ' already has a tournament called ' + typed + '.';
+        return;
+      }
+      const settings = { name: typed, short: short.value.replace(/\s+/g, ' ').trim() || typed, format: results.value,
+        honors: honors.value || undefined, about: about.value.replace(/\s+/g, ' ').trim() || undefined };
+      if (adding) {
+        // Its address on the public page (sport.html#…) comes from the name and never changes after.
+        const base = typed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tournament';
+        let key = base;
+        for (let n = 2; sport.tournaments.some(item => item.key === key); n++) key = base + '-' + n;
+        change(next => next.tournaments.push({ key, ...settings, history: [] }));
+        tournamentKey = key;
+      } else {
+        change((next, item) => Object.assign(item, settings));
+      }
+      settingsOpen = null;
+      editing = null;
+      render();
+    }, 'button primary');
+    const actions = node('div', '', 'actions');
+    actions.append(save, button('Cancel', () => { settingsOpen = null; render(); }));
+    if (!adding) {
+      const at = sport.tournaments.findIndex(item => item.key === tournament.key);
+      const move = step => change(next => {
+        const list = next.tournaments;
+        [list[at], list[at + step]] = [list[at + step], list[at]];
+      });
+      if (at > 0) actions.append(button('Move left', () => move(-1)));
+      if (at < sport.tournaments.length - 1) actions.append(button('Move right', () => move(1)));
+      if (sport.tournaments.length > 1) actions.append(button('Delete tournament', () => ask(
+        'Delete ' + tournament.name + ' and its ' + tournament.history.length + ' past results from ' + (sport.name ?? selected.label) + '? Undo last change brings it back until you publish.',
+        'Yes, delete', () => {
+          change(next => { next.tournaments = next.tournaments.filter(item => item.key !== tournament.key); });
+          tournamentKey = null;
+          settingsOpen = null;
+          render();
+        })));
+    }
+    card.append(grid, actions, problem);
+    return card;
   }
 
   // ----- This season -----
@@ -215,7 +295,7 @@ function startStaffTournamentEditor(client) {
     const current = tournament.current ?? {};
     const latest = Number(tournament.history.find(row => /^\d{4}/.test(row.season))?.season.slice(0, 4));
     const card = node('section', '', 'staff-section tournament-card');
-    card.append(node('h4', 'This season'), node('p',
+    card.append(node('h4', tournament.name + ' · This season'), node('p',
       'The public page shows these before and during the tournament, then the champions again once it ends.', 'staff-hint'));
     const season = input(current.season ?? (latest ? String(latest + 1) : ''), { inputMode: 'numeric', maxLength: 4, placeholder: '2027' });
     const start = input(current.start ?? '', { type: 'date' });
@@ -393,7 +473,7 @@ function startStaffTournamentEditor(client) {
   function resultCard(sport, tournament) {
     const row = editing ? tournament.history.find(item => item.season === editing) : null;
     const card = node('section', '', 'staff-section tournament-card');
-    card.append(node('h4', row ? 'Edit ' + row.season : 'Add a result'));
+    card.append(node('h4', tournament.name + ' · ' + (row ? 'Edit ' + row.season : 'Add a result')));
     const latest = Number(tournament.history.find(item => /^\d{4}/.test(item.season))?.season.slice(0, 4));
     const season = input(row?.season ?? (latest ? String(latest + 1) : ''), { inputMode: 'numeric', maxLength: 4, placeholder: '2027' });
     const notHeld = input('', { type: 'checkbox' });
@@ -493,7 +573,7 @@ function startStaffTournamentEditor(client) {
   // ----- Past champions -----
   function historyCard(tournament) {
     const card = node('section', '', 'staff-section tournament-card');
-    card.append(node('h4', 'Past champions'));
+    card.append(node('h4', tournament.name + ' · Past champions'));
     if (!tournament.history.length) {
       card.append(node('p', 'No results yet. Add the first one above.', 'staff-hint'));
       return card;

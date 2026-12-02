@@ -158,11 +158,16 @@ test('an uploaded bracket reaches its sport page and tab, however the sport is t
     url: 'document.html?doc=1', fileUrl: '', schoolYear: '2026-27', uploaded: true });
   box.records = [upload('Boys Basketball', '2027 Boys Basketball Coaches Cup Bracket'), upload("girls' basketball", '2027 SCT Bracket'),
     upload('Basketball', '2027 Boys Basketball SCT Bracket')];
-  const groups = JSON.parse(vm.runInContext(`JSON.stringify(tournamentTileGroups(shoreConferenceResources.divisionLists,
-    applyUploads({ tournaments: [], documents: [] }, records).tournaments, {}))`, box));
+  box.uploaded = vm.runInContext('applyUploads({ tournaments: [], documents: [] }, records).tournaments', box);
+  const groups = JSON.parse(vm.runInContext(`JSON.stringify(tournamentTileGroups(shoreConferenceResources.divisionLists, uploaded, {}))`, box));
   const tile = label => groups.flatMap(group => group.tiles).find(item => item.label === label);
-  assert.deepEqual(tile('Boys Basketball').files.map(file => file.competition).sort(), ['Coaches Cup', 'SCT']);
+  assert.equal(tile('Boys Basketball').files.length, 2);
   assert.deepEqual(tile('Girls Basketball').files.map(file => file.title), ['2027 SCT Bracket']);
+  // On the page, each lands on the tab its title names.
+  sandbox.uploaded = JSON.parse(JSON.stringify(box.uploaded));
+  const tabs = JSON.parse(run(`JSON.stringify(sportPageFor('boys-basketball', shoreConferenceResources.divisionLists, uploaded, shoreSportPages)
+    .tournaments.map(item => [item.key, item.files.map(file => file.title)]))`));
+  assert.deepEqual(tabs, [['sct', ['2027 Boys Basketball SCT Bracket']], ['coaches-cup', ['2027 Boys Basketball Coaches Cup Bracket']]]);
 });
 
 test('the bracket button takes a website, a saved PDF, or both', () => {
@@ -217,4 +222,21 @@ test('a button to an uploaded PDF that was removed does not show', () => {
   assert.equal(exists('https://www.trackwrestling.com/x'), true, 'websites are not checked');
   assert.equal(vm.runInContext("uploadedDocumentExists('document.html?doc=gone', undefined)", box), true,
     'if the list could not load, nothing is hidden');
+});
+
+test('files find tournaments by the names the conference gave them', () => {
+  sandbox.custom = { 'ice-hockey': { tournaments: [
+    { key: 'sct', name: 'Handchen Cup', short: 'Handchen Cup', history: [] },
+    { key: 'dowd-cup', name: 'Dowd Cup', short: 'Dowd Cup', history: [] },
+    { key: 'holiday-classic', name: 'Holiday Classic', short: 'Holiday Classic', history: [] }] } };
+  sandbox.files = [
+    { title: '2027 Ice Hockey Dowd Cup Bracket', sport: 'Ice Hockey', category: 'Bracket' },
+    { title: '2027 Ice Hockey Holiday Classic Regulations', sport: 'Ice Hockey', category: 'Regulations', description: 'Not the Handchen Cup.' },
+    { title: '2027 Ice Hockey Bracket', sport: 'Ice Hockey', category: 'Bracket' },
+    { title: 'Bracket', sport: 'Ice Hockey', category: 'Bracket', competition: 'Dowd Cup' },
+  ];
+  const tabs = JSON.parse(run(`JSON.stringify(sportPageFor('ice-hockey', shoreConferenceResources.divisionLists, files, custom)
+    .tournaments.map(item => [item.key, item.files.map(file => file.title)]))`));
+  assert.deepEqual(tabs, [['sct', ['2027 Ice Hockey Bracket']], ['dowd-cup', ['2027 Ice Hockey Dowd Cup Bracket', 'Bracket']],
+    ['holiday-classic', ['2027 Ice Hockey Holiday Classic Regulations']]]);
 });

@@ -22,8 +22,16 @@ The built-in history lives in `data/sport-pages.js`. The conference office chang
 
 ## Website updates → Tournaments
 
-1. **Pick a sport**, then its tournament (SCT, Coaches Cup, Kim Cole Cup). "Add a tournament" adds one the sport
-   does not have yet.
+1. **Pick a sport**, then its tournament from the sport's own tournaments, by the names the conference uses
+   (Handchen Cup, Dowd Cup, Coaches Cup…). A navy strip says which tournament every card below changes
+   ("You are editing: Dowd Cup · Ice Hockey"), and each card's heading starts with its name.
+   - **+ Add a tournament:** any name, an optional short name for buttons and banners, how results work (a final
+     with a score, or team points), and what honors it keeps (none, MVP, all-tournament team, or individual
+     champions/event winners).
+   - **Tournament settings:** change those for the open tournament, move it left or right, or delete it.
+     Renaming keeps its public address.
+   - A new sport starts with the conference's main tournament, named once in `data/sport-pages.js`
+     (`sportDefaultTournament`); another conference changes that one line.
 2. **This season:** the year, first and last day, and site, then Save this season. Then:
    - **Regulations:** Upload PDF. The file is saved as a conference document straight away (it appears in the
      Information archive) and the Regulations button points to it.
@@ -67,10 +75,10 @@ top of the page until then.
 - the site, a one-line format summary, coach deadlines (entries, seeding meeting, forms), the day-by-day
   schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.
 
-**Regulations and brackets.** Upload the PDF on the staff Documents tab (type Regulations or Bracket, the
-sport, and the season's year in the title). It appears under Brackets and rules on the sport page, and its
-button appears in the season box. "Coaches Cup" or "Kim Cole Cup" in the title or description puts it on that
-tab; anything else goes on the SCT tab. A bracket can also be a website, such as TrackWrestling for wrestling:
+**Regulations and brackets.** Upload the PDF from Website updates → Tournaments (or the Documents tab, with
+type Regulations or Bracket, the sport, and the season's year in the title). A file goes on the tab whose
+tournament name its title or description mentions, whatever the conference calls its tournaments; otherwise on
+the first tab. A bracket can also be a website, such as TrackWrestling for wrestling:
 its button reads "Live bracket" (or a chosen label) and opens in a new tab. With both, the page shows both
 buttons. The bracket button shows from the time it is posted, through the tournament and after it.
 
