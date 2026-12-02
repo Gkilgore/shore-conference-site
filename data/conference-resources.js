@@ -426,7 +426,7 @@ const shorePublicResources = {
       "format": "PDF",
       "reviewed": "2026-12-02",
       "sport": "Soccer",
-      "competition": "SCT",
+      "competition": ["SCT", "Coaches Cup"],
       "year": 2026
     },
     {

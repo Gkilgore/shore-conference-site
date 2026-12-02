@@ -67,20 +67,25 @@ function sportPageFor(slug, lists, records, pages) {
   // description mentions; otherwise the first tab.
   const matches = (label, words) => new RegExp('(^|[^a-z0-9])' + label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(words);
   const labelsOf = item => [item.name, item.short].filter(Boolean).map(lower);
-  for (const file of tile?.files ?? []) {
-    const own = lower(file.competition);
+  // A file shared by several tournaments (competition: ['SCT', 'Coaches Cup']) goes on each of their tabs.
+  const place = (file, label) => {
+    const own = lower(label);
     let tab = own ? tournaments.find(item => labelsOf(item).includes(own)) : null;
     if (!tab && own && !entered && own !== lower(main.short) && own !== lower(main.name)) {
       const known = sportCompetitions.find(([, full, short]) => lower(short) === own || lower(full) === own);
-      tournaments.push(tab = { key: known?.[0] ?? own.replace(/[^a-z0-9]+/g, '-'), name: known?.[1] ?? file.competition,
-        short: known?.[2] ?? file.competition, format, history: [], files: [] });
+      tournaments.push(tab = { key: known?.[0] ?? own.replace(/[^a-z0-9]+/g, '-'), name: known?.[1] ?? label,
+        short: known?.[2] ?? label, format, history: [], files: [] });
     }
-    if (!tab) {
+    if (!tab && !Array.isArray(file.competition)) {
       const words = lower([file.title, file.description].join(' '));
-      tab = tournaments.flatMap(item => labelsOf(item).map(label => [item, label])).filter(([, label]) => matches(label, words))
+      tab = tournaments.flatMap(item => labelsOf(item).map(name => [item, name])).filter(([, name]) => matches(name, words))
         .sort((x, y) => y[1].length - x[1].length)[0]?.[0];
     }
-    (tab ?? tournaments[0]).files.push(file);
+    tab ??= tournaments[0];
+    if (!tab.files.includes(file)) tab.files.push(file);
+  };
+  for (const file of tile?.files ?? []) {
+    for (const label of Array.isArray(file.competition) ? file.competition : [file.competition]) place(file, label);
   }
   return { slug, name, season: entered?.season ?? tile.group.split(' ')[0], tournaments };
 }
