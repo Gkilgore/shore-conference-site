@@ -101,3 +101,15 @@ test('co-champions each get a title', () => {
   assert.deepEqual(counts.slice(0, 3), [['brick-memorial', 15, 15], ['Jackson Memorial', 6, 6], ['howell', 5, 5]]);
   assert.deepEqual(counts.find(([key]) => key === 'brick-township'), ['brick-township', 2, 2]);
 });
+
+test('wrestling lists individual champions only for individual-format years', () => {
+  const history = JSON.parse(run("JSON.stringify(shoreSportPages['boys-wrestling'].tournaments[0].history)"));
+  const years = history.filter(row => row.individuals).map(row => row.season);
+  assert.deepEqual(years, ['2026', '2025', '2024', '2023', '2020', '2019', '2018']);
+  assert.ok(history.every(row => !row.runnerUp && !row.score));
+  const bySchool = {};
+  for (const row of history) for (const [, , school] of row.individuals ?? []) bySchool[school] = (bySchool[school] ?? 0) + 1;
+  assert.equal(bySchool['saint-john-vianney'], 20);
+  assert.equal(bySchool.howell, 13);
+  assert.equal(bySchool['rumson-fair-haven-regional'], 9);
+});

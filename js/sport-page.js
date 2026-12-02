@@ -188,6 +188,7 @@ function sportResultLine(tournament, row) {
     if (!row.runnerUp) return row.score ? row.score + ' points' : '';
     return 'Ahead of ' + runnerUp + (row.score ? ', ' + row.score + ' points' : '');
   }
+  if (!row.runnerUp) return row.detail ?? '';
   return 'Beat ' + runnerUp + ' ' + row.score + ' in the ' + (row.current ? '' : row.season + ' ') + 'final';
 }
 
@@ -300,6 +301,9 @@ function buildSeason(tournament, stage, current, rows) {
     fact('Champion', sportSchoolName(finalRow.champion));
     fact('Runner-up', finalRow.runnerUp ? sportSchoolName(finalRow.runnerUp) : '');
     fact('Points', finalRow.score);
+  } else if (finalRow && !finalRow.runnerUp) {
+    fact('Champion', sportSchoolName(finalRow.champion));
+    fact('Format', finalRow.detail);
   } else if (finalRow) {
     const [won, lost] = finalRow.score.split('–');
     fact('Final', sportSchoolName(finalRow.champion) + ' ' + won + ', ' + sportSchoolName(finalRow.runnerUp) + ' ' + lost);
@@ -331,11 +335,64 @@ function buildTitles(rows, tournament) {
     if (logo) item.append(logo);
     const words = sportNode('span');
     words.append(sportNode('b', sportKeyName(key)));
-    if (tournament.format !== 'points') words.append(sportNode('small', finals + (finals === 1 ? ' final' : ' finals')));
+    // Finals played only mean something once runner-ups are entered.
+    if (tournament.format !== 'points' && rows.some(row => row.runnerUp)) {
+      words.append(sportNode('small', finals + (finals === 1 ? ' final' : ' finals')));
+    }
     item.append(sportNode('strong', String(titles)), words);
     list.append(item);
   }
   section.append(list);
+  return section;
+}
+
+// Individual champions across the years: titles by school, and wrestlers who won more than once.
+function buildIndividualStats(tournament, rows) {
+  const champions = rows.flatMap(row => (row.individuals ?? []).map(([weight, name, school]) => ({ season: row.season, weight, name, school })));
+  if (!champions.length) return null;
+  const section = sportNode('section', '', 'sport-individuals');
+  section.setAttribute('aria-labelledby', 'sport-individuals-title');
+  const heading = sportNode('h2', 'Individual champions');
+  heading.id = 'sport-individuals-title';
+  const years = [...new Set(champions.map(item => item.season))].sort();
+  section.append(heading, sportNode('p', champions.length + ' titles in ' + years.length + ' individual-format tournaments, '
+    + years[0] + ' to ' + years.at(-1) + '. Each year’s champions are in its pop-up below.', 'doc-meta'));
+
+  const bySchool = new Map();
+  for (const item of champions) {
+    const key = sportTeam(item.school).key;
+    bySchool.set(key, (bySchool.get(key) ?? 0) + 1);
+  }
+  const schools = sportNode('ol', '', 'sport-count-list');
+  for (const [key, count] of [...bySchool].sort((a, b) => b[1] - a[1] || sportKeyName(a[0]).localeCompare(sportKeyName(b[0])))) {
+    const item = sportNode('li');
+    item.append(sportNode('span', sportKeyName(key)), sportNode('strong', String(count)));
+    schools.append(item);
+  }
+
+  const byWrestler = new Map();
+  for (const item of champions) {
+    const key = item.name + '|' + sportTeam(item.school).key;
+    byWrestler.set(key, [...(byWrestler.get(key) ?? []), item]);
+  }
+  const repeat = [...byWrestler.values()].filter(list => list.length > 1)
+    .sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name));
+  const wrestlers = sportNode('ul', '', 'sport-team');
+  for (const list of repeat) {
+    const item = sportNode('li');
+    const who = sportNode('span');
+    who.append(sportNode('strong', list[0].name), ' ' + sportSchoolName(list[0].school));
+    item.append(who, sportNode('span', list.length + ' titles: ' + list.map(entry => entry.season + ' (' + entry.weight + ')').sort().join(', ')));
+    wrestlers.append(item);
+  }
+
+  const columns = sportNode('div', '', 'sport-individual-columns');
+  const left = sportNode('div');
+  left.append(sportNode('h3', 'Titles by school'), schools);
+  const right = sportNode('div');
+  right.append(sportNode('h3', 'More than one title'), repeat.length ? wrestlers : sportNode('p', 'None yet.', 'doc-meta'));
+  columns.append(left, right);
+  section.append(columns);
   return section;
 }
 
@@ -449,6 +506,7 @@ function buildHistory(tournament, rows, openYear) {
         const name = sportSchoolLink(row[key]);
         const seed = sportSeed(row[key + 'Seed']);
         if (seed) name.append(sportNode('span', seed, 'sport-now'));
+        if (key === 'champion' && row.detail) name.append(sportNode('span', row.detail, 'sport-now'));
         cell.append(name);
         // A shared title: the second school follows, and both are marked co-champions.
         if (key === 'champion' && row.coChampion) {
@@ -532,6 +590,7 @@ function fillYear(body, tournament, row) {
   if (row.runnerUp) facts.append(sportNode('dt', 'Runner-up'), sportNode('dd', sportSchoolName(row.runnerUp)
     + (row.runnerUpSeed ? ' (' + sportSeed(row.runnerUpSeed) + ')' : '')));
   if (row.score) facts.append(sportNode('dt', tournament.format === 'points' ? 'Points' : 'Final score'), sportNode('dd', row.score));
+  if (row.detail) facts.append(sportNode('dt', 'Format'), sportNode('dd', row.detail));
   if (tournament.honors === 'mvp' && row.mvp) facts.append(sportNode('dt', 'MVP'), sportNode('dd', row.mvp));
   const parts = [head, facts];
 
@@ -656,7 +715,8 @@ function startSportPage() {
     const top = columns.children.length ? columns : buildNotEntered(active);
     const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
     const history = rows.length ? buildHistory(active, rows, open) : null;
-    panel.replaceChildren(...[top, bracket, buildFiles(active), buildTitles(rows, active), history].filter(Boolean));
+    panel.replaceChildren(...[top, bracket, buildFiles(active), buildTitles(rows, active), buildIndividualStats(active, rows), history]
+      .filter(Boolean));
   }
 
   preview.addEventListener('click', event => {
