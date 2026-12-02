@@ -179,10 +179,8 @@
 .sport-more { margin-top: 0.75rem; }
 .sport-live-note { flex-basis: 100%; font-size: 0.92rem; }
 
-/* A tournament with nothing entered yet, and the tab's saved brackets and rules. */
+/* A tournament with nothing entered yet: a short note, and its saved rules and bracket as buttons. */
 .sport-not-entered p { margin-top: 0.5rem; color: var(--muted); }
-.sport-files { margin-top: 2rem; }
-.sport-files h2 { margin-bottom: 0.9rem; }
 /* Co-champions: the second school on its own line, then the note. */
 .sport-co { display: block; margin-top: 0.25rem; }
 .sport-co .sport-name { display: inline; }

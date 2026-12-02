@@ -34,11 +34,15 @@ function sportToday() {
   const now = new Date();
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 }
-const sportLinkLabels = { regulations: 'Regulations', seeding: 'Seeding', bracket: 'Bracket', watch: 'Watch the final',
+const sportLinkLabels = { regulations: 'Rules and Regulations', seeding: 'Seeding', bracket: 'Bracket', watch: 'Watch the final',
   coverage: 'Press coverage' };
-// Which links each stage offers, in order. A link shows only when it has an address.
+// Which links each stage offers, in order. A link shows only when it has an address. A tournament's files are opened by
+// these buttons only; there is no separate list of brackets and rules.
 const sportStageLinks = { before: ['regulations', 'seeding', 'bracket'], during: ['bracket', 'watch', 'regulations'],
-  after: ['bracket', 'watch', 'coverage'] };
+  after: ['bracket', 'watch', 'coverage', 'regulations'] };
+// A saved file's category as a button: rules files (Regulations, or Tournament regulations when uploaded) and brackets.
+const sportFileIsRules = file => /regulations/i.test(file?.category ?? '');
+const sportFileIsBracket = file => /^bracket$/i.test(file?.category ?? '');
 
 // Tournament names a saved file's label (file.competition) may use, for sports with no tournaments entered yet.
 const sportCompetitions = [['sct', 'Shore Conference Tournament', 'SCT'], ['coaches-cup', 'Coaches Cup', 'Coaches Cup'],
@@ -284,7 +288,8 @@ function buildChampionBanner(tournament, rows, openYear) {
 // PDF is enough to make its button appear.
 function buildStageLinks(current, stage, files = []) {
   const list = sportNode('ul', '', 'sport-links');
-  const saved = category => files.find(file => file.category === category && String(file.version ?? file.year) === String(current.season))?.url;
+  const sameSeason = file => String(file.version ?? file.year).slice(0, 4) === String(current.season).slice(0, 4);
+  const saved = category => files.find(file => (category === 'Regulations' ? sportFileIsRules(file) : sportFileIsBracket(file)) && sameSeason(file))?.url;
   const add = (label, href, external) => {
     // A button never opens a file that has been removed: an uploaded PDF must still be on the documents list.
     if (typeof uploadedDocumentExists === 'function' && !uploadedDocumentExists(href)) return;
@@ -732,34 +737,22 @@ function buildHistory(tournament, rows, openYear) {
 }
 
 // This tab's saved brackets and rules, newest first.
-// The tab's saved files that no button already opens. A season's Regulations and Bracket buttons cover their files,
-// so this list only shows files without one (older editions, or a sport with no season entered).
-function buildFiles(tournament, shown = new Set()) {
-  const files = (tournament.files ?? []).filter(file => !shown.has(file.url));
-  if (!files.length) return null;
-  const section = sportNode('section', '', 'sport-files');
-  section.setAttribute('aria-labelledby', 'sport-files-title');
-  const heading = sportNode('h2', 'Brackets and rules');
-  heading.id = 'sport-files-title';
-  const list = sportNode('ul', '', 'doc-list');
-  for (const file of files) {
-    const item = sportNode('li');
-    const link = sportNode('a', file.title);
-    link.href = file.url;
-    item.append(link, sportNode('span', [file.format, file.category, file.version].filter(Boolean).join(' · '), 'doc-meta'));
-    if (file.description) item.append(sportNode('p', file.description));
-    list.append(item);
-  }
-  section.append(heading, list, sportNode('p',
-    'Brackets are images and can be hard to read with a screen reader. Ask the conference office for a readable copy.', 'doc-meta'));
-  return section;
-}
-
 // A tournament with no results entered yet still gets a finished-looking page.
+// Its saved rules and brackets are buttons here, as in the season box: the newest of each kind.
 function buildNotEntered(tournament) {
   const box = sportNode('section', '', 'sport-season sport-not-entered');
-  box.append(sportNode('h2', tournament.name), sportNode('p', 'Past champions have not been entered yet.'
-    + (tournament.files?.length ? ' This year’s brackets and rules are below.' : '')));
+  box.append(sportNode('h2', tournament.name), sportNode('p', 'Past champions have not been entered yet.'));
+  const newest = test => (tournament.files ?? []).filter(test).sort((a, b) => String(b.version ?? b.year).localeCompare(String(a.version ?? a.year)))[0];
+  const list = sportNode('ul', '', 'sport-links');
+  for (const [file, label] of [[newest(sportFileIsBracket), 'Bracket'], [newest(sportFileIsRules), 'Rules and Regulations']]) {
+    if (!file || (typeof uploadedDocumentExists === 'function' && !uploadedDocumentExists(file.url))) continue;
+    const item = sportNode('li');
+    const link = sportNode('a', label, 'button ' + (list.children.length ? 'secondary' : 'dark'));
+    link.href = file.url;
+    item.append(link);
+    list.append(item);
+  }
+  if (list.children.length) box.append(list);
   return box;
 }
 
@@ -917,8 +910,7 @@ function startSportPage() {
     const top = columns.children.length ? columns : buildNotEntered(active);
     const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
     const pastChampions = rows.length ? buildHistory(active, rows, open) : null;
-    const shown = new Set([...top.querySelectorAll('.sport-links a')].map(link => link.getAttribute('href')));
-    panel.replaceChildren(...[top, buildSchedule(current, stage), bracket, buildFiles(active, shown), buildTitles(rows, active), buildRecords(active),
+    panel.replaceChildren(...[top, buildSchedule(current, stage), bracket, buildTitles(rows, active), buildRecords(active),
       buildIndividualStats(active, rows), pastChampions]
       .filter(Boolean));
   }

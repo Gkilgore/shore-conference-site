@@ -2,10 +2,11 @@
 
 Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on the
 Tournaments page (`tournaments.html`, in the top bar of every page). The page shows each conference tournament for that sport on its own tab: the latest
-champion in school colors, this season, the saved brackets and rules, most titles and past champions.
+champion in school colors, this season (with its Live bracket and Rules and Regulations buttons), most titles and
+past champions. Rules and brackets show only as buttons in that top box, never as a separate list.
 
 Every sport in the division lists has a page from the start. Before anything is entered, it shows the
-sport's saved brackets and rules (sorted onto the SCT, Coaches Cup or Kim Cole Cup tab) and says past
+sport's saved bracket and rules as Bracket and Rules and Regulations buttons (sorted onto the SCT, Coaches Cup or Kim Cole Cup tab) and says past
 champions have not been entered yet. Boys Basketball is the first sport with its history entered.
 
 ## Format
@@ -33,8 +34,8 @@ The built-in history lives in `data/sport-pages.js`. The conference office chang
    - A new sport starts with the conference's main tournament, named once in `data/sport-pages.js`
      (`sportDefaultTournament`); another conference changes that one line.
 2. **This season:** the year, first and last day, and site, then Save this season. Then:
-   - **Regulations:** Upload PDF. The file is saved as a conference document straight away (it appears in the
-     Information archive) and the Regulations button points to it.
+   - **Rules and regulations PDF:** Upload PDF. The file is saved as a conference document straight away (it
+     appears in the Information archive) and the Rules and Regulations button points to it.
    - **Bracket:** two separate lines, each filling its own button. **1. Bracket PDF** (Upload PDF) fills the
      Bracket button, or "Bracket (PDF)" when there is also a website. **2. Live bracket website** (a web address
      such as TrackWrestling, and a button label) fills the Live bracket button. "Visitors will see" shows the
@@ -56,9 +57,9 @@ The page moves on its own with the calendar. Nobody has to switch it.
 
 | Stage | When | The "This season" box shows |
 | --- | --- | --- |
-| After | No next season entered yet, or the final is in, or the last day has passed | The latest final, and that year's Bracket, Watch and Press coverage links |
-| Before | Next season entered, before its first day | Dates, seeding date, final site, Regulations and Seeding |
-| During | From the first day through the last day | Dates, final site, Bracket, Watch and Regulations, plus the bracket so far |
+| After | No next season entered yet, or the final is in, or the last day has passed | The latest final, and that year's Bracket, Watch, Press coverage and Rules and Regulations buttons |
+| Before | Next season entered, before its first day | Dates, seeding date, final site, Rules and Regulations, Seeding and Bracket |
+| During | From the first day through the last day | Dates, final site, Bracket, Watch and Rules and Regulations, plus the bracket so far |
 
 The page stays on "After" until the office enters the next season. Last year's champion keeps the
 top of the page until then.
@@ -70,7 +71,7 @@ top of the page until then.
 - the season (for example `2027`)
 - first day and last day (`start`, `end`)
 - seeding date and final site
-- links, each optional: Regulations, Seeding, Bracket, Watch the final, Press coverage. A button
+- links, each optional: Rules and Regulations, Seeding, Bracket, Watch the final, Press coverage. A button
   appears only once its link is entered.
 - the site, a one-line format summary, coach deadlines (entries, seeding meeting, forms), the day-by-day
   schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.

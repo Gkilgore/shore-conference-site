@@ -374,7 +374,7 @@ function startStaffTournamentEditor(client) {
     const box = node('div', '', 'tournament-file');
     const problem = node('p', '', 'edit-problem');
     box.append(node('h5', 'Regulations'),
-      slotRow('Regulations PDF', 'Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Regulations', problem),
+      slotRow('Rules and regulations PDF', 'Rules and Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Rules and Regulations', problem),
         () => change((next, item) => { delete item.current.links.regulations; })),
       problem);
     return box;

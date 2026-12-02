@@ -193,11 +193,11 @@ test('the bracket button takes a website, a saved PDF, or both', () => {
   assert.deepEqual(labels({ season: '2028' }, pdf), [], 'a bracket from another season does not show');
 });
 
-test('a file a button already opens is not listed again', () => {
+test('rules and brackets are buttons only, never a separate list', () => {
   const source = read('js/sport-page.js');
-  assert.match(source, /function buildFiles\(tournament, shown = new Set\(\)\)/);
-  assert.match(source, /filter\(file => !shown\.has\(file\.url\)\)/);
-  assert.match(source, /buildFiles\(active, shown\)/);
+  assert.doesNotMatch(source, /function buildFiles|Brackets and rules/);
+  assert.match(source, /regulations: 'Rules and Regulations'/);
+  assert.match(source, /after: \[[^\]]*'regulations'/);
 });
 
 test('a bracket PDF and a bracket website each get their own button', () => {
