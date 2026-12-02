@@ -5,9 +5,10 @@
 const sportStages = ['before', 'during', 'after'];
 const sportStageNames = { before: 'Coming up', during: 'Under way', after: 'Final played' };
 
-// "February 6, 2027" from 2027-02-06, read as a calendar day (no time zone shift).
+// "February 6, 2027" from 2027-02-06, read as a calendar day (no time zone shift); a bare year stays a year.
 function sportDate(iso, withYear = true) {
   if (!iso) return '';
+  if (/^\d{4}$/.test(iso)) return iso; // Only the year is known.
   const [year, month, day] = iso.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('en-US',
     withYear ? { month: 'long', day: 'numeric', year: 'numeric' } : { month: 'long', day: 'numeric' });
@@ -412,7 +413,7 @@ function buildRecords(tournament) {
     const event = sportNode('th', record.event);
     event.scope = 'row';
     event.dataset.label = 'Event';
-    const cells = [['Time', record.time], ['Record holder', record.holder], ['School', sportSchoolName(record.school)],
+    const cells = [['Time', record.time], ['Record holder', record.holder || 'Relay team'], ['School', sportSchoolName(record.school)],
       ['Set', sportDate(record.date)]].map(([label, value]) => {
       const cell = sportNode('td', value);
       cell.dataset.label = label;

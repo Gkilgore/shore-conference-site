@@ -662,7 +662,7 @@ const shoreSportPages = {
         honors: 'individuals',
         individualWords: { heading: 'Event winners', people: 'winners', title: 'win', titles: 'wins', bySchool: 'Wins by school',
           repeat: 'More than one win', classes: 'events', showCount: false },
-        about: 'Team champions and event winners since 2023.',
+        about: 'Team champions and event winners since 2023, with the all-time meet records.',
         // Event winners are [event, winner or relay, school, time, note]. Events whose winner is not in the source are
         // left out of that year; two relays name only the school (name ''). Runner-ups and team points are left off.
         history: [
@@ -705,6 +705,21 @@ const shoreSportPages = {
               ["100 Breaststroke", "Lauren Zeni", "colts-neck", "1:06.65"],
               ["400 Freestyle Relay", "G. Cofone, M. Smith, M. Camillone, M. Gmelich", "trinity-hall"],
             ] },
+        ],
+        // All-time meet records. The 200 medley relay's swimmers are not in the source; the 500 freestyle record's date is
+        // known only as 1990.
+        records: [
+          { event: "200 Medley Relay", time: '1:48.02', holder: "", school: 'colts-neck', date: '2019-02-02' },
+          { event: "200 Freestyle", time: '1:50.33', holder: "Casey Lawson", school: 'saint-rose', date: '2015-01-31' },
+          { event: "200 Individual Medley", time: '2:04.06', holder: "Casey Lawson", school: 'saint-rose', date: '2014-02-02' },
+          { event: "50 Freestyle", time: '23.17', holder: "Molly Cullen", school: 'saint-rose', date: '2025-01-30' },
+          { event: "100 Butterfly", time: '54.49', holder: "Arabella Lee", school: 'colts-neck', date: '2022-02-01' },
+          { event: "100 Freestyle", time: '50.77', holder: "Molly Cullen", school: 'saint-rose', date: '2025-01-30' },
+          { event: "500 Freestyle", time: '4:52.19', holder: "Heather Gibbons", school: 'rumson-fair-haven-regional', date: '1990' },
+          { event: "200 Freestyle Relay", time: '1:37.93', holder: "A. Obszarny, K. Fahey, S. Celentano, M. Figueroa", school: 'middletown-south', date: '2022-02-01' },
+          { event: "100 Backstroke", time: '54.84', holder: "Arabella Lee", school: 'colts-neck', date: '2022-02-01' },
+          { event: "100 Breaststroke", time: '1:04.15', holder: "Meghan Donovan", school: 'rumson-fair-haven-regional', date: '2025-01-30' },
+          { event: "400 Freestyle Relay", time: '3:35.18', holder: "K. Rymer, S. Belforti, J. Crosby, J. VanLew", school: 'red-bank-catholic', date: '2013-02-02' },
         ],
       },
     ],
