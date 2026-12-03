@@ -1,7 +1,5 @@
 /* Staff sign-in and dashboard: same flat frames, full-color hovers, and color-as-status as the public site. */
 .staff-main { display: grid; align-content: start; gap: 1rem; }
-.staff-brand { display: flex; align-items: center; gap: 0.5rem; }
-.staff-brand img { width: 3rem; height: 3rem; object-fit: contain; }
 
 /* Sign-in: one framed card. Once signed in, the same area becomes a slim account bar. */
 .staff-auth {
