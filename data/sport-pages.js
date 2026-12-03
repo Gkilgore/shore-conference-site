@@ -875,7 +875,7 @@ const shoreSportPages = {
             highlight: 'Inaugural best-of-five tournament',
             links: { bracket: 'https://highschoolsports.nj.com/girlsvolleyball/brackets/season/2026-2027/13111' } },
           { season: '2025', champion: 'howell', championSeed: 5, runnerUp: 'rumson-fair-haven-regional', runnerUpSeed: 2, score: '3–1',
-            highlight: "Inaugural Girls' Kim Cole Cup; Howell knocked off #4 Shore and #1 Brick Memorial to reach the final" },
+            highlight: "Inaugural Girls' Kim Cole Cup" },
         ],
       },
     ],
