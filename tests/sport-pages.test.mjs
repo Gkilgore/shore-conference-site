@@ -69,6 +69,8 @@ test('tournament tiles follow the division sports and pick up each sport’s fil
   assert.ok(tile('Girls Volleyball').files.length >= 2);
   assert.equal(tile('Boys Volleyball').files.length, 0);
   assert.equal(tile('Field Hockey').files.length, 3);
+  assert.equal(tile('Football'), undefined, 'the conference runs no football tournament');
+  assert.ok(tile('Flag Football'));
 });
 
 test('every sport gets a page: entered history plus its saved files on the right tab', () => {

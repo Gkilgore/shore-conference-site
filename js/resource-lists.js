@@ -55,6 +55,10 @@ function divisionBreakdown(list, schools) {
 // Tournament tiles on the Information page: the same sports and seasons as the division lists. A sport with its
 // own page (data/sport-pages.js) links there; any other sport lists its saved tournament files. A file names its
 // sport; when its title also says Boys or Girls it belongs to that team only, otherwise to every team in the sport.
+// Sports with division lists but no conference tournament: no tile, no sport page and no editor entry. Another
+// conference changes this one line.
+const sportsWithoutTournament = ['football'];
+
 function tournamentSportSlug(label) {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
@@ -62,7 +66,7 @@ function tournamentSportSlug(label) {
 function tournamentTileGroups(lists, records, pages = {}) {
   return divisionGroups(lists).map(group => ({
     label: group.label,
-    tiles: group.teams.map(team => {
+    tiles: group.teams.filter(team => !sportsWithoutTournament.includes(tournamentSportSlug(team.label))).map(team => {
       const slug = tournamentSportSlug(team.label);
       const genders = (team.list.genders ?? []).map(gender => gender.toLowerCase());
       // The sport may be typed as "Basketball", "Boys Basketball" or "boys' basketball"; the gender can be in the
