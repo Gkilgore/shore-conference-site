@@ -837,7 +837,8 @@ const shoreSportPages = {
         about: 'First played in 2004.',
         // Real finals, newest first. Runners-up before 2010 are not in the archive. Jackson Liberty stays a plain name.
         history: [
-          { season: '2026', champion: 'saint-john-vianney', runnerUp: 'southern-regional', score: '3–0 (25–23, 25–11, 25–15)' },
+          { season: '2026', champion: 'saint-john-vianney', runnerUp: 'southern-regional', score: '3–0 (25–23, 25–11, 25–15)',
+            highlight: 'Inaugural best-of-five tournament' },
           { season: '2025', champion: 'saint-john-vianney', runnerUp: 'pinelands-regional', score: '3–1' },
           { season: '2024', champion: 'southern-regional', runnerUp: 'saint-john-vianney', score: '2–1' },
           { season: '2023', champion: 'southern-regional', runnerUp: 'donovan-catholic', score: '2–0 (25–15, 25–16)' },
@@ -849,7 +850,7 @@ const shoreSportPages = {
           { season: '2017', champion: 'pinelands-regional', runnerUp: 'donovan-catholic', score: '2–1' },
           { season: '2016', champion: 'saint-john-vianney', runnerUp: 'Jackson Liberty', score: '2–0' },
           { season: '2015', champion: 'saint-john-vianney', runnerUp: 'wall-township', score: '2–1 (22–25, 27–25, 25–21)' },
-          { season: '2014', champion: 'saint-john-vianney', runnerUp: 'marlboro', score: '2–1 (25–22, 27–25, 25–20)' },
+          { season: '2014', champion: 'saint-john-vianney', runnerUp: 'marlboro', score: '3–0 (25–22, 27–25, 25–20)' },
           { season: '2013', champion: 'southern-regional', runnerUp: 'wall-township', score: '2–0' },
           { season: '2012', champion: 'southern-regional', runnerUp: 'marlboro', score: '2–1 (20–25, 25–22, 25–16)' },
           { season: '2011', champion: 'marlboro', runnerUp: 'southern-regional', score: '2–0' },
@@ -863,11 +864,18 @@ const shoreSportPages = {
         ],
       },
       {
-        // Kept so the saved Kim Cole Cup bracket keeps its own tab; results not entered yet.
         key: 'kim-cole-cup',
         name: 'Kim Cole Cup',
         short: 'Kim Cole Cup',
-        history: [],
+        about: 'First played in 2025.',
+        // Real finals, newest first, with seeds.
+        history: [
+          { season: '2026', champion: 'holmdel', championSeed: 1, runnerUp: 'toms-river-east', runnerUpSeed: 3,
+            score: '3–1 (25–20, 25–27, 25–20, 25–19)',
+            highlight: 'Inaugural best-of-five tournament. Kelsey Gallo led Holmdel with 15 kills and 16 digs; Lilah Lynn added 38 assists' },
+          { season: '2025', champion: 'howell', championSeed: 5, runnerUp: 'rumson-fair-haven-regional', runnerUpSeed: 2, score: '3–1',
+            highlight: "Inaugural Girls' Kim Cole Cup; Howell knocked off #4 Shore and #1 Brick Memorial to reach the final" },
+        ],
       },
     ],
   },
