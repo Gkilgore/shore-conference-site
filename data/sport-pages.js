@@ -838,7 +838,8 @@ const shoreSportPages = {
         // Real finals, newest first. Runners-up before 2010 are not in the archive. Jackson Liberty stays a plain name.
         history: [
           { season: '2026', champion: 'saint-john-vianney', runnerUp: 'southern-regional', score: '3–0 (25–23, 25–11, 25–15)',
-            highlight: 'Inaugural best-of-five tournament' },
+            highlight: 'Inaugural best-of-five tournament',
+            links: { bracket: 'https://highschoolsports.nj.com/girlsvolleyball/brackets/season/2026-2027/13110' } },
           { season: '2025', champion: 'saint-john-vianney', runnerUp: 'pinelands-regional', score: '3–1' },
           { season: '2024', champion: 'southern-regional', runnerUp: 'saint-john-vianney', score: '2–1' },
           { season: '2023', champion: 'southern-regional', runnerUp: 'donovan-catholic', score: '2–0 (25–15, 25–16)' },
