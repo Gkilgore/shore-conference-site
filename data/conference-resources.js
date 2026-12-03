@@ -452,6 +452,18 @@ const shorePublicResources = {
       "sport": "Volleyball",
       "competition": "Kim Cole Cup",
       "year": 2026
+    },
+    {
+      "title": "2026 Girls Volleyball Tournament Regulations",
+      "url": "assets/documents/2026_Girls_Volleyball_Tournament_Regulations.pdf",
+      "description": "Official rules, entry and seeding information for the girls' volleyball SCT and Kim Cole Cup.",
+      "category": "Regulations",
+      "version": "2026",
+      "format": "PDF",
+      "reviewed": "2026-12-03",
+      "sport": "Volleyball",
+      "competition": ["SCT", "Kim Cole Cup"],
+      "year": 2026
     }
   ]
 };

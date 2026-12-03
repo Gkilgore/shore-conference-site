@@ -12,6 +12,7 @@ const shoreDocumentArchive = {
     "assets/documents/FH_Coaches_Cup_2026_Coaches_Cup_2026.pdf": "2026-27",
     "assets/documents/Shore_Conference_Field_Hockey_Tournament_Regulations.pdf": "2026-27",
     "assets/documents/2026_SCT_Soccer_Rules_and_Regulations.pdf": "2026-27",
+    "assets/documents/2026_Girls_Volleyball_Tournament_Regulations.pdf": "2026-27",
     "assets/documents/2027_Shore_Conference_Wrestling_Tournament.pdf": "2026-27",
     "assets/documents/2026_SCT_GVB_Bracket.pdf": "2026-27",
     "assets/documents/2026_Girls_Volleyball_Kim_Cole_Cup_Bracket.pdf": "2026-27"
