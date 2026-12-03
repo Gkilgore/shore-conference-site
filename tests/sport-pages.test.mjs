@@ -79,7 +79,7 @@ test('every sport gets a page: entered history plus its saved files on the right
   assert.ok(basketball.tournaments[0].history.length > 90);
   const hockey = page('field-hockey');
   assert.equal(hockey.season, 'Fall');
-  assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 1]]);
+  assert.deepEqual(hockey.tournaments.map(item => [item.key, item.files.length]), [['sct', 2], ['coaches-cup', 2]], 'each tab has its bracket, and the shared rules');
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
   const track = page('track');

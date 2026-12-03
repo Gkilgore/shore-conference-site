@@ -408,13 +408,13 @@ const shorePublicResources = {
     {
       "title": "2026 Field Hockey Tournament Regulations",
       "url": "assets/documents/Shore_Conference_Field_Hockey_Tournament_Regulations.pdf",
-      "description": "Official entry and competition regulations for the field hockey tournament.",
+      "description": "Official rules and regulations for the field hockey SCT and Coaches Cup.",
       "category": "Regulations",
       "version": "2026",
       "format": "PDF",
-      "reviewed": "2026-11-12",
+      "reviewed": "2026-12-03",
       "sport": "Field Hockey",
-      "competition": "SCT",
+      "competition": ["SCT", "Coaches Cup"],
       "year": 2026
     },
     {
