@@ -49,9 +49,10 @@ h1, h2, p { margin: 0; }
 h1, h2 { font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; }
 .wrap { width: min(100% - 2rem, 70rem); margin-inline: auto; }
-/* Work screens (the conference and school calendars, and the staff workspace) use more of a large monitor: from 1440px wide, up to
-   about 1660px. Every other page, and every laptop and phone, keeps 70rem. */
-@media (min-width: 90rem) { .wrap.wrap-wide { width: min(100% - 4rem, 104rem); } }
+/* Every masthead shares the wide work areas' outer edges, including on pages with narrower reading content. */
+@media (min-width: 90rem) {
+  .wrap.wrap-wide, .site-header.wrap { width: min(100% - 4rem, 104rem); }
+}
 .section { padding-block: clamp(1.5rem, 4vw, 3rem); }
 .skip-link { position: absolute; left: 1rem; top: -10rem; }
 .skip-link:focus { top: 1rem; z-index: 5; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
@@ -891,8 +892,6 @@ textarea { display: block; resize: vertical; }
 .school-page #calendar .fc-day-today .fc-daygrid-day-number { background: var(--school-accent); color: var(--accent-ink); box-shadow: 0 0 0 1px var(--steel-dark); }
 .school-page #calendar .fc-more-link { color: var(--ink); border-color: var(--ink); }
 .school-page #calendar .fc-more-link:is(:hover, :focus-visible) { background: var(--ink); color: white; }
-.school-page .brand:is(:hover, :focus-visible) { color: var(--school-color); }
-.school-page .site-header :is(nav a, .staff-link):is([aria-current], .section-active):is(:hover, :focus-visible) { background: var(--ink); border-color: var(--ink); }
 .school-page #calendar { --fc-today-bg-color: color-mix(in srgb, var(--school-color) 12%, white); }
 
 /* Small sport identifiers on game previews and calendar titles; no badge or accent color. */
