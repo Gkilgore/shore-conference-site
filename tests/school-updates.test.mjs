@@ -120,11 +120,11 @@ function subscriptionContext(schedule, search = '?school=asbury-park&season=Spri
     return elements.get(id);
   };
   const select = () => ({value:'',options:[{value:'',textContent:''}],add(option){this.options.push(option);},replaceChildren(...options){this.options=options;},addEventListener(){}});
-  const fields = Object.fromEntries(['scope','school','sport','gender','level','search'].map(name=>[name,select()]));
+  const fields = Object.fromEntries(['scope','school','team','sport','gender','level'].map(name=>[name,select()]));
   element('subscription-filters').elements = fields;
   const requests = [];
   const sandbox = vm.createContext({
-    document:{getElementById:element},shoreSchools:{'asbury-park':{name:'Asbury Park'}},sportSeasons:{Spring:['Baseball']},
+    document:{getElementById:element,createElement:()=>({label:'',append(){}})},shoreSchools:{'asbury-park':{name:'Asbury Park'}},sportSeasons:{Spring:['Baseball']},
     location:{search},URLSearchParams,history:{replaceState(){}},setTimeout,clearTimeout,
     Option:class {constructor(text,value){this.textContent=text;this.value=value;}},
     loadPublicCalendar:async options=>{requests.push(options);return schedule;},

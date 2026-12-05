@@ -44,10 +44,10 @@
         <form id="subscription-filters" class="filters" aria-label="Choose a calendar">
           <label>Calendar<select name="scope"><option value="school">School or team</option><option value="conference">Conference</option></select></label>
           <label id="subscription-school-label">School<select name="school"><option value="">Choose a school</option></select></label>
-          <label>Sport<select name="sport"><option value="">All sports</option></select></label>
-          <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
-          <label>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
-          <label>Search<input name="search" type="search" maxlength="100" placeholder="Optional team or venue"></label>
+          <label id="subscription-team-label">Team<select name="team"><option value="">All teams</option></select></label>
+          <label id="subscription-sport-label" hidden>Sport<select name="sport"><option value="">All sports</option></select></label>
+          <label id="subscription-gender-label" hidden>Boys or girls<select name="gender"><option value="">Boys and girls</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
+          <label id="subscription-level-label" hidden>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
         </form>
         <p id="subscription-status" class="step-status" role="status">Choose a calendar to get started.</p>
       </section>

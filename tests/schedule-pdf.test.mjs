@@ -85,5 +85,17 @@ test('the one-time copy is a PDF button, and the PDF tool is pinned and checked'
   const subscribe = read('js/subscribe.js');
   // The new tab is opened before any waiting, so browsers allow it.
   assert.ok(subscribe.indexOf('openSchedulePdfTab()') < subscribe.indexOf('await downloadSchedulePdf'));
-  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, filters, school: chosen,/);
+  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, filters: \{ school: chosen, \.\.\.shown\.choice \}/);
 });
+
+test('with a school chosen, the Subscribe page offers that school’s own teams instead of sport, boys or girls, and level', () => {
+  const page = read('subscribe.html');
+  assert.match(page, /id="subscription-team-label">Team<select name="team">/);
+  for (const name of ['sport', 'gender', 'level']) assert.match(page, new RegExp('id="subscription-' + name + '-label" hidden'));
+  assert.doesNotMatch(page, /name="search"/);
+  const subscribe = read('js/subscribe.js');
+  // The team list comes from the teams the school posted, and a team sends back exactly what the school saved.
+  assert.match(subscribe, /loaded\.seasons/);
+  assert.match(subscribe, /JSON\.stringify\(\[team\.sport, team\.gender, team\.level\]\)/);
+});
+

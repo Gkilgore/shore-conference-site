@@ -114,13 +114,14 @@ function schedulePdfLogo(src) {
 // waiting, or browsers block it; with no tab (blocked or closed) the PDF downloads instead. Returns 'opened' or
 // 'downloaded'.
 async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '', tab = null,
-  filters = {}, schoolName = '' } = {}) {
+  filters = {}, schoolName = '', title = '' } = {}) {
   const [picture] = await Promise.all([schedulePdfLogo(logo), loadSchedulePdfLibrary()]);
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
   const margin = 40;
   const width = doc.internal.pageSize.getWidth();
   const table = schedulePdfTable(schedule, school, filters);
-  const heading = schedulePdfHeading(schedule, filters, schoolName);
+  // The page's own name for the calendar when it gives one ("Shore Regional · Boys Varsity Basketball").
+  const heading = title || schedulePdfHeading(schedule, filters, schoolName);
   const made = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
   // The logo sits at the top left, up to 56 points square; the title and note sit beside it.
   let left = margin;
@@ -134,12 +135,12 @@ async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(0, 38, 62);
-  const title = doc.splitTextToSize(heading, width - margin - left);
-  doc.text(title, left, margin + 12);
+  const headingLines = doc.splitTextToSize(heading, width - margin - left);
+  doc.text(headingLines, left, margin + 12);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(70, 80, 90);
-  const noteTop = margin + 12 + title.length * 20;
+  const noteTop = margin + 12 + headingLines.length * 20;
   const note = doc.splitTextToSize('Copy made ' + made + '. It will not show later changes; subscribe on the Shore Conference site for updates.',
     width - margin - left);
   doc.text(note, left, noteTop);

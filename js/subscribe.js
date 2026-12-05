@@ -1,4 +1,7 @@
-// Builds subscription and download URLs from the family's selected calendar, with no login required.
+// Builds subscription links and the one-time PDF from the family's chosen calendar, with no login required.
+// With a school chosen, the choice is one of that school's own teams (the teams it has posted), so the calendar asks for
+// exactly the sport, team and level the school saved. The conference calendar with no school picks by sport, boys or
+// girls, and level.
 (() => {
   const form = document.getElementById('subscription-filters');
   const fields = form.elements;
@@ -7,26 +10,89 @@
   const link = document.getElementById('subscription-url');
   const copyStatus = document.getElementById('subscription-copy-status');
   const query = new URLSearchParams(location.search);
+  const seasonOrder = ['Fall', 'Winter', 'Spring'];
   let requestNumber = 0;
-  // The calendar shown now, for the one-time PDF copy.
+  // The calendar shown now (only the chosen team's games), for the one-time PDF copy.
   let shown = null;
+  // Each calendar (school, or conference) is loaded once with every team, then narrowed here.
+  const loadedCalendars = new Map();
   const schools = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
   for (const [slug, school] of Object.entries(schools).sort((a, b) => a[1].name.localeCompare(b[1].name))) {
     fields.school.add(new Option(school.name, slug));
   }
-  const sports = [...new Set(Object.values(sportSeasons).flat().map(sport => sport.replace(/^(Boys|Girls) /, '')))];
-  if (query.get('sport') && query.get('sport').length <= 100) sports.push(query.get('sport'));
-  for (const sport of [...new Set(sports)].sort()) fields.sport.add(new Option(sport, sport));
   fields.scope.value = query.get('scope') === 'conference' ? 'conference' : 'school';
-  for (const name of ['school', 'sport', 'gender', 'level', 'search']) {
-    if (query.has(name)) fields[name].value = query.get(name);
-  }
+  if (query.has('school')) fields.school.value = query.get('school');
+  // A link from a school or conference calendar may name a sport, boys or girls, and a level; they pick the team.
+  let wanted = Object.fromEntries(['sport', 'gender', 'level'].filter(name => query.get(name)).map(name => [name, query.get(name)]));
   form.addEventListener('submit', event => event.preventDefault());
-  form.addEventListener('change', update);
-  let searchTimer;
-  fields.search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(update, 300); });
-  // One-time copy: a PDF of the games shown, with the school's logo and colors when one school's calendar is chosen
-  // (the conference's otherwise). Home/Away is read from the chosen school's side.
+  form.addEventListener('change', event => {
+    // A new calendar or school starts from all of its teams.
+    if (['scope', 'school'].includes(event.target.name)) {
+      wanted = {};
+      fields.team.value = fields.sport.value = fields.gender.value = fields.level.value = '';
+    }
+    update();
+  });
+
+  // "Boys Varsity Basketball", without repeating Boys when the school saved the sport as "Boys Basketball".
+  const teamName = team => [team.gender, team.level,
+    String(team.sport ?? '').replace(new RegExp('^' + (team.gender ?? '') + ' ', 'i'), '')].filter(Boolean).join(' ');
+  const teamValue = team => JSON.stringify([team.sport, team.gender, team.level]);
+
+  // The chosen school's teams: those it has posted, and any team with games on this calendar.
+  function schoolTeams(loaded, school) {
+    const teams = new Map();
+    const add = (team, season) => {
+      if (!team?.sport || !team.gender || !team.level) return;
+      const value = teamValue(team);
+      if (!teams.has(value)) teams.set(value, { sport: team.sport, gender: team.gender, level: team.level, season: season ?? team.season ?? '' });
+    };
+    for (const group of loaded.seasons ?? []) for (const team of group.teams ?? []) add(team, group.season);
+    for (const event of loaded.events ?? []) if (!school || (event.schools ?? [event.school]).includes(school)) add(event);
+    return [...teams.values()];
+  }
+
+  // The Team list, grouped by season, each team named as the school does.
+  function fillTeams(teams) {
+    const keep = fields.team.value;
+    const groups = [...seasonOrder, ''].map(season => {
+      const inSeason = teams.filter(team => (seasonOrder.includes(team.season) ? team.season : '') === season)
+        .sort((a, b) => teamName(a).localeCompare(teamName(b)));
+      if (!inSeason.length) return null;
+      const group = document.createElement('optgroup');
+      group.label = season || 'Other teams';
+      group.append(...inSeason.map(team => new Option(teamName(team), teamValue(team))));
+      return group;
+    }).filter(Boolean);
+    fields.team.replaceChildren(new Option(teams.length ? 'All teams' : 'No teams posted yet', ''), ...groups);
+    const choice = teams.find(team => teamValue(team) === keep) ??
+      (Object.keys(wanted).length ? onlyMatch(teams, wanted) : null);
+    fields.team.value = choice ? teamValue(choice) : '';
+  }
+  // The one team a link's sport, boys or girls, and level point to; none when they fit several teams or none.
+  function onlyMatch(teams, choice) {
+    const fits = teams.filter(team => (!choice.sport || sportKey(team.sport) === sportKey(choice.sport)) &&
+      (!choice.gender || team.gender === choice.gender) && (!choice.level || team.level === choice.level));
+    return fits.length === 1 ? fits[0] : null;
+  }
+
+  // The conference's sports, from its games, each named once without Boys or Girls.
+  function fillSports(events) {
+    const names = new Map();
+    for (const event of events) {
+      const key = sportKey(event.sport);
+      if (key && !names.has(key)) names.set(key, String(event.sport).trim().replace(/^(Boys|Girls|Coed) /i, ''));
+    }
+    const keep = fields.sport.value || wanted.sport || '';
+    const list = [...names.values()].sort();
+    fields.sport.replaceChildren(new Option('All sports', ''), ...list.map(name => new Option(name, name)));
+    fields.sport.value = list.find(name => sportKey(name) === sportKey(keep)) ?? '';
+    if (!fields.gender.value && wanted.gender) fields.gender.value = wanted.gender;
+    if (!fields.level.value && wanted.level) fields.level.value = wanted.level;
+  }
+
+  // One-time copy: a PDF of the chosen team's games, with the school's logo and colors when one school's calendar is
+  // chosen (the conference's otherwise). Home/Away is read from the chosen school's side.
   const download = document.getElementById('download-calendar');
   const downloadStatus = document.getElementById('download-status');
   download.onclick = async () => {
@@ -39,11 +105,8 @@
     downloadStatus.textContent = 'Making the PDF…';
     try {
       const chosen = Object.hasOwn(schools, fields.school.value) ? fields.school.value : '';
-      // The choices on screen now, so the PDF holds exactly the team that is selected.
-      const filters = { school: chosen };
-      for (const name of ['sport', 'gender', 'level', 'search']) if (fields[name].value.trim()) filters[name] = fields[name].value.trim();
-      const result = await downloadSchedulePdf(shown, { tab, filters, school: chosen, schoolName: schools[chosen]?.name ?? '',
-        logo: school?.logo ?? 'assets/logos/shore-conference.svg',
+      const result = await downloadSchedulePdf(shown, { tab, filters: { school: chosen, ...shown.choice }, school: chosen,
+        schoolName: schools[chosen]?.name ?? '', title: shown.name, logo: school?.logo ?? 'assets/logos/shore-conference.svg',
         ...(school && typeof readableInk === 'function' ? { color: school.color, ink: readableInk(school.color) } : {}) });
       downloadStatus.textContent = result === 'opened' ? 'The PDF opened in a new tab.' : 'PDF downloaded.';
     } catch {
@@ -90,22 +153,6 @@
       : 'Add games to your calendar app.') + ' Changes show up on their own.';
   }
 
-  // The Sport list: the sports this calendar has games in, each once, named without Boys or Girls ("Basketball"). With
-  // no games yet, every conference sport is offered. A chosen sport stays in the list.
-  const allSports = [...fields.sport.options].slice(1).map(option => option.value);
-  function fillSports(events) {
-    const names = new Map();
-    for (const event of events) {
-      const key = sportKey(event.sport);
-      if (key && !names.has(key)) names.set(key, String(event.sport).trim().replace(/^(Boys|Girls|Coed|Men['\u2019]?s|Women['\u2019]?s) /i, ''));
-    }
-    const chosen = fields.sport.value;
-    const list = names.size ? [...names.values()] : allSports;
-    if (chosen && !list.some(name => sportKey(name) === sportKey(chosen))) list.push(chosen);
-    fields.sport.replaceChildren(new Option('All sports', ''), ...[...new Set(list)].sort().map(name => new Option(name, name)));
-    fields.sport.value = list.find(name => sportKey(name) === sportKey(chosen)) ?? '';
-  }
-
   async function update() {
     applyTheme();
     const request = ++requestNumber;
@@ -114,37 +161,53 @@
     copyStatus.textContent = '';
     downloadStatus.textContent = '';
     const conference = fields.scope.value === 'conference';
+    const school = Object.hasOwn(schools, fields.school.value) ? fields.school.value : '';
     // Keep an optional school filter for conference subscriptions entered from the conference page.
     document.getElementById('subscription-school-label').firstChild.textContent = conference ? 'School (optional)' : 'School';
     fields.school.options[0].textContent = conference ? 'All schools' : 'Choose a school';
-    if (!conference && !fields.school.value) { status.textContent = 'Choose a school to get started.'; return; }
-    const options = { scope: fields.scope.value };
-    for (const name of ['school', 'sport', 'gender', 'level', 'search']) {
-      if (fields[name].value) options[name] = fields[name].value;
-    }
-    history.replaceState(null, '', '?' + new URLSearchParams(options));
+    // A school's own teams when a school is chosen; sport, boys or girls, and level for the whole conference.
+    const byTeam = Boolean(school);
+    document.getElementById('subscription-team-label').hidden = !byTeam;
+    for (const name of ['sport', 'gender', 'level']) document.getElementById('subscription-' + name + '-label').hidden = byTeam || !conference;
+    if (!conference && !school) { status.textContent = 'Choose a school to get started.'; return; }
     status.textContent = 'Checking this calendar…';
     try {
-      // Every sport for this school and team is loaded, then narrowed to the chosen sport here, matching however the
-      // school typed its name ("Boys Basketball" is Basketball). The Sport list then shows the sports that have games.
-      const { sport, ...everySport } = options;
-      const loaded = await loadPublicCalendar(everySport);
+      const base = { scope: fields.scope.value, ...(school ? { school } : {}) };
+      const key = JSON.stringify(base);
+      if (!loadedCalendars.has(key)) loadedCalendars.set(key, loadPublicCalendar(base).catch(error => { loadedCalendars.delete(key); throw error; }));
+      const loaded = await loadedCalendars.get(key);
       if (request !== requestNumber) return;
-      fillSports(loaded.events);
-      const schedule = sport ? { ...loaded, name: loaded.name + ' \u00b7 ' + sport,
-        events: loaded.events.filter(event => sportKey(event.sport) === sportKey(sport)) } : loaded;
+      let choice = {};
+      if (byTeam) {
+        fillTeams(schoolTeams(loaded, school));
+        if (fields.team.value) {
+          const [sport, gender, level] = JSON.parse(fields.team.value);
+          choice = { sport, gender, level };
+        }
+      } else {
+        fillSports(loaded.events ?? []);
+        for (const name of ['sport', 'gender', 'level']) if (fields[name].value) choice[name] = fields[name].value;
+      }
+      wanted = {};
+      const options = { ...base, ...choice };
+      history.replaceState(null, '', '?' + new URLSearchParams(options));
+      // The chosen team's games. The sport matches however the school typed it, as the calendar function does.
+      const events = (loaded.events ?? []).filter(event => (!choice.sport || sportKey(event.sport) === sportKey(choice.sport)) &&
+        ['gender', 'level'].every(name => !choice[name] || event[name] === choice[name]));
+      const name = [school ? schools[school].name : 'Shore Conference',
+        ...(byTeam && fields.team.value ? [teamName(choice)] : [choice.gender, choice.level, choice.sport])].filter(Boolean).join(' \u00b7 ');
       const url = calendarFeedUrl(options);
       link.value = url;
       document.getElementById('subscribe-apple').href = url.replace(/^https?:/, 'webcal:');
       document.getElementById('subscribe-google').href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(url);
-      shown = schedule;
-      document.getElementById('subscription-name').textContent = schedule.name;
+      shown = { ...loaded, name, events, choice };
+      document.getElementById('subscription-name').textContent = name;
       // How many games this calendar holds, split into played and still to come.
-      const total = schedule.events.length;
+      const total = events.length;
       // Game times are Eastern with no zone attached, so compare by day: today's games count as upcoming.
       const today = new Date();
       const day = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-      const upcoming = schedule.events.filter(event => String(event.start).slice(0, 10) >= day).length;
+      const upcoming = events.filter(event => String(event.start).slice(0, 10) >= day).length;
       status.textContent = !total ? 'No games posted yet. Subscribe now and they’ll show up when they are.'
         : total + (total === 1 ? ' game: ' : ' games: ') + upcoming + ' upcoming, ' + (total - upcoming) + ' past.';
       actions.hidden = false;
