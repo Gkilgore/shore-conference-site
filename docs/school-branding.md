@@ -4,7 +4,7 @@ ADs set their school's logo and two colors in the staff dashboard under **School
 
 ## Setup on the test project
 
-1. Apply `supabase/migrations/20261106000100_school_branding.sql`. It adds a main color, an accent color, and a logo to each school, and it creates the public `school-logos` storage bucket.
+1. Apply `supabase/drafts/20261106000100_school_branding.sql`. It adds a main color, an accent color, and a logo to each school, and it creates the public `school-logos` storage bucket.
 2. Sign in as a test AD and open **School settings**. Upload a logo, choose colors, and save.
 3. Sign in as a different school's AD. Check that they can't change the first school's branding. The save should fail with "This account may not manage this school."
 

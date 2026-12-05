@@ -52,7 +52,7 @@ How each list was checked on November 13:
 
 Conference admins and site admins can change any sport's divisions in the staff **Website updates** tab, **Divisions**: add, rename, reorder or remove divisions, and move, add or remove schools. Changes save as a private draft and go public only with **Publish changes**; each publish keeps a version to restore.
 
-- Only changed lists are stored, as the `divisions` site page (`site_pages`, migration `20261211000100_division_pages.sql`), keyed like `resources.html?team=` (`divisionListKey`). A sport nobody changed keeps showing its official list from `data/conference-resources.js`.
+- Only changed lists are stored, as the `divisions` site page (`site_pages`, migration `20261205162544_division_pages.sql`), keyed like `resources.html?team=` (`divisionListKey`). A sport nobody changed keeps showing its official list from `data/conference-resources.js`.
 - `js/division-edits.js` applies the published changes on the Information page and school pages. A changed list's pop-up says "Updated by the conference office on …" and its button reads **Original saved list**.
 - `tests/division-breakdowns.test.mjs` still checks the official lists against the transcriptions; office changes are not part of that check.
 

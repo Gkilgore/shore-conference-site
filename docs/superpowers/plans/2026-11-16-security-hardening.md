@@ -1,10 +1,12 @@
 # Security Hardening Implementation Plan
 
-> **For agentic workers:** Implement this plan task by task. Keep the confirmed public bus details and test-project connection. Use the test Supabase project for development; only Greg changes the live project.
+> Environment correction, December 5, 2026: ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. This dated plan is historical; its old test labels and deferred-production assumptions are superseded by this correction. Historical outcomes remain recorded below. New development and fixtures require a separate local/test environment; production changes require Greg's explicit authorization.
+
+> **For agentic workers:** Do not resume this historical plan without a newly authorized scope. Keep the confirmed public bus details and production connection. Use a separate local/test environment for development; Greg controls production changes.
 
 **Goal:** Reduce the chance that an attacker or compromised account can alter schedules, publish malicious content, or disrupt the public site, while preserving the agreed pilot behavior.
 
-**Architecture:** Keep the static HTML/CSS/JS site and Supabase access model. Add controls at the account, GitHub, browser, and Supabase boundaries. Prepare a separate production project only as a future cutover; the published site stays connected to the test project now.
+**Architecture:** Keep the static HTML/CSS/JS site and Supabase access model. Add controls at the account, GitHub, browser, and Supabase boundaries. The published site already uses production ShoreConfNJSite. A separate development/test environment is required; a future database move is not implied.
 
 **Tech Stack:** Plain HTML/CSS/JavaScript, Node's built-in test runner, GitHub Pages, Supabase Auth/Database/Edge Functions/Storage. No npm packages or build step.
 
@@ -14,7 +16,7 @@
 
 - RLS stays enabled on every table. No `service_role` key in browser code or the repository.
 - Greg and Alexa review changes on a branch; `main` is the publishing branch.
-- Greg confirmed that the published site stays on test project `jrtcyihpdrcnhxgproyw` for now. Do not redirect it as part of this plan.
+- Greg confirmed that the published site stays on production ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) for now. Do not redirect it as part of this plan.
 - Greg confirmed that bus times and early dismissal stay public in school calendars and subscription feeds. Do not change their visibility as part of this plan.
 - Use Colts Neck, Marlboro, and Shore Regional for access and display tests. Only Greg handles the live Supabase project.
 
@@ -33,12 +35,12 @@
 **Owner:** Greg/Codex. **Files:** Create `docs/security-baseline.md`; reference the existing SQL permission tests in `supabase/tests/`.
 
 - [ ] Inventory the project ID used by `js/supabase-config.js`, the deployed Edge Function versions and JWT settings, Auth redirect URLs, Storage bucket limits, and GitHub Pages source. Record no secrets or private account data.
-- [ ] Run Supabase Security Advisor against the test project. Record each finding as actionable, intentional, or needing investigation. The five RLS-without-policy tables are intentionally accessed through checked functions; the platform `rls_auto_enable()` event trigger warning needs a targeted privilege review, not an assumption that it permits table edits.
-- [ ] Run the existing rollback permission suites in `supabase/tests/` and the Node tests. Add a targeted permission test only for a gap found in this baseline.
+- [ ] When newly authorized, run Supabase Security Advisor read-only against production ShoreConfNJSite. Record each finding as actionable, intentional, or needing investigation. The five RLS-without-policy tables are intentionally accessed through checked functions; the platform `rls_auto_enable()` event trigger warning needs a targeted privilege review, not an assumption that it permits table edits.
+- [ ] Run the existing rollback permission suites in `supabase/tests/` only in a separate local/test environment, and the Node tests locally. Add a targeted permission test only for a gap found in this baseline.
 - [ ] Verify that an anonymous request cannot write schedules and a test AD cannot write another school's data. Keep the test fixtures rolled back.
 - [ ] Check GitHub branch rules and account MFA settings with Greg. Record enabled/disabled state without publishing recovery details.
 
-**Done when:** The baseline says exactly which controls are active in the test project and repository, with dates and test results. No configuration changes in this task.
+**Done when:** The baseline distinguishes production observations from local/test verification, with dates and test results. No configuration changes in this task.
 
 ### Task 2: Protect accounts and the publishing branch
 
@@ -84,11 +86,13 @@
 
 **Done when:** Greg can see abnormal traffic and the tested limits do not block ordinary calendar clients.
 
-### Task 6: Prepare a later production cutover
+### Task 6: Historical production-cutover proposal (superseded December 5)
+
+ShoreConfNJSite is already production. The future-project assumption below is historical, not a current requirement or authorization to create, migrate or switch databases.
 
 **Owner:** Greg for any future live project and cutover; Codex may prepare a runbook in test. **Files:** `docs/security-baseline.md` and future deployment/cutover notes. Leave `js/supabase-config.js` unchanged now.
 
-- [ ] Keep the published site's current test-project URL and publishable key unchanged throughout Tasks 1–5.
+- [ ] Keep the published site's production URL and publishable key unchanged throughout Tasks 1–5.
 - [ ] When Greg later requests a separate production project, inventory every migration, Storage bucket, Auth provider/redirect setting, Edge Function, secret name, and public document. Prepare a reviewed production checklist with no secret values.
 - [ ] At that later cutover, Greg configures the live project and applies reviewed migrations in order. Verify RLS, direct API denials, public calendars, school branding, documents, social links, and staff login using test accounts.
 - [ ] Only during that later cutover, change the browser's public project URL and publishable key in a reviewed PR, verify the deployed target, and keep a tested rollback route. Never copy test secrets or real data into an agent workspace.
@@ -105,9 +109,9 @@
 
 ## Execution status (November 16, 2026)
 
-- **Task 1:** Recorded verified test-project RLS, functions, Storage, SQL permission checks, Security Advisor findings, and unresolved account settings in `docs/security-baseline.md`. Applied the already committed `staff_team_removal` grant missing from the test project; its rollback test then completed without error.
+- **Task 1:** Recorded ShoreConfNJSite RLS, functions, Storage, SQL permission checks, Security Advisor findings, and unresolved account settings in `docs/security-baseline.md`. Applied the already committed `staff_team_removal` grant missing from that project; its rollback test then completed without error. This project is production; its earlier test label was incorrect.
 - **Task 2:** Added `.github/workflows/tests.yml` with read-only permissions and SHA-pinned GitHub actions. The job needs a pushed branch/PR before GitHub can run it. GitHub rulesets, account MFA, and collaborator review require authenticated account controls unavailable to this session.
 - **Task 3:** Added and tested SRI for fixed CDN scripts. Drafted a CSP rollout and browser checks in `docs/browser-security.md`. Do not enforce CSP until the browser and Instagram flows can be inspected; the browser-control host was unavailable.
-- **Task 4:** Verified existing feed and social-link tests; added clear public-data guidance to the staff game editor. Bus fields remain public and the browser still points to the test project.
+- **Task 4:** Verified existing feed and social-link tests; added clear public-data guidance to the staff game editor. Bus fields remain public and the browser still points to production ShoreConfNJSite.
 - **Task 5:** Checked recent function request counts and live malformed-query responses. No new rate limit is warranted by this small sample. Added an incident checklist; alert settings remain for Greg's dashboard.
-- **Task 6:** The current test-project connection is unchanged. Production cutover stays deferred by Greg's decision.
+- **Task 6:** The ShoreConfNJSite connection was unchanged at that checkpoint. It is production; the older future-production assumption is superseded by the environment correction above.

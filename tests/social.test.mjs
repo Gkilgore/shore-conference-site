@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const context = vm.createContext({ URL });
 vm.runInContext(read('js/social-links.js') +
@@ -49,10 +49,7 @@ test('links to other sites, posts and odd addresses are refused with a plain sen
 });
 
 test('the database accepts exactly the form the link check writes', () => {
-  const migrations = readdirSync(new URL('../supabase/migrations/', import.meta.url))
-    .filter(name => /^\d{14}_school_social_accounts\.sql$/.test(name));
-  assert.equal(migrations.length, 1);
-  const sql = read('supabase/migrations/' + migrations[0]);
+  const sql = read('supabase/migrations/20261115150220_school_social_accounts.sql');
   const patterns = Object.fromEntries([...sql.matchAll(/platform = '(\w+)' and url ~ '([^']+)'/g)].map(match => [match[1], new RegExp(match[2])]));
   assert.deepEqual(Object.keys(patterns).sort(), Object.keys(socialPlatforms).sort());
   const good = { instagram: ['instagram.com/marlboro.athletics', 'https://www.instagram.com/a/'],

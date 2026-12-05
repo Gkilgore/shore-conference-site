@@ -69,7 +69,7 @@ Uploaded files are kept in Supabase, not in this repository:
 
 - The list is the `conference_documents` table. Anyone can read it. Only conference admins and site admins can add, edit or remove rows. The public cannot see who uploaded a file.
 - The PDFs are in the `conference-documents` storage bucket, in one folder per school year.
-- The rules are in `supabase/migrations/20261201000100_conference_documents.sql`, with a permission test in `supabase/tests/conference-documents.sql`.
+- The rules are in `supabase/migrations/20261114120347_conference_documents.sql`, with a permission test in `supabase/tests/conference-documents.sql`.
 
 The public pages read the table when they load and add those files to the ones saved in the repository. If Supabase cannot be reached, the pages still show the saved files.
 

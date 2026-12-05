@@ -66,13 +66,13 @@ Rest and duration use elapsed Eastern time across daylight-saving changes. Nonex
 5. Enter a completed game's status and winner, save and review the resulting advancement. Correcting a result can invalidate later results. Clear or correct those results and publish the affected matches together.
 6. Download master CSV to retain stable IDs for future imports. Public event details link to the approved bracket. Existing calendar subscription controls include published tournament games. A subscription receives changes when the calendar provider refreshes. The Subscribe page's Download PDF is a one-time copy.
 
-## Test deployment and verification
+## Historical deployment and verification
 
-Development deployment is limited to `jrtcyihpdrcnhxgproyw`. Apply migrations `20261118000100` through `20261124000100` in order and deploy `public-calendar` with its existing public endpoint setting. The test deployment is version 6. Production setup is handled separately by Greg.
+The recorded deployment used ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`), the production database backing the live website, formerly mislabeled test. Migrations `20261118000100` through `20261124000100` and public-calendar version 6 describe that historical checkpoint, not steps to replay or current deployed status. New development, migrations and fixture checks require a separate local/test environment. Production changes require Greg's explicit authorization.
 
 Run `node --test tests/*.test.mjs`. Run the two rollback suites in `supabase/tests/tournaments.sql` and `supabase/tests/tournament-validation.sql`, plus the five existing publication/access rollback suites. Test fixtures leave the saved schedules and invitations unchanged. A deployed feed smoke check also verifies conference/school filtering, bus isolation, identity retention and increasing sequence numbers through a published edit.
 
-The final development check passed 128 automated tests and all seven database suites. Deployed JSON and ICS checks covered conference and participating-school feeds, including the repeated Eastern hour. Normal staff entry-point tests cover conference admins, site admins and ADs. The final test-project baseline has 48 schools, 33 working games, 24 approved games, two invitations and zero tournament fixtures.
+The final development check passed 128 automated tests and all seven database suites. Deployed JSON and ICS checks covered conference and participating-school feeds, including the repeated Eastern hour. Normal staff entry-point tests cover conference admins, site admins and ADs. That historical ShoreConfNJSite baseline had 48 schools, 33 working games, 24 approved games, two invitations and zero tournament fixtures; these are not current production counts.
 
 Browser checks use fictional data through `tests/preview-server.mjs` and `tests/tournaments-preview.html`, the actual dashboard controller and a local feed fixture. They cover manager review/publication, winner display, scheduling proposals, AD bus saving and the public bracket at 390px and desktop widths. Database checks independently exercise current-role permissions and publication. Personal Google, Apple and Outlook subscription refresh behavior requires testing in those providers.
 

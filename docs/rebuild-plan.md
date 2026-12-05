@@ -2,6 +2,8 @@
 
 November 5, 2026 · Greg Kilgore and Alexa
 
+**Environment correction, December 5, 2026:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Development requires a separate local/test environment; none is established by this document. Historical results retain their dates and scope. Production changes need Greg's explicit authorization.
+
 ## 1. How it works
 
 - **One database of games.** Every calendar is built from it: each school's page, the conference calendar, and the subscribe links parents add to their phones. Nobody edits a calendar file by hand.
@@ -135,7 +137,7 @@ A game's opponent is picked from search results in the game editor. An AD can sa
 6.  **Conference office login:** view only, unlinked-games list
 7.  **Spring pilot at Marlboro** with coaches Greg knows, using Colts Neck and Shore Regional to test matching
 8.  **Roll out to all 48 schools**, using the current NJSIAA roster including Ocean Academy (approved November 6; see `school-directory-access.md`). School records and reusable page links are ready; invitations and actual schedules are assigned separately.
-9.  **Tournament workflow implemented in the test project.** Import CSV or generate seeded single elimination with byes, build a master schedule, review and publish. Confirmed participants appear on school calendars and feeds. "Winner of Game 3" slots fill in through reviewed results. ADs manage their own transportation. Production rollout remains Greg's responsibility.
+9.  **Tournament workflow implemented in ShoreConfNJSite, the production project.** Import CSV or generate seeded single elimination with byes, build a master schedule, review and publish. Confirmed participants appear on school calendars and feeds. "Winner of Game 3" slots fill in through reviewed results. ADs manage their own transportation. Further production rollout remains Greg's responsibility; development fixtures require a separate environment.
 10. **Later: installable phone app** (PWA) using the same pages and data
 
 ## 9. Working together: Greg and Alexa
@@ -144,7 +146,7 @@ Once the basic site is built, Alexa works on it in VS Code with an AI coding age
 
 - **Branches and pull requests:** Alexa and her agent work on a branch, never the live version. She opens a pull request, Greg reviews it, and merging puts it live.
 - **Rules file for the agent** (`AGENTS.md` or `CLAUDE.md`): plain HTML, CSS and JS only; no frameworks, npm or build tools; where each file lives; never use the service_role key; use the site's existing colors and spacing.
-- **Two Supabase projects:** a test project for building and the agent, and a live project only Greg handles.
+- **Separate environments:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is production. Use a separate local/test environment for building and agents; do not assume a second hosted project exists. Greg controls production changes and explicitly authorizes their scope.
 - **Splitting the work:** Alexa takes styling, page layouts, the AD how-to page and the CSV template. Greg keeps security rules, matching and calendar feeds.
 
 ## 10. Upkeep

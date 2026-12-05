@@ -15,7 +15,7 @@ The initial policy should permit only:
 - Styles/fonts: this site and Google Fonts. Confirm whether FullCalendar or Instagram injects styles; avoid broad `unsafe-inline` if the tested pages do not need it.
 - Images/frames: this site, the configured Supabase Storage host, and the observed Instagram image/frame hosts. Keep `object-src 'none'` and `base-uri 'self'` unless a tested flow proves otherwise.
 
-On GitHub Pages, a meta policy can cover some directives, but it cannot replace every HTTP header directive. On Hostinger, use an HTTP header and a report-only phase before enforcing. The policy must not change `js/supabase-config.js` or redirect the public site away from the current test project.
+On GitHub Pages, a meta policy can cover some directives, but it cannot replace every HTTP header directive. On Hostinger, use an HTTP header and a report-only phase before enforcing. The policy must not change `js/supabase-config.js` or redirect the public site away from its production database, ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). Local/test development must use a separate environment.
 
 ## Browser checks before enforcement
 

@@ -50,7 +50,7 @@ The built-in history lives in `data/sport-pages.js`. The conference office chang
 Every change saves as a private draft. **Publish changes** puts it on the public pages; **Undo last change**,
 **Discard all changes** and **Past published versions** work as they do for About and Divisions. A sport nobody
 has changed keeps its built-in history. The editor needs the database change in
-`supabase/migrations/20261212000100_tournament_pages.sql`.
+`supabase/migrations/20261205162552_tournament_pages.sql`.
 
 ## What the page shows, and when
 

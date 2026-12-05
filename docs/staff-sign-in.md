@@ -1,6 +1,8 @@
-# Test staff sign-in
+# Staff sign-in environments
 
-This setup is for the new rebuild test project. Keep the earlier Schedule Hub project separate.
+**Production:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) backs the live website. It is not a test or staging project.
+The initialization checklist below is for a new, separate local/test environment, not for replay against production.
+Production account or Auth configuration changes require Greg's explicit authorization. Keep the retired Schedule Hub project separate.
 
 1. In the new Supabase project, apply the migration in `supabase/migrations/`. It creates the three test schools and an empty staff invitation list. In **Authentication → Hooks**, enable **Before User Created** and select `public.hook_require_staff_invitation` before exposing sign-in. Keep email confirmation enabled.
 2. In **Authentication → URL Configuration**, set the test site URL and add the exact redirect `http://localhost:8000/admin.html`. Add the GitHub Pages URL when it is available. Use the same local address throughout the sign-in flow.

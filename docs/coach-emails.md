@@ -28,7 +28,7 @@ The queuing happens in a database trigger, so it works however a game is saved. 
 
 ## For Greg to review
 
-`supabase/migrations/20261108000100_coach_emails.sql` is a draft.
+`supabase/drafts/20261108000100_coach_emails.sql` is a draft.
 
 - **Access:** the coach tables use `can_manage_schedule`, so only the school's AD and site admins can see coach emails. The conference office can't.
 - **The queuing trigger:** it runs as the owner so it can write the outbox, and it only copies the game being saved.

@@ -5,3 +5,8 @@ Families choose a school, a team (sport, gender and level), or the conference. â
 **Choosing a calendar.** With a school chosen (a school calendar, or the conference calendar narrowed to one school), the page offers three choices: Calendar, School, and **Team**, a list of that school's own teams grouped by season, named as the school does ("Boys Varsity Basketball"). The list comes from the teams the school has posted (the `seasons` the calendar function returns) plus any team with games. Picking a team sends back exactly the sport, team and level the school saved, so its subscription link and PDF hold that team's games. A link from a school or conference calendar that names a sport, boys or girls, and a level opens with the matching team picked. The conference calendar with no school offers Sport (from the conference's games), Boys or girls, and Level. There is no search box. Each calendar loads once with every team and is narrowed on the page, so the game count and PDF match the choice.
 
 A sport also matches however a school typed it: "Boys Basketball", "basketball" and "Basketball" are one sport (`sportKey` in `js/public-calendar.js`, and the same rule in the calendar function, which needs redeploying for subscription links that name only a sport).
+
+
+## Production and development
+
+ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Use a separate local/test environment for development and fictional fixtures. Production changes require explicit authorization under the [database workflow](supabase-agent-workflow.md); do not replay old migrations.
