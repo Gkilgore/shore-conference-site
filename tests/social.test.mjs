@@ -49,7 +49,7 @@ test('links to other sites, posts and odd addresses are refused with a plain sen
 });
 
 test('the database accepts exactly the form the link check writes', () => {
-  const sql = read('supabase/migrations/20261202000100_school_social_accounts.sql');
+  const sql = read('supabase/migrations/20261115150220_school_social_accounts.sql');
   const patterns = Object.fromEntries([...sql.matchAll(/platform = '(\w+)' and url ~ '([^']+)'/g)].map(match => [match[1], new RegExp(match[2])]));
   assert.deepEqual(Object.keys(patterns).sort(), Object.keys(socialPlatforms).sort());
   const good = { instagram: ['instagram.com/marlboro.athletics', 'https://www.instagram.com/a/'],
