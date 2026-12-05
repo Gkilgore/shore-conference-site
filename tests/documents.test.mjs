@@ -179,7 +179,7 @@ test('the documents tab is wired for the conference admin view and the database 
   for (const id of ['staff-documents-tab', 'staff-documents-panel', 'document-form', 'document-list', 'document-status']) assert.ok(admin.includes('id="' + id + '"'), id);
   assert.ok(admin.indexOf('js/document-archive.js') < admin.indexOf('js/staff-documents.js'));
   assert.match(read('js/staff-schedule.js'), /documentsTab\.hidden = role !== 'conference_office'/);
-  const sql = read('supabase/migrations/20261201000100_conference_documents.sql');
+  const sql = read('supabase/migrations/20261114120347_conference_documents.sql');
   assert.match(sql, /alter table public\.conference_documents enable row level security/);
   assert.match(sql, /u\.role in \('conference_office', 'site_admin'\)/);
   assert.doesNotMatch(sql.match(/grant select \(([^)]*)\)/)[1], /uploaded_by/);
