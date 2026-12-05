@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const pages = readdirSync(new URL('..', import.meta.url)).filter(name => name.endsWith('.html'))
-  .filter(name => !/http-equiv="refresh"/.test(read(name)) && !['inside.html', 'team-prep-mockup.html'].includes(name));
+  .filter(name => !/http-equiv="refresh"/.test(read(name)) && name !== 'inside.html');
 
 test('every page loads the outside-links helper', () => {
   for (const page of pages) assert.match(read(page), /<script defer src="js\/outside-links\.js"><\/script>/, page);
