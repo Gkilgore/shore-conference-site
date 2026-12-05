@@ -8,6 +8,8 @@
   const copyStatus = document.getElementById('subscription-copy-status');
   const query = new URLSearchParams(location.search);
   let requestNumber = 0;
+  // The calendar shown now, for the one-time PDF copy.
+  let shown = null;
   const schools = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
   for (const [slug, school] of Object.entries(schools).sort((a, b) => a[1].name.localeCompare(b[1].name))) {
     fields.school.add(new Option(school.name, slug));
@@ -23,6 +25,25 @@
   form.addEventListener('change', update);
   let searchTimer;
   fields.search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(update, 300); });
+  // One-time copy: a PDF of the games shown, in the school's colors when one school is chosen.
+  const download = document.getElementById('download-calendar');
+  const downloadStatus = document.getElementById('download-status');
+  download.onclick = async () => {
+    if (!shown) return;
+    const slug = fields.scope.value === 'school' ? fields.school.value : '';
+    const school = Object.hasOwn(schools, slug) ? schools[slug] : null;
+    download.disabled = true;
+    downloadStatus.textContent = 'Making the PDF…';
+    try {
+      await downloadSchedulePdf(shown, school && typeof readableInk === 'function'
+        ? { color: school.color, ink: readableInk(school.color) } : {});
+      downloadStatus.textContent = 'PDF downloaded.';
+    } catch {
+      downloadStatus.textContent = 'The PDF could not be made. Check your connection and try again.';
+    } finally {
+      download.disabled = false;
+    }
+  };
   document.getElementById('copy-subscription').onclick = async () => {
     try { await navigator.clipboard.writeText(link.value); copyStatus.textContent = 'Link copied.'; }
     catch { link.focus(); link.select(); copyStatus.textContent = 'Select the link above and copy it.'; }
@@ -64,7 +85,9 @@
     applyTheme();
     const request = ++requestNumber;
     actions.hidden = true;
+    shown = null;
     copyStatus.textContent = '';
+    downloadStatus.textContent = '';
     const conference = fields.scope.value === 'conference';
     // Keep an optional school filter for conference subscriptions entered from the conference page.
     document.getElementById('subscription-school-label').firstChild.textContent = conference ? 'School (optional)' : 'School';
@@ -86,7 +109,7 @@
       link.value = url;
       document.getElementById('subscribe-apple').href = url.replace(/^https?:/, 'webcal:');
       document.getElementById('subscribe-google').href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(url);
-      document.getElementById('download-calendar').href = url + '&download=1';
+      shown = schedule;
       document.getElementById('subscription-name').textContent = schedule.name;
       // How many games this calendar holds, split into played and still to come.
       const total = schedule.events.length;

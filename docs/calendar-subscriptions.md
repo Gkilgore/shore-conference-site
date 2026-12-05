@@ -1,6 +1,6 @@
 # Calendar subscriptions
 
-Families choose a school, a team (sport, gender and level), or the conference. “Subscribe for updates” opens an app chooser with Apple Calendar, Google Calendar, and a copyable URL for Outlook or other apps. A separate download is labeled as a one-time copy. Subscriptions include every date, not just the displayed month.
+Families choose a school, a team (sport, gender and level), or the conference. “Subscribe for updates” opens an app chooser with Apple Calendar, Google Calendar, and a copyable URL for Outlook or other apps. The one-time copy is a **Download PDF** button: a printable list of the chosen calendar's games (date, time, game, location) in date order, with the school's color across the header. It is made in the browser from the games the page already loaded (`js/schedule-pdf.js`, using jsPDF 2.5.2 and jspdf-autotable 3.8.4 from jsDelivr, pinned with integrity hashes and loaded only on click), and it does not get later changes. The calendar function's `download=1` .ics file still works for anyone who has the link, but the page no longer offers it. Subscriptions include every date, not just the displayed month.
 
 Transportation details appear only on the owning school's feeds. Coach information, contact emails and transportation notes stay private. A bus-confirmation field is not used.
 

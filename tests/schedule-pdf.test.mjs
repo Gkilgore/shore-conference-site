@@ -1,0 +1,46 @@
+// Tests the one-time PDF copy on the Subscribe page: the rows it prints, its file name, and the button wiring.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const sandbox = vm.createContext({});
+vm.runInContext(read('js/schedule-pdf.js'), sandbox);
+const run = code => JSON.parse(vm.runInContext('JSON.stringify(' + code + ')', sandbox));
+
+test('the PDF lists every game in date and time order, with Eastern times as written', () => {
+  const schedule = { name: 'Shore Regional', events: [
+    { title: 'Girls Varsity Basketball vs. Holmdel', start: '2026-12-08T18:30:00', location: 'Shore Regional High School' },
+    { title: 'Boys Varsity Basketball at Keyport', start: '2026-12-08T16:00:00', location: 'Keyport High School' },
+    { title: 'Coed Varsity Swimming vs. Long Branch', start: '2027-01-04', location: '' },
+    { title: 'Old slot', start: '2026-12-01T16:00:00', moved_to: { start: '2026-12-08T16:00:00' } },
+    { title: 'Noon game', start: '2026-12-09T12:05:00' },
+    { title: 'No date', start: '' },
+  ] };
+  assert.deepEqual(run(`schedulePdfRows(${JSON.stringify(schedule)})`), [
+    ['Tue, Dec 8, 2026', '4:00 PM', 'Boys Varsity Basketball at Keyport', 'Keyport High School'],
+    ['Tue, Dec 8, 2026', '6:30 PM', 'Girls Varsity Basketball vs. Holmdel', 'Shore Regional High School'],
+    ['Wed, Dec 9, 2026', '12:05 PM', 'Noon game', ''],
+    ['Mon, Jan 4, 2027', 'TBA', 'Coed Varsity Swimming vs. Long Branch', ''],
+  ]);
+  assert.deepEqual(run('schedulePdfRows({})'), []);
+});
+
+test('the file is named after the calendar', () => {
+  assert.equal(run(`schedulePdfFileName({ name: 'Shore Regional · Girls Basketball' })`), 'shore-regional-girls-basketball-schedule.pdf');
+  assert.equal(run('schedulePdfFileName({})'), 'shore-conference-schedule.pdf');
+});
+
+test('the one-time copy is a PDF button, and the PDF tool is pinned and checked', () => {
+  const page = read('subscribe.html');
+  assert.match(page, /<button id="download-calendar" class="button secondary" type="button">Download PDF<\/button>/);
+  assert.doesNotMatch(page, /\.ics file/);
+  assert.ok(page.indexOf('js/schedule-pdf.js') < page.indexOf('js/subscribe.js'));
+  const source = read('js/schedule-pdf.js');
+  for (const [, version, hash] of source.matchAll(/npm\/(jspdf(?:-autotable)?@\d+\.\d+\.\d+)[^']*', '(sha384-[A-Za-z0-9+/=]+)'/g)) {
+    assert.ok(version && hash.length > 70, version);
+  }
+  assert.equal([...source.matchAll(/sha384-/g)].length, 2);
+  assert.match(read('js/subscribe.js'), /downloadSchedulePdf\(shown/);
+});
