@@ -18,7 +18,7 @@ step.
 - The school's AD manages its own link. Conference admins and site admins can manage it for every school (the same
   access as Social media, `shore_private.can_manage_social`).
 - `js/live-stream-links.js` checks the link: a web address is required, `www.…` is saved as `https://www.…`,
-  `http://` becomes `https://`, and anything else (sign-in details, other kinds of links, 300+ characters) is refused
+  `http://` becomes `https://`, and anything else (sign-in details, other kinds of links, more than 300 characters) is refused
   with a sentence saying what to fix. The school page checks the saved link again before showing the button.
 
 ## Database
@@ -27,3 +27,43 @@ step.
 access can add, change or remove it. Added by `supabase/migrations/20261213000100_school_live_streams.sql`, which
 Greg applies to the test project and then the live project. Until then, the tab says the migration is needed and
 the school page shows no button.
+
+## Repository investigation and owner handoff — December 5, 2026
+
+Alexa's implementation is already in this checkout (commit `8d90980`, merged in `151bb8f`). It is intentionally
+one link per **school**, not a team field. The Teams tab continues to manage reusable sport/gender/level/season
+records; school streaming belongs in School settings. No schedule matching, publication or feed change is needed.
+
+The staff form previously used an upsert that included `updated_at`, although the migration grants INSERT only
+on `school_id` and `url` and does not permit updating `school_id`. It now uses an explicit insert with those two
+columns, or a school-filtered update of `url` and `updated_at`. The database permissions are unchanged: a current,
+verified invitation is required for writes; ADs are restricted to their own school, and conference/site admins
+retain the same link-management access as Social media. Public visitors can select only `school_id` and `url`,
+not the timestamp or private staff/schedule data.
+
+The form waits for its saved value before allowing changes, blocks overlapping saves/removals, and ignores old
+responses after a school switch or sign-out. Failed requests restore the controls. Validation messages are tied
+to the input, and successful removal returns focus to the input rather than leaving it on a hidden button.
+The existing public button uses the shared URL validator, opens in a new tab with an accessible warning, and
+stays hidden for missing, invalid or unavailable links.
+
+**Migration order (owner only):** inspect the target's migration history first; do not infer applied status from
+filenames or comments. Apply only missing reviewed migrations in filename order. This feature uses the existing
+[20261213000100_school_live_streams.sql](../supabase/migrations/20261213000100_school_live_streams.sql), after
+[20261212000100_tournament_pages.sql](../supabase/migrations/20261212000100_tournament_pages.sql), which itself
+follows [20261211000100_division_pages.sql](../supabase/migrations/20261211000100_division_pages.sql).
+The link policies also depend on `can_manage_social`, defined by
+[20261202000100_school_social_accounts.sql](../supabase/migrations/20261202000100_school_social_accounts.sql),
+and the earlier school/staff schema. No new or modified migration is required for this form fix. Do not rerun
+already-applied migrations. Use the separate test project first; Greg alone handles the live project.
+
+**Verification limits:** no Supabase project was contacted, no migration was applied, and no tests were added or
+run for this fix, as requested. JavaScript syntax and Git whitespace/diff checks are recorded in the delivery
+summary; those checks do not prove authenticated saves or cross-school write denials. Owner follow-up, when
+authorized: confirm add/update/remove and public visibility, reject another school's AD writes, and confirm
+uninvited/removed staff and anonymous visitors cannot write. Rehearse at phone and desktop widths.
+
+Greg confirmed that Alexa now has Developer access to Supabase; the dashboard invitation step is complete
+(owner-reported, not independently checked). Her website staff invitation is separate: confirm it uses her
+sign-in email and intended role if she needs the staff workspace. No invitation was sent or changed by the
+agent. No environment or network setting changes are needed for these repository edits.
