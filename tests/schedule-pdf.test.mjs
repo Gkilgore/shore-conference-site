@@ -40,6 +40,21 @@ test('a conference PDF reads Home/Away from the chosen school, and leaves it out
   assert.deepEqual(table('').head, ['Date', 'Time', 'Game', 'Location']);
 });
 
+test('the PDF keeps only the chosen team, even when the calendar service sent every game', () => {
+  const games = [['Basketball', 'Girls', 'Varsity'], ['Basketball', 'Girls', 'JV'], ['Swimming', 'Girls', 'Varsity'], ['Basketball', 'Boys', 'Varsity']]
+    .map(([sport, gender, level], index) => ({ title: [gender, level, sport].join(' ') + ' vs. Holmdel', start: '2026-12-1' + index + 'T16:00:00',
+      location: 'Shore Regional High School', home_away: 'Home', schools: ['shore-regional', 'holmdel'], sport, gender, level }));
+  const schedule = { scope: 'school', name: 'Shore Regional · Girls', events: games };
+  const filters = { school: 'shore-regional', gender: 'Girls', level: 'Varsity', sport: 'Basketball' };
+  assert.deepEqual(run(`schedulePdfTable(${JSON.stringify(schedule)}, 'shore-regional', ${JSON.stringify(filters)})`).body.map(row => row[3]),
+    ['Girls Varsity Basketball vs. Holmdel']);
+  assert.equal(run(`schedulePdfTable(${JSON.stringify(schedule)}, '', { search: 'swimming' })`).body.length, 1);
+  assert.equal(run(`schedulePdfTable(${JSON.stringify(schedule)})`).body.length, 4, 'no choices, every game');
+  assert.equal(run(`schedulePdfHeading(${JSON.stringify(schedule)}, ${JSON.stringify(filters)}, 'Shore Regional')`),
+    'Shore Regional · Girls · Varsity · Basketball');
+  assert.equal(run(`schedulePdfHeading({ scope: 'conference', name: 'Shore Conference' }, { level: 'JV' })`), 'Shore Conference · JV');
+});
+
 test('the file is named after the calendar', () => {
   assert.equal(run(`schedulePdfFileName({ name: 'Shore Regional · Girls Basketball' })`), 'shore-regional-girls-basketball-schedule.pdf');
   assert.equal(run('schedulePdfFileName({})'), 'shore-conference-schedule.pdf');
@@ -58,5 +73,5 @@ test('the one-time copy is a PDF button, and the PDF tool is pinned and checked'
   const subscribe = read('js/subscribe.js');
   // The new tab is opened before any waiting, so browsers allow it.
   assert.ok(subscribe.indexOf('openSchedulePdfTab()') < subscribe.indexOf('await downloadSchedulePdf'));
-  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, school: chosen, logo:/);
+  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, filters, school: chosen,/);
 });
