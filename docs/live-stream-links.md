@@ -24,7 +24,12 @@ step.
 ## Database
 
 `school_live_streams`: one row per school (`school_id`, `url`, `updated_at`). Anyone can read it; only staff with
-access can add, change or remove it. Added by `supabase/migrations/20261213000100_school_live_streams.sql`. The migration must be applied before the tab can save links; until then, the tab says the migration is needed and the school page shows no button. Use the database workflow in `docs/supabase-agent-workflow.md` for any live database work.
+access can add, change or remove it. Added by `supabase/migrations/20261213000100_school_live_streams.sql`, which
+Greg reviews in a separate local/test environment before authorizing application to the production database,
+ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). This document does not establish whether it is applied.
+When the table is absent, the tab says setup is needed and the school page shows no button.
+Follow the [database workflow](supabase-agent-workflow.md) for live database work; Greg and Alexa may each execute an approved operation through their own authenticated session.
+
 
 ## Repository investigation and owner handoff — December 5, 2026
 
@@ -53,7 +58,10 @@ follows [20261211000100_division_pages.sql](../supabase/migrations/2026121100010
 The link policies also depend on `can_manage_social`, defined by
 [20261115150220_school_social_accounts.sql](../supabase/migrations/20261115150220_school_social_accounts.sql),
 and the earlier school/staff schema. No new or modified migration is required for this form fix. Do not rerun
-already-applied migrations. A separate development project is not set up. Follow `docs/supabase-agent-workflow.md` for the current safeguards.
+already-applied migrations. Use a separate local/test environment first; ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`)
+is production, not test or staging, and changes there require Greg's explicit authorization. See the separate
+[baseline history-repair record](migration-history-repair.md) for its separate authorization and execution status.
+
 
 **Verification limits:** no Supabase project was contacted, no migration was applied, and no tests were added or
 run for this fix, as requested. JavaScript syntax and Git whitespace/diff checks are recorded in the delivery

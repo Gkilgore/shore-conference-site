@@ -41,4 +41,6 @@ Read [the rebuild plan](docs/rebuild-plan.md) before making changes. Greg and Al
 - Alexa and her agent make code changes on a branch and open a pull request. Greg reviews and merges into `main`. Treat `main` as the publishing branch once hosting is configured.
 - Greg and Alexa may both work directly with the connected Supabase site project through their own authenticated agent sessions. Follow [the Supabase and AI-agent database workflow](docs/supabase-agent-workflow.md); no one needs to share a database password or service-role key.
 - Use a separate development Supabase project when available. Until then, treat every database write as a change to the shared site project and public site data. Alexa may perform an approved database write herself; she does not need Greg to execute it for her. Schema changes must be represented by migrations in Git, and the recorded migration-history mismatch remains a stop condition until reconciled.
+- **Production database:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`) backs the live Shore Conference website. It is not test or staging. Greg controls production changes and must explicitly authorize their scope; Developer membership is not blanket write authorization.
+
 - During setup, wait for Greg's explicit go-ahead before the first push. Pause at any review points Greg requests.

@@ -2,11 +2,11 @@
 
 ## Which project this connects to
 
-The project-scoped connection targets the Supabase project used by the website's public browser config. Treat it as the shared site project: database changes can affect the live website.
+The project-scoped connection targets ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`), the production database used by the live website's public browser config. It is not test or staging: database changes can affect the live website.
 
 | Environment | Supabase organization | Project display name | Project reference |
 |---|---|---|---|
-| Shared site project | ShoreConfNJWebsite | ShoreConfNJSite | `jrtcyihpdrcnhxgproyw` |
+| Production (shared site project) | ShoreConfNJWebsite | ShoreConfNJSite | `jrtcyihpdrcnhxgproyw` |
 | Development | Not set up | Not set up | — |
 
 The organization is on the Free plan. Alexa's existing Developer membership stays in place; this workflow does not change her invitation or role. On this plan, Developer membership is organization-wide rather than limited to this one project. The project reference below limits the project tools exposed in this MCP session, but it does not narrow the underlying Supabase account grant. Treat the account according to its existing Developer access.
@@ -48,7 +48,7 @@ Never put a database password, service-role key, personal access token, or OAuth
 
 The 29 recorded remote migrations now have matching version IDs in the repository. See [the reconciliation record](supabase-migration-history.md). Do not rerun those SQL files.
 
-Thirteen local migration files still have no remote history entry. Three describe the existing baseline schema and need history-only repair; the schedule-tools file is only partly represented; the rest are pending or drafts. **Do not run a blanket `supabase db push` or apply pending DDL** until the three baseline entries are verified and repaired, the schedule-tools file is compared with the current objects, and each pending migration is reviewed in dependency order.
+The three baseline entries were subsequently verified in full, repaired with Greg's explicit authorization, and confirmed by the CLI remote-history list. See the [completed baseline repair record](migration-history-repair.md). Ten local migration files remained without remote entries at that checkpoint; the schedule-tools file was excluded and the rest remain pending or drafts. **Do not run a blanket `supabase db push` or apply pending DDL**: the schedule-tools file and each pending migration still need their separate review and authorization.
 
 Supabase's `migration repair` command updates migration history only; it does not run SQL. The reconciliation record lists the exact baseline versions and commands. The connected Supabase tools do not expose this repair operation, so it must be run through the Supabase CLI from the repository after signing in.
 

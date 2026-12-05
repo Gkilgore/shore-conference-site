@@ -20,12 +20,12 @@ The public school calendar, conference matching and ICS feeds read the same appr
 2. Change the Edge Function to read snapshots and test that a draft edit cannot change a public response.
 3. Replace the school settings switch with team selection/review on Schedule; add Save draft and Save and review publishing in the game editor.
 4. Allow multiple CSVs in one preview, preserve file/row context and duplicate checking, and save imported games only as drafts.
-5. Verify stale review rejection, cross-school denial, multi-team atomicity, single-game isolation, season-year separation, draft isolation, stable ICS identity and migration preservation in test project `jrtcyihpdrcnhxgproyw`. Keep the live project untouched.
+5. Verify stale review rejection, cross-school denial, multi-team atomicity, single-game isolation, season-year separation, draft isolation, stable ICS identity and migration preservation in a separate local/test environment. ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is production; changes there require Greg's explicit authorization.
 
 Coach email delivery is not connected. Existing draft coach-email queues must not be treated as approval to send notifications; the separate email feature needs a publication-aware sending step before delivery is enabled.
 
-## Verified in the test project
+## Historical verification in ShoreConfNJSite (production)
 
-All 24 Node tests pass. SQL tests verify atomic batches (including a valid first team followed by a stale second team), same-team individual-game isolation, direct snapshot-write denial, cross-school denial, first-publication scope, season years, moving games between teams, unrelated updates while a move is pending, and increasing revisions after withdrawal/republishing. Fixtures roll back. The live project was not accessed.
+At that checkpoint, all 24 Node tests passed. SQL tests verified atomic batches (including a valid first team followed by a stale second team), same-team individual-game isolation, direct snapshot-write denial, cross-school denial, first-publication scope, season years, moving games between teams, unrelated updates while a move is pending, and increasing revisions after withdrawal/republishing. Fixtures rolled back. The earlier claim that the live project was not accessed was incorrect: ShoreConfNJSite backs the live website.
 
-The deployed test feed preserves Colts Neck's 11 already-published games; Marlboro and Shore Regional remain private. Manual phone/desktop workflow and real calendar-app refresh checks remain follow-up items.
+The deployed feed at that checkpoint preserved Colts Neck's 11 already-published games; Marlboro and Shore Regional remained private. Manual phone/desktop workflow and real calendar-app refresh checks remained follow-up items. These historical counts are not current production status.

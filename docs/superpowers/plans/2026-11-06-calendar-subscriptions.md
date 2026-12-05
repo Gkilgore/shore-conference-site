@@ -1,5 +1,7 @@
 # Calendar subscriptions implementation plan
 
+> Environment correction, December 5, 2026: this is a historical plan. ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) backs the live website and is production, not test or staging. Completed results retain their original scope. New development and fixtures require a separate local/test environment; this plan is not authorization for production changes.
+
 **Goal:** Let families subscribe to published school, team and conference schedules and receive later AD edits when their calendar refreshes.
 
 **Architecture:** A read-only Edge Function produces JSON and ICS from the same public projection. School settings controls a default-off publication flag under existing school ownership rules. Public pages and an app chooser share the endpoint.
@@ -17,7 +19,7 @@
 - [x] Add the school publication form and subscription chooser. Load public pages from live endpoint; keep sample mode explicitly labeled and separate from subscriptions.
 - [x] Run full local tests, syntax checks and diff checks; review the whole change. Fifteen tests pass. Independent reviewer found a duplicate conference entry issue; regression test and deterministic deduplication resolve it. Pagination also handles server row limits below 1000.
 - [ ] Complete 390px phone and staff-publication visual checks. Desktop subscription page inspected with fictional fixture data; app links and one-time download distinction are visible.
-- [x] Deploy migration and Edge Function to test project `jrtcyihpdrcnhxgproyw`; verify database permissions, transport revision trigger, REST joins, filtered ICS, time/status updates, stable UID, conference cancellation removal and unpublishing. All checks passed. Original game details restored; all schools left unpublished.
+- [x] Deploy migration and Edge Function to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production); verify database permissions, transport revision trigger, REST joins, filtered ICS, time/status updates, stable UID, conference cancellation removal and unpublishing. All checks passed. Original game details restored; all schools left unpublished.
 - [ ] Check subscription refresh inside actual Apple, Google and Outlook apps. This is manual follow-up; user authorized merging with this limit recorded.
 
 ## Review focus

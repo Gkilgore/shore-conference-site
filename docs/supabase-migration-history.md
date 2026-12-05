@@ -1,11 +1,11 @@
 # Supabase migration history reconciliation
 
-**Project:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`), the project used by the website's public configuration.  
+**Project:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`), the production database backing the live website.
 **Reviewed:** December 5, 2026.
 
 ## Applied migrations
 
-The remote Supabase ledger contains 29 entries. Each entry's name matches a local migration filename suffix, but its recorded version differs from the previous local filename. The 29 repository files were renamed to use the remote version IDs; their SQL contents were not changed. No database migration was run during this reconciliation.
+At the filename-reconciliation checkpoint, the remote ledger contained 29 entries. Each entry's name matches a local migration filename suffix, but its recorded version differs from the previous local filename. The 29 repository files were renamed to use the remote version IDs; their SQL contents were not changed. No database migration was run during that reconciliation. A subsequent authorized history-only repair added the three verified baseline entries, bringing the recorded total to 32; see the [completion record](migration-history-repair.md).
 
 | Remote version | Migration | Previous local filename | Current local filename |
 |---|---|---|---|
@@ -43,7 +43,7 @@ This mapping is based on the exact recorded migration names and repository filen
 
 ## Remaining local migrations
 
-These 13 files have no matching entry in the remote ledger. Do not run a blanket `supabase db push`; assess each file before DDL.
+The table below preserves the 13-file review checkpoint before baseline repair. The three baseline versions have since been verified and marked applied; ten files remained without remote entries afterward. Do not run a blanket `supabase db push`; assess each remaining file before DDL.
 
 | Local file | Current evidence | Status |
 |---|---|---|
@@ -61,16 +61,15 @@ These 13 files have no matching entry in the remote ledger. Do not run a blanket
 | `20261212000100_tournament_pages.sql` | Depends on the website-pages and divisions migrations. | Not applied; pending. |
 | `20261213000100_school_live_streams.sql` | school_live_streams table is absent. | Not applied; pending. |
 
-## Final history-only repair still needed
+## Baseline history-only repair completed
 
-The three November 5 baseline files have core objects present in the database but no remote history rows. Supabase's documented `migration repair` command changes only the migration tracking table; it does not run migration SQL. The connected tools here can read migration history but do not expose that repair operation, and the Supabase CLI is not installed in this workspace. After reviewing each file's full expected effects against the project, run these from the repository root in an authenticated Supabase CLI session:
+The completed audit compared each baseline's full intended effects with the remote database, including later replacements, rather than relying on object presence alone. Greg authorized the three repairs, which succeeded through CLI 3.5.0. The post-repair remote list confirmed all three versions. Supabase's `migration repair` command changed only migration history; no migration SQL was run. The commands below are the completed operation record, not instructions to repeat them:
 
 ```sh
-supabase link --project-ref jrtcyihpdrcnhxgproyw
-supabase migration repair --status applied 20261105000100 --remote
-supabase migration repair --status applied 20261105000200 --remote
-supabase migration repair --status applied 20261105000300 --remote
-supabase migration list --remote
+supabase migration repair 20261105000100 --status applied --remote=jrtcyihpdrcnhxgproyw
+supabase migration repair 20261105000200 --status applied --remote=jrtcyihpdrcnhxgproyw
+supabase migration repair 20261105000300 --status applied --remote=jrtcyihpdrcnhxgproyw
+supabase migration list --remote=jrtcyihpdrcnhxgproyw
 ```
 
 Do not repair `schedule_tools` until its full SQL and grants are compared with live objects. Leave the other local-only files pending until a specific migration is reviewed and approved. Do not infer that a migration is safe to run from its filename or an object name alone.
