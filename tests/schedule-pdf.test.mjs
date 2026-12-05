@@ -55,6 +55,18 @@ test('the PDF keeps only the chosen team, even when the calendar service sent ev
   assert.equal(run(`schedulePdfHeading({ scope: 'conference', name: 'Shore Conference' }, { level: 'JV' })`), 'Shore Conference · JV');
 });
 
+test('a sport matches however the school typed it, and the repeated team word is dropped from the game', () => {
+  const schedule = { scope: 'school', name: 'Shore Regional', events: [
+    { title: 'Boys Varsity Boys Basketball vs. Holmdel', start: '2026-12-12T16:00:00', schools: ['shore-regional'], sport: 'Boys Basketball', gender: 'Boys', level: 'Varsity' },
+    { title: 'Girls Varsity Basketball vs. Holmdel', start: '2026-12-13T16:00:00', schools: ['shore-regional'], sport: 'basketball ', gender: 'Girls', level: 'Varsity' },
+    { title: 'Girls Varsity Swimming vs. Holmdel', start: '2026-12-14T16:00:00', schools: ['shore-regional'], sport: 'Swimming', gender: 'Girls', level: 'Varsity' },
+  ] };
+  const games = filters => run(`schedulePdfTable(${JSON.stringify(schedule)}, '', ${JSON.stringify(filters)})`).body.map(row => row[3]);
+  assert.deepEqual(games({ sport: 'Basketball' }), ['Boys Varsity Basketball vs. Holmdel', 'Girls Varsity Basketball vs. Holmdel']);
+  assert.deepEqual(games({ sport: 'Basketball', gender: 'Boys' }), ['Boys Varsity Basketball vs. Holmdel']);
+  assert.deepEqual(games({ sport: 'Boys Basketball' }), ['Boys Varsity Basketball vs. Holmdel', 'Girls Varsity Basketball vs. Holmdel']);
+});
+
 test('the file is named after the calendar', () => {
   assert.equal(run(`schedulePdfFileName({ name: 'Shore Regional · Girls Basketball' })`), 'shore-regional-girls-basketball-schedule.pdf');
   assert.equal(run('schedulePdfFileName({})'), 'shore-conference-schedule.pdf');
@@ -73,5 +85,17 @@ test('the one-time copy is a PDF button, and the PDF tool is pinned and checked'
   const subscribe = read('js/subscribe.js');
   // The new tab is opened before any waiting, so browsers allow it.
   assert.ok(subscribe.indexOf('openSchedulePdfTab()') < subscribe.indexOf('await downloadSchedulePdf'));
-  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, filters, school: chosen,/);
+  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, filters: \{ school: chosen, \.\.\.shown\.choice \}/);
 });
+
+test('with a school chosen, the Subscribe page offers that school’s own teams instead of sport, boys or girls, and level', () => {
+  const page = read('subscribe.html');
+  assert.match(page, /id="subscription-team-label">Team<select name="team">/);
+  for (const name of ['sport', 'gender', 'level']) assert.match(page, new RegExp('id="subscription-' + name + '-label" hidden'));
+  assert.doesNotMatch(page, /name="search"/);
+  const subscribe = read('js/subscribe.js');
+  // The team list comes from the teams the school posted, and a team sends back exactly what the school saved.
+  assert.match(subscribe, /loaded\.seasons/);
+  assert.match(subscribe, /JSON\.stringify\(\[team\.sport, team\.gender, team\.level\]\)/);
+});
+

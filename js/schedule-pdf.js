@@ -16,7 +16,11 @@ function schedulePdfHomeAway(event, schedule, school) {
 // calendar), checked here as the calendar pages check them. The PDF then always matches the choices on screen, even if
 // the calendar service sent more games than were asked for.
 function schedulePdfMatches(event, filters = {}) {
-  return ['sport', 'gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
+  // A sport matches however the school typed it ("Boys Basketball" is Basketball), as js/public-calendar.js sportKey.
+  const sport = name => String(name ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(boys|girls|coed|mens|womens) /, '');
+  return (!filters.sport || sport(event.sport) === sport(filters.sport)) &&
+    ['gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
     (!filters.school || !Array.isArray(event.schools) || event.schools.includes(filters.school)) &&
     (!filters.search || (String(event.title ?? '') + ' ' + String(event.location ?? '')).toLowerCase()
       .includes(String(filters.search).trim().toLowerCase()));
@@ -49,7 +53,9 @@ function schedulePdfTable(schedule, school = '', filters = {}) {
       const clock = event.start.slice(11, 16);
       const row = [weekday + ', ' + months[month - 1] + ' ' + day + ', ' + year, /^\d{2}:\d{2}$/.test(clock) ? time(clock) : 'TBA'];
       if (homeAway) row.push(schedulePdfHomeAway(event, schedule, school));
-      return [...row, String(event.title ?? ''), String(event.location ?? '')];
+      // A sport stored with its team in the name reads "Boys Varsity Boys Basketball"; the repeat is dropped.
+      const title = String(event.title ?? '').replace(/\b(Boys|Girls|Coed) (Varsity|JV|Freshman) \1 /, '$1 $2 ');
+      return [...row, title, String(event.location ?? '')];
     });
   return { head: ['Date', 'Time', ...(homeAway ? ['Home/Away'] : []), 'Game', 'Location'], body };
 }
@@ -108,13 +114,14 @@ function schedulePdfLogo(src) {
 // waiting, or browsers block it; with no tab (blocked or closed) the PDF downloads instead. Returns 'opened' or
 // 'downloaded'.
 async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '', tab = null,
-  filters = {}, schoolName = '' } = {}) {
+  filters = {}, schoolName = '', title = '' } = {}) {
   const [picture] = await Promise.all([schedulePdfLogo(logo), loadSchedulePdfLibrary()]);
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
   const margin = 40;
   const width = doc.internal.pageSize.getWidth();
   const table = schedulePdfTable(schedule, school, filters);
-  const heading = schedulePdfHeading(schedule, filters, schoolName);
+  // The page's own name for the calendar when it gives one ("Shore Regional · Boys Varsity Basketball").
+  const heading = title || schedulePdfHeading(schedule, filters, schoolName);
   const made = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
   // The logo sits at the top left, up to 56 points square; the title and note sit beside it.
   let left = margin;
@@ -128,12 +135,12 @@ async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(0, 38, 62);
-  const title = doc.splitTextToSize(heading, width - margin - left);
-  doc.text(title, left, margin + 12);
+  const headingLines = doc.splitTextToSize(heading, width - margin - left);
+  doc.text(headingLines, left, margin + 12);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(70, 80, 90);
-  const noteTop = margin + 12 + title.length * 20;
+  const noteTop = margin + 12 + headingLines.length * 20;
   const note = doc.splitTextToSize('Copy made ' + made + '. It will not show later changes; subscribe on the Shore Conference site for updates.',
     width - margin - left);
   doc.text(note, left, noteTop);

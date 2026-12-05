@@ -6,6 +6,13 @@ function calendarFeedUrl(options = {}, format = 'ics') {
   return url.href;
 }
 
+// One name for a sport however a school typed it: "Boys Basketball", "basketball " and "Basketball" all read
+// "basketball". Used to match a chosen sport to games, since schools store sport names in different forms.
+function sportKey(sport) {
+  return String(sport ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(boys|girls|coed|mens|womens) /, '');
+}
+
 async function loadPublicCalendar(options) {
   const response = await fetch(calendarFeedUrl(options, 'json'), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
   if (response.status === 404) {
