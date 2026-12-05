@@ -981,6 +981,12 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .social-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.75rem; }
 .social-form label { display: grid; gap: 0.25rem; flex: 1 1 11rem; font-weight: 700; }
 .social-form input[aria-invalid] { border-color: var(--red); outline: 1px solid var(--red); }
+/* Live Stream Link: one address, then Save, Open and Remove. */
+.stream-form { display: grid; gap: 0.5rem; max-width: 40rem; margin-top: 0.75rem; }
+.stream-form label { display: grid; gap: 0.25rem; min-width: 0; font-weight: 700; }
+.stream-form input { min-width: 0; }
+.stream-form input[aria-invalid] { border-color: var(--red); outline: 1px solid var(--red); }
+.stream-form .actions { margin: 0; }
 
 /* Schedule tab: a team picker beside Add game and Import, then that team's games as a table. */
 .games-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }

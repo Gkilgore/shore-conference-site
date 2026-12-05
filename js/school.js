@@ -62,6 +62,9 @@ if (school) {
     siteLink.href = site.url;
     siteLink.hidden = false;
   }
+  // The school's live stream page, when its AD has saved one (School settings → Live Stream Link). The button stays
+  // hidden if nothing is saved or the link can't load; the saved link is checked again before it is shown.
+  showLiveStream(schoolSlug);
   // The division line follows the calendar's team, and redraws if the conference office's changes arrive later.
   let teamView = null;
   const showTeamInfo = () => teamView && renderTeamInfo(document.getElementById('team-info'), { school: schoolSlug, ...teamView }, { quietWhenAll: true });
@@ -131,4 +134,23 @@ if (school) {
 function formatBusTime(time) {
   const [hour, minute] = time.split(':');
   return (Number(hour) % 12 || 12) + ':' + minute + (Number(hour) < 12 ? ' AM' : ' PM');
+}
+
+// Shows the school's Live stream button beside Subscribe and Athletics site.
+async function showLiveStream(school) {
+  const button = document.getElementById('school-stream-link');
+  if (!button || typeof shoreSupabase === 'undefined' || !shoreSupabase.url || typeof liveStreamLink !== 'function') return;
+  try {
+    const response = await fetch(shoreSupabase.url + '/rest/v1/school_live_streams?select=url&school_id=eq.' + encodeURIComponent(school), {
+      headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
+      signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return;
+    const rows = await response.json();
+    const url = Array.isArray(rows) ? liveStreamLink(rows[0]?.url).url : '';
+    if (!url) return;
+    button.href = url;
+    button.hidden = false;
+  } catch {
+    // No button when the link can't load; the rest of the page is unaffected.
+  }
 }

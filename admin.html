@@ -46,6 +46,8 @@
   <script defer src="js/team-info.js"></script>
   <script defer src="js/social-links.js"></script>
   <script defer src="js/staff-social.js"></script>
+  <script defer src="js/live-stream-links.js"></script>
+  <script defer src="js/staff-live-stream.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -358,6 +360,7 @@
               <button id="settings-tab-branding" class="settings-tab" type="button" role="tab" aria-controls="settings-branding" aria-selected="true">Logo and colors</button>
               <button id="settings-tab-venues" class="settings-tab" type="button" role="tab" aria-controls="settings-venues" aria-selected="false" tabindex="-1">Venues</button>
               <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
+              <button id="settings-tab-stream" class="settings-tab" type="button" role="tab" aria-controls="settings-stream" aria-selected="false" tabindex="-1">Live Stream Link</button>
             </div>
             <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
             <h4 class="visually-hidden">Logo and colors</h4>
@@ -427,6 +430,19 @@
                 <button class="button primary" type="submit">Add account</button>
               </form>
               <p class="staff-hint">Remove takes a link off the public site. Instagram may show one public account’s posts; every account has a direct link.</p>
+            </section>
+            <section id="settings-stream" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-stream" hidden>
+              <h4 class="visually-hidden">Live Stream Link</h4>
+              <p class="staff-hint">The page where your school streams its games, such as your NFHS Network or YouTube page. It shows as a Live stream button on your school's calendar page, next to Subscribe and Athletics site, as soon as you save.</p>
+              <p id="stream-status" class="venue-status" role="status" aria-live="polite"></p>
+              <form id="stream-form" class="stream-form">
+                <label>Live stream link <input name="url" type="text" inputmode="url" maxlength="300" placeholder="https://www.nfhsnetwork.com/schools/your-school" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                <div class="actions">
+                  <button class="button primary" type="submit">Save link</button>
+                  <a id="stream-open" class="button secondary" target="_blank" rel="noopener" hidden>Open<span class="visually-hidden"> the live stream page (opens in a new tab)</span></a>
+                  <button id="stream-remove" class="button secondary" type="button" hidden>Remove</button>
+                </div>
+              </form>
             </section>
           </section>
 <!-- Tournament draft editor and school-owned published-game transportation. -->

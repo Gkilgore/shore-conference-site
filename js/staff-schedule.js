@@ -73,6 +73,8 @@ function startStaffSchedule(client, invite) {
   const settingsTitle = document.getElementById('settings-title');
   // Social media links sit under School settings: every role can edit them, each for the schools Supabase allows.
   const social = startStaffSocial(client, { currentSchool: () => currentSchool() });
+  // The live stream link sits beside it, with the same access.
+  const liveStream = startStaffLiveStream(client, { currentSchool: () => currentSchool() });
   const filterForm = document.getElementById('staff-filters');
   const filterFields = filterForm.elements;
   const filterCount = document.getElementById('staff-filter-count');
@@ -481,6 +483,7 @@ function startStaffSchedule(client, invite) {
     coachImport.reset();
     opponents.reset();
     social.reset();
+    liveStream.reset();
     overview.reset();
     importer.reset();
     allGames = [];
@@ -1112,8 +1115,8 @@ function startStaffSchedule(client, invite) {
     if (focus) coachesTitle.focus();
   }
 
-  // School settings tabs: Logo and colors, Venues, Social media, one section shown at a time.
-  const settingsSections = ['branding', 'venues', 'social'];
+  // School settings tabs: Logo and colors, Venues, Social media, Live Stream Link, one section shown at a time.
+  const settingsSections = ['branding', 'venues', 'social', 'stream'];
   function showSettingsSection(name) {
     for (const section of settingsSections) {
       const tab = document.getElementById('settings-tab-' + section);
@@ -1142,7 +1145,7 @@ function startStaffSchedule(client, invite) {
     hidePanels();
     settingsPanel.hidden = false;
     settingsTab.setAttribute('aria-current', 'true');
-    // Conference admins manage only the social media links; logo, colors and venues stay with the school.
+    // Conference admins manage only the social media and live stream links; logo, colors and venues stay with the school.
     document.getElementById('settings-tab-branding').hidden = !canEdit;
     document.getElementById('settings-tab-venues').hidden = !canEdit;
     // Always opens on the first section this account can use: Logo and colors, or Social media.
@@ -1153,6 +1156,7 @@ function startStaffSchedule(client, invite) {
       venues.showSettings();
     }
     social.load();
+    liveStream.load();
     if (focus) settingsTitle.focus();
   }
 
@@ -1447,6 +1451,7 @@ function startStaffSchedule(client, invite) {
     divisionsEditor.stop();
     tournamentEditor.stop();
     social.stop();
+    liveStream.stop();
     documentsTab.onclick = null;
     websiteTab.onclick = null;
     tournamentsTab.onclick = null;

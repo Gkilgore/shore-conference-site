@@ -69,6 +69,7 @@ It names the field that differs but never shows the other school's values.
 | tournaments | Conference-owned bracket, participants, schedule and results, with private drafts and approved snapshots |
 | tournament_transportation | Each participating school's own bus details for a published tournament match |
 | school_social_accounts | The link to each school's Instagram, Facebook and X account; posts are never stored (see `social-media.md`) |
+| school_live_streams | One link per school to where it streams its games, shown as a Live stream button (see `live-stream-links.md`) |
 | tournament_updates | Approved tournament match changes used by public calendar history |
 
 A game's opponent is picked from search results in the game editor. An AD can save a school name and optional address privately for their own school. Old games with a one-off name keep that name. Only two schools with current AD access and reciprocal, matching entries can link; only matched conference-member games appear on the conference calendar.
