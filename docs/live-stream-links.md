@@ -51,7 +51,7 @@ filenames or comments. Apply only missing reviewed migrations in filename order.
 [20261212000100_tournament_pages.sql](../supabase/migrations/20261212000100_tournament_pages.sql), which itself
 follows [20261211000100_division_pages.sql](../supabase/migrations/20261211000100_division_pages.sql).
 The link policies also depend on `can_manage_social`, defined by
-[20261202000100_school_social_accounts.sql](../supabase/migrations/20261202000100_school_social_accounts.sql),
+[20261115150220_school_social_accounts.sql](../supabase/migrations/20261115150220_school_social_accounts.sql),
 and the earlier school/staff schema. No new or modified migration is required for this form fix. Do not rerun
 already-applied migrations. A separate development project is not set up. Follow `docs/supabase-agent-workflow.md` for the current safeguards.
 
@@ -67,4 +67,4 @@ sign-in email and intended role if she needs the staff workspace. No invitation 
 agent. No environment or network setting changes are needed for these repository edits.
 
 
-**Read-only Supabase review — December 5, 2026:** the connected shared site project currently has no recorded `school_live_streams` migration. Its migration history ends at `20261202112147_offsite_venues`, while this checkout has the similarly named migration at `20261209000100_offsite_venues.sql`. Reconcile the complete local and remote migration histories before applying the school live-stream migration or any other DDL. No database changes were made during that review.
+**Read-only Supabase review — December 5, 2026:** the connected shared site project currently has no recorded `school_live_streams` migration. Its migration history ends at `20261202112147_offsite_venues`, while this checkout has the similarly named migration at `20261202112147_offsite_venues.sql`. Reconcile the complete local and remote migration histories before applying the school live-stream migration or any other DDL. No database changes were made during that review.
