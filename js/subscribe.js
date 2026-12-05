@@ -39,7 +39,11 @@
     downloadStatus.textContent = 'Making the PDF…';
     try {
       const chosen = Object.hasOwn(schools, fields.school.value) ? fields.school.value : '';
-      const result = await downloadSchedulePdf(shown, { tab, school: chosen, logo: school?.logo ?? 'assets/logos/shore-conference.svg',
+      // The choices on screen now, so the PDF holds exactly the team that is selected.
+      const filters = { school: chosen };
+      for (const name of ['sport', 'gender', 'level', 'search']) if (fields[name].value.trim()) filters[name] = fields[name].value.trim();
+      const result = await downloadSchedulePdf(shown, { tab, filters, school: chosen, schoolName: schools[chosen]?.name ?? '',
+        logo: school?.logo ?? 'assets/logos/shore-conference.svg',
         ...(school && typeof readableInk === 'function' ? { color: school.color, ink: readableInk(school.color) } : {}) });
       downloadStatus.textContent = result === 'opened' ? 'The PDF opened in a new tab.' : 'PDF downloaded.';
     } catch {

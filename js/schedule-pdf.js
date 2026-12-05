@@ -12,7 +12,26 @@ function schedulePdfHomeAway(event, schedule, school) {
 // The table the PDF prints. Game times are Eastern with no zone attached ("2026-12-01T16:00:00", or a bare date when
 // the time is not set), so the date and time are read straight from the text. Home/Away shows whenever the calendar is
 // one school's (a school calendar, or the conference calendar narrowed to a school).
-function schedulePdfTable(schedule, school = '') {
+// The games that match what the visitor chose (sport, team, level, season, search, and a school on the conference
+// calendar), checked here as the calendar pages check them. The PDF then always matches the choices on screen, even if
+// the calendar service sent more games than were asked for.
+function schedulePdfMatches(event, filters = {}) {
+  return ['sport', 'gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
+    (!filters.school || !Array.isArray(event.schools) || event.schools.includes(filters.school)) &&
+    (!filters.search || (String(event.title ?? '') + ' ' + String(event.location ?? '')).toLowerCase()
+      .includes(String(filters.search).trim().toLowerCase()));
+}
+
+// The PDF's heading: the school (or the conference) and the chosen team, as "Shore Regional · Girls · Varsity ·
+// Basketball", built from the choices themselves.
+function schedulePdfHeading(schedule, filters = {}, schoolName = '') {
+  const base = schoolName || (schedule?.scope === 'conference' ? 'Shore Conference' : String(schedule?.name ?? '').split(' \u00b7 ')[0]);
+  const parts = [base || 'Shore Conference', filters.gender, filters.level, filters.sport, filters.season].filter(Boolean);
+  if (filters.search) parts.push('“' + String(filters.search).trim() + '”');
+  return parts.join(' \u00b7 ');
+}
+
+function schedulePdfTable(schedule, school = '', filters = {}) {
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const time = text => {
@@ -21,7 +40,8 @@ function schedulePdfTable(schedule, school = '') {
   };
   const homeAway = schedule?.scope === 'school' || Boolean(school);
   // A moved game's old slot is only a pointer to the new one, which is listed in its own place.
-  const body = (schedule?.events ?? []).filter(event => !event.moved_to && /^\d{4}-\d{2}-\d{2}/.test(event.start ?? ''))
+  const body = (schedule?.events ?? []).filter(event => !event.moved_to && /^\d{4}-\d{2}-\d{2}/.test(event.start ?? '') &&
+    schedulePdfMatches(event, filters))
     .sort((a, b) => String(a.start).localeCompare(String(b.start)))
     .map(event => {
       const [year, month, day] = event.start.slice(0, 10).split('-').map(Number);
@@ -87,12 +107,14 @@ function schedulePdfLogo(src) {
 // tab passed in, so the visitor keeps the site open in theirs. The tab must be opened during the click, before any
 // waiting, or browsers block it; with no tab (blocked or closed) the PDF downloads instead. Returns 'opened' or
 // 'downloaded'.
-async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '', tab = null } = {}) {
+async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '', tab = null,
+  filters = {}, schoolName = '' } = {}) {
   const [picture] = await Promise.all([schedulePdfLogo(logo), loadSchedulePdfLibrary()]);
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
   const margin = 40;
   const width = doc.internal.pageSize.getWidth();
-  const table = schedulePdfTable(schedule, school);
+  const table = schedulePdfTable(schedule, school, filters);
+  const heading = schedulePdfHeading(schedule, filters, schoolName);
   const made = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date());
   // The logo sits at the top left, up to 56 points square; the title and note sit beside it.
   let left = margin;
@@ -106,7 +128,7 @@ async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(18);
   doc.setTextColor(0, 38, 62);
-  const title = doc.splitTextToSize(String(schedule?.name || 'Shore Conference schedule'), width - margin - left);
+  const title = doc.splitTextToSize(heading, width - margin - left);
   doc.text(title, left, margin + 12);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
@@ -136,12 +158,12 @@ async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff
       doc.text('The Shore Conference · Page ' + page, margin, doc.internal.pageSize.getHeight() - margin / 2 - 4);
     },
   });
-  doc.setProperties({ title: String(schedule?.name || 'Shore Conference schedule') + ' schedule' });
+  doc.setProperties({ title: heading + ' schedule' });
   if (tab && !tab.closed) {
     tab.location.href = URL.createObjectURL(doc.output('blob'));
     return 'opened';
   }
-  doc.save(schedulePdfFileName(schedule));
+  doc.save(schedulePdfFileName({ name: heading }));
   return 'downloaded';
 }
 
