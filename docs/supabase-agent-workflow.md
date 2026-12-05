@@ -44,9 +44,13 @@ For other compatible clients, the root `.mcp.json` contains the same project-sco
 
 Never put a database password, service-role key, personal access token, or OAuth token in an email, chat, prompt, source file, or repository. Do not use shared credentials. Do not use unattended agents for database writes.
 
-## Migration history stop
+## Migration history and schema-change gate
 
-The read-only review on December 5, 2026 found that the remote migration ledger ended at `20261202112147_offsite_venues`, while this repository contains similarly named migrations with different version IDs, including `20261208000100_one_school_listings.sql` and `20261209000100_offsite_venues.sql`. The website config still points at that same project. Do not apply schema migrations or other DDL until Greg and Alexa reconcile the full local migration directory against the remote ledger. This does not prevent carefully scoped, reviewed data changes that do not alter schema.
+The 29 recorded remote migrations now have matching version IDs in the repository. See [the reconciliation record](supabase-migration-history.md). Do not rerun those SQL files.
+
+Thirteen local migration files still have no remote history entry. Three describe the existing baseline schema and need history-only repair; the schedule-tools file is only partly represented; the rest are pending or drafts. **Do not run a blanket `supabase db push` or apply pending DDL** until the three baseline entries are verified and repaired, the schedule-tools file is compared with the current objects, and each pending migration is reviewed in dependency order.
+
+Supabase's `migration repair` command updates migration history only; it does not run SQL. The reconciliation record lists the exact baseline versions and commands. The connected Supabase tools do not expose this repair operation, so it must be run through the Supabase CLI from the repository after signing in.
 
 ## Safer development setup
 
