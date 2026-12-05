@@ -5,7 +5,8 @@ Tournaments page (`tournaments.html`, in the top bar of every page). The page sh
 champion in school colors, this season (with its Live bracket and Rules and Regulations buttons), most titles and
 past champions. Rules and brackets show only as buttons in that top box, never as a separate list.
 
-Every sport in the division lists has a page from the start. Before anything is entered, it shows the
+Every sport in the division lists has a page from the start, except Football: the conference runs no football
+tournament, so it has no tile, page or editor entry (`sportsWithoutTournament` in `js/resource-lists.js`). Before anything is entered, it shows the
 sport's saved bracket and rules as Bracket and Rules and Regulations buttons (sorted onto the SCT, Coaches Cup or Kim Cole Cup tab) and says past
 champions have not been entered yet. Boys Basketball is the first sport with its history entered.
 

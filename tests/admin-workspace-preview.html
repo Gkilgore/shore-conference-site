@@ -409,7 +409,7 @@ await wait();
 const tournamentsBody = get('tournaments-editor-body');
 check('Tournaments opens beside About and Divisions with every sport to pick', !get('website-tournaments-editor').hidden &&
   get('website-about-editor').hidden && get('website-divisions-editor').hidden &&
-  tournamentsBody.querySelectorAll('.division-teams .button').length === 25);
+  tournamentsBody.querySelectorAll('.division-teams .button').length === 24);
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
 const cards = () => [...tournamentsBody.querySelectorAll('.tournament-card')];
