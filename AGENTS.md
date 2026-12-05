@@ -38,6 +38,6 @@ Read [the rebuild plan](docs/rebuild-plan.md) before making changes. Greg and Al
 ## Working together
 
 - Alexa and her agent make changes on a branch and open a pull request. Greg reviews and merges into `main`. Treat `main` as the publishing branch once hosting is configured.
-- Alexa handles styling, layouts, the AD how-to page, and the CSV template. Greg handles security rules, matching, and calendar feeds.
-- Use a separate test Supabase project for development and agents. Only Greg handles the live Supabase project.
+- Greg and Alexa may both handle database and site work. Keep schema changes in reviewed migrations, and follow [the Supabase and AI-agent database workflow](docs/supabase-agent-workflow.md) for all live database work.
+- Use a separate test Supabase project when available. Alexa and her AI agents may work in the live database through the project-scoped Supabase MCP connection, using their own Supabase accounts and the safeguards in the database workflow.
 - During setup, wait for Greg's explicit go-ahead before the first push. Pause at any review points Greg requests.
