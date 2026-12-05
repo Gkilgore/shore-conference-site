@@ -24,9 +24,9 @@ step.
 ## Database
 
 `school_live_streams`: one row per school (`school_id`, `url`, `updated_at`). Anyone can read it; only staff with
-access can add, change or remove it. Added by `supabase/migrations/20261213000100_school_live_streams.sql`, which
-Greg reviews in a separate local/test environment before authorizing application to the production database,
-ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). This document does not establish whether it is applied.
+access can add, change or remove it. Added by `supabase/migrations/20261205162601_school_live_streams.sql`, which
+was applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) on December 5, 2026 with Greg's approval
+(see the [catch-up plan](supabase-migration-catch-up-plan.md)).
 When the table is absent, the tab says setup is needed and the school page shows no button.
 Follow the [database workflow](supabase-agent-workflow.md) for live database work; Greg and Alexa may each execute an approved operation through their own authenticated session.
 
@@ -51,10 +51,10 @@ The existing public button uses the shared URL validator, opens in a new tab wit
 stays hidden for missing, invalid or unavailable links.
 
 **Migration order:** inspect the target's migration history first; do not infer applied status from
-filenames or comments. Apply only missing reviewed migrations in filename order. The shared site project's migration ledger currently differs from the versions in this checkout; stop before applying DDL until the ledger is reconciled. This feature uses the existing
-[20261213000100_school_live_streams.sql](../supabase/migrations/20261213000100_school_live_streams.sql), after
-[20261212000100_tournament_pages.sql](../supabase/migrations/20261212000100_tournament_pages.sql), which itself
-follows [20261211000100_division_pages.sql](../supabase/migrations/20261211000100_division_pages.sql).
+filenames or comments. Apply only missing reviewed migrations in filename order. The ledger was reconciled on December 5, 2026; see the [catch-up plan](supabase-migration-catch-up-plan.md). This feature uses the existing
+[20261205162601_school_live_streams.sql](../supabase/migrations/20261205162601_school_live_streams.sql), after
+[20261205162552_tournament_pages.sql](../supabase/migrations/20261205162552_tournament_pages.sql), which itself
+follows [20261205162544_division_pages.sql](../supabase/migrations/20261205162544_division_pages.sql).
 The link policies also depend on `can_manage_social`, defined by
 [20261115150220_school_social_accounts.sql](../supabase/migrations/20261115150220_school_social_accounts.sql),
 and the earlier school/staff schema. No new or modified migration is required for this form fix. Do not rerun

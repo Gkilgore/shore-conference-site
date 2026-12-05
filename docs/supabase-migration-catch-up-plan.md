@@ -1,6 +1,26 @@
 # Supabase migration catch-up plan
 
-Prepared December 5, 2026, after Greg's morning repair of the three baseline versions ([record](migration-history-repair.md)). This is a plan only. Nothing here has been run, and every database step below waits for Greg's go-ahead on its exact scope.
+Prepared December 5, 2026, after Greg's morning repair of the three baseline versions ([record](migration-history-repair.md)). ## Outcome (December 5, 2026, about 11:26 AM ET)
+
+Greg approved finishing the catch-up on the existing database and setting up a development project before launch instead (it holds only demo data before launch; Supabase also refused a new free project because Greg's account already has two active free projects). Done through the Supabase connector:
+
+- **Step 0:** the read-only check matched this plan: 32 recorded versions, no Group B tables, and live `game_link_status` and `save_staff_game` bodies identical (whitespace aside) to the `opponent_directory` versions, with matching grants.
+- **Rehearsal:** the four Group B migrations ran together inside one transaction that was forced to roll back (3 tables and 6 functions created, then nothing left behind).
+- **Step 3:** the four were applied with the MCP `apply_migration` tool, which recorded its own versions. The files were renamed to those versions; their SQL is unchanged:
+
+| Old filename | Recorded version |
+|---|---|
+| `20261210000100_website_pages` | `20261205162537` |
+| `20261211000100_division_pages` | `20261205162544` |
+| `20261212000100_tournament_pages` | `20261205162552` |
+| `20261213000100_school_live_streams` | `20261205162601` |
+
+- **Step 2:** `20261107000100 schedule_tools` was recorded as applied with a history-only row (no SQL re-run).
+- **Checks:** a signed-out visitor can read published pages (none yet, so the built-in text shows) and live stream links (none yet); drafts and the tables themselves stay closed to them. The four Group B files and every recorded version now match, so remote history and `supabase/migrations/` agree (37 versions). The five drafts stay in `supabase/drafts/`.
+
+Still to do by hand: click through the staff Website updates, Divisions, Tournaments and Live stream tabs (step 4).
+
+The rest of this document is the plan as written before these steps.
 
 **Production:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) backs the live website. It is not test or staging.
 
@@ -11,7 +31,7 @@ The remote history holds 32 versions (29 aligned by filename, plus the three bas
 | Group | Files | What they are |
 |---|---|---|
 | A. Already in the database, not recorded | `20261107000100_schedule_tools` | `bus_confirmed` and `game_link_status` exist live. Its copy of `save_staff_game` is older than the live one, which later migrations replaced. |
-| B. Code merged, migration not run | `20261210000100_website_pages`, `20261211000100_division_pages`, `20261212000100_tournament_pages`, `20261213000100_school_live_streams` | Website updates, Divisions, Tournaments and Live stream link. The staff tabs and public pages are on `main` but their tables and functions don't exist yet, so these features can't save. |
+| B. Code merged, migration not run | `20261205162537_website_pages`, `20261205162544_division_pages`, `20261205162552_tournament_pages`, `20261205162601_school_live_streams` | Website updates, Divisions, Tournaments and Live stream link. The staff tabs and public pages are on `main` but their tables and functions don't exist yet, so these features can't save. |
 | C. Drafts or features not started | `20261106000100_school_branding`, `20261108000100_coach_emails`, `20261122000100_transportation_contacts_multiple`, `20261126000100_tournament_info`, `20261128000100_saved_rules_links` | Not applied. Several are marked draft in the file itself. |
 
 This plan relies on this morning's records in Git. The live project could not be read from the sandbox that wrote it (its network policy blocks `supabase.co`), so step 0 re-checks it.

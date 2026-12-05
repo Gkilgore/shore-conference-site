@@ -25,7 +25,7 @@ test('anything that is not a web page link is refused with a sentence to fix it'
 });
 
 test('the database keeps one public link per school, edited by the same staff as social media', () => {
-  const sql = read('supabase/migrations/20261213000100_school_live_streams.sql');
+  const sql = read('supabase/migrations/20261205162601_school_live_streams.sql');
   assert.match(sql, /school_id text primary key references public\.schools\(slug\)/);
   assert.match(sql, /enable row level security/);
   assert.match(sql, /grant select \(school_id, url\) on public\.school_live_streams to anon, authenticated/);
