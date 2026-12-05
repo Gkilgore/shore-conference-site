@@ -66,12 +66,16 @@ let streamRows = [];
 function streamTable() {
   let action = 'select', values = null; const filters = {};
   const query = {
-    select() { return query; }, upsert(row) { action = 'upsert'; values = row; return query; },
+    select() { return query; }, insert(row) { action = 'insert'; values = row; return query; },
+    update(row) { action = 'update'; values = row; return query; },
     delete() { action = 'delete'; return query; }, eq(name, value) { filters[name] = value; return query; },
     then(callback) {
       const match = row => Object.entries(filters).every(([name, value]) => row[name] === value);
-      if (action === 'upsert') streamRows = [...streamRows.filter(row => row.school_id !== values.school_id), {...values}];
-      const affected = action === 'upsert' ? streamRows.filter(row => row.school_id === values.school_id) : streamRows.filter(match);
+      // One row per school, as the table's primary key keeps it: a second insert for a school is refused.
+      if (action === 'insert' && streamRows.some(row => row.school_id === values.school_id)) return Promise.resolve({data: null, error: {code: '23505'}}).then(callback);
+      if (action === 'insert') streamRows.push({...values});
+      if (action === 'update') streamRows = streamRows.map(row => match(row) ? {...row, ...values} : row);
+      const affected = action === 'insert' ? streamRows.filter(row => row.school_id === values.school_id) : streamRows.filter(match);
       if (action === 'delete') streamRows = streamRows.filter(row => !match(row));
       return Promise.resolve({data: affected}).then(callback);
     },
@@ -324,6 +328,25 @@ get('view-as').dispatchEvent(new Event('change'));
 await wait();
 get('schedule-school').value = 'marlboro';
 get('schedule-school').dispatchEvent(new Event('change'));
+await wait();
+// Calendar filters: Season and one Team list of the school's own teams, as on the public Subscribe page.
+get('staff-schedule-tab').click();
+await wait();
+const staffFilters = get('staff-filters').elements;
+const teamOptions = () => [...staffFilters.team.options].map(option => option.textContent);
+check('the calendar filters are Season and Team', staffFilters.season && staffFilters.team && !staffFilters.sport && !staffFilters.level && !staffFilters.gender);
+check('the Team filter lists the school’s teams by name', teamOptions()[0] === 'All teams' && teamOptions().includes('Girls Varsity Soccer') &&
+  staffFilters.team.querySelector('optgroup')?.label === 'Fall');
+staffFilters.team.value = staffFilters.team.querySelector('option[value]:not([value=""])').value;
+staffFilters.team.dispatchEvent(new Event('input', {bubbles:true}));
+await wait();
+check('picking a team filters to it and counts it', get('staff-filters-toggle').textContent === 'Filters · 1');
+check('the Season list offers only seasons the school has teams in', showTeams || [...staffFilters.season.options].map(option => option.value).join() === ',Fall');
+staffFilters.season.value = 'Fall';
+staffFilters.season.dispatchEvent(new Event('input', {bubbles:true}));
+await wait();
+check('choosing a season keeps that season’s teams and the picked team', teamOptions().includes('Girls Varsity Soccer') && staffFilters.team.value !== '');
+get('staff-filters').reset();
 await wait();
 get('staff-settings-tab').click();
 await wait();

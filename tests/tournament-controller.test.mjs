@@ -450,7 +450,7 @@ function mountStaffSchedule(role) {
   const saveButton=new Element('button',registry);
   gameForm.querySelector=()=>saveButton;
   const filters=el('staff-filters');
-  filters.elements=Object.fromEntries(['season','sport','level','gender'].map(name=>[name,new Element('select',registry)]));
+  filters.elements=Object.fromEntries(['season','team'].map(name=>[name,new Element('select',registry)]));
   filters.reset=()=>{for(const item of Object.values(filters.elements))item.value='';};
   el('workspace-account').textContent='Invited test account';
   for(const id of ['staff-transportation-panel','staff-settings-panel','staff-overview-panel','staff-coaches-panel','staff-access-workspace','staff-tournaments-panel'])el(id).hidden=true;
