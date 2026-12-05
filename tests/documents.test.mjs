@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { parseCsv, checkDocuments, checkAlignment, alignmentTeams, documentTypes } from '../tools/sheets.mjs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const context = vm.createContext({});
@@ -179,7 +179,10 @@ test('the documents tab is wired for the conference admin view and the database 
   for (const id of ['staff-documents-tab', 'staff-documents-panel', 'document-form', 'document-list', 'document-status']) assert.ok(admin.includes('id="' + id + '"'), id);
   assert.ok(admin.indexOf('js/document-archive.js') < admin.indexOf('js/staff-documents.js'));
   assert.match(read('js/staff-schedule.js'), /documentsTab\.hidden = role !== 'conference_office'/);
-  const sql = read('supabase/migrations/20261201000100_conference_documents.sql');
+  const migrations = readdirSync(new URL('../supabase/migrations/', import.meta.url))
+    .filter(name => /^\d{14}_conference_documents\.sql$/.test(name));
+  assert.equal(migrations.length, 1);
+  const sql = read('supabase/migrations/' + migrations[0]);
   assert.match(sql, /alter table public\.conference_documents enable row level security/);
   assert.match(sql, /u\.role in \('conference_office', 'site_admin'\)/);
   assert.doesNotMatch(sql.match(/grant select \(([^)]*)\)/)[1], /uploaded_by/);
