@@ -19,6 +19,13 @@ export function parseOptions(url) {
   return options;
 }
 
+// One name for a sport however a school typed it ("Boys Basketball", "basketball", "Basketball"), so a calendar for
+// one sport finds all of its games. js/public-calendar.js has the same rule for the site's pages.
+function sportKey(sport) {
+  return String(sport ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(boys|girls|coed|mens|womens) /, '');
+}
+
 function matchKey(game) {
   if (!game.start_time) return null;
   const home = game.home_away === 'Home';
@@ -170,7 +177,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     };
     return [event, note];
   }).concat(tournaments).filter(event => (!options.school || event.schools.includes(options.school)) &&
-    ['sport', 'gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
+    (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
+    ['gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   return {

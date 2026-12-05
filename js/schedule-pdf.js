@@ -16,7 +16,11 @@ function schedulePdfHomeAway(event, schedule, school) {
 // calendar), checked here as the calendar pages check them. The PDF then always matches the choices on screen, even if
 // the calendar service sent more games than were asked for.
 function schedulePdfMatches(event, filters = {}) {
-  return ['sport', 'gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
+  // A sport matches however the school typed it ("Boys Basketball" is Basketball), as js/public-calendar.js sportKey.
+  const sport = name => String(name ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(boys|girls|coed|mens|womens) /, '');
+  return (!filters.sport || sport(event.sport) === sport(filters.sport)) &&
+    ['gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
     (!filters.school || !Array.isArray(event.schools) || event.schools.includes(filters.school)) &&
     (!filters.search || (String(event.title ?? '') + ' ' + String(event.location ?? '')).toLowerCase()
       .includes(String(filters.search).trim().toLowerCase()));
@@ -49,7 +53,9 @@ function schedulePdfTable(schedule, school = '', filters = {}) {
       const clock = event.start.slice(11, 16);
       const row = [weekday + ', ' + months[month - 1] + ' ' + day + ', ' + year, /^\d{2}:\d{2}$/.test(clock) ? time(clock) : 'TBA'];
       if (homeAway) row.push(schedulePdfHomeAway(event, schedule, school));
-      return [...row, String(event.title ?? ''), String(event.location ?? '')];
+      // A sport stored with its team in the name reads "Boys Varsity Boys Basketball"; the repeat is dropped.
+      const title = String(event.title ?? '').replace(/\b(Boys|Girls|Coed) (Varsity|JV|Freshman) \1 /, '$1 $2 ');
+      return [...row, title, String(event.location ?? '')];
     });
   return { head: ['Date', 'Time', ...(homeAway ? ['Home/Away'] : []), 'Game', 'Location'], body };
 }

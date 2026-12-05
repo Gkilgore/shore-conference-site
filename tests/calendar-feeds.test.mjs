@@ -267,3 +267,13 @@ test('one-school listings need a posted schedule, a conference opponent and a st
   assert.equal(project([home], { scope: 'conference' }, nonmember).events.length, 0);
   assert.equal(project([home, { ...home, id: 'game-copy' }], { scope: 'conference' }, optedOut).events.length, 1);
 });
+
+test('a sport calendar finds games however the school typed the sport', () => {
+  const boys = { ...home, id: 'game-boys', teams: { sport: 'Boys Basketball', gender: 'Boys', level: 'Varsity', season: 'Winter' } };
+  const girls = { ...home, id: 'game-girls', teams: { sport: 'basketball', gender: 'Girls', level: 'Varsity', season: 'Winter' } };
+  const ids = opts => project([home, boys, girls], { ...options, ...opts }).events.map(event => event.id).sort();
+  assert.deepEqual(ids({ sport: 'Basketball' }), ['game-boys', 'game-girls']);
+  assert.deepEqual(ids({ sport: 'Basketball', gender: 'Boys' }), ['game-boys']);
+  assert.deepEqual(ids({ sport: 'Boys Basketball' }), ['game-boys', 'game-girls']);
+  assert.deepEqual(ids({ sport: 'Soccer' }), ['game-one']);
+});

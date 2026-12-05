@@ -90,6 +90,22 @@
       : 'Add games to your calendar app.') + ' Changes show up on their own.';
   }
 
+  // The Sport list: the sports this calendar has games in, each once, named without Boys or Girls ("Basketball"). With
+  // no games yet, every conference sport is offered. A chosen sport stays in the list.
+  const allSports = [...fields.sport.options].slice(1).map(option => option.value);
+  function fillSports(events) {
+    const names = new Map();
+    for (const event of events) {
+      const key = sportKey(event.sport);
+      if (key && !names.has(key)) names.set(key, String(event.sport).trim().replace(/^(Boys|Girls|Coed|Men['\u2019]?s|Women['\u2019]?s) /i, ''));
+    }
+    const chosen = fields.sport.value;
+    const list = names.size ? [...names.values()] : allSports;
+    if (chosen && !list.some(name => sportKey(name) === sportKey(chosen))) list.push(chosen);
+    fields.sport.replaceChildren(new Option('All sports', ''), ...[...new Set(list)].sort().map(name => new Option(name, name)));
+    fields.sport.value = list.find(name => sportKey(name) === sportKey(chosen)) ?? '';
+  }
+
   async function update() {
     applyTheme();
     const request = ++requestNumber;
@@ -109,11 +125,14 @@
     history.replaceState(null, '', '?' + new URLSearchParams(options));
     status.textContent = 'Checking this calendar…';
     try {
-      const schedule = await loadPublicCalendar(options);
+      // Every sport for this school and team is loaded, then narrowed to the chosen sport here, matching however the
+      // school typed its name ("Boys Basketball" is Basketball). The Sport list then shows the sports that have games.
+      const { sport, ...everySport } = options;
+      const loaded = await loadPublicCalendar(everySport);
       if (request !== requestNumber) return;
-      for (const event of schedule.events) {
-        if (![...fields.sport.options].some(option => option.value === event.sport)) fields.sport.add(new Option(event.sport, event.sport));
-      }
+      fillSports(loaded.events);
+      const schedule = sport ? { ...loaded, name: loaded.name + ' \u00b7 ' + sport,
+        events: loaded.events.filter(event => sportKey(event.sport) === sportKey(sport)) } : loaded;
       const url = calendarFeedUrl(options);
       link.value = url;
       document.getElementById('subscribe-apple').href = url.replace(/^https?:/, 'webcal:');

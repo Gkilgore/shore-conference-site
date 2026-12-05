@@ -55,6 +55,18 @@ test('the PDF keeps only the chosen team, even when the calendar service sent ev
   assert.equal(run(`schedulePdfHeading({ scope: 'conference', name: 'Shore Conference' }, { level: 'JV' })`), 'Shore Conference · JV');
 });
 
+test('a sport matches however the school typed it, and the repeated team word is dropped from the game', () => {
+  const schedule = { scope: 'school', name: 'Shore Regional', events: [
+    { title: 'Boys Varsity Boys Basketball vs. Holmdel', start: '2026-12-12T16:00:00', schools: ['shore-regional'], sport: 'Boys Basketball', gender: 'Boys', level: 'Varsity' },
+    { title: 'Girls Varsity Basketball vs. Holmdel', start: '2026-12-13T16:00:00', schools: ['shore-regional'], sport: 'basketball ', gender: 'Girls', level: 'Varsity' },
+    { title: 'Girls Varsity Swimming vs. Holmdel', start: '2026-12-14T16:00:00', schools: ['shore-regional'], sport: 'Swimming', gender: 'Girls', level: 'Varsity' },
+  ] };
+  const games = filters => run(`schedulePdfTable(${JSON.stringify(schedule)}, '', ${JSON.stringify(filters)})`).body.map(row => row[3]);
+  assert.deepEqual(games({ sport: 'Basketball' }), ['Boys Varsity Basketball vs. Holmdel', 'Girls Varsity Basketball vs. Holmdel']);
+  assert.deepEqual(games({ sport: 'Basketball', gender: 'Boys' }), ['Boys Varsity Basketball vs. Holmdel']);
+  assert.deepEqual(games({ sport: 'Boys Basketball' }), ['Boys Varsity Basketball vs. Holmdel', 'Girls Varsity Basketball vs. Holmdel']);
+});
+
 test('the file is named after the calendar', () => {
   assert.equal(run(`schedulePdfFileName({ name: 'Shore Regional · Girls Basketball' })`), 'shore-regional-girls-basketball-schedule.pdf');
   assert.equal(run('schedulePdfFileName({})'), 'shore-conference-schedule.pdf');

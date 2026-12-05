@@ -53,10 +53,11 @@ test('school projection uses current confirmed participants and leaves TBD match
   assert.equal(project([partial], { ...conference, school: 'colts-neck' }).events.length, 0);
 });
 
-test('tournament team filters compare all fields exactly', () => {
+test('tournament team filters match the sport by name and compare team, level and season exactly', () => {
   const exact = { ...conference, sport: 'Softball', gender: 'Girls', level: 'Varsity', season: 'Spring' };
   assert.equal(project([match], exact).events.length, 1);
-  for (const [field, wrong] of Object.entries({ sport: 'softball', gender: 'Boys', level: 'JV', season: 'Fall' })) {
+  for (const sport of ['softball', 'Girls Softball']) assert.equal(project([match], { ...exact, sport }).events.length, 1, sport);
+  for (const [field, wrong] of Object.entries({ sport: 'Baseball', gender: 'Boys', level: 'JV', season: 'Fall' })) {
     assert.equal(project([match], { ...exact, [field]: wrong }).events.length, 0);
   }
 });
