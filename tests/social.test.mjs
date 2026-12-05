@@ -321,7 +321,7 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   instagramAccounts[0].schoolName = 'Marlboro';
   publicPage.render(host, [...instagramAccounts, ...accounts('facebook', 4), ...accounts('x', 3)]);
   assert.equal(host.children.length, 4);
-  assert.match(host.children[0].children[0].textContent, /^Marlboro · Team 0/);
+  assert.match(host.children[0].children[0].textContent, /^Marlboro @team0$/);
   assert.equal(host.classList.contains('social-scroll'), true);
   assert.equal(host.attributes.tabindex, '0');
   assert.equal(elements['social-instagram-controls'].hidden, false);

@@ -262,11 +262,15 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   padding-block: clamp(1.5rem, 4vw, 2.5rem);
 }
 .intro .wrap { display: grid; justify-items: center; text-align: center; }
+/* The logo sits on a white tile, so its small red CONFERENCE lettering reads cleanly against the navy. */
 .intro-logo {
-  width: clamp(6.5rem, 16vw, 10rem);
+  width: clamp(8rem, 20vw, 12rem);
   height: auto;
-  margin-bottom: 0.75rem;
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
+  margin-bottom: 1rem;
+  padding: clamp(0.5rem, 1.5vw, 0.8rem);
+  background: white;
+  border: var(--frame);
+  box-sizing: content-box;
 }
 .intro h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); }
 .intro p { margin-top: 0.6rem; max-width: 46ch; color: #dfe6f0; }
@@ -417,10 +421,17 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .game-list li.is-postponed:not(.is-home, .is-away) time { background: var(--yellow); color: var(--ink); }
 .game-list li.is-canceled:not(.is-home, .is-away) time { background: var(--red); color: white; }
 .game-list li:only-child { padding: 0.85rem; }
-/* A Next games row opens the game pop-up: the whole row fills steel on hover. */
-.game-list li[role="button"] { cursor: pointer; }
-.game-list li[role="button"]:is(:hover, :focus-visible) { background: var(--hover); }
-.game-list li[role="button"]:focus-visible { outline-offset: -3px; }
+/* A Next games row opens the game pop-up: the whole row fills steel on hover. The matchup is the row's
+   button for keyboards and screen readers, so the row itself stays a plain list item. */
+.game-list li.is-openable { cursor: pointer; }
+.game-list li.is-openable:is(:hover, :focus-within) { background: var(--hover); }
+.game-open { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.game-open:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* On wide screens, upcoming games sit two to a row instead of stretching across the page. */
+@media (min-width: 64rem) {
+  .game-list:has(> li + li) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0; background: none; }
+  .game-list:has(> li + li) > li { border: var(--frame); }
+}
 /* Directions on game rows: a plain link that fills steel on hover. */
 .game-directions { color: var(--ink); font-weight: 700; text-decoration: underline; }
 .game-directions:is(:hover, :focus-visible) { background: var(--hover); }
@@ -442,8 +453,8 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   font-size: 1.1rem;
   text-decoration: none;
 }
-/* Reserve two name lines; longer names and enlarged text can grow every tile. */
-.school-grid a > span { display: grid; grid-template-rows: minmax(2lh, 1fr) auto; align-self: stretch; overflow-wrap: anywhere; }
+/* Name and link sit together, centered beside the logo; long names wrap and every tile grows to match. */
+.school-grid a > span { display: grid; gap: 0.2rem; align-content: center; overflow-wrap: anywhere; line-height: 1.2; }
 .school-grid small { display: block; color: var(--muted); font-weight: 500; font-size: 0.88rem; }
 .school-grid img { flex: none; width: 3.5rem; height: 3.5rem; object-fit: contain; padding: 0.2rem; background: white; outline: 2px solid transparent; }
 .school-grid a:is(:hover, :focus-visible) { background: var(--card-color, var(--navy)); border-color: var(--card-color, var(--navy)); color: var(--card-ink, white); }
@@ -461,7 +472,8 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   letter-spacing: 0.1em;
 }
 .filters label { flex: 1 1 9rem; }
-.directory-search { max-width: 24rem; }
+.directory-search { max-width: 28rem; margin-inline: auto; }
+#directory-count { text-align: center; }
 input, select, textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -845,6 +857,12 @@ textarea { display: block; resize: vertical; }
    Each step is a white framed block with a filled title bar, so the parts do not run together. */
 .band-logo { flex: none; width: clamp(3.5rem, 9vw, 5.5rem); height: auto; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 .subscribe, .subscribe-steps { display: grid; gap: 1.25rem; }
+/* The band's logo and title sit together in the middle, like the other page headers, and the steps
+   keep a readable width instead of stretching across a wide screen. */
+#subscribe-band .hero-inner { justify-content: center; }
+#subscribe-band .school-name { flex: 0 1 auto; }
+#subscribe-band .actions:not(:has(> :not([hidden]))) { display: none; }
+.wrap.subscribe { width: min(100% - 2rem, 52rem); }
 .subscribe-steps[hidden] { display: none; }
 .step { --pad: clamp(0.9rem, 2.5vw, 1.25rem); padding: var(--pad); background: white; border: var(--frame); }
 .step > h2 { display: flex; align-items: center; gap: 0.6rem; margin: calc(var(--pad) * -1) calc(var(--pad) * -1) var(--pad); padding: 0.6rem var(--pad); background: var(--school-color); color: var(--school-ink); font-size: 1.15rem; }
@@ -914,6 +932,7 @@ textarea { display: block; resize: vertical; }
 /* Instagram sets its own rounded frame on the embed; these keep it square and inside narrow phones. */
 .social-embed iframe { display: block; min-width: min(326px, 100%) !important; max-width: 100% !important; margin: 0 !important; border: var(--frame) !important; border-radius: 0 !important; box-shadow: none !important; }
 .social-embed blockquote { margin: 0; }
+.social-card-title { margin: 0 0 0.75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); font-weight: 700; }
 .social-links { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
 .social-links .button { overflow-wrap: anywhere; }
 .social-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 1.5rem) / 3); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -955,5 +974,9 @@ textarea { display: block; resize: vertical; }
 .tournament-tile { flex-direction: column; gap: 0.1rem; line-height: 1.2; }
 .tournament-tile small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 .tournament-tile:is(:hover, :focus-visible) small { color: var(--ink); }
-.tournaments-lead { margin-bottom: 1rem; color: var(--muted); }
-#tournament-tiles .eyebrow { margin: 0.6rem 0 0; color: var(--red); font-size: 0.76rem; letter-spacing: 0.14em; }
+/* Seasons read as centered headings, and each season's tiles stay centered, including a short last row. */
+#tournament-tiles .eyebrow { margin: 1rem 0 0; color: var(--red); font-size: 0.95rem; letter-spacing: 0.14em; text-align: center; }
+.tournament-tiles { display: flex; flex-wrap: wrap; justify-content: center; }
+.tournament-tiles .button { flex: 0 1 9.5rem; width: auto; }
+.tournament-tile.is-empty { background: var(--paper); border-color: var(--steel); color: var(--muted); }
+.tournament-tile.is-empty:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }

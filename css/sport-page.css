@@ -175,7 +175,7 @@
 .sport-now { font-size: 0.82rem; color: var(--muted); }
 .sport-titles li > span { display: grid; }
 .sport-titles b { font-weight: 500; }
-.sport-titles small { font-size: 0.8rem; opacity: 0.85; }
+.sport-titles small { font-size: 0.8rem; font-weight: 600; }
 .sport-more { margin-top: 0.75rem; }
 .sport-live-note { flex-basis: 100%; font-size: 0.92rem; }
 
