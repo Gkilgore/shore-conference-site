@@ -42,9 +42,9 @@ Point the dev project at its own MCP server name (for example `supabase-shorecon
 - Through the MCP server, confirm: `site_pages`, `site_page_versions` and `school_live_streams` don't exist; `transportation.bus_confirmed` and `public.game_link_status(text)` do; `schools` has no `primary_color`.
 - Stop and update this plan if anything differs, for example if Codex applied something this morning.
 
-### 1. Move Group C out of the migrations folder (pull request, no database change)
+### 1. Move Group C out of the migrations folder (done in this pull request, no database change)
 
-Move the five Group C files to `supabase/drafts/` with a note at the top of each. That keeps them out of `db push`, stops an agent from running them by accident, and leaves only real pending work in `supabase/migrations/`. When a draft is approved later, rewrite it against the live functions (especially `save_staff_game`), give it a new timestamp and move it back. No test reads these five files, so the move needs no test changes.
+The five Group C files now live in `supabase/drafts/`, with a [README](../supabase/drafts/README.md). That keeps them out of `db push`, stops an agent from running them by accident, and leaves only real pending work in `supabase/migrations/`. When a draft is approved later, rewrite it against the live functions (especially `save_staff_game`), give it a new timestamp and move it back. No test reads these five files, so the move needs no test changes.
 
 ### 2. Record `schedule_tools` as applied (history only, needs Greg)
 
