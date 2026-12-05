@@ -458,7 +458,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     all: () => teams(),
     loadState() { return teamsLoaded ? 'ready' : teamLoadFailed ? 'error' : 'loading'; },
     listedTeams() {
-      return teamRecords.map(({ sport, gender, level, season }) => ({ sport, gender, level, season }));
+      return teamRecords.map(({ id, sport, gender, level, season }) => ({ id, sport, gender, level, season }));
     },
     sports() {
       const unique = new Map();
