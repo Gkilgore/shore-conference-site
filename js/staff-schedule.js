@@ -531,7 +531,7 @@ function startStaffSchedule(client, invite) {
       return;
     }
     allGames = data;
-    fillSeasonFilters(filterFields.season, filterFields.sport, filterOptions());
+    fillTeamFilters();
     status.textContent = data.length
       ? data.length + (data.length === 1 ? ' saved game.' : ' saved games.') + (canEdit ? ' Select a game to edit it.' : '')
       : 'No games saved for this school.' + (canEdit ? ' Open Schedule to add the first one.' : '');
@@ -553,20 +553,53 @@ function startStaffSchedule(client, invite) {
       level: fields.level.value, season: fields.season.value });
     teams.render();
     teamSchedule.render();
+    // The Team filter now also lists teams with no games yet.
+    fillTeamFilters();
   }
 
-  // Season, Sport, Level and Gender filters shared by the Calendar and Schedule tabs.
-  function filterOptions() {
-    return allGames.map(game => ({ season: game.teams.season, sport: game.teams.sport }));
+  // Season and Team filters shared by the Calendar and Schedule tabs. The teams are the school's own (My Teams, plus
+  // any team with saved games), so picking one shows exactly that team's games.
+  const staffSeasons = typeof seasonOrder !== 'undefined' ? seasonOrder : ['Fall', 'Winter', 'Spring', 'Other'];
+  // "Boys Varsity Basketball", without repeating Boys when the sport was saved as "Boys Basketball".
+  const staffSport = team => String(team.sport ?? '').replace(new RegExp('^' + (team.gender ?? '') + ' ', 'i'), '');
+  const staffTeamName = team => [team.gender, team.level, staffSport(team)].filter(Boolean).join(' ');
+  function filterTeams() {
+    const found = new Map();
+    for (const team of canEdit ? teams.listedTeams() : []) if (team?.id) found.set(team.id, team);
+    for (const game of allGames) if (game.team_id && !found.has(game.team_id)) found.set(game.team_id, { id: game.team_id, ...game.teams });
+    return [...found.values()];
   }
+  function fillTeamFilters() {
+    const list = filterTeams();
+    const seasons = staffSeasons.filter(season => list.some(team => team.season === season));
+    const keepSeason = filterFields.season.value;
+    filterFields.season.replaceChildren(new Option('All seasons', ''), ...seasons.map(season => new Option(season, season)));
+    filterFields.season.value = seasons.includes(keepSeason) ? keepSeason : '';
+    fillTeamOptions(list);
+  }
+  // The Team list, grouped by season and limited to the chosen season.
+  function fillTeamOptions(list = filterTeams()) {
+    const keep = filterFields.team.value;
+    const chosen = filterFields.season.value;
+    const groups = staffSeasons.filter(season => !chosen || season === chosen).map(season => {
+      const inSeason = list.filter(team => team.season === season).sort((a, b) => staffTeamName(a).localeCompare(staffTeamName(b)));
+      if (!inSeason.length) return null;
+      const group = document.createElement('optgroup');
+      group.label = season;
+      group.append(...inSeason.map(team => new Option(staffTeamName(team), team.id)));
+      return group;
+    }).filter(Boolean);
+    filterFields.team.replaceChildren(new Option('All teams', ''), ...groups);
+    filterFields.team.value = Array.from(filterFields.team.options ?? []).some(option => option.value === keep) ? keep : '';
+  }
+  // The team picked in the filters, with its sport, gender and level, or null for all teams.
+  const filterTeam = () => filterFields.team.value ? filterTeams().find(team => team.id === filterFields.team.value) ?? null : null;
 
   function visibleGames() {
-    const { season, sport, level, gender } = filterFields;
+    const { season, team } = filterFields;
     return allGames.filter(game =>
       (!season.value || game.teams.season === season.value) &&
-      (!sport.value || game.teams.sport === sport.value) &&
-      (!level.value || game.teams.level === level.value) &&
-      (!gender.value || game.teams.gender === gender.value));
+      (!team.value || game.team_id === team.value));
   }
 
   // On phones the calendar header carries its own Filters button, kept in step with the one above the panels.
@@ -579,7 +612,7 @@ function startStaffSchedule(client, invite) {
   }
 
   function showCount(visible) {
-    const active = ['season', 'sport', 'level', 'gender'].filter(name => filterFields[name].value).length;
+    const active = ['season', 'team'].filter(name => filterFields[name].value).length;
     filtersToggle.textContent = 'Filters' + (active ? ' · ' + active : '');
     syncCalendarFilters();
     filterCount.textContent = visible.length === allGames.length
@@ -589,8 +622,9 @@ function startStaffSchedule(client, invite) {
   // The division for the team picked in the filters, for the school year in progress.
   function showTeamInfo() {
     const today = new Date();
+    const team = filterTeam();
     renderTeamInfo(document.getElementById('staff-team-info'), {
-      school: selector.value, sport: filterFields.sport.value, gender: filterFields.gender.value, level: filterFields.level.value,
+      school: selector.value, sport: team?.sport ?? '', gender: team?.gender ?? '', level: team?.level ?? '',
       date: today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0'),
     }, { quietWhenAll: true });
   }
@@ -1010,7 +1044,7 @@ function startStaffSchedule(client, invite) {
 
   function gameTitle(game) {
     const opponent = schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name;
-    return [game.teams.gender, game.teams.level, game.teams.sport,
+    return [game.teams.gender, game.teams.level, staffSport(game.teams),
       game.home_away === 'Home' ? 'vs.' : 'at', opponent].join(' ');
   }
 
@@ -1247,11 +1281,11 @@ function startStaffSchedule(client, invite) {
   teamsTab.onclick = () => openTeams();
   filterForm.onsubmit = event => event.preventDefault();
   filterForm.oninput = event => {
-    if (event.target === filterFields.season) fillSportOptions(filterFields.season, filterFields.sport, filterOptions());
+    if (event.target === filterFields.season) fillTeamOptions();
     applyFilters();
   };
   filterForm.onreset = () => setTimeout(() => {
-    fillSportOptions(filterFields.season, filterFields.sport, filterOptions());
+    fillTeamOptions();
     applyFilters();
   }, 0);
   settingsTab.onclick = () => openSettings();
