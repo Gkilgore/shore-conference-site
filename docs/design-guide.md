@@ -52,6 +52,7 @@ Hovers change the whole background to a different solid color, with no movement.
 
 - A skip link, the shared masthead (brand, main nav, and the `.staff-link`), and the shared footer.
 - Relative links only.
+- Keep visitors on the site. Saved PDFs open in the site's document viewer (`js/document-links.js`). Links to other websites open in a new tab (`js/outside-links.js` marks them on every page, with "(opens in a new tab)" for screen readers). A file the site makes, such as the calendar PDF, opens in a new tab.
 - Check the page at phone width (390px) and desktop width before calling it done.
 
 ## Sport icons
