@@ -83,8 +83,11 @@ function schedulePdfLogo(src) {
   });
 }
 
-// Draws and downloads the PDF: the logo and calendar name, when it was made, and every game in date order.
-async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '' } = {}) {
+// Draws the PDF (the logo and calendar name, when it was made, and every game in date order) and opens it in the
+// tab passed in, so the visitor keeps the site open in theirs. The tab must be opened during the click, before any
+// waiting, or browsers block it; with no tab (blocked or closed) the PDF downloads instead. Returns 'opened' or
+// 'downloaded'.
+async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff', logo = '', school = '', tab = null } = {}) {
   const [picture] = await Promise.all([schedulePdfLogo(logo), loadSchedulePdfLibrary()]);
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
   const margin = 40;
@@ -133,5 +136,27 @@ async function downloadSchedulePdf(schedule, { color = '#00263e', ink = '#ffffff
       doc.text('The Shore Conference · Page ' + page, margin, doc.internal.pageSize.getHeight() - margin / 2 - 4);
     },
   });
+  doc.setProperties({ title: String(schedule?.name || 'Shore Conference schedule') + ' schedule' });
+  if (tab && !tab.closed) {
+    tab.location.href = URL.createObjectURL(doc.output('blob'));
+    return 'opened';
+  }
   doc.save(schedulePdfFileName(schedule));
+  return 'downloaded';
+}
+
+// A new tab opened straight from the click, showing a short note until the PDF replaces it. Null when the browser
+// blocks it.
+function openSchedulePdfTab() {
+  const tab = window.open('', '_blank');
+  if (!tab) return null;
+  try {
+    tab.document.title = 'Making the PDF…';
+    tab.document.body.style.font = '16px system-ui, sans-serif';
+    tab.document.body.style.margin = '2rem';
+    tab.document.body.textContent = 'Making the PDF…';
+  } catch {
+    // The note is only a courtesy; the PDF still opens.
+  }
+  return tab;
 }

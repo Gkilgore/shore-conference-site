@@ -33,14 +33,17 @@
     if (!shown) return;
     const slug = fields.scope.value === 'school' ? fields.school.value : '';
     const school = Object.hasOwn(schools, slug) ? schools[slug] : null;
+    // The PDF opens in a new tab so this page stays open; the tab is opened now, while the click still counts.
+    const tab = openSchedulePdfTab();
     download.disabled = true;
     downloadStatus.textContent = 'Making the PDF…';
     try {
       const chosen = Object.hasOwn(schools, fields.school.value) ? fields.school.value : '';
-      await downloadSchedulePdf(shown, { school: chosen, logo: school?.logo ?? 'assets/logos/shore-conference.svg',
+      const result = await downloadSchedulePdf(shown, { tab, school: chosen, logo: school?.logo ?? 'assets/logos/shore-conference.svg',
         ...(school && typeof readableInk === 'function' ? { color: school.color, ink: readableInk(school.color) } : {}) });
-      downloadStatus.textContent = 'PDF downloaded.';
+      downloadStatus.textContent = result === 'opened' ? 'The PDF opened in a new tab.' : 'PDF downloaded.';
     } catch {
+      tab?.close();
       downloadStatus.textContent = 'The PDF could not be made. Check your connection and try again.';
     } finally {
       download.disabled = false;

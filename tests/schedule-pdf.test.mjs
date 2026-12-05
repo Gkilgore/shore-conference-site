@@ -47,7 +47,7 @@ test('the file is named after the calendar', () => {
 
 test('the one-time copy is a PDF button, and the PDF tool is pinned and checked', () => {
   const page = read('subscribe.html');
-  assert.match(page, /<button id="download-calendar" class="button secondary" type="button">Download PDF<\/button>/);
+  assert.match(page, /<button id="download-calendar" class="button secondary" type="button">Download PDF<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/button>/);
   assert.doesNotMatch(page, /\.ics file/);
   assert.ok(page.indexOf('js/schedule-pdf.js') < page.indexOf('js/subscribe.js'));
   const source = read('js/schedule-pdf.js');
@@ -55,5 +55,8 @@ test('the one-time copy is a PDF button, and the PDF tool is pinned and checked'
     assert.ok(version && hash.length > 70, version);
   }
   assert.equal([...source.matchAll(/sha384-/g)].length, 2);
-  assert.match(read('js/subscribe.js'), /downloadSchedulePdf\(shown, \{ school: chosen, logo:/);
+  const subscribe = read('js/subscribe.js');
+  // The new tab is opened before any waiting, so browsers allow it.
+  assert.ok(subscribe.indexOf('openSchedulePdfTab()') < subscribe.indexOf('await downloadSchedulePdf'));
+  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, school: chosen, logo:/);
 });
