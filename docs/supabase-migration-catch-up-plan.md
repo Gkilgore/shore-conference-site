@@ -48,14 +48,20 @@ Move the five Group C files to `supabase/drafts/` with a note at the top of each
 
 ### 2. Record `schedule_tools` as applied (history only, needs Greg)
 
-Compare live with the file first: the `bus_confirmed` column (boolean, not null, default false), and the `game_link_status` body, `security definer`, `search_path` and grants. The file's `save_staff_game` is expected to differ, because later recorded migrations replaced it; the live saver doesn't write `bus_confirmed` and no page sends it, so nothing is lost. If the column and function match:
+Everything this file did has since been redone by recorded migrations, so compare live objects with the latest recorded definition, not with this file:
+
+- `transportation.bus_confirmed`: also added (`if not exists`) by `20261113005231_post_on_save`. Expect boolean, not null, default false.
+- `game_link_status(text)`: replaced by `20261116010443_game_time_tbd` and then `20261116010502_opponent_directory` (null start times, directory opponents, AD-account checks). Compare the live body, `security definer`, `search_path` and grants with the `opponent_directory` version.
+- `save_staff_game(jsonb)`: replaced several times; the latest is also in `opponent_directory`. That version doesn't write `bus_confirmed` and no page sends it, so nothing is lost.
+
+If live matches those latest versions:
 
 ```sh
 supabase migration repair 20261107000100 --status applied --remote=jrtcyihpdrcnhxgproyw
 supabase migration list --remote=jrtcyihpdrcnhxgproyw
 ```
 
-If they don't match, leave it unrecorded and write a new forward migration instead.
+If they don't match, the drift is in a recorded migration, not this one: stop and investigate before recording anything.
 
 ### 3. Apply Group B (runs SQL on production, needs Greg)
 
