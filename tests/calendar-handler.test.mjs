@@ -30,10 +30,11 @@ test('database failure returns an error, not an empty feed that would clear subs
   assert.doesNotMatch(await response.text(), /PRIVATE|BEGIN:VCALENDAR/);
 });
 
-test('download responses use an ICS attachment; unknown school returns 404', async () => {
+test('subscriptions are served inline; .ics downloads are gone; unknown school returns 404', async () => {
   const handle = createHandler(async () => ({ schools, games: [] }));
-  const response = await handle(request('school=marlboro&download=1'));
-  assert.match(response.headers.get('content-disposition'), /attachment; filename="shore-calendar.ics"/);
+  const response = await handle(request('school=marlboro'));
+  assert.match(response.headers.get('content-disposition'), /^inline; filename="shore-calendar.ics"/);
+  assert.equal((await handle(request('school=marlboro&download=1'))).status, 400, 'the one-time copy is the Subscribe page PDF');
   assert.equal((await handle(request('school=missing'))).status, 404);
 });
 

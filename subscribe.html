@@ -16,6 +16,7 @@
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/seasons.js"></script>
   <script defer src="js/public-calendar.js"></script>
+  <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/subscribe.js"></script>
 </head>
 <body>
@@ -67,8 +68,9 @@
         </section>
         <section class="step step-quiet" aria-labelledby="step-download">
           <h2 id="step-download">One-time copy</h2>
-          <p>A downloaded file will not get later changes.</p>
-          <a id="download-calendar" class="button secondary">Download .ics file</a>
+          <p>A PDF of these games to print or share. It will not get later changes.</p>
+          <button id="download-calendar" class="button secondary" type="button">Download PDF<span class="visually-hidden"> (opens in a new tab)</span></button>
+          <p id="download-status" role="status"></p>
         </section>
       </div>
       <section id="calendar-help" class="step step-help" aria-labelledby="calendar-help-title">

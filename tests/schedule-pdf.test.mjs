@@ -1,0 +1,62 @@
+// Tests the one-time PDF copy on the Subscribe page: the rows it prints, its file name, and the button wiring.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const sandbox = vm.createContext({});
+vm.runInContext(read('js/schedule-pdf.js'), sandbox);
+const run = code => JSON.parse(vm.runInContext('JSON.stringify(' + code + ')', sandbox));
+
+test('a school PDF lists every game in date and time order, with Home/Away and Eastern times as written', () => {
+  const schedule = { scope: 'school', name: 'Shore Regional', events: [
+    { title: 'Girls Varsity Basketball vs. Holmdel', start: '2026-12-08T18:30:00', location: 'Shore Regional High School', home_away: 'Home' },
+    { title: 'Boys Varsity Basketball at Keyport', start: '2026-12-08T16:00:00', location: 'Keyport High School', home_away: 'Away' },
+    { title: 'Coed Varsity Swimming vs. Long Branch', start: '2027-01-04', location: '', home_away: 'Home' },
+    { title: 'Old slot', start: '2026-12-01T16:00:00', moved_to: { start: '2026-12-08T16:00:00' } },
+    { title: 'Noon game', start: '2026-12-09T12:05:00' },
+    { title: 'No date', start: '' },
+  ] };
+  assert.deepEqual(run(`schedulePdfTable(${JSON.stringify(schedule)})`), {
+    head: ['Date', 'Time', 'Home/Away', 'Game', 'Location'],
+    body: [
+      ['Tue, Dec 8, 2026', '4:00 PM', 'Away', 'Boys Varsity Basketball at Keyport', 'Keyport High School'],
+      ['Tue, Dec 8, 2026', '6:30 PM', 'Home', 'Girls Varsity Basketball vs. Holmdel', 'Shore Regional High School'],
+      ['Wed, Dec 9, 2026', '12:05 PM', '', 'Noon game', ''],
+      ['Mon, Jan 4, 2027', 'TBA', 'Home', 'Coed Varsity Swimming vs. Long Branch', ''],
+    ],
+  });
+  assert.deepEqual(run('schedulePdfTable({})').body, []);
+});
+
+test('a conference PDF reads Home/Away from the chosen school, and leaves it out when no school is chosen', () => {
+  const schedule = { scope: 'conference', name: 'Shore Conference', events: [
+    { title: 'Girls Varsity Soccer · Holmdel at Marlboro', start: '2026-10-01T16:00:00', schools: ['marlboro', 'holmdel'], home_away: 'Home' },
+    { title: 'Boys Varsity Soccer · Marlboro at Colts Neck', start: '2026-10-02T16:00:00', schools: ['colts-neck', 'marlboro'], home_away: 'Home' },
+  ] };
+  const table = school => run(`schedulePdfTable(${JSON.stringify(schedule)}, ${JSON.stringify(school)})`);
+  assert.deepEqual(table('marlboro').body.map(row => row[2]), ['Home', 'Away']);
+  assert.deepEqual(table('').head, ['Date', 'Time', 'Game', 'Location']);
+});
+
+test('the file is named after the calendar', () => {
+  assert.equal(run(`schedulePdfFileName({ name: 'Shore Regional · Girls Basketball' })`), 'shore-regional-girls-basketball-schedule.pdf');
+  assert.equal(run('schedulePdfFileName({})'), 'shore-conference-schedule.pdf');
+});
+
+test('the one-time copy is a PDF button, and the PDF tool is pinned and checked', () => {
+  const page = read('subscribe.html');
+  assert.match(page, /<button id="download-calendar" class="button secondary" type="button">Download PDF<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/button>/);
+  assert.doesNotMatch(page, /\.ics file/);
+  assert.ok(page.indexOf('js/schedule-pdf.js') < page.indexOf('js/subscribe.js'));
+  const source = read('js/schedule-pdf.js');
+  for (const [, version, hash] of source.matchAll(/npm\/(jspdf(?:-autotable)?@\d+\.\d+\.\d+)[^']*', '(sha384-[A-Za-z0-9+/=]+)'/g)) {
+    assert.ok(version && hash.length > 70, version);
+  }
+  assert.equal([...source.matchAll(/sha384-/g)].length, 2);
+  const subscribe = read('js/subscribe.js');
+  // The new tab is opened before any waiting, so browsers allow it.
+  assert.ok(subscribe.indexOf('openSchedulePdfTab()') < subscribe.indexOf('await downloadSchedulePdf'));
+  assert.match(subscribe, /downloadSchedulePdf\(shown, \{ tab, school: chosen, logo:/);
+});
