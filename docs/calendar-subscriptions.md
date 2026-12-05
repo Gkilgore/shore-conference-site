@@ -15,11 +15,11 @@ Transportation details appear only on the owning school's feeds. Coach informati
 
 ## Deployment and verification
 
-Use only test project `jrtcyihpdrcnhxgproyw`. Apply the team publication and reviewed-publication migrations, run `supabase/tests/team-schedule-publication.sql`, and deploy `public-calendar` with JWT verification off. Verify publication through the Schedule review controls. Never deploy to the live project from an agent session.
+ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live site. Use a separate local/test environment for development, migration rehearsal and `supabase/tests/team-schedule-publication.sql`. Production migrations and `public-calendar` deployment require Greg's explicit authorization; the historical verification below is not permission to replay them. Keep JWT verification off for the public feed endpoint and verify publication through the Schedule review controls when authorized.
 
 Run `node --test tests/*.test.mjs` locally. A saved draft must not change any public response. A reviewed published update must retain its UID, advance its revision, and update matching; withdrawn schedules must disappear. Add a test subscription in Apple, Google and Outlook and confirm the next refresh applies published edits without duplicates. Phone (390px) and desktop visual checks are required.
 
-The migration and `public-calendar` function were deployed to test project `jrtcyihpdrcnhxgproyw` on November 6, 2026. Database checks passed for own-school publication, rejection of cross-school publication and game edits, anonymous access restrictions, and bus edits advancing feed revisions. All public tables still have RLS enabled.
+The migration and `public-calendar` function were deployed to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, the production project formerly mislabeled test) on November 6, 2026. Database checks passed for own-school publication, rejection of cross-school publication and game edits, anonymous access restrictions, and bus edits advancing feed revisions. All public tables still have RLS enabled.
 
 Deployed endpoint checks passed: school counts were 11/13/9, the conference returned 11 matched games without transportation, a team ICS feed used Eastern Time, and a temporary time change and cancellation appeared with the same UID. The canceled game left the conference feed. Original game details were restored and all three schools were left unpublished. Unpublishing returned empty school feeds.
 

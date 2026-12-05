@@ -1,5 +1,7 @@
 # Team schedule publishing implementation plan
 
+> Environment correction, December 5, 2026: this historical plan used ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`), the production database backing the live website. Old test labels do not make it a development target. Preserve recorded results; use a separate local/test environment for new fixtures and require Greg's explicit approval for production changes.
+
 **Goal:** Save drafts, review by team and publish selected schedules or individual updates without changing posted schedules prematurely.
 
 **Spec:** `docs/team-publishing.md`; approved in conversation. Plain HTML/CSS/JS, no packages, test Supabase project only.

@@ -1,0 +1,55 @@
+# Baseline migration-history repair — authorized, awaiting CLI sign-in
+
+Prepared December 5, 2026 from the completed read-only audit. Greg subsequently authorized only the three baseline history repairs below and the CLI history check afterward. No migration SQL replay, database push or other repair is authorized.
+
+## Target and audit conclusion
+
+**ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live Shore Conference website.** It is not test or staging. Use a separate local/test environment for development and fixtures.
+
+The completed audit supports marking these baseline versions as applied: their complete intended changes are present, with later replacements accounted for. This is current-state evidence, not proof of the original execution date. None of these versions was recorded in the remote history at the audit checkpoint.
+
+| Version | Baseline | Audit evidence |
+| --- | --- | --- |
+| `20261105000100` | [Staff sign-in](../supabase/migrations/20261105000100_staff_sign_in.sql) | School/user structure and constraints, RLS policies, table/schema/function permissions, complete invitation/verified-email function bodies and settings, and all three school seeds match. |
+| `20261105000200` | [Staff schedules](../supabase/migrations/20261105000200_staff_schedules.sql) | Team/game/transport structure, ownership constraints, index, RLS and grants match. Schedule-access helper matches fully; current saver matches the recorded newer opponent-directory definition. Recorded later migrations explain optional start time and added deletion permissions. |
+| `20261105000300` | [Transportation contacts](../supabase/migrations/20261105000300_transportation_contacts.sql) | Complete table definition, email validation, keys, RLS policy and authenticated-only permissions match. |
+
+## CLI and exact authorized commands
+
+`Get-Command supabase` and `where.exe supabase` initially found no CLI on PATH. The official CLI 3.5.0 Windows archive was subsequently downloaded to a temporary tools folder and verified against the release checksum. Its local `migration repair --help` and `migration list --help` confirm `--status applied` and `--remote=<project-ref>`, consistent with the [official repair reference](https://supabase.com/docs/reference/cli/supabase-migration-repair). No project dependency or persistent PATH setting was added.
+
+**Authorized, not yet executed.** These commands target production directly, not a cached project link. They deliberately omit automatic confirmation.
+
+```powershell
+supabase migration repair 20261105000100 --status applied --remote=jrtcyihpdrcnhxgproyw
+supabase migration repair 20261105000200 --status applied --remote=jrtcyihpdrcnhxgproyw
+supabase migration repair 20261105000300 --status applied --remote=jrtcyihpdrcnhxgproyw
+```
+
+Repair records the versions in Supabase's migration history; it does not execute their migration SQL. No SQL migration replay or database push is part of this preparation.
+
+## Execution checkpoint
+
+The pre-repair CLI access check, `supabase migration list --remote=jrtcyihpdrcnhxgproyw`, failed with `AccessTokenRequiredError`: the CLI has no signed-in credentials. None of the repair commands ran, and no remote history changes occurred. Greg must sign in privately with `supabase login`; no token or database password belongs in this document or chat. Authorization remains limited to the three versions above.
+
+After authenticated repairs succeed, run:
+
+```powershell
+supabase migration list --remote=jrtcyihpdrcnhxgproyw
+```
+
+The required post-repair check is still pending. Do not substitute direct SQL writes for the authorized CLI commands.
+
+`20261107000100_schedule_tools` is excluded. Its historical provenance and superseded behavior remain a separate review; the presence of its objects alone does not establish complete application. No other history discrepancies are in scope here.
+
+## Documentation changed in this preparation
+
+Production identity and development separation were corrected without changing SQL files, application configuration or recorded verification results:
+
+- Project instructions: [AGENTS.md](../AGENTS.md), [README.md](../README.md), [rebuild plan](rebuild-plan.md).
+- Current setup and feature handoffs: [staff sign-in](staff-sign-in.md), [browser security](browser-security.md), [calendar subscriptions](calendar-subscriptions.md), [live stream links](live-stream-links.md), [posting on save](posting-on-save.md), [schedule tools](schedule-tools.md), [school directory access](school-directory-access.md), [social media](social-media.md), [team publishing](team-publishing.md), [tournaments](tournaments-design.md).
+- Historical reports: [presentation health check](presentation-health-check-2026-12-01.md), [security baseline](security-baseline.md).
+- Historical plans, with superseding environment corrections: [calendar subscriptions](superpowers/plans/2026-11-06-calendar-subscriptions.md), [team publishing](superpowers/plans/2026-11-06-team-publishing.md), [security hardening](superpowers/plans/2026-11-16-security-hardening.md).
+- This new [migration-history repair preparation](migration-history-repair.md).
+
+The 19-file documentation diff was reviewed and `git diff --check` passed. No tests or migration SQL were run. The only CLI remote-access attempt failed before authentication; no repair has executed. These documentation changes are authorized for a local commit, not a push.

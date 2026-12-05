@@ -17,12 +17,12 @@ School branding is preserved where verified. New schools initially use neutral c
 
 ## Verification
 
-Use only test Supabase project `jrtcyihpdrcnhxgproyw`. Verify 48 unique directory records without duplicate schools; existing games remain unchanged. Test published-update logging, no draft leakage, withdrawn-team privacy, conference-admin AD management, peer/admin privilege restrictions, stale version rejection, revoke/re-add protection, multiple accounts and immediate loss of school permissions after revocation. Use Node built-in tests, rollback SQL fixtures and independent review. Keep the unrelated homepage/CSS edits in the original checkout untouched.
+ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Use a separate local/test environment for new fixtures and verification; production changes require Greg's explicit authorization. Verify 48 unique directory records without duplicate schools; existing games remain unchanged. Test published-update logging, no draft leakage, withdrawn-team privacy, conference-admin AD management, peer/admin privilege restrictions, stale version rejection, revoke/re-add protection, multiple accounts and immediate loss of school permissions after revocation. Use Node built-in tests, rollback SQL fixtures and independent review. Keep unrelated work untouched.
 
 Verified November 6:
 
 - 56 Node tests passed. All 23 browser scripts parsed; HTML IDs and local script paths passed checks.
-- All five SQL suites passed on the test project, with fixtures rolled back. Checks include forged identity claims, unconfirmed email, actual game reads/writes after reassignment or revocation, revoked conference managers, approved labels, notes-only changes, stale empty-schedule review and withdrawal/reposting privacy.
+- All five SQL suites passed on ShoreConfNJSite (production), with fixtures rolled back. Checks include forged identity claims, unconfirmed email, actual game reads/writes after reassignment or revocation, revoked conference managers, approved labels, notes-only changes, stale empty-schedule review and withdrawal/reposting privacy.
 - All 48 school JSON feed requests succeeded after deploying public-calendar version 4: two with posted games and 46 valid empty calendars. The database retained 33 working games, 24 approved game copies and two existing invitations.
 - Independent security and UI reviews completed; identified issues were fixed and covered by regression tests.
 - Phone/desktop visual checks and actual Apple/Google/Outlook subscription refreshes remain manual checks; no successful browser validation was available in this session.

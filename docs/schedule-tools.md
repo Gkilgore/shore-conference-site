@@ -1,5 +1,7 @@
 # Schedule tools
 
+**Environment correction, December 5, 2026:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Historical results below retain their original scope and dates. Future migration rehearsals, fictional seeds and fixture tests belong in a separate local/test environment; production changes require Greg's explicit authorization.
+
 **Calendar** shows the school's games by date; clicking one shows its details, with **Edit game** for ADs, and clicking an empty day adds a game on that date. **Schedule** is where ADs pick a team, see its games in a table, and add, edit or import games; games that don't match the other school's entry are flagged on their row. The game editor opens as a pop-up over either tab. The game editor offers sports from the school's team list, then limits gender and level to listed teams; it fills in the team's season automatically. Start time can be marked **TBD** until it is announced. **Transportation** lists upcoming away games with a bus departure and lets an AD save the transportation contact. Saving a scheduled game with a bus departure sends the details to that contact and copies the AD. No transportation confirmation is required; bus confirmation does not determine the game's Scheduled, Postponed or Canceled status.
 
 ## Saved schools
@@ -8,7 +10,7 @@ The game editor searches Shore Conference schools, the current school's private 
 
 Schools outside the conference can use the platform after a site admin assigns their first AD from the directory in **Staff access**. Only schools with an AD invitation can match games. Nonconference matches stay on the participating schools' schedules; only matched member-school games appear on the conference calendar.
 
-Applied `20261206000100_private_opponents.sql` to test project `jrtcyihpdrcnhxgproyw` on November 17, 2026. Its SQL permission test passed and rolled back. The migration loads 452 NJSIAA schools with addresses and gives each school its own saved rows. Greg handles the live project.
+Applied `20261206000100_private_opponents.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 17, 2026. Its SQL permission test passed and rolled back. The migration loads 452 NJSIAA schools with addresses and gives each school its own saved rows. Greg controls further production changes.
 
 The earlier directory migration and public-calendar feed checks are documented in Git history.
 
@@ -20,7 +22,7 @@ Saving or importing a game posts it immediately when the team can be safely publ
 
 `game_link_status(school)` checks games against a school with active AD access and reports Linked or Not linked, with a reason such as "Time doesn't match" or "Colts Neck has no matching game on this date". It never returns the other school's values. A matched nonconference game is school-only; it does not enter the conference calendar. The function runs as the database owner so it can read both schools' games, so it checks the caller's invitation itself instead of using `can_manage_schedule`. That helper depends on row-level security, which an owner-run function skips.
 
-Tests on the test project:
+Historical checks on ShoreConfNJSite (production):
 
 1. As a test AD, call `game_link_status` for your own school. It should return your games.
 2. Call it for another school. It should return nothing.
@@ -40,7 +42,7 @@ Use **Import games** on the Schedule tab, then **Download template**. The column
 
 Early Dismissal is optional, can be entered in the game editor or CSV, and appears in the AD's List and Day tables. When entered, it also appears on that school's public calendar and school-specific feed, but not on the conference calendar or another school's calendar. Return time remains available in the game editor and CSV.
 
-Applied `20261130000100_early_dismissal.sql` to test project `jrtcyihpdrcnhxgproyw` on November 15, 2026 and confirmed the optional time field exists. Applied `20261113000100_game_time_tbd.sql` the same day and confirmed game start times can be left unknown. Greg handles the live project.
+Applied `20261130000100_early_dismissal.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 15, 2026 and confirmed the optional time field exists. Applied `20261113000100_game_time_tbd.sql` the same day and confirmed game start times can be left unknown. Greg controls further production changes.
 
 - **Required:** date, sport, gender, level, home or away, opponent, and location. Use `TBD` for a start time that has not been announced.
 - **Dates:** 2026-11-09 or 11/9/2026.
@@ -60,11 +62,11 @@ Each school keeps a venue list under **School settings**. In the game editor, Ve
 
 "Other venue…" is always there for one-off locations. Picking from the home school's list keeps both schools' locations spelled the same, which the match check needs.
 
-`supabase/migrations/20261109000100_school_venues.sql` was applied to test project `jrtcyihpdrcnhxgproyw` on November 12, 2026:
+`supabase/migrations/20261109000100_school_venues.sql` was applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 12, 2026:
 
 - **Who can read and change lists:** anyone can read every school's list (venue names are already public on the calendars). Only the school's AD and site admins can change it.
 - **What games store:** games still store the venue name as text, so renaming or deleting a venue doesn't change saved games.
-- **Venue management is enabled:** refresh the AD dashboard and open School settings, then Venues. ADs can add a name and optional address, edit either field and choose Save, or choose Delete and confirm. Eight initial venue entries were installed for the three pilot schools. The production database was not touched.
+- **Venue management is enabled:** refresh the AD dashboard and open School settings, then Venues. ADs can add a name and optional address, edit either field and choose Save, or choose Delete and confirm. Eight initial venue entries were installed for the three pilot schools. The earlier claim that production was untouched was incorrect; ShoreConfNJSite backs the live site.
 - **Verification:** `supabase/tests/school-venues.sql` returned PASS for own-school add/edit/delete, duplicate-name rejection, rejection of other-school insert/edit/delete/reassignment, read-only conference-office access, and public reading without anonymous writing. The test rolled back; a separate check confirmed no test accounts or venue fixtures remained. Database access rules are enabled. The authenticated browser journey has not been exercised with a real AD login.
 
 ## Sample games for testing
@@ -78,7 +80,7 @@ Each school keeps a venue list under **School settings**. In the game editor, Ve
 - scheduled buses and games with no bus entered
 - a busy day, a past game, and a winter game
 
-To give each test AD games to edit on the dashboard, load the same games into the **test** Supabase project:
+To give each test AD fictional games, use a separately provisioned **local/test** Supabase environment. Never run this seed against production ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`):
 
 1. Open the test project's SQL editor (never the live project).
 2. Run `supabase/seed/sample-games.sql`. It deletes the three test schools' games and sample coaches, then loads the sample games, buses, coaches, and a few waiting coach emails.
@@ -90,7 +92,7 @@ It works whether or not the newer draft migrations are applied. Coaches and the 
 
 Since November 12, saving or importing posts the game; see `posting-on-save.md`. Anything above that mentions drafts or publishing describes the earlier workflow.
 
-**Database steps completed November 12 in test project `jrtcyihpdrcnhxgproyw`:** `20261125000100_delete_staff_game.sql`, then `20261127000100_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow.
+**Historical database steps completed November 12 in ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production):** `20261125000100_delete_staff_game.sql`, then `20261127000100_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow, not authorization to replay migrations.
 
 ## Moved games
 

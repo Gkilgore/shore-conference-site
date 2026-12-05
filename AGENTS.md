@@ -38,5 +38,6 @@ Read [the rebuild plan](docs/rebuild-plan.md) before making changes. Greg and Al
 
 - Alexa and her agent make changes on a branch and open a pull request. Greg reviews and merges into `main`. Treat `main` as the publishing branch once hosting is configured.
 - Alexa handles styling, layouts, the AD how-to page, and the CSV template. Greg handles security rules, matching, and calendar feeds.
-- Use a separate test Supabase project for development and agents. Only Greg handles the live Supabase project.
+- **Production database:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`) backs the live Shore Conference website. It is not a test or staging project, even where older notes call it one.
+- Use a separate local or test Supabase environment for development and agents; do not assume one has been provisioned. Greg controls production changes and must explicitly authorize their scope. Alexa's Developer access is not blanket authorization for production changes.
 - During setup, wait for Greg's explicit go-ahead before the first push. Pause at any review points Greg requests.
