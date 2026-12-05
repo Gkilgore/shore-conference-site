@@ -48,7 +48,9 @@ Never put a database password, service-role key, personal access token, or OAuth
 
 The 29 recorded remote migrations now have matching version IDs in the repository. See [the reconciliation record](supabase-migration-history.md). Do not rerun those SQL files.
 
-The three baseline entries were subsequently verified in full, repaired with Greg's explicit authorization, and confirmed by the CLI remote-history list. See the [completed baseline repair record](migration-history-repair.md). Ten local migration files remained without remote entries at that checkpoint; the schedule-tools file was excluded and the rest remain pending or drafts. **Do not run a blanket `supabase db push` or apply pending DDL**: the schedule-tools file and each pending migration still need their separate review and authorization.
+The three baseline entries were subsequently verified in full, repaired with Greg's explicit authorization, and confirmed by the CLI remote-history list. See the [completed baseline repair record](migration-history-repair.md). On December 5, 2026 the remaining ten were resolved: `schedule_tools` was recorded as applied, the four website and live-stream migrations were applied, and the five drafts moved to `supabase/drafts/` (see the [catch-up plan](supabase-migration-catch-up-plan.md)). Remote history and `supabase/migrations/` now match.
+
+The MCP `apply_migration` tool records the run under the current time, not the filename's version. After applying a migration with it, rename the file to the recorded version (check with `list_migrations`) in the same pull request. Never run anything from `supabase/drafts/`.
 
 Supabase's `migration repair` command updates migration history only; it does not run SQL. The reconciliation record lists the exact baseline versions and commands. The connected Supabase tools do not expose this repair operation, so it must be run through the Supabase CLI from the repository after signing in.
 

@@ -43,6 +43,8 @@ This mapping is based on the exact recorded migration names and repository filen
 
 ## Remaining local migrations
 
+**Update, December 5, 2026:** all of these are now resolved. `schedule_tools` was recorded as applied, the four website/live-stream files were applied and renamed to their recorded versions, and the five drafts moved to `supabase/drafts/`. See the [catch-up plan](supabase-migration-catch-up-plan.md).
+
 The table below preserves the 13-file review checkpoint before baseline repair. The three baseline versions have since been verified and marked applied; ten files remained without remote entries afterward. Do not run a blanket `supabase db push`; assess each remaining file before DDL.
 
 | Local file | Current evidence | Status |
