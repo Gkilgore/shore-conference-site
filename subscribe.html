@@ -16,7 +16,9 @@
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/seasons.js"></script>
   <script defer src="js/public-calendar.js"></script>
+  <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/subscribe.js"></script>
+  <script defer src="js/outside-links.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,10 +44,10 @@
         <form id="subscription-filters" class="filters" aria-label="Choose a calendar">
           <label>Calendar<select name="scope"><option value="school">School or team</option><option value="conference">Conference</option></select></label>
           <label id="subscription-school-label">School<select name="school"><option value="">Choose a school</option></select></label>
-          <label>Sport<select name="sport"><option value="">All sports</option></select></label>
-          <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
-          <label>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
-          <label>Search<input name="search" type="search" maxlength="100" placeholder="Optional team or venue"></label>
+          <label id="subscription-team-label">Team<select name="team"><option value="">All teams</option></select></label>
+          <label id="subscription-sport-label" hidden>Sport<select name="sport"><option value="">All sports</option></select></label>
+          <label id="subscription-gender-label" hidden>Boys or girls<select name="gender"><option value="">Boys and girls</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
+          <label id="subscription-level-label" hidden>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
         </form>
         <p id="subscription-status" class="step-status" role="status">Choose a calendar to get started.</p>
       </section>
@@ -67,8 +69,9 @@
         </section>
         <section class="step step-quiet" aria-labelledby="step-download">
           <h2 id="step-download">One-time copy</h2>
-          <p>A downloaded file will not get later changes.</p>
-          <a id="download-calendar" class="button secondary">Download .ics file</a>
+          <p>A PDF of these games to print or share. It will not get later changes.</p>
+          <button id="download-calendar" class="button secondary" type="button">Download PDF<span class="visually-hidden"> (opens in a new tab)</span></button>
+          <p id="download-status" role="status"></p>
         </section>
       </div>
       <section id="calendar-help" class="step step-help" aria-labelledby="calendar-help-title">

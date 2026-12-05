@@ -62,4 +62,4 @@ Production identity and development separation were corrected without changing S
 - Historical plans, with superseding environment corrections: [calendar subscriptions](superpowers/plans/2026-11-06-calendar-subscriptions.md), [team publishing](superpowers/plans/2026-11-06-team-publishing.md), [security hardening](superpowers/plans/2026-11-16-security-hardening.md).
 - This new [migration-history repair preparation](migration-history-repair.md).
 
-The 19-file documentation diff was reviewed, passed `git diff --check`, and was committed locally as `aca3e41`. This follow-up records the successful authorized repairs and CLI history verification. No tests or migration SQL were run. Documentation commits have not been pushed.
+The 19-file documentation diff was reviewed, passed `git diff --check`, and was committed as `aca3e41`. Follow-up `564bda1` recorded the successful authorized repairs and CLI history verification. No tests or migration SQL were run. Publication is tracked in Git history; publishing this record does not apply migration SQL.

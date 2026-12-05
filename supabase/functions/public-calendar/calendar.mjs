@@ -2,7 +2,7 @@
 // Non-ASCII characters are written as \u escapes, so a deploy that misreads the file encoding
 // cannot garble them (a middle dot once arrived as "\u00c2\u00b7").
 export function parseOptions(url) {
-  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format', 'download'];
+  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format'];
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) throw new Error('Invalid calendar option.');
   }
@@ -14,9 +14,16 @@ export function parseOptions(url) {
   for (const key of ['sport', 'search']) if (options[key]?.length > 100) throw new Error('Calendar option is too long.');
   for (const [key, values] of Object.entries({
     gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'],
-    format: ['ics', 'json'], download: ['1'],
+    format: ['ics', 'json'],
   })) if (options[key] && !values.includes(options[key])) throw new Error('Invalid ' + key + '.');
   return options;
+}
+
+// One name for a sport however a school typed it ("Boys Basketball", "basketball", "Basketball"), so a calendar for
+// one sport finds all of its games. js/public-calendar.js has the same rule for the site's pages.
+function sportKey(sport) {
+  return String(sport ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
+    .replace(/^(boys|girls|coed|mens|womens) /, '');
 }
 
 function matchKey(game) {
@@ -170,7 +177,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     };
     return [event, note];
   }).concat(tournaments).filter(event => (!options.school || event.schools.includes(options.school)) &&
-    ['sport', 'gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
+    (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
+    ['gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   return {

@@ -13,4 +13,4 @@ The database's `opponent_directory` table holds three kinds of school: `conferen
 3. A site admin imports `data/njsiaa-import.json` using `import_opponent_directory` in the **test** Supabase project, then checks the search results. This function updates only NJSIAA rows; it cannot change conference or school-owned rows.
 4. Greg handles any live project update after test checks pass.
 
-The November 17, 2026 refresh found 452 schools. The initial roster is embedded in `20261206000100_private_opponents.sql` so a new database receives the same starting names and addresses. Future quarterly refreshes use the import function.
+The November 17, 2026 refresh found 452 schools. The initial roster is embedded in `20261118025903_private_opponents.sql` so a new database receives the same starting names and addresses. Future quarterly refreshes use the import function.

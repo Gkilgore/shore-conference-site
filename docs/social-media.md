@@ -35,7 +35,7 @@ Supabase enforces this in `school_social_accounts` with row-level security (`sho
 - `js/social-links.js` checks and tidies a link. The staff tab and the public pages share it.
 - `js/social.js` draws the public sections. Instagram's script loads only when the section is about to scroll into view. If it does not load in 12 seconds the visitor gets a short message and the account link.
 - `js/staff-social.js` runs the staff section.
-- `supabase/migrations/20261202000100_school_social_accounts.sql` creates the table; `20261205000100_multiple_social_accounts.sql` adds named accounts. `supabase/tests/school-social-accounts.sql` tests the permissions.
+- `supabase/migrations/20261115150220_school_social_accounts.sql` creates the table; `20261117023849_multiple_social_accounts.sql` adds named accounts. `supabase/tests/school-social-accounts.sql` tests the permissions.
 - `tests/social.test.mjs` covers the link check, the school picker and the staff tab. `tests/preview-server.mjs` serves a few sample links that point at the platforms' own accounts.
 
 ## Before rollout

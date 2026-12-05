@@ -10,7 +10,8 @@ The game editor searches Shore Conference schools, the current school's private 
 
 Schools outside the conference can use the platform after a site admin assigns their first AD from the directory in **Staff access**. Only schools with an AD invitation can match games. Nonconference matches stay on the participating schools' schedules; only matched member-school games appear on the conference calendar.
 
-Applied `20261206000100_private_opponents.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 17, 2026. Its SQL permission test passed and rolled back. The migration loads 452 NJSIAA schools with addresses and gives each school its own saved rows. Greg controls further production changes.
+Applied `20261118025903_private_opponents.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 17, 2026. Its SQL permission test passed and rolled back. The migration loads 452 NJSIAA schools with addresses and gives each school its own saved rows. Greg controls further production changes.
+
 
 The earlier directory migration and public-calendar feed checks are documented in Git history.
 
@@ -32,7 +33,7 @@ Historical checks on ShoreConfNJSite (production):
 
 A matched game that either school publishes as Postponed or Canceled stays on the conference calendar with that status. Use **Delete game** in the editor only for a game entered by mistake. A deleted game that was already published stays public until the AD reviews and publishes that team; the school page then lists it under Schedule changes as "Game removed".
 
-`supabase/migrations/20261125000100_delete_staff_game.sql` is a draft for Greg. It grants delete on `games` (still limited by the existing row-level security policy) and adds `delete_staff_game(id, revision)`. It has not been run. Check on the test project that a test AD can delete their own draft game, cannot delete another school's, and that a published copy remains until the removal is published. The draft link check (`game_link_status`) was not changed.
+`supabase/migrations/20261113005221_delete_staff_game.sql` is a draft for Greg. It grants delete on `games` (still limited by the existing row-level security policy) and adds `delete_staff_game(id, revision)`. It has not been run. Check on the test project that a test AD can delete their own draft game, cannot delete another school's, and that a published copy remains until the removal is published. The draft link check (`game_link_status`) was not changed.
 
 ## CSV import
 
@@ -42,7 +43,8 @@ Use **Import games** on the Schedule tab, then **Download template**. The column
 
 Early Dismissal is optional, can be entered in the game editor or CSV, and appears in the AD's List and Day tables. When entered, it also appears on that school's public calendar and school-specific feed, but not on the conference calendar or another school's calendar. Return time remains available in the game editor and CSV.
 
-Applied `20261130000100_early_dismissal.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 15, 2026 and confirmed the optional time field exists. Applied `20261113000100_game_time_tbd.sql` the same day and confirmed game start times can be left unknown. Greg controls further production changes.
+Applied `20261116010436_early_dismissal.sql` to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 15, 2026 and confirmed the optional time field exists. Applied `20261116010443_game_time_tbd.sql` the same day and confirmed game start times can be left unknown. Greg controls further production changes.
+
 
 - **Required:** date, sport, gender, level, home or away, opponent, and location. Use `TBD` for a start time that has not been announced.
 - **Dates:** 2026-11-09 or 11/9/2026.
@@ -62,7 +64,8 @@ Each school keeps a venue list under **School settings**. In the game editor, Ve
 
 "Other venue…" is always there for one-off locations. Picking from the home school's list keeps both schools' locations spelled the same, which the match check needs.
 
-`supabase/migrations/20261109000100_school_venues.sql` was applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 12, 2026:
+`supabase/migrations/20261113021729_school_venues.sql` was applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 12, 2026:
+
 
 - **Who can read and change lists:** anyone can read every school's list (venue names are already public on the calendars). Only the school's AD and site admins can change it.
 - **What games store:** games still store the venue name as text, so renaming or deleting a venue doesn't change saved games.
@@ -92,10 +95,11 @@ It works whether or not the newer draft migrations are applied. Coaches and the 
 
 Since November 12, saving or importing posts the game; see `posting-on-save.md`. Anything above that mentions drafts or publishing describes the earlier workflow.
 
-**Historical database steps completed November 12 in ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production):** `20261125000100_delete_staff_game.sql`, then `20261127000100_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow, not authorization to replay migrations.
+**Historical database steps completed November 12 in ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production):** `20261113005221_delete_staff_game.sql`, then `20261113005231_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow, not authorization to replay migrations.
+
 
 ## Moved games
 
 When a game marked Postponed is later posted at a different date or time, the website leaves a white **Moved** note on the old date ("To Dec 3, 4:00 PM"); clicking it jumps to the new date. The game at its new date gets an asterisk after its time and an **Originally** line in its details. A date fixed without first marking the game Postponed leaves no note. Subscribed calendars do not get the note: their event simply moves, and its description says where it was. On the conference calendar the note appears once both schools have entered the new date.
 
-`supabase/migrations/20261204000100_moved_game_notes.sql` adds the list of moved games to `read_published_schedule`, using only each team's current publication, so withdrawn schedules stay hidden. It has not been applied to any Supabase project. Apply it to the test project, then redeploy `public-calendar`; until then the site works as before, without notes.
+`supabase/migrations/20261117020828_moved_game_notes.sql` adds the list of moved games to `read_published_schedule`, using only each team's current publication, so withdrawn schedules stay hidden. It has not been applied to any Supabase project. Apply it to the test project, then redeploy `public-calendar`; until then the site works as before, without notes.

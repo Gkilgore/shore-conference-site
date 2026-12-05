@@ -64,7 +64,7 @@ Rest and duration use elapsed Eastern time across daylight-saving changes. Nonex
 3. Enter playing windows, duration, turnaround and rest. Propose a schedule, review it and apply it to the draft. Edit dates, times and venues in Matches and results. Resolve reported issues before publication.
 4. Save draft and Review publishing. Inspect changed fields and affected schools. The first publication covers the full tournament. Later reviews can publish selected changed matches together, including dependent changes, or the full tournament.
 5. Enter a completed game's status and winner, save and review the resulting advancement. Correcting a result can invalidate later results. Clear or correct those results and publish the affected matches together.
-6. Download master CSV to retain stable IDs for future imports. Public event details link to the approved bracket. Existing calendar subscription controls include published tournament games. A subscription receives changes when the calendar provider refreshes. A downloaded ICS is a one-time copy.
+6. Download master CSV to retain stable IDs for future imports. Public event details link to the approved bracket. Existing calendar subscription controls include published tournament games. A subscription receives changes when the calendar provider refreshes. The Subscribe page's Download PDF is a one-time copy.
 
 ## Historical deployment and verification
 

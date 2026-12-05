@@ -28,6 +28,8 @@ access can add, change or remove it. Added by `supabase/migrations/2026121300010
 Greg reviews in a separate local/test environment before authorizing application to the production database,
 ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). This document does not establish whether it is applied.
 When the table is absent, the tab says setup is needed and the school page shows no button.
+Follow the [database workflow](supabase-agent-workflow.md) for live database work; Greg and Alexa may each execute an approved operation through their own authenticated session.
+
 
 ## Repository investigation and owner handoff — December 5, 2026
 
@@ -48,17 +50,18 @@ to the input, and successful removal returns focus to the input rather than leav
 The existing public button uses the shared URL validator, opens in a new tab with an accessible warning, and
 stays hidden for missing, invalid or unavailable links.
 
-**Migration order (owner only):** inspect the target's migration history first; do not infer applied status from
-filenames or comments. Apply only missing reviewed migrations in filename order. This feature uses the existing
+**Migration order:** inspect the target's migration history first; do not infer applied status from
+filenames or comments. Apply only missing reviewed migrations in filename order. The shared site project's migration ledger currently differs from the versions in this checkout; stop before applying DDL until the ledger is reconciled. This feature uses the existing
 [20261213000100_school_live_streams.sql](../supabase/migrations/20261213000100_school_live_streams.sql), after
 [20261212000100_tournament_pages.sql](../supabase/migrations/20261212000100_tournament_pages.sql), which itself
 follows [20261211000100_division_pages.sql](../supabase/migrations/20261211000100_division_pages.sql).
 The link policies also depend on `can_manage_social`, defined by
-[20261202000100_school_social_accounts.sql](../supabase/migrations/20261202000100_school_social_accounts.sql),
+[20261115150220_school_social_accounts.sql](../supabase/migrations/20261115150220_school_social_accounts.sql),
 and the earlier school/staff schema. No new or modified migration is required for this form fix. Do not rerun
 already-applied migrations. Use a separate local/test environment first; ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`)
 is production, not test or staging, and changes there require Greg's explicit authorization. See the separate
 [baseline history-repair record](migration-history-repair.md) for its separate authorization and execution status.
+
 
 **Verification limits:** no Supabase project was contacted, no migration was applied, and no tests were added or
 run for this fix, as requested. JavaScript syntax and Git whitespace/diff checks are recorded in the delivery
@@ -70,3 +73,6 @@ Greg confirmed that Alexa now has Developer access to Supabase; the dashboard in
 (owner-reported, not independently checked). Her website staff invitation is separate: confirm it uses her
 sign-in email and intended role if she needs the staff workspace. No invitation was sent or changed by the
 agent. No environment or network setting changes are needed for these repository edits.
+
+
+**Read-only Supabase review — December 5, 2026:** the connected shared site project currently has no recorded `school_live_streams` migration. Its migration history ends at `20261202112147_offsite_venues`, while this checkout has the similarly named migration at `20261202112147_offsite_venues.sql`. Reconcile the complete local and remote migration histories before applying the school live-stream migration or any other DDL. No database changes were made during that review.
