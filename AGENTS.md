@@ -21,6 +21,7 @@ Read [the rebuild plan](docs/rebuild-plan.md) before making changes. Greg and Al
 - A member-school game appears once on the conference calendar when two entries agree on sport, gender, level, date, start time, and location. Each school must list the other as opponent and their home/away choices must be opposite. Exclude transportation from matching. Recheck on save or import and remove the conference event if the entries stop matching. If either side postpones or cancels, keep the event and show that status. When the opponent is a conference member that isn't on the platform (no AD account), the posting school's game appears by itself, marked "Listed by" that school; once the opponent has an AD account, normal two-school matching applies.
 - Show ADs why their own entry is unmatched without revealing the other school's entered values. Show school bus times only on the owning school's calendar and school-specific feeds. Preview CSV imports and flag problem rows before saving.
 - Conference-owned tournament games are a later exception. Follow the plan for that phase.
+- For Codex, use the project-scoped server in [`.codex/config.toml`](.codex/config.toml) and follow [the Supabase and AI-agent database workflow](docs/supabase-agent-workflow.md). Authenticate with your own Supabase account; never use Greg's credentials or shared keys.
 
 ## File layout
 
@@ -37,7 +38,7 @@ Read [the rebuild plan](docs/rebuild-plan.md) before making changes. Greg and Al
 
 ## Working together
 
-- Alexa and her agent make changes on a branch and open a pull request. Greg reviews and merges into `main`. Treat `main` as the publishing branch once hosting is configured.
-- Alexa handles styling, layouts, the AD how-to page, and the CSV template. Greg handles security rules, matching, and calendar feeds.
-- Use a separate test Supabase project for development and agents. Only Greg handles the live Supabase project.
+- Alexa and her agent make code changes on a branch and open a pull request. Greg reviews and merges into `main`. Treat `main` as the publishing branch once hosting is configured.
+- Greg and Alexa may both work directly with the connected Supabase site project through their own authenticated agent sessions. Follow [the Supabase and AI-agent database workflow](docs/supabase-agent-workflow.md); no one needs to share a database password or service-role key.
+- Use a separate development Supabase project when available. Until then, treat every database write as a change to the shared site project and public site data. Alexa may perform an approved database write herself; she does not need Greg to execute it for her. Schema changes must be represented by migrations in Git, and the recorded migration-history mismatch remains a stop condition until reconciled.
 - During setup, wait for Greg's explicit go-ahead before the first push. Pause at any review points Greg requests.

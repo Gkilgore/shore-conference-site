@@ -47,10 +47,10 @@ Once a team has been posted this way it has no private games left, and every lat
 
 ## Database step (Greg, with ChatGPT)
 
-`supabase/migrations/20261127000100_post_on_save.sql` makes the database post inside `save_staff_game` and `delete_staff_game`. Eligible saves and deletes update the public copy in the same transaction; taken-down teams remain held. Applied to the test project in this order:
+`supabase/migrations/20261113005231_post_on_save.sql` makes the database post inside `save_staff_game` and `delete_staff_game`. Eligible saves and deletes update the public copy in the same transaction; taken-down teams remain held. Applied to the test project in this order:
 
-1. `20261125000100_delete_staff_game.sql` (delete was waiting on this already).
-2. `20261127000100_post_on_save.sql`.
+1. `20261113005221_delete_staff_game.sql` (delete was waiting on this already).
+2. `20261113005231_post_on_save.sql`.
 3. `supabase/tests/post-on-save.sql`. It should end with a PASS line and roll back.
 
 What it changes once run:
