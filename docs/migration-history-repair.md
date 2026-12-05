@@ -1,4 +1,4 @@
-# Baseline migration-history repair — authorized, awaiting CLI sign-in
+# Baseline migration-history repair — completed and verified
 
 Prepared December 5, 2026 from the completed read-only audit. Greg subsequently authorized only the three baseline history repairs below and the CLI history check afterward. No migration SQL replay, database push or other repair is authorized.
 
@@ -18,7 +18,7 @@ The completed audit supports marking these baseline versions as applied: their c
 
 `Get-Command supabase` and `where.exe supabase` initially found no CLI on PATH. The official CLI 3.5.0 Windows archive was subsequently downloaded to a temporary tools folder and verified against the release checksum. Its local `migration repair --help` and `migration list --help` confirm `--status applied` and `--remote=<project-ref>`, consistent with the [official repair reference](https://supabase.com/docs/reference/cli/supabase-migration-repair). No project dependency or persistent PATH setting was added.
 
-**Authorized, not yet executed.** These commands target production directly, not a cached project link. They deliberately omit automatic confirmation.
+**Executed successfully with Greg's authorization.** These commands target production directly, not a cached project link. They deliberately omit automatic confirmation.
 
 ```powershell
 supabase migration repair 20261105000100 --status applied --remote=jrtcyihpdrcnhxgproyw
@@ -30,17 +30,27 @@ Repair records the versions in Supabase's migration history; it does not execute
 
 ## Execution checkpoint
 
-The pre-repair CLI access check, `supabase migration list --remote=jrtcyihpdrcnhxgproyw`, failed with `AccessTokenRequiredError`: the CLI has no signed-in credentials. None of the repair commands ran, and no remote history changes occurred. Greg must sign in privately with `supabase login`; no token or database password belongs in this document or chat. Authorization remains limited to the three versions above.
+The initial CLI access check failed with `AccessTokenRequiredError`; no repair ran during that attempt. Greg subsequently completed private CLI sign-in. No token or database password was copied into the repository or chat. Authorization remained limited to the three versions above.
 
-After authenticated repairs succeed, run:
+After the authenticated repairs succeeded, the required verification command ran successfully:
 
 ```powershell
 supabase migration list --remote=jrtcyihpdrcnhxgproyw
 ```
 
-The required post-repair check is still pending. Do not substitute direct SQL writes for the authorized CLI commands.
+CLI 3.5.0 reported `Repaired migration history: [version] => applied` and exited successfully for each baseline, in the order listed above. Each production confirmation named ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). Interactive text output was selected with `--output-format text --agent no`; each individual confirmation was accepted without an automatic-confirmation flag.
 
-`20261107000100_schedule_tools` is excluded. Its historical provenance and superseded behavior remain a separate review; the presence of its objects alone does not establish complete application. No other history discrepancies are in scope here.
+The post-repair list exited successfully and showed:
+
+| Local | Remote |
+| --- | --- |
+| `20261105000100` | `20261105000100` |
+| `20261105000200` | `20261105000200` |
+| `20261105000300` | `20261105000300` |
+
+Only these three baseline versions were repaired. No migration SQL was replayed, no database push ran, and no application records or schema were changed by a migration. Direct SQL history writes were not used.
+
+`20261107000100_schedule_tools` was excluded and still had no Remote entry in the post-repair list. Its historical provenance and superseded behavior remain a separate review; the presence of its objects alone does not establish complete application. No other history discrepancies are in scope here.
 
 ## Documentation changed in this preparation
 
@@ -52,4 +62,4 @@ Production identity and development separation were corrected without changing S
 - Historical plans, with superseding environment corrections: [calendar subscriptions](superpowers/plans/2026-11-06-calendar-subscriptions.md), [team publishing](superpowers/plans/2026-11-06-team-publishing.md), [security hardening](superpowers/plans/2026-11-16-security-hardening.md).
 - This new [migration-history repair preparation](migration-history-repair.md).
 
-The 19-file documentation diff was reviewed and `git diff --check` passed. No tests or migration SQL were run. The only CLI remote-access attempt failed before authentication; no repair has executed. These documentation changes are authorized for a local commit, not a push.
+The 19-file documentation diff was reviewed, passed `git diff --check`, and was committed locally as `aca3e41`. This follow-up records the successful authorized repairs and CLI history verification. No tests or migration SQL were run. Documentation commits have not been pushed.
