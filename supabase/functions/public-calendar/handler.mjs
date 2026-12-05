@@ -23,7 +23,7 @@ export function createHandler(load) {
       const body = json ? JSON.stringify(schedule) : buildCalendar(schedule);
       return new Response(request.method === 'HEAD' ? null : body, {
         headers: { ...cors, 'Content-Type': json ? 'application/json; charset=utf-8' : 'text/calendar; charset=utf-8',
-          ...(!json ? { 'Content-Disposition': (options.download ? 'attachment' : 'inline') + '; filename="shore-calendar.ics"' } : {}) },
+          ...(!json ? { 'Content-Disposition': 'inline; filename="shore-calendar.ics"' } : {}) },
       });
     } catch {
       return new Response('The schedule could not be loaded. Please try again later.', { status: 503, headers: cors });

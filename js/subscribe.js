@@ -25,7 +25,8 @@
   form.addEventListener('change', update);
   let searchTimer;
   fields.search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(update, 300); });
-  // One-time copy: a PDF of the games shown, in the school's colors when one school is chosen.
+  // One-time copy: a PDF of the games shown, with the school's logo and colors when one school's calendar is chosen
+  // (the conference's otherwise). Home/Away is read from the chosen school's side.
   const download = document.getElementById('download-calendar');
   const downloadStatus = document.getElementById('download-status');
   download.onclick = async () => {
@@ -35,8 +36,9 @@
     download.disabled = true;
     downloadStatus.textContent = 'Making the PDF…';
     try {
-      await downloadSchedulePdf(shown, school && typeof readableInk === 'function'
-        ? { color: school.color, ink: readableInk(school.color) } : {});
+      const chosen = Object.hasOwn(schools, fields.school.value) ? fields.school.value : '';
+      await downloadSchedulePdf(shown, { school: chosen, logo: school?.logo ?? 'assets/logos/shore-conference.svg',
+        ...(school && typeof readableInk === 'function' ? { color: school.color, ink: readableInk(school.color) } : {}) });
       downloadStatus.textContent = 'PDF downloaded.';
     } catch {
       downloadStatus.textContent = 'The PDF could not be made. Check your connection and try again.';

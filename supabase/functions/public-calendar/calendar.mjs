@@ -2,7 +2,7 @@
 // Non-ASCII characters are written as \u escapes, so a deploy that misreads the file encoding
 // cannot garble them (a middle dot once arrived as "\u00c2\u00b7").
 export function parseOptions(url) {
-  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format', 'download'];
+  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format'];
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) throw new Error('Invalid calendar option.');
   }
@@ -14,7 +14,7 @@ export function parseOptions(url) {
   for (const key of ['sport', 'search']) if (options[key]?.length > 100) throw new Error('Calendar option is too long.');
   for (const [key, values] of Object.entries({
     gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'],
-    format: ['ics', 'json'], download: ['1'],
+    format: ['ics', 'json'],
   })) if (options[key] && !values.includes(options[key])) throw new Error('Invalid ' + key + '.');
   return options;
 }
