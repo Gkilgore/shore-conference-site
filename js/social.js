@@ -6,7 +6,8 @@ async function loadSocialRows(school) {
   const query = 'select=school_id,platform,url,account_name' + (school ? '&school_id=eq.' + encodeURIComponent(school) : '');
   try {
     const rows = [];
-    while (true) {
+    // At most 50 pages, so a server that ignores the offset cannot keep the page busy forever.
+    for (let pageCount = 0; pageCount < 50; pageCount++) {
       const response = await fetch(shoreSupabase.url + '/rest/v1/school_social_accounts?' + query +
         '&order=id.asc&limit=500&offset=' + rows.length, {
         headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
@@ -17,6 +18,7 @@ async function loadSocialRows(school) {
       if (!page.length) return rows;
       rows.push(...page);
     }
+    throw new Error('Social accounts kept coming back past 50 pages.');
   } catch (error) {
     console.error('Could not load social accounts:', error);
     return [];
@@ -167,7 +169,9 @@ function renderSocialAccounts(host, accounts) {
     const frame = node('div', 'social-embed');
     const status = node('p', 'social-note', 'Loading Instagram…');
     status.setAttribute('role', 'status');
-    frame.append(node('p', 'eyebrow', accountName(instagram) + ' · Instagram ' + instagram.handle), status);
+    // One short line: the school (or account) name, then the handle. Instagram's own card shows the rest.
+    const title = node('p', 'social-card-title', (instagram.schoolName || instagram.name) + ' ' + instagram.handle);
+    frame.append(title, status);
     return { frame, status, instagram };
   });
   host.replaceChildren(...frames.map(item => item.frame));
@@ -268,8 +272,10 @@ function renderSocialAccounts(host, accounts) {
   const showSchool = slug => {
     if (slug === allSchools) {
       picker.value = allSchools;
+      // The picker already says All Conference Schools, so the heading above the cards is left out.
       schoolLink.textContent = 'All Conference Schools';
       schoolLink.href = 'schools.html';
+      if (schoolLink.parentElement) schoolLink.parentElement.hidden = true;
       more.href = 'schools.html';
       more.textContent = 'Browse schools →';
       next.hidden = false;
@@ -284,6 +290,7 @@ function renderSocialAccounts(host, accounts) {
     }
     const school = schools.find(item => item.slug === slug) ?? schools[0];
     picker.value = school.slug;
+    if (schoolLink.parentElement) schoolLink.parentElement.hidden = false;
     schoolLink.textContent = school.name;
     schoolLink.href = 'school.html?school=' + encodeURIComponent(school.slug);
     more.href = schoolLink.href + '#social';

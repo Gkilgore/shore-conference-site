@@ -22,9 +22,12 @@
     host.replaceChildren(...groups.flatMap(group => {
       const tiles = node('div', '', 'division-teams tournament-tiles');
       tiles.append(...group.tiles.map(tile => {
-        const meta = pages[tile.slug]?.tournaments?.some(item => item.history?.length) ? 'Past champions'
-          : tile.files.length ? tile.files.length + (tile.files.length === 1 ? ' file' : ' files') : 'Nothing entered yet';
-        const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug), 'button secondary tournament-tile');
+        // A sport with nothing entered yet still opens its page, but reads "Coming soon" on a gray tile.
+        const empty = !pages[tile.slug]?.tournaments?.some(item => item.history?.length) && !tile.files.length;
+        const meta = empty ? 'Coming soon' : pages[tile.slug]?.tournaments?.some(item => item.history?.length)
+          ? 'Champions' : 'Rules and brackets';
+        const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug),
+          'button secondary tournament-tile' + (empty ? ' is-empty' : ''));
         element.append(node('span', tile.label), node('small', meta));
         return element;
       }));

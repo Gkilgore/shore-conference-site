@@ -131,14 +131,17 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 3 
       // The pop-up reads a calendar event; a list game carries the same fields.
       const open = () => upcomingDetails({ title: game.title, allDay: !game.start.includes('T'),
         start: new Date(game.start.includes('T') ? game.start : game.start + 'T12:00'), extendedProps: game });
-      row.tabIndex = 0;
-      row.setAttribute('role', 'button');
-      row.setAttribute('aria-haspopup', 'dialog');
-      row.addEventListener('click', open);
-      row.addEventListener('keydown', key => {
-        if (key.key !== 'Enter' && key.key !== ' ') return;
-        key.preventDefault();
-        open();
+      // The matchup is a real button for keyboards and screen readers; a click anywhere else on the row
+      // opens the same pop-up, except on the Directions link, which stops its own click.
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'game-open';
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.append(...title.childNodes);
+      title.append(button);
+      row.classList.add('is-openable');
+      row.addEventListener('click', event => {
+        if (!event.target.closest('a')) open();
       });
     }
     return row;
@@ -173,7 +176,7 @@ if (directory) {
       logo.loading = 'lazy';
       logo.decoding = 'async';
       label.textContent = school.name;
-      hint.textContent = 'View schedule →';
+      hint.textContent = 'View website →';
       label.append(hint);
       link.append(logo, label);
       item.append(link);
