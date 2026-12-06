@@ -155,6 +155,14 @@ if (directory) {
     first.name.localeCompare(second.name));
   search.addEventListener('input', showSchools);
   showSchools();
+  // Phones get a scrolling list of every school; choosing one opens its page.
+  const picker = document.getElementById('school-picker');
+  if (picker) {
+    picker.append(...schools.map(([slug, school]) => new Option(school.name, slug)));
+    picker.addEventListener('change', () => {
+      if (picker.value) location.href = 'school.html?school=' + encodeURIComponent(picker.value);
+    });
+  }
 
   function showSchools() {
     const query = search.value.trim().toLowerCase();
