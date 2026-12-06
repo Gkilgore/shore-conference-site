@@ -90,25 +90,22 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .brand { color: var(--ink); font-weight: 800; font-size: 1.1rem; letter-spacing: -0.01em; padding: 0.3rem 0; }
 .brand:is(:hover, :focus-visible) { color: var(--red); }
 
-/* Phones: brand and staff link on top, then five equal tabs across the full width. */
+/* Phones: only the five tabs, across the full width. The big logo below already names the conference, so the
+   brand row is left out, and Staff sign-in moves to the footer of every public page (Greg, December 6). */
 @media (max-width: 640px) {
-  /* On a phone only the row of tabs stays; the brand row (3.25rem) scrolls away to save space. */
-  html { scroll-padding-top: 4rem; }
-  .masthead { top: -3.25rem; }
-  .site-header { grid-template-columns: 1fr auto; gap: 0.5rem; padding-block: 0.5rem 0; }
+  html { scroll-padding-top: 3.5rem; }
+  .site-header { grid-template-columns: 1fr; gap: 0; padding-block: 0; }
+  .site-header > .brand, .site-header > a.staff-link { display: none; }
   .site-header nav {
-    grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 0;
     margin-inline: -1rem;
-    border-top: var(--frame);
   }
   .site-header nav a { min-height: 3rem; padding-inline: 0.1rem; border: 0; font-size: clamp(0.74rem, 3.4vw, 0.95rem); }
   .site-header nav a + a { box-shadow: inset 1px 0 var(--steel); }
   .site-header nav a:is(:hover, :focus-visible) { outline-offset: -3px; }
-  .staff-link { grid-row: 1; grid-column: 2; min-height: 2.25rem; padding-inline: 0.6rem; font-size: 0.85rem; }
-  .site-header nav { grid-row: 2; }
+  button.staff-link { min-height: 2.25rem; margin-block: 0.4rem; padding-inline: 0.6rem; font-size: 0.85rem; justify-self: end; }
 }
 
 /* Resources page: tabs on the left swap the framed panel on the right, like the staff workspace.
@@ -723,6 +720,8 @@ textarea { display: block; resize: vertical; }
 .prose p { max-width: 65ch; margin-top: 0.4rem; line-height: 1.6; }
 .site-footer { padding-block: 1.1rem; background: var(--ink); color: white; font-size: 0.9rem; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+.site-footer a { color: white; font-weight: 700; }
+.site-footer a:is(:hover, :focus-visible) { background: var(--red); }
 
 /* Motion follows the system setting and never gates access to content. */
 @media (prefers-reduced-motion: no-preference) {
