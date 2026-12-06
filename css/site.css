@@ -250,34 +250,25 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .logo-wall[data-logo-background="white"] { mix-blend-mode: screen; }
 .logo-wall[data-logo-background="white"] img { filter: grayscale(1) invert(1); }
 
-/* Conference page bands: navy with the Shore Conference logo repeated behind a centered logo and title,
-   the same idea as the school heroes. */
+/* Conference page bands: light, like the Home hero, with the Shore Conference logo repeated faintly behind a
+   centered logo and title (Greg, December 6: the navy band with the logo on a white tile looked heavy). */
 .intro {
-  background: var(--navy);
-  color: white;
+  background: var(--paper);
+  color: var(--ink);
   border-bottom: var(--frame);
   padding-block: clamp(1.5rem, 4vw, 2.5rem);
 }
 .intro .wrap { display: grid; justify-items: center; text-align: center; }
-/* The logo sits on a white tile, so its small red CONFERENCE lettering reads cleanly against the navy. */
-.intro-logo {
-  width: clamp(8rem, 20vw, 12rem);
-  height: auto;
-  margin-bottom: 1rem;
-  padding: clamp(0.5rem, 1.5vw, 0.8rem);
-  background: white;
-  border: var(--frame);
-  box-sizing: content-box;
-}
+.intro-logo { width: clamp(8rem, 20vw, 12rem); height: auto; margin-bottom: 1rem; }
 .intro h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); }
-.intro p { margin-top: 0.6rem; max-width: 46ch; color: #dfe6f0; }
+.intro p { margin-top: 0.6rem; max-width: 46ch; color: var(--muted); }
 .intro .actions { margin-top: 1rem; justify-content: center; }
 .intro .logo-wall {
   --wall-cell: 6.5rem;
   --wall-height: 3.8rem;
-  opacity: 0.16;
-  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 40%, #000 95%);
-  mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 40%, #000 95%);
+  opacity: 0.12;
+  -webkit-mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 45%, #000 95%);
+  mask-image: radial-gradient(ellipse 55% 60% at 50% 50%, transparent 45%, #000 95%);
 }
 
 /* School band: logo, name and the subscribe button in one compact row, filled with the school's color,
@@ -470,6 +461,13 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 }
 .filters label { flex: 1 1 9rem; }
 .directory-search { max-width: 28rem; margin-inline: auto; }
+/* Phones pick a school from a scrolling list instead of typing; wider screens keep the search box. */
+.directory-picker { display: none; max-width: 28rem; margin-inline: auto; }
+@media (max-width: 640px) {
+  .directory-search:not(.directory-picker) { display: none; }
+  .directory-picker { display: grid; margin-bottom: 1rem; }
+  #directory-count { display: none; }
+}
 #directory-count { text-align: center; }
 input, select, textarea {
   width: 100%;

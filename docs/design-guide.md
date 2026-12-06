@@ -39,7 +39,7 @@ Hovers change the whole background to a different solid color, with no movement.
 ## Reuse these pieces
 
 - Buttons: `.button` with `.primary` (red), `.secondary` (white), or `.dark` (navy).
-- Page header: `.intro` (solid navy band). School pages use `.school-hero`.
+- Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero`.
 - Small uppercase labels: `.eyebrow`, or the label style used by `.filters`.
 - Form fields: plain `input`, `select`, and `textarea` are already styled. Wrap rows of fields in `.filters`.
 - Game lists: `.game-list`.

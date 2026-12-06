@@ -7,7 +7,7 @@
 .sport-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .sport-stage span { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-right: 0.2rem; }
 .sport-stage .button { min-height: 2.25rem; padding: 0.3rem 0.7rem; }
-.intro .eyebrow { color: #dfe6f0; margin: 0 0 0.3rem; }
+.intro .eyebrow { color: var(--red); margin: 0 0 0.3rem; }
 
 /* Tournament tabs: one row, the open one navy. */
 .sport-tabs { display: flex; flex-wrap: wrap; margin-bottom: 1.25rem; }
