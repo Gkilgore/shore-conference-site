@@ -461,13 +461,6 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 }
 .filters label { flex: 1 1 9rem; }
 .directory-search { max-width: 28rem; margin-inline: auto; }
-/* Phones pick a school from a scrolling list instead of typing; wider screens keep the search box. */
-.directory-picker { display: none; max-width: 28rem; margin-inline: auto; }
-@media (max-width: 640px) {
-  .directory-search:not(.directory-picker) { display: none; }
-  .directory-picker { display: grid; margin-bottom: 1rem; }
-  #directory-count { display: none; }
-}
 #directory-count { text-align: center; }
 input, select, textarea {
   width: 100%;
