@@ -37,7 +37,6 @@
   <script defer src="js/staff-tournaments.js"></script>
   <script defer src="js/staff-coaches.js"></script>
   <script defer src="js/staff-teams.js"></script>
-  <script defer src="js/staff-team-schedule.js"></script>
   <script defer src="js/staff-copy-schedule.js"></script>
   <script defer src="js/staff-venues.js"></script>
   <script defer src="js/staff-coach-import.js"></script>
@@ -114,10 +113,9 @@
       <div class="staff-layout">
         <aside class="staff-sidebar" aria-label="Dashboard controls">
           <nav class="staff-nav" aria-label="Staff dashboard">
-            <button id="staff-schedule-tab" class="staff-tab" type="button" aria-current="true">Calendar</button>
-            <button id="staff-games-tab" class="staff-tab" type="button">Schedule</button>
-            <button id="staff-opponents-tab" class="staff-tab" type="button" hidden>Saved schools</button>
+            <button id="staff-schedule-tab" class="staff-tab" type="button" aria-current="true">Schedule</button>
             <button id="staff-teams-tab" class="staff-tab" type="button" hidden>My Teams</button>
+            <button id="staff-opponents-tab" class="staff-tab" type="button" hidden>Saved schools</button>
             <button id="staff-transportation-tab" class="staff-tab" type="button" hidden>Transportation</button>
             <button id="staff-coaches-tab" class="staff-tab" type="button" hidden>Coaches</button>
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
@@ -139,60 +137,6 @@
             <button type="reset" class="button secondary">Reset</button>
             <p id="staff-filter-count" role="status"></p>
           </form>
-          <section id="staff-games-panel" class="staff-panel" aria-labelledby="games-title" hidden>
-            <h3 id="games-title" tabindex="-1">Schedule</h3>
-            <div class="games-toolbar">
-              <label for="games-team">Team <select id="games-team"></select></label>
-              <div class="actions games-actions">
-                <button id="add-calendar-game" class="button primary" type="button" hidden>Add game</button>
-                <button id="import-games" class="button secondary" type="button" aria-expanded="false" aria-controls="import-section" hidden>Import games</button>
-                <button id="copy-schedule-button" class="button secondary" type="button" hidden>Copy schedule</button>
-              </div>
-            </div>
-            <p id="games-feedback" role="status"></p>
-            <div id="games-next" class="actions" hidden><button id="games-view-schedule" class="button secondary" type="button">View on Calendar</button></div>
-            <div id="games-unpublished" class="staff-unpublished" hidden>
-              <p id="games-unpublished-text"></p>
-              <button id="games-review" class="button primary" type="button">Open Teams</button>
-            </div>
-          <section id="import-section" class="staff-section import-panel" aria-labelledby="import-title" hidden>
-              <h4 id="import-title" tabindex="-1">Import games</h4>
-              <p class="staff-hint">Choose one or more CSV files and check the rows. Importing posts the games to the public schedule.</p>
-              <div class="import-controls">
-                <label>CSV or PDF files <input id="import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf" multiple></label>
-                <button id="import-upload" class="button primary" type="button" disabled>Upload</button>
-                <button id="import-template" class="button secondary" type="button">Download template</button>
-              </div>
-              <p id="import-summary" role="status"></p>
-              <div id="import-result" class="import-result" role="status" tabindex="-1" hidden>
-                <p id="import-result-title" class="import-result-title"></p>
-                <ul id="import-result-list" class="import-result-list"></ul>
-                <div class="actions">
-                  <a id="import-result-public" class="button secondary" target="_blank" rel="noopener" hidden>View public calendar</a>
-                  <button id="import-result-done" class="button secondary" type="button">Import another file</button>
-                </div>
-              </div>
-              <ul id="import-file-errors" class="staff-hint" hidden></ul>
-              <div class="import-table-wrap">
-                <table id="import-preview" class="import-preview" hidden>
-                  <thead><tr><th>Status</th><th>Date</th><th>Time</th><th>H/A</th><th>Opponent and location</th></tr></thead>
-                  <tbody></tbody>
-                </table>
-              </div>
-              <div class="actions">
-                <button id="import-save" class="button primary" type="button" hidden>Import and post games</button>
-                <button id="import-clear" class="button secondary" type="button" hidden>Clear</button>
-              </div>
-          </section>
-            <div id="games-team-schedule" class="games-team-schedule"></div>
-            <!-- Kept for the overview script's totals; unmatched games are flagged on their rows above. -->
-            <section id="match-section" class="staff-section" aria-labelledby="overview-title" hidden>
-              <h4 id="overview-title" tabindex="-1">Match checks</h4>
-              <ul id="overview-stats" class="staff-stats" aria-label="Schedule totals"></ul>
-              <p class="staff-hint">Games below don’t match what the other school entered, so they aren’t on the conference calendar yet. Fix the detail shown in red.</p>
-              <ul id="link-list" class="game-list staff-attention"></ul>
-            </section>
-          </section>
           <section id="staff-opponents-panel" class="staff-panel" aria-labelledby="opponents-title" hidden>
             <h3 id="opponents-title" tabindex="-1">Saved schools</h3>
             <p id="opponents-status" role="status" aria-live="polite"></p>
@@ -207,9 +151,45 @@
             </section>
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
-            <h3 id="teams-title" tabindex="-1">Teams</h3>
+            <h3 id="teams-title" tabindex="-1">My Teams</h3>
+            <p class="staff-hint teams-intro">Set up each season here: add teams, and import or copy their schedules. Day-to-day changes are on Schedule.</p>
             <p id="teams-status" role="status"></p>
-            <form id="team-form" class="staff-section team-form">
+            <div class="actions teams-actions">
+              <button id="import-games" class="button primary" type="button" aria-expanded="false" aria-controls="import-section">Import schedules</button>
+              <button id="copy-schedule-button-teams" class="button secondary" type="button" hidden>Copy schedule</button>
+              <button id="team-add-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="team-form">Add a team</button>
+            </div>
+            <p id="games-feedback" role="status"></p>
+            <section id="import-section" class="staff-section import-panel" aria-labelledby="import-title" hidden>
+                <h4 id="import-title" tabindex="-1">Import schedules</h4>
+                <p id="import-hint" class="staff-hint">Choose one or more CSV or PDF files and check the rows. Importing posts the games to the public schedule.</p>
+                <div class="import-controls">
+                  <label>CSV or PDF files <input id="import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf" multiple></label>
+                  <button id="import-upload" class="button primary" type="button" disabled>Upload</button>
+                  <button id="import-template" class="button secondary" type="button">Download template</button>
+                </div>
+                <p id="import-summary" role="status"></p>
+                <div id="import-result" class="import-result" role="status" tabindex="-1" hidden>
+                  <p id="import-result-title" class="import-result-title"></p>
+                  <ul id="import-result-list" class="import-result-list"></ul>
+                  <div class="actions">
+                    <a id="import-result-public" class="button secondary" target="_blank" rel="noopener" hidden>View public calendar</a>
+                                      <button id="import-result-done" class="button secondary" type="button">Import another file</button>
+                  </div>
+                </div>
+                <ul id="import-file-errors" class="staff-hint" hidden></ul>
+                <div class="import-table-wrap">
+                  <table id="import-preview" class="import-preview" hidden>
+                    <thead><tr><th>Status</th><th>Date</th><th>Time</th><th>H/A</th><th>Opponent and location</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <div class="actions">
+                  <button id="import-save" class="button primary" type="button" hidden>Import and post games</button>
+                  <button id="import-clear" class="button secondary" type="button" hidden>Clear</button>
+                </div>
+            </section>
+            <form id="team-form" class="staff-section team-form" hidden>
               <h4>Add a team</h4>
               <p class="staff-hint">Choose a sport, gender and season, then select every level the school offers.</p>
               <div class="filters">
@@ -233,7 +213,6 @@
               </fieldset>
               <div class="actions"><button id="team-save" class="button primary" type="submit">Add team</button></div>
             </form>
-            <div class="actions"><button id="copy-schedule-button-teams" class="button secondary" type="button" hidden>Copy schedule</button></div>
             <ul id="team-list" class="team-list"></ul>
             <section id="team-prep-section" class="staff-section team-prep-section" hidden>
               <h4>Start next year's schedules</h4>
@@ -247,8 +226,9 @@
             <p id="schedule-feedback" role="status"></p>
             <div id="unpublished-bar" class="staff-unpublished" hidden>
               <p id="unpublished-text"></p>
-              <button id="unpublished-review" class="button primary" type="button">Open Teams</button>
+              <button id="unpublished-review" class="button primary" type="button">Open My Teams</button>
             </div>
+            <div class="actions schedule-actions"><button id="add-calendar-game" class="button primary" type="button" hidden>Add game</button></div>
             <div id="staff-team-info" class="team-info" hidden></div>
             <button id="preview-transportation-email" class="button secondary" type="button" hidden>Preview transportation email</button>
             <div id="calendar" aria-label="Staff schedule calendar" hidden></div>
@@ -260,6 +240,13 @@
               </ul>
               <p id="schedule-status" role="status"></p>
             </div>
+            <!-- Kept for the overview script's totals; unmatched games are flagged on their rows above. -->
+            <section id="match-section" class="staff-section" aria-labelledby="overview-title" hidden>
+              <h4 id="overview-title" tabindex="-1">Match checks</h4>
+              <ul id="overview-stats" class="staff-stats" aria-label="Schedule totals"></ul>
+              <p class="staff-hint">Games below don’t match what the other school entered, so they aren’t on the conference calendar yet. Fix the detail shown in red.</p>
+              <ul id="link-list" class="game-list staff-attention"></ul>
+            </section>
           </section>
           <section id="staff-transportation-panel" class="staff-panel prose" aria-labelledby="transportation-title" hidden>
             <h3 id="transportation-title" tabindex="-1">Transportation</h3>

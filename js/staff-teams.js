@@ -1,7 +1,7 @@
 // Teams tab: manage school teams and levels, then see each team's schedule and posting status.
 // It reads what the other controllers already loaded and sends every change through their existing steps.
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
-  openGame, addGame, reviewTeam, unpublishTeam, editCoach, addCoach }) {
+  openGame, addGame, importFor = () => {}, reviewTeam, unpublishTeam, editCoach, addCoach }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -318,6 +318,8 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     else if (group?.pending_count) stateLine.append(' Families still see the earlier version.');
     const actions = node('div', undefined, 'actions');
     actions.append(button('Add game', 'primary', () => addGame(team)));
+    // Season setup for this one team: its whole schedule from a CSV or PDF.
+    actions.append(button('Import schedule', 'secondary', () => importFor(team)));
     if (group) {
       const publish = button('Post schedule', 'secondary', () => reviewTeam(team.key));
       publish.disabled = Boolean(group.published_at && !group.pending_count);

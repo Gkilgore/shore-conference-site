@@ -2,7 +2,7 @@
 
 **Environment correction, December 5, 2026:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Historical results below retain their original scope and dates. Future migration rehearsals, fictional seeds and fixture tests belong in a separate local/test environment; production changes require Greg's explicit authorization.
 
-**Calendar** shows the school's games by date; clicking one shows its details, with **Edit game** for ADs, and clicking an empty day adds a game on that date. **Schedule** is where ADs pick a team, see its games in a table, and add, edit or import games; games that don't match the other school's entry are flagged on their row. The game editor opens as a pop-up over either tab. The game editor offers sports from the school's team list, then limits gender and level to listed teams; it fills in the team's season automatically. Start time can be marked **TBD** until it is announced. **Transportation** lists upcoming away games with a bus departure and lets an AD save the transportation contact. Saving a scheduled game with a bus departure sends the details to that contact and copies the AD. No transportation confirmation is required; bus confirmation does not determine the game's Scheduled, Postponed or Canceled status.
+**Schedule** (December 7: the old Calendar and Schedule tabs merged) is for day-to-day work. It opens on **Month** on desktops and on **List** (from today on) on phones, as the public calendar does, with the other views a click away, and filters by **Season** and **Team** (the school's own teams). **Add game** starts a game for the team picked in the filters; each game has **Edit**, and its time and bus time can be changed in place. Clicking an empty day in Month adds a game on that date. **My Teams** is for setting up a season: **Import schedules** (CSV or PDF, a file of many teams), **Copy schedule**, **Add a team**, and on each team's page **Add game**, **Import schedule** (that team only), **Post schedule** and **Take down…**. Games that don't match the other school's entry are flagged on their row. The game editor opens as a pop-up over either tab. The game editor offers sports from the school's team list, then limits gender and level to listed teams; it fills in the team's season automatically. Start time can be marked **TBD** until it is announced. **Transportation** lists upcoming away games with a bus departure and lets an AD save the transportation contact. Saving a scheduled game with a bus departure sends the details to that contact and copies the AD. No transportation confirmation is required; bus confirmation does not determine the game's Scheduled, Postponed or Canceled status.
 
 ## Saved schools
 
@@ -37,7 +37,7 @@ A matched game that either school publishes as Postponed or Canceled stays on th
 
 ## CSV import
 
-Use **Import games** on the Schedule tab, then **Download template**. The columns are:
+Use **Import schedules** on My Teams (or **Import schedule** on a team's page), then **Download template**. The columns are:
 
 `date, start_time, sport, gender, level, season, home_away, opponent, location, status, bus_departure, pickup_location, early_dismissal_time, return_time, transport_notes, notes`
 

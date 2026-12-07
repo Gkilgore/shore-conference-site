@@ -1,6 +1,6 @@
 # Schedule import formats
 
-The Import games screen reads CSV files in more than one layout. Each layout is an entry in the `importFormats` list at the top of `js/staff-import.js`.
+The Import schedules screen (My Teams) reads CSV files in more than one layout. Each layout is an entry in the `importFormats` list at the top of `js/staff-import.js`.
 
 ## What the importer looks for
 

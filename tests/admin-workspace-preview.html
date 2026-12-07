@@ -194,7 +194,7 @@ for (const [tab, panel] of [['staff-schedule-tab','staff-schedule-panel'], ['sta
   check(panel + ' no page overflow', document.documentElement.scrollWidth <= innerWidth);
   check(panel + ' SC logo', get('workspace-logo').src.endsWith('/shore-conference.svg') && !get('workspace-logo').hidden);
 }
-check('games tab label says Schedule', get('staff-games-tab').textContent === 'Schedule');
+check('one Schedule tab: the calendar and the old team table are merged', get('staff-schedule-tab').textContent === 'Schedule' && !get('staff-games-tab') && !get('staff-games-panel'));
 get('staff-access-search').value = 'marlboro';
 const controls = ['email', 'name', 'role', 'school', 'submit'].map(id => get('staff-access-' + id).getBoundingClientRect());
 check('access controls aligned on desktop', innerWidth < 1100 || controls.every(box => Math.abs(box.bottom - controls[0].bottom) < 1));
@@ -216,7 +216,7 @@ check('AD preview uses school logo', get('workspace-logo').src.includes('marlbor
 get('view-as').value = 'office';
 get('view-as').dispatchEvent(new Event('change'));
 await new Promise(resolve => setTimeout(resolve, 100));
-for (const tab of ['staff-schedule-tab', 'staff-games-tab']) {
+for (const tab of ['staff-schedule-tab']) {
   get(tab).click();
   await new Promise(resolve => setTimeout(resolve, 100));
   check('conference admin ' + tab + ' keeps SC logo and name', get('workspace-logo').src.endsWith('/shore-conference.svg') &&
@@ -232,6 +232,47 @@ if (selected) get('staff-' + selected + '-tab').click();
 get('view-as').value = 'ad:marlboro';
 get('view-as').dispatchEvent(new Event('change'));
 await new Promise(resolve => setTimeout(resolve, 200));
+get('staff-schedule-tab').click();
+await new Promise(resolve => setTimeout(resolve, 100));
+// Month on desktops; phones open on the list, as on the public calendar.
+const phoneView = matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 1000px)').matches;
+check('Schedule opens on Month on desktop and on the list on phones', phoneView
+  ? !get('schedule-list').hidden && document.querySelector('#calendar .fc-listMonth-button')?.classList.contains('fc-button-active')
+  : get('schedule-list').hidden && document.querySelector('#calendar .fc-dayGridMonth-button')?.classList.contains('fc-button-active'));
+check('Schedule has Add game and no import or copy', !get('add-calendar-game').hidden && get('staff-schedule-panel').contains(get('add-calendar-game')) &&
+  !get('staff-schedule-panel').contains(get('import-games')) && !get('staff-schedule-panel').contains(get('copy-schedule-button-teams')));
+// My Teams holds season setup: import, copy, add a team, then review and post.
+get('staff-teams-tab').click();
+await new Promise(resolve => setTimeout(resolve, 150));
+check('My Teams holds Import schedules, Copy schedule and Add a team', get('teams-title').textContent === 'My Teams' &&
+  ['import-games', 'copy-schedule-button-teams', 'team-add-toggle'].every(id => get('staff-teams-panel').contains(get(id)) && !get(id).hidden) &&
+  get('staff-teams-panel').contains(get('import-section')));
+check('Add a team is folded away until asked for', get('team-form').hidden && get('team-add-toggle').getAttribute('aria-expanded') === 'false');
+get('team-add-toggle').click();
+check('Add a team opens its form', !get('team-form').hidden && get('team-add-toggle').getAttribute('aria-expanded') === 'true');
+get('team-add-toggle').click();
+get('import-games').click();
+check('Import schedules opens for files of many teams', !get('import-section').hidden && get('import-title').textContent === 'Import schedules' &&
+  /posts the games to the public schedule/.test(get('import-hint').textContent));
+get('import-games').click();
+check('Import schedules closes again', get('import-section').hidden);
+// Open the first single team (a sport row with several teams only folds open).
+for (const row of [...document.querySelectorAll('#team-list .team-row')]) {
+  row.click();
+  await new Promise(resolve => setTimeout(resolve, 60));
+  if (!get('team-detail').hidden) break;
+}
+const teamImport = [...get('team-detail').querySelectorAll('button')].find(item => item.textContent === 'Import schedule');
+check('a team page offers Import schedule beside Add game', Boolean(teamImport) &&
+  [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === 'Add game'));
+teamImport?.click();
+await new Promise(resolve => setTimeout(resolve, 50));
+check('a team page import is for that team', !get('import-section').hidden && /^Import .+ schedule$/.test(get('import-title').textContent) &&
+  /this team’s games/.test(get('import-hint').textContent));
+check('My Teams import no page overflow', document.documentElement.scrollWidth <= innerWidth);
+get('import-clear').click?.();
+get('import-games').click();
+get('import-games').click();
 get('staff-schedule-tab').click();
 await new Promise(resolve => setTimeout(resolve, 100));
 const gameSportSelect = document.querySelector('#game-form [name="sport"]');

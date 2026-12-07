@@ -11,7 +11,7 @@ The AD import system now accepts PDF files containing sports schedules. When an 
 - Navigate to the admin page
 - Authenticate with your school credentials
 - Go to the **Schedule** tab
-- Find the **Import games** section
+- Open **My Teams** and choose **Import schedules**
 
 ### 2. Upload a PDF
 - Click "CSV or PDF files" to select a file
