@@ -1475,6 +1475,15 @@ function startStaffSchedule(client, invite) {
     // A blank game for the same team, with what was just saved named at the top so the AD can keep count.
     const team = { sport: input.sport, gender: input.gender, level: input.level, season: input.season };
     addGameFor(team);
+    // Games set at one meeting often share a start time, and home games a venue: both are filled in, still editable.
+    if (input.start_time) fields.start_time.value = String(input.start_time).slice(0, 5);
+    else { startTimeTbd.checked = true; syncStartTime(); }
+    if (input.home_away === 'Home' && input.location) {
+      fields.home_away.value = 'Home';
+      venues.sync(input.location);
+      syncBusSection({ venueChanged: true });
+    }
+    dirty = false;
     const opponent = chosenOpponent.name ?? input.opponent_name ?? '';
     formStatus.textContent = message + ' Saved: ' + weekdayFormat.format(new Date(input.game_date + 'T12:00')) +
       (opponent ? (input.home_away === 'Home' ? ' vs. ' : ' at ') + opponent : '') + '. Add the next ' +

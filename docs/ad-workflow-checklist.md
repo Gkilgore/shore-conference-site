@@ -157,7 +157,7 @@ ADs found the separate Calendar and Schedule tabs confusing, with season setup (
 
 ## December 7: Save and add another (Alexa)
 
-ADs enter a season's games in one sitting after the scheduling meeting. The game editor's **Save and add another** saves and posts the game, then opens a blank game for the same team with the date ready, and names the game just saved ("Saved: Tue, Jan 5 vs. Colts Neck. Add the next Girls Varsity Soccer game."). It shows only when adding a game.
+ADs enter a season's games in one sitting after the scheduling meeting. The game editor's **Save and add another** saves and posts the game, then opens a new game for the same team with the date ready, the same start time and, after a home game, the same venue, and names the game just saved ("Saved: Tue, Jan 5 vs. Colts Neck. Add the next Girls Varsity Soccer game."). It shows only when adding a game.
 
-- Ask ADs: should the next game also keep the start time or venue, or only the team?
+- The start time and home venue carry over too (Alexa, December 7). Away venues don't, since each away game is somewhere else.
 
