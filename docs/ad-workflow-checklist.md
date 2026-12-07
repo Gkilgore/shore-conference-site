@@ -155,3 +155,9 @@ ADs found the separate Calendar and Schedule tabs confusing, with season setup (
 - Posting is unchanged: saving a game, an import or a copied schedule posts it straight away (see `posting-on-save.md`). A "save without posting" option for imports was considered and dropped (Alexa, December 7), so the database is unchanged.
 - Ask ADs: is Month the right first view on a desktop, and do they find Import schedules in My Teams without help?
 
+## December 7: Save and add another (Alexa)
+
+ADs enter a season's games in one sitting after the scheduling meeting. The game editor's **Save and add another** saves and posts the game, then opens a blank game for the same team with the date ready, and names the game just saved ("Saved: Tue, Jan 5 vs. Colts Neck. Add the next Girls Varsity Soccer game."). It shows only when adding a game.
+
+- Ask ADs: should the next game also keep the start time or venue, or only the team?
+

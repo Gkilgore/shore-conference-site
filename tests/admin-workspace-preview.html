@@ -318,6 +318,17 @@ check('unchecking TBD restores required start time entry',
   !gameStartTime.disabled && gameStartTime.required);
 check('game editor has no transportation confirmation field',
   !document.querySelector('#game-form [name="bus_confirmed"]') && !document.getElementById('tournament-bus-confirmed'));
+// Save and add another: offered when adding a game, not when editing one.
+get('add-calendar-game').click();
+await new Promise(resolve => setTimeout(resolve, 50));
+check('adding a game offers Save and add another', !get('save-add-another').hidden && get('save-add-another').type === 'submit');
+get('close-game-editor').click();
+await new Promise(resolve => setTimeout(resolve, 50));
+scheduleAgenda.querySelector('.schedule-agenda-actions button')?.click();
+await new Promise(resolve => setTimeout(resolve, 50));
+check('editing a game hides Save and add another', get('game-form-title').textContent === 'Edit game' && get('save-add-another').hidden);
+get('close-game-editor').click();
+await new Promise(resolve => setTimeout(resolve, 50));
 check('agenda uses the available width', scheduleAgenda.getBoundingClientRect().width >= get('schedule-list').clientWidth);
 const gameTimeButton = scheduleAgenda.querySelector('.quick-edit-time[aria-label^="Edit game time"]');
 check('AD list has an inline game-time control', Boolean(gameTimeButton));
