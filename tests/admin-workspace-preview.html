@@ -250,7 +250,7 @@ check('Add a team opens its form', !get('team-form').hidden && get('team-add-tog
 get('team-add-toggle').click();
 get('import-games').click();
 check('Import schedules opens for files of many teams', !get('import-section').hidden && get('import-title').textContent === 'Import schedules' &&
-  /saved for your review/.test(get('import-hint').textContent));
+  /posts the games to the public schedule/.test(get('import-hint').textContent));
 get('import-games').click();
 check('Import schedules closes again', get('import-section').hidden);
 // Open the first single team (a sport row with several teams only folds open).

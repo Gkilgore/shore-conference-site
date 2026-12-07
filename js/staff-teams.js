@@ -318,7 +318,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     else if (group?.pending_count) stateLine.append(' Families still see the earlier version.');
     const actions = node('div', undefined, 'actions');
     actions.append(button('Add game', 'primary', () => addGame(team)));
-    // Season setup for this one team: its whole schedule from a CSV or PDF, waiting for review before posting.
+    // Season setup for this one team: its whole schedule from a CSV or PDF.
     actions.append(button('Import schedule', 'secondary', () => importFor(team)));
     if (group) {
       const publish = button('Post schedule', 'secondary', () => reviewTeam(team.key));

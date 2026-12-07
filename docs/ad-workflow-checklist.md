@@ -152,6 +152,6 @@ ADs found the separate Calendar and Schedule tabs confusing, with season setup (
 
 - **Schedule** merges the old Calendar and Schedule tabs and opens on **List**, from today on. Season and Team filters, **Add game** for the picked team, **Edit** and in-place time changes on every game. The old `#games` address opens Schedule.
 - **My Teams** holds season setup: **Import schedules**, **Copy schedule** and **Add a team** (folded away until asked for; open for a school with no teams). Each team's page adds **Import schedule** beside Add game, Post schedule and Take down.
-- Imports and copied schedules are saved for review and posted from My Teams; single games still post on save. Needs `20261207000100_import_review_before_posting.sql` (see `posting-on-save.md`).
+- Posting is unchanged: saving a game, an import or a copied schedule posts it straight away (see `posting-on-save.md`). A "save without posting" option for imports was considered and dropped (Alexa, December 7), so the database is unchanged.
 - Ask ADs: is List the right first view, and do they find Import schedules in My Teams without help?
 

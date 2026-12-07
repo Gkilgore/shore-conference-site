@@ -93,7 +93,7 @@ It works whether or not the newer draft migrations are applied. Coaches and the 
 
 `supabase/drafts/20261126000100_tournament_info.sql` is also a draft for Greg. It lets a tournament keep its "Rules and dates" section (see `docs/tournaments-design.md`). Run it in the test project, then save a tournament with a rules link and one unconfirmed date, review it, publish it, and confirm the public tournament page shows the link and no unconfirmed date. Confirm a tournament saved before the migration does not show as changed.
 
-Since November 12, saving a game posts it; see `posting-on-save.md`. Since December 7, an import or a copied schedule is saved for review instead and posted from My Teams (see that file). Anything above that mentions drafts or publishing describes the earlier workflow.
+Since November 12, saving or importing posts the game; see `posting-on-save.md`. Anything above that mentions drafts or publishing describes the earlier workflow.
 
 **Historical database steps completed November 12 in ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production):** `20261113005221_delete_staff_game.sql`, then `20261113005231_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow, not authorization to replay migrations.
 

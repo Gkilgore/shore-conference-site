@@ -488,7 +488,7 @@ async function previewScheduleFiles(files, check, teamInfo) {
 }
 
 function startStaffImport(client, { currentSchool, schools, opponents = () => [], existingGames, onImported, sendTransportationEmail,
-  getSelectedTeam = () => null, waitingFor = async ids => ({ ok: true, ids: new Set(ids) }), reviewGames = async () => false }) {
+  getSelectedTeam = () => null, post = async () => ({ ok: true, held: [], heldIds: new Set() }) }) {
   const fileInput = document.getElementById('import-file');
   const template = document.getElementById('import-template');
   const summary = document.getElementById('import-summary');
@@ -501,13 +501,6 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   const resultList = document.getElementById('import-result-list');
   const resultPublic = document.getElementById('import-result-public');
   const resultDone = document.getElementById('import-result-done');
-  const resultReview = document.getElementById('import-result-review');
-  resultReview.onclick = async () => {
-    resultReview.disabled = true;
-    const opened = await reviewGames(reviewIds);
-    resultReview.disabled = false;
-    if (!opened) summary.textContent = 'Nothing is waiting: these games are already on the public schedule, or the list couldn’t load. Refresh to check.';
-  };
   let lastResult = null;
   let rows = [];
   let fileErrors = [], requestNumber = 0;
@@ -624,8 +617,6 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   }
 
   let heldNote = '';
-  // Imported games saved but not yet posted, for the Review and post button.
-  let reviewIds = [];
 
   const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
   const teamLabel = game => [game.gender, game.level, game.sport].filter(Boolean).join(' ') || 'Team not set';
@@ -641,18 +632,17 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
       entry[row.state] = (entry[row.state] ?? 0) + 1;
       teams.set(teamLabel(row.game), entry);
     }
-    // Games waiting for review are the normal result of an import, not a problem.
-    const tone = !posted && !held ? 'error' : failed || unfixed || postFailed ? 'warning' : 'success';
+    const tone = !posted && !held ? 'error' : held || failed || unfixed || postFailed ? 'warning' : 'success';
     const title = tone === 'error' ? 'Nothing was saved. Check the rows marked Failed or Needs a fix and try again.'
-      : [tone === 'success' && (held ? 'Import saved.' : 'Import complete.'),
+      : [tone === 'success' && 'Import complete.',
         plural(posted + held, 'game was', 'games were') + ' saved' + (held ? '.' : ' and posted to the public schedule.'),
-        held && plural(held, 'game is', 'games are') + ' waiting for your review before families see ' + (held === 1 ? 'it.' : 'them.'),
+        held && plural(held, 'game is', 'games are') + ' not on the public schedule yet.',
         failed && plural(failed, 'game', 'games') + ' could not be saved.',
         unfixed && plural(unfixed, 'row still needs', 'rows still need') + ' a fix.',
       ].filter(Boolean).join(' ');
     const lines = [...teams].map(([label, entry]) => label + ': ' + [
       entry.imported && plural(entry.imported, 'game', 'games') + ' posted on the public calendar',
-      entry.held && plural(entry.held, 'game', 'games') + ' saved, waiting for review',
+      entry.held && plural(entry.held, 'game', 'games') + ' saved, not public yet',
       entry.failed && plural(entry.failed, 'game', 'games') + ' could not be saved',
     ].filter(Boolean).join(' · '));
     if (held) lines.push(heldNote);
@@ -674,7 +664,6 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
       return item;
     }));
     resultPublic.hidden = !lastResult.posted;
-    resultReview.hidden = !reviewIds.length;
     resultPublic.href = 'school.html?school=' + encodeURIComponent(currentSchool().slug);
   }
   function renderEditableRow(row, rowIndex) {
@@ -685,7 +674,7 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     // Status, with the file line underneath so the AD can find the row in their spreadsheet.
     const statusTd = document.createElement('td');
     const labels = { ready: 'Ready', problem: 'Needs a fix', duplicate: 'Skipped', imported: 'Posted',
-      held: 'Saved, waiting for review', failed: 'Failed' };
+      held: 'Saved, not posted', failed: 'Failed' };
     const statusLabel = document.createElement('span');
     statusLabel.textContent = labels[state];
     const line = document.createElement('small');
@@ -868,7 +857,6 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   function reset() {
     requestNumber++;
     lastResult = null;
-    reviewIds = [];
     rows = [];
     fileErrors = [];
     editingState = {};
@@ -939,8 +927,6 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     if (sanitized.pickup_location === undefined) sanitized.pickup_location = null;
     if (sanitized.transport_notes === undefined) sanitized.transport_notes = null;
     if (sanitized.import_batch === undefined) sanitized.import_batch = null;
-    // An imported season waits for review: it is saved, not posted, and the AD posts it from My Teams.
-    sanitized.post = false;
     return sanitized;
   }
 
@@ -970,18 +956,17 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
         if (!result.ok) row.emailError = result.message;
       }
     }
-    // The games are saved, not posted, until the AD reviews them. Rows the server reports as already public (a
-    // database that still posts on save) are marked posted; the rest stay "Saved, waiting for review".
+    // Rows stay "Saved, not posted" until the server confirms they are public.
     const saved = ready.filter(row => row.state === 'held');
     let postFailed = false;
-    reviewIds = [];
     if (saved.length) {
-      summary.textContent = 'Checking what families can see…';
-      const result = await waitingFor(saved.map(row => row.id));
+      summary.textContent = 'Posting ' + saved.length + (saved.length === 1 ? ' game…' : ' games…');
+      const result = await post(saved.map(row => row.id));
       if (!active || request !== requestNumber) return;
-      if (result.ok) saved.forEach(row => { if (!result.ids.has(row.id)) row.state = 'imported'; });
-      reviewIds = saved.filter(row => row.state === 'held').map(row => row.id);
-      heldNote = 'Families can’t see these games yet. Choose Review and post to check them and put them on the public schedule.';
+      postFailed = !result.ok;
+      if (result.ok) saved.forEach(row => { if (!result.heldIds.has(row.id)) row.state = 'imported'; });
+      heldNote = !result.ok ? 'Posting didn’t go through. The games are saved. Open Teams and choose Post schedule for each team.'
+        : 'Open Teams and choose Post schedule for ' + result.held.join(', ') + '. Those teams have other games that aren’t public, so nothing was posted for them.';
     }
     fileInput.disabled = false;
     clear.disabled = false;
@@ -1002,7 +987,7 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     stop() {
       active = false;
       requestNumber++;
-      fileInput.onchange = template.onclick = saveBtn.onclick = clear.onclick = resultDone.onclick = resultReview.onclick = null;
+      fileInput.onchange = template.onclick = saveBtn.onclick = clear.onclick = resultDone.onclick = null;
     },
   };
 }

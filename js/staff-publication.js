@@ -1,6 +1,7 @@
-// Posts saved games to the public schedule. A single game added or changed posts straight away. An imported
-// season is saved without posting and waits for the AD to review it here: the reviewed dialog posts a team's
-// held-back games together, and also takes a team's schedule down.
+// Posts saved games to the public schedule. Saving or importing posts straight away; there is no draft step.
+// The database still keeps a working copy and a public copy of each game, so this controller copies one to
+// the other right after a save. A reviewed dialog remains for two deliberate actions: posting a team's
+// held-back games together, and taking a team's schedule down.
 function startStaffPublication(client, currentSchool, { canEdit = () => true, schools = () => [], onPublished = () => {} } = {}) {
   const dialog = document.getElementById('publication-dialog');
   const dialogTitle = document.getElementById('publication-dialog-title');
@@ -156,22 +157,6 @@ function startStaffPublication(client, currentSchool, { canEdit = () => true, sc
   return {
     load, states, post,
     groups: () => groups,
-    // Which of these games are saved but not public yet (an import waiting for review). Unknown counts as waiting.
-    async waitingFor(ids) {
-      const want = new Set(ids);
-      if (!await load()) return { ok: false, ids: want };
-      const out = new Set();
-      for (const group of groups) for (const entry of group.games) if (want.has(entry.id) && waiting(group, entry)) out.add(entry.id);
-      return { ok: true, ids: out };
-    },
-    // Opens the reviewed dialog for every team with one of these games waiting, so an import posts in one step.
-    async reviewGames(ids) {
-      const want = new Set(ids);
-      if (!await load()) return false;
-      const chosen = groups.filter(group => group.games.some(entry => want.has(entry.id) && waiting(group, entry)));
-      if (chosen.length) preview(chosen, false);
-      return chosen.length > 0;
-    },
     async reviewTeam(teamKey, withdraw = false) {
       if (!await load()) return;
       const group = groups.find(item => key(item) === teamKey);

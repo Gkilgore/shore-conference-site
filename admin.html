@@ -152,7 +152,7 @@
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>
-            <p class="staff-hint teams-intro">Set up each season here: add teams, import or copy their schedules, then review and post them. Day-to-day changes are on Schedule.</p>
+            <p class="staff-hint teams-intro">Set up each season here: add teams, and import or copy their schedules. Day-to-day changes are on Schedule.</p>
             <p id="teams-status" role="status"></p>
             <div class="actions teams-actions">
               <button id="import-games" class="button primary" type="button" aria-expanded="false" aria-controls="import-section">Import schedules</button>
@@ -162,7 +162,7 @@
             <p id="games-feedback" role="status"></p>
             <section id="import-section" class="staff-section import-panel" aria-labelledby="import-title" hidden>
                 <h4 id="import-title" tabindex="-1">Import schedules</h4>
-                <p id="import-hint" class="staff-hint">Choose one or more CSV or PDF files and check the rows. Imported games are saved for your review; families see them once you post.</p>
+                <p id="import-hint" class="staff-hint">Choose one or more CSV or PDF files and check the rows. Importing posts the games to the public schedule.</p>
                 <div class="import-controls">
                   <label>CSV or PDF files <input id="import-file" type="file" accept=".csv,text/csv,.pdf,application/pdf" multiple></label>
                   <button id="import-upload" class="button primary" type="button" disabled>Upload</button>
@@ -174,8 +174,7 @@
                   <ul id="import-result-list" class="import-result-list"></ul>
                   <div class="actions">
                     <a id="import-result-public" class="button secondary" target="_blank" rel="noopener" hidden>View public calendar</a>
-                    <button id="import-result-review" class="button primary" type="button" hidden>Review and post</button>
-                  <button id="import-result-done" class="button secondary" type="button">Import another file</button>
+                                      <button id="import-result-done" class="button secondary" type="button">Import another file</button>
                   </div>
                 </div>
                 <ul id="import-file-errors" class="staff-hint" hidden></ul>
@@ -186,7 +185,7 @@
                   </table>
                 </div>
                 <div class="actions">
-                  <button id="import-save" class="button primary" type="button" hidden>Import games</button>
+                  <button id="import-save" class="button primary" type="button" hidden>Import and post games</button>
                   <button id="import-clear" class="button secondary" type="button" hidden>Clear</button>
                 </div>
             </section>

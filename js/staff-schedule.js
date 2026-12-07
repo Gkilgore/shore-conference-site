@@ -129,22 +129,19 @@ function startStaffSchedule(client, invite) {
     teams: () => teams.all(),
     games: () => allGames,
     homeVenues: () => venues.homeNames(),
-    // Copied games wait for review, like an import; the review opens as soon as the copy finishes.
-    post: ids => publication.waitingFor(ids),
-    onCopied: async (copied, failed, waiting, ids = []) => {
-      const held = waiting?.ids?.size ?? 0;
+    post: ids => publication.post(ids),
+    onCopied: (copied, failed, posted) => {
       feedback(copied + ' game' + (copied === 1 ? '' : 's') + ' copied' + (failed ? '. ' + failed + ' failed.' : '.') +
-        (held ? ' Families can’t see ' + (held === 1 ? 'it' : 'them') + ' yet: check the schedule, then choose Post.' : ''));
-      await loadGames();
+        (posted && !posted.ok ? ' They are saved but not posted. Open My Teams and choose Post schedule.'
+          : posted?.held?.length ? ' Open My Teams and choose Post schedule for ' + posted.held.join(', ') + '.' : ''));
+      loadGames();
       teams.render();
-      if (held) publication.reviewGames(ids);
     },
   });
   importer = startStaffImport(client, {
     currentSchool, schools: () => schools, opponents: () => opponents.directory(), existingGames: () => allGames,
     onImported: date => { feedback(''); loadGames(date); },
-    waitingFor: ids => publication.waitingFor(ids),
-    reviewGames: ids => publication.reviewGames(ids),
+    post: ids => publication.post(ids),
     sendTransportationEmail: id => transportation.sendForSavedGame(id),
     getSelectedTeam: () => importTeam,
   });
@@ -1103,7 +1100,7 @@ function startStaffSchedule(client, invite) {
     importTitle.textContent = team ? 'Import ' + team.label + ' schedule' : 'Import schedules';
     importHint.textContent = (team ? 'Choose a CSV or PDF of this team’s games and check the rows.'
       : 'Choose one or more CSV or PDF files and check the rows.') +
-      ' Imported games are saved for your review; families see them once you post.';
+      ' Importing posts the games to the public schedule.';
     if (teamsPanel.hidden) openTeams(false);
     showTeamForm(false);
     showImport(true);
@@ -1461,7 +1458,7 @@ function startStaffSchedule(client, invite) {
     leaveEditor();
     const { posted, transportationEmail } = completion;
     const savedMessage = !posted.ok ? 'Game saved, but it didn’t post. Open My Teams and choose Post schedule for its team.'
-      : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games waiting for review. Open My Teams and choose Post schedule to post them together.'
+      : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games that aren’t public. Open My Teams and choose Post schedule to post them together.'
       : 'Game posted.';
     feedback(savedMessage + (transportationEmail?.ok ? ' Transportation email sent.'
       : transportationEmail ? ' Transportation email not sent: ' + transportationEmail.message : ''));
