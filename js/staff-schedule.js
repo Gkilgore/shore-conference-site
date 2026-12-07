@@ -9,7 +9,6 @@ function startStaffSchedule(client, invite) {
   const roleLabels = { ad: 'Athletic director', conference_office: 'Conference admin', site_admin: 'Site admin' };
   const publicLink = document.getElementById('public-page-link');
   const importButton = document.getElementById('import-games');
-  const copyScheduleButton = document.getElementById('copy-schedule-button');
   const copyScheduleButtonTeams = document.getElementById('copy-schedule-button-teams');
   const unpublishedBar = document.getElementById('unpublished-bar');
   const discardDialog = document.getElementById('discard-dialog');
@@ -50,13 +49,16 @@ function startStaffSchedule(client, invite) {
   const scheduleList = document.getElementById('schedule-list');
   const addGame = document.getElementById('add-calendar-game');
   const scheduleTab = document.getElementById('staff-schedule-tab');
-  const gamesTab = document.getElementById('staff-games-tab');
-  const gamesPanel = document.getElementById('staff-games-panel');
   const opponentsTab = document.getElementById('staff-opponents-tab');
   const opponentsPanel = document.getElementById('staff-opponents-panel');
   const gamesFeedback = document.getElementById('games-feedback');
-  const gamesNext = document.getElementById('games-next');
   const importSection = document.getElementById('import-section');
+  const importTitle = document.getElementById('import-title');
+  const importHint = document.getElementById('import-hint');
+  const teamAddToggle = document.getElementById('team-add-toggle');
+  const teamForm = document.getElementById('team-form');
+  // The team an import is for, when it was started from that team in My Teams; null for a file of many teams.
+  let importTeam = null;
   const teamsTab = document.getElementById('staff-teams-tab');
   const teamsPanel = document.getElementById('staff-teams-panel');
   // Where the game editor was opened from, so closing it returns there.
@@ -83,7 +85,7 @@ function startStaffSchedule(client, invite) {
   const overview = startStaffOverview(client, {
     currentSchool, gameTitle, canEdit: () => canEdit,
     openEditor: game => openEditor(game),
-    onLinks: () => teamSchedule?.render(),
+    onLinks: () => teams.render(),
   });
   const coachesTab = document.getElementById('staff-coaches-tab');
   const coachesPanel = document.getElementById('staff-coaches-panel');
@@ -116,38 +118,37 @@ function startStaffSchedule(client, invite) {
     filterValues: () => Object.fromEntries(new FormData(filterForm)),
     openGame: game => openEditor(game),
     addGame: team => addGameFor(team),
+    importFor: team => startImport(team),
     reviewTeam: key => publication.reviewTeam(key),
     unpublishTeam: key => publication.reviewTeam(key, true),
     editCoach: id => { openCoaches(false); coachList.edit(id); },
     addCoach: team => { openCoaches(false); coachList.addFor(team); },
-  });
-  const teamSchedule = startStaffTeamSchedule({
-    teams: () => teams.all(), links: () => overview.links(), states: () => publication.states(),
-    schoolName: slug => schools.find(school => school.slug === slug)?.name,
-    openGame: game => openEditor(game), canEdit: () => canEdit,
   });
   const copySchedule = startStaffCopySchedule(client, {
     currentSchool,
     teams: () => teams.all(),
     games: () => allGames,
     homeVenues: () => venues.homeNames(),
-    post: ids => publication.post(ids),
-    onCopied: (copied, failed, posted) => {
+    // Copied games wait for review, like an import; the review opens as soon as the copy finishes.
+    post: ids => publication.waitingFor(ids),
+    onCopied: async (copied, failed, waiting, ids = []) => {
+      const held = waiting?.ids?.size ?? 0;
       feedback(copied + ' game' + (copied === 1 ? '' : 's') + ' copied' + (failed ? '. ' + failed + ' failed.' : '.') +
-        (posted && !posted.ok ? ' They are saved but not posted. Open Teams and choose Post schedule.'
-          : posted?.held?.length ? ' Open Teams and choose Post schedule for ' + posted.held.join(', ') + '.' : ''));
-      loadGames();
+        (held ? ' Families can’t see ' + (held === 1 ? 'it' : 'them') + ' yet: check the schedule, then choose Post.' : ''));
+      await loadGames();
       teams.render();
+      if (held) publication.reviewGames(ids);
     },
   });
   importer = startStaffImport(client, {
     currentSchool, schools: () => schools, opponents: () => opponents.directory(), existingGames: () => allGames,
-    onImported: date => { feedback(''); gamesNext.hidden = false; loadGames(date); },
-    post: ids => publication.post(ids),
+    onImported: date => { feedback(''); loadGames(date); },
+    waitingFor: ids => publication.waitingFor(ids),
+    reviewGames: ids => publication.reviewGames(ids),
     sendTransportationEmail: id => transportation.sendForSavedGame(id),
-    getSelectedTeam: () => teamSchedule.selected(),
+    getSelectedTeam: () => importTeam,
   });
-  // Add game starts with a team filled in, from My Teams or the Schedule tab's picker.
+  // Add game starts with a team filled in: the team open in My Teams, or the team picked in the Schedule filters.
   function addGameFor(team) {
     openEditor(null);
     if (!team) return;
@@ -249,7 +250,8 @@ function startStaffSchedule(client, invite) {
   // Each tab has its own address (admin.html#teams), so the browser's Back and Forward buttons move
   // between tabs instead of leaving the dashboard, and a refresh reopens the same tab.
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
-  const addressTabs = { schedule: scheduleTab, games: gamesTab, teams: teamsTab, opponents: opponentsTab,
+  // "games" was the old Schedule table; its address now opens the Schedule tab.
+  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: opponentsTab,
     transportation: transportationTab, settings: settingsTab, tournaments: tournamentsTab,
     documents: documentsTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
@@ -453,8 +455,6 @@ function startStaffSchedule(client, invite) {
     unpublishedBar.hidden = !count;
     document.getElementById('unpublished-text').textContent = count === 1
       ? '1 game isn’t on the public schedule. It’s outlined below.' : count + ' games aren’t on the public schedule. They’re outlined below.';
-    document.getElementById('games-unpublished').hidden = !count;
-    document.getElementById('games-unpublished-text').textContent = count === 1 ? '1 game isn’t on the public schedule.' : count + ' games aren’t on the public schedule.';
   }
 
   function askToLeave(action) {
@@ -470,12 +470,10 @@ function startStaffSchedule(client, invite) {
     const showTournaments = !tournamentsPanel.hidden;
     const showCoaches = canEdit && !coachesPanel.hidden;
     const showTeams = canEdit && !teamsPanel.hidden;
-    const showGames = !gamesPanel.hidden;
     showImport(false);
+    showTeamForm(false);
     gamesFeedback.textContent = '';
-    gamesNext.hidden = true;
     teams.reset();
-    teamSchedule.reset();
     teamsTab.hidden = !canEdit;
     transportation.reset();
     publication.reset();
@@ -499,7 +497,6 @@ function startStaffSchedule(client, invite) {
     scheduleFeedback.textContent = '';
     addGame.hidden = !canEdit;
     importButton.hidden = !canEdit;
-    if (copyScheduleButton) copyScheduleButton.hidden = !canEdit;
     transportationTab.hidden = !canEdit;
     settingsTab.hidden = false;
     opponentsTab.hidden = !canEdit;
@@ -508,7 +505,6 @@ function startStaffSchedule(client, invite) {
     if (showContact) openTransportation(false);
     if (showCoaches) openCoaches(false);
     if (showTeams) openTeams(false);
-    if (showGames) openGames(false);
     else if (!canEdit && !teamsPanel.hidden) showSchedule();
     if (showSettings) openSettings(false);
     if (showOpponents) openOpponents(false);
@@ -552,7 +548,6 @@ function startStaffSchedule(client, invite) {
     refreshGameSports(activeGame?.teams ?? { sport: fields.sport.value, gender: fields.gender.value,
       level: fields.level.value, season: fields.season.value });
     teams.render();
-    teamSchedule.render();
     // The Team filter now also lists teams with no games yet.
     fillTeamFilters();
   }
@@ -698,9 +693,10 @@ function startStaffSchedule(client, invite) {
       showDetails = createGameDetails(calendarTarget, { schoolColors: true,
         onEdit: event => openEditor(event.extendedProps.game), canEdit: () => canEdit });
       calendar = new FullCalendar.Calendar(calendarTarget, {
-        initialView: preferredCalendarView(),
+        // The AD's schedule opens on the list (from today on); Month and Day are a click away.
+        initialView: 'listMonth',
         headerToolbar: {
-          start: 'title', center: 'dayGridMonth,listMonth,listDay filtersToggle', end: 'today prev,next',
+          start: 'title', center: 'listMonth,dayGridMonth,listDay filtersToggle', end: 'today prev,next',
         },
         customButtons: { filtersToggle: { text: 'Filters', click: () => filtersToggle.click() } },
         views: {
@@ -759,7 +755,6 @@ function startStaffSchedule(client, invite) {
       calendarTarget.hidden = false;
       list.hidden = true;
       calendar.render();
-      stopFollowingView = followPreferredView(calendar);
     }
     calendar.batchRendering(() => {
       calendar.getEventSources().forEach(source => source.remove());
@@ -1050,7 +1045,7 @@ function startStaffSchedule(client, invite) {
 
   // Hides every panel and clears the selected tab; each opener then shows its own panel.
   function hidePanels() {
-    for (const [panel, tab] of [[schedulePanel, scheduleTab], [gamesPanel, gamesTab], [teamsPanel, teamsTab],
+    for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
       [documentsPanel, documentsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
@@ -1067,14 +1062,13 @@ function startStaffSchedule(client, invite) {
     selector.parentElement.hidden = false;
     addGame.hidden = !canEdit;
     importButton.hidden = !canEdit;
-    if (copyScheduleButton) copyScheduleButton.hidden = !canEdit;
     if (copyScheduleButtonTeams) copyScheduleButtonTeams.hidden = !canEdit;
     setHeading();
     closeEditorDialog();
     filterForm.hidden = true;
   }
 
-  // The Calendar tab. Its elements keep their original "schedule" ids.
+  // The Schedule tab: every team's games, opening on the list, for day-to-day adds and changes.
   function showSchedule(focus = false) {
     hidePanels();
     schedulePanel.hidden = false;
@@ -1092,22 +1086,34 @@ function startStaffSchedule(client, invite) {
     teamsTab.setAttribute('aria-current', 'true');
     // The Teams list is folded by sport, so it has no filters.
     filterForm.hidden = true;
+    // A school with no teams yet starts with Add a team open.
+    if (teams.loadState() === 'ready' && !teams.listedTeams().length) showTeamForm(true);
     teams.render();
     if (focus) (document.getElementById('team-title') ?? document.getElementById('teams-title')).focus();
   }
-  // Schedule: one team's games with Edit buttons, plus adding and importing. The team picker replaces the filters.
-  function openGames(focus = true) {
-    if (!selector.value) return;
-    hidePanels();
-    gamesPanel.hidden = false;
-    gamesTab.setAttribute('aria-current', 'true');
-    overview.render(visibleGames());
-    teamSchedule.render();
-    if (focus) document.getElementById('games-title').focus();
-  }
+  // Import lives in My Teams. From a team's page it is for that team (files with no team columns use it);
+  // from the top of My Teams it reads the team from each row.
   function showImport(open) {
     importSection.hidden = !open;
     importButton.setAttribute('aria-expanded', String(open));
+  }
+  function startImport(team = null) {
+    importTeam = team;
+    importer.reset();
+    importTitle.textContent = team ? 'Import ' + team.label + ' schedule' : 'Import schedules';
+    importHint.textContent = (team ? 'Choose a CSV or PDF of this team’s games and check the rows.'
+      : 'Choose one or more CSV or PDF files and check the rows.') +
+      ' Imported games are saved for your review; families see them once you post.';
+    if (teamsPanel.hidden) openTeams(false);
+    showTeamForm(false);
+    showImport(true);
+    importSection.scrollIntoView?.({ block: 'start' });
+    document.getElementById('import-file').focus();
+  }
+  // Add a team is folded away until asked for; a school with no teams yet starts with it open.
+  function showTeamForm(open) {
+    teamForm.hidden = !open;
+    teamAddToggle.setAttribute('aria-expanded', String(open));
   }
   // The editor is a pop-up over whichever tab is open, so closing it leaves the AD where they were.
   function closeEditorDialog() {
@@ -1135,7 +1141,6 @@ function startStaffSchedule(client, invite) {
     if (date) fields.game_date.value = date;
     form.hidden = false;
     if (!editorDialog.open) editorDialog.showModal();
-    gamesNext.hidden = true;
     // A new game starts at the top; an existing one is most often opened to change its date.
     (game ? fields.game_date : fields.sport).focus();
   }
@@ -1289,7 +1294,7 @@ function startStaffSchedule(client, invite) {
     applyFilters();
   }, 0);
   settingsTab.onclick = () => openSettings();
-  addGame.onclick = () => addGameFor(teamSchedule.selected());
+  addGame.onclick = () => addGameFor(filterTeam());
   // Escape asks before dropping unsaved changes, like Cancel.
   editorDialog.addEventListener('cancel', event => { event.preventDefault(); askToLeave(leaveEditor); });
   preview.onchange = selectView;
@@ -1330,20 +1335,15 @@ function startStaffSchedule(client, invite) {
     filtersToggle.setAttribute('aria-expanded', String(Boolean(open)));
     syncCalendarFilters();
   };
-  importButton.onclick = () => {
-    openGames(false);
-    showImport(true);
-    document.getElementById('import-file').focus();
-  };
-  if (copyScheduleButton) {
-    copyScheduleButton.onclick = () => copySchedule.open();
-  }
+  importButton.onclick = () => (importSection.hidden || importTeam ? startImport(null) : showImport(false));
   if (copyScheduleButtonTeams) {
     copyScheduleButtonTeams.onclick = () => copySchedule.open();
   }
-  gamesTab.onclick = () => openGames();
-  document.getElementById('games-view-schedule').onclick = () => showSchedule(true);
-  document.getElementById('games-review').onclick = () => openTeams();
+  teamAddToggle.onclick = () => {
+    const open = teamForm.hidden;
+    showTeamForm(open);
+    if (open) teamForm.querySelector('input, select')?.focus();
+  };
   scheduleTab.onclick = () => showSchedule(true);
   // Deleting is for mistakes. The public copy is removed right after the delete succeeds.
   const deleteDialog = document.getElementById('delete-game-dialog');
@@ -1460,12 +1460,11 @@ function startStaffSchedule(client, invite) {
     edit(null);
     leaveEditor();
     const { posted, transportationEmail } = completion;
-    const savedMessage = !posted.ok ? 'Game saved, but it didn’t post. Open Teams and choose Post schedule for its team.'
-      : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games that aren’t public. Open Teams and choose Post schedule to post them together.'
+    const savedMessage = !posted.ok ? 'Game saved, but it didn’t post. Open My Teams and choose Post schedule for its team.'
+      : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games waiting for review. Open My Teams and choose Post schedule to post them together.'
       : 'Game posted.';
     feedback(savedMessage + (transportationEmail?.ok ? ' Transportation email sent.'
       : transportationEmail ? ' Transportation email not sent: ' + transportationEmail.message : ''));
-    gamesNext.hidden = false;
     list.replaceChildren();
     await loadGames(input.game_date, false, savedId);
   };
@@ -1496,14 +1495,13 @@ function startStaffSchedule(client, invite) {
     opponentsTab.disabled = false;
     overview.stop();
     teams.stop();
-    teamSchedule.stop();
     importer.stop();
     coachList.stop();
     venues.stop();
     coachImport.stop();
     coachesTab.onclick = null;
     teamsTab.onclick = null;
-    gamesTab.onclick = null;
+    teamAddToggle.onclick = null;
     coachesTab.disabled = false;
     filterForm.oninput = filterForm.onreset = filterForm.onsubmit = null;
     transportationTab.onclick = null;

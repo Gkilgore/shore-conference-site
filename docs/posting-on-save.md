@@ -1,5 +1,7 @@
 # Posting on save
 
+**December 7 change (Alexa): imported seasons wait for review.** A single game added or changed still posts on save, as below. A whole-season import (**Import schedules** in My Teams) or **Copy schedule** is saved without posting: the result says the games are waiting for review and offers **Review and post**, which opens the same reviewed "Post this schedule" dialog used by **Post schedule** on a team's page. Copy schedule opens that review as soon as it finishes. The save sends `"post": false` to `save_staff_game`; `supabase/migrations/20261207000100_import_review_before_posting.sql` makes the database honor it. Until that migration is applied the database still posts every save, and the import reports its games as posted, as before.
+
 Greg's November 12 decision: for school schedules, saving a game or completing an import posts it to the public schedule. There is no Publish tab and no draft step. This replaces "Review before publishing" in the rebuild plan for AD-managed games. Tournament games keep their own review and publish steps.
 
 Status: live on `main` since November 12 (dashboard side). The delete and posting-on-save migrations were applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) on November 12, 2026. This is the production database backing the live site, not test or staging. The database rollback test passed. The earlier claim that production was untouched was incorrect; future fixtures require a separate local/test environment, and production changes require Greg's explicit authorization.

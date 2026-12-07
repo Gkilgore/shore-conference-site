@@ -2,7 +2,7 @@
 
 **Environment correction, December 5, 2026:** ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Historical results below retain their original scope and dates. Future migration rehearsals, fictional seeds and fixture tests belong in a separate local/test environment; production changes require Greg's explicit authorization.
 
-**Calendar** shows the school's games by date; clicking one shows its details, with **Edit game** for ADs, and clicking an empty day adds a game on that date. **Schedule** is where ADs pick a team, see its games in a table, and add, edit or import games; games that don't match the other school's entry are flagged on their row. The game editor opens as a pop-up over either tab. The game editor offers sports from the school's team list, then limits gender and level to listed teams; it fills in the team's season automatically. Start time can be marked **TBD** until it is announced. **Transportation** lists upcoming away games with a bus departure and lets an AD save the transportation contact. Saving a scheduled game with a bus departure sends the details to that contact and copies the AD. No transportation confirmation is required; bus confirmation does not determine the game's Scheduled, Postponed or Canceled status.
+**Schedule** (December 7: the old Calendar and Schedule tabs merged) is for day-to-day work. It opens on **List**, from today on, with **Month** and **Day** a click away, and filters by **Season** and **Team** (the school's own teams). **Add game** starts a game for the team picked in the filters; each game has **Edit**, and its time and bus time can be changed in place. Clicking an empty day in Month adds a game on that date. **My Teams** is for setting up a season: **Import schedules** (CSV or PDF, a file of many teams), **Copy schedule**, **Add a team**, and on each team's page **Add game**, **Import schedule** (that team only), **Post schedule** and **Take down…**. Games that don't match the other school's entry are flagged on their row. The game editor opens as a pop-up over either tab. The game editor offers sports from the school's team list, then limits gender and level to listed teams; it fills in the team's season automatically. Start time can be marked **TBD** until it is announced. **Transportation** lists upcoming away games with a bus departure and lets an AD save the transportation contact. Saving a scheduled game with a bus departure sends the details to that contact and copies the AD. No transportation confirmation is required; bus confirmation does not determine the game's Scheduled, Postponed or Canceled status.
 
 ## Saved schools
 
@@ -37,7 +37,7 @@ A matched game that either school publishes as Postponed or Canceled stays on th
 
 ## CSV import
 
-Use **Import games** on the Schedule tab, then **Download template**. The columns are:
+Use **Import schedules** on My Teams (or **Import schedule** on a team's page), then **Download template**. The columns are:
 
 `date, start_time, sport, gender, level, season, home_away, opponent, location, status, bus_departure, pickup_location, early_dismissal_time, return_time, transport_notes, notes`
 
@@ -93,7 +93,7 @@ It works whether or not the newer draft migrations are applied. Coaches and the 
 
 `supabase/drafts/20261126000100_tournament_info.sql` is also a draft for Greg. It lets a tournament keep its "Rules and dates" section (see `docs/tournaments-design.md`). Run it in the test project, then save a tournament with a rules link and one unconfirmed date, review it, publish it, and confirm the public tournament page shows the link and no unconfirmed date. Confirm a tournament saved before the migration does not show as changed.
 
-Since November 12, saving or importing posts the game; see `posting-on-save.md`. Anything above that mentions drafts or publishing describes the earlier workflow.
+Since November 12, saving a game posts it; see `posting-on-save.md`. Since December 7, an import or a copied schedule is saved for review instead and posted from My Teams (see that file). Anything above that mentions drafts or publishing describes the earlier workflow.
 
 **Historical database steps completed November 12 in ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production):** `20261113005221_delete_staff_game.sql`, then `20261113005231_post_on_save.sql`, then `supabase/tests/post-on-save.sql` (PASS, rolled back). See `posting-on-save.md` for compatibility changes and verification limits. Earlier draft instructions above describe the previous workflow, not authorization to replay migrations.
 

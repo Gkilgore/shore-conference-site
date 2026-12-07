@@ -121,6 +121,11 @@
 .staff-tab:focus-visible { outline-offset: -5px; outline-color: white; }
 #workspace #add-calendar-game { background: var(--school-accent); border-color: var(--ink); color: var(--accent-ink); }
 #workspace #add-calendar-game:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
+/* Schedule: Add game sits above the games. My Teams: season setup buttons sit under the heading. */
+.schedule-actions { margin: 0 0 0.75rem; }
+.teams-intro { margin: 0.25rem 0 0.75rem; }
+.teams-actions { margin: 0 0 0.75rem; }
+.teams-actions + #games-feedback:empty { display: none; }
 .staff-sidebar > div { order: -1; display: grid; gap: 0.3rem; padding: 0.75rem; border-bottom: var(--frame); }
 .staff-sidebar > div label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .staff-tab:disabled, .staff-panel .button:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -45,7 +45,7 @@ PDFs come in two types:
 
 ### Option 3: Create CSV Manually (Most Reliable)
 If OCR isn't working or you want complete control:
-1. In Shore Conference admin → Schedule → Import games → Download template
+1. In Shore Conference admin → My Teams → Import schedules → Download template
 2. Open the template CSV in Excel or Google Sheets
 3. Manually enter or copy your games from the PDF:
    - Date (YYYY-MM-DD format)

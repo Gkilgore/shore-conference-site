@@ -8,7 +8,7 @@ vm.runInContext(readFileSync(new URL('../js/staff-import.js',import.meta.url),'u
 const header='date,start_time,sport,gender,level,home_away,opponent,location';
 const row='2031-09-01,3:00 PM,Soccer,Girls,Varsity,Home,Visitor,Field';
 
-function mountImport(existingGames = [], client = {}, sendTransportationEmail, directory = [], schoolList = [], post) {
+function mountImport(existingGames = [], client = {}, sendTransportationEmail, directory = [], schoolList = [], waitingFor, reviewGames) {
   const elements = new Map();
   const makeElement = tag => ({
     tag, children: [], hidden: false, disabled: false, textContent: '',
@@ -30,7 +30,7 @@ function mountImport(existingGames = [], client = {}, sendTransportationEmail, d
   const controller = context.startStaffImport(client, {
     currentSchool: () => ({slug:'marlboro'}), schools: () => schoolList, opponents: () => directory,
     existingGames: () => existingGames,
-    onImported() {}, sendTransportationEmail, ...(post ? {post} : {}),
+    onImported() {}, sendTransportationEmail, ...(waitingFor ? {waitingFor} : {}), ...(reviewGames ? {reviewGames} : {}),
   });
   return {controller, elements};
 }
@@ -158,7 +158,8 @@ test('CSV import emails a scheduled bus and reports delivery failure without los
   // Problems sit on their own line under the game row.
   assert.match(elements.get('import-preview').tBodies[0].children[1].children[0].textContent,
     /Transportation email not sent: Transportation contact is missing/);
-  assert.match(elements.get('import-preview').tBodies[0].children[0].children[0].children[0].textContent, /Posted/);
+  // An import waits for review, so the saved game is not posted yet.
+  assert.match(elements.get('import-preview').tBodies[0].children[0].children[0].children[0].textContent, /Saved, waiting for review/);
   controller.stop();
 });
 
@@ -249,10 +250,10 @@ test('a file with no recognizable header row still names the missing columns', a
   assert.match(result.errors[0], /missing columns: date, start_time, sport, home_away, opponent, location/);
 });
 
-test('after saving, a result box says what was saved and that it is on the public schedule', async () => {
+test('a database that still posts on save: the result box says the games are on the public schedule', async () => {
   const {controller, elements} = mountImport([], {
     async rpc() { return {data:'saved-game',error:null}; },
-  });
+  }, undefined, [], [], async () => ({ok:true, ids:new Set()}));
   const input = elements.get('import-file');
   input.files = [new File([header + '\n' + row], 'one.csv')];
   await input.onchange();
@@ -264,24 +265,30 @@ test('after saving, a result box says what was saved and that it is on the publi
     'Import complete. 1 game was saved and posted to the public schedule.');
   assert.match(elements.get('import-result-list').children[0].textContent, /^Soccer: 1 game posted on the public calendar$/);
   assert.equal(elements.get('import-result-public').hidden, false);
+  assert.equal(elements.get('import-result-review').hidden, true, 'nothing to review');
   assert.equal(elements.get('import-save').hidden, true);
   elements.get('import-result-done').onclick();
   assert.equal(elements.get('import-result').hidden, true);
   controller.stop();
 });
 
-test('games saved but held back from posting show a warning naming the team to post', async () => {
+test('an import is saved without posting and waits for review, with a Review and post button', async () => {
+  const saved = [], reviewed = [];
   const {controller, elements} = mountImport([], {
-    async rpc() { return {data:'held-game',error:null}; },
-  }, undefined, [], [], async ids => ({ok:true, held:['Girls Varsity Soccer'], heldIds:new Set(ids)}));
+    async rpc(name, {input}) { saved.push(input); return {data:'held-game',error:null}; },
+  }, undefined, [], [], async ids => ({ok:true, ids:new Set(ids)}), async ids => { reviewed.push(...ids); return true; });
   const input = elements.get('import-file');
   input.files = [new File([header + '\n' + row], 'one.csv')];
   await input.onchange();
   await elements.get('import-save').onclick();
-  assert.equal(elements.get('import-result').className, 'import-result is-warning');
+  assert.equal(saved[0].post, false, 'the save asks the database not to post');
+  assert.equal(elements.get('import-result').className, 'import-result is-success');
   assert.equal(elements.get('import-result-title').textContent,
-    '1 game was saved. 1 game is not on the public schedule yet.');
-  assert.ok(elements.get('import-result-list').children.some(item => /choose Post schedule for Girls Varsity Soccer/.test(item.textContent)));
+    'Import saved. 1 game was saved. 1 game is waiting for your review before families see it.');
+  assert.ok(elements.get('import-result-list').children.some(item => /Choose Review and post/.test(item.textContent)));
   assert.equal(elements.get('import-result-public').hidden, true);
+  assert.equal(elements.get('import-result-review').hidden, false);
+  await elements.get('import-result-review').onclick();
+  assert.deepEqual(reviewed, ['held-game']);
   controller.stop();
 });

@@ -187,12 +187,14 @@ function startStaffCopySchedule(client, { currentSchool, teams, games = () => []
         status: 'Scheduled',
         notes: game.notes || null,
         ...adjust(game, choice),
+        // A copied season waits for review, like an import: saved now, posted from My Teams.
+        post: false,
       } });
       if (error) errors.push(error.message || 'Could not be saved.');
       else copied.push(data);
     }
-    // Saving posts each game when the database supports it; posting again here covers older setups.
-    const posted = copied.length ? await post(copied) : { ok: true, held: [] };
+    // The copies wait for review. A database that still posts on save has already made them public.
+    const posted = copied.length ? await post(copied) : { ok: true, ids: new Set() };
 
     confirmBtn.textContent = 'Copy schedule';
     if (errors.length) {
@@ -200,11 +202,11 @@ function startStaffCopySchedule(client, { currentSchool, teams, games = () => []
       previewContainer.textContent = (copied.length ? copied.length + ' copied. ' : '') + errors.length +
         (errors.length === 1 ? ' game' : ' games') + ' could not be copied: ' + [...new Set(errors)].join(' ');
       confirmBtn.disabled = false;
-      if (copied.length && onCopied) onCopied(copied.length, errors.length, posted);
+      if (copied.length && onCopied) onCopied(copied.length, errors.length, posted, copied);
       return;
     }
     dialog.close();
-    if (onCopied) onCopied(copied.length, 0, posted);
+    if (onCopied) onCopied(copied.length, 0, posted, copied);
   }
 
   // Enter in a field submits the form; only copy when the button is enabled.

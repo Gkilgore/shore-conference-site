@@ -145,3 +145,13 @@ Greg asked for the draft and publish step to go. Details and the plan for older 
 - Conference admins now get the School settings tab, showing only Social media.
 - Logo and colors: the current logo sits beside the upload control, and on a wide screen the preview runs the full height of the form.
 - Checked with fictional data at 1280px and 390px.
+
+## December 7: Schedule for daily changes, My Teams for season setup (Alexa)
+
+ADs found the separate Calendar and Schedule tabs confusing, with season setup (import, copy) mixed into daily work.
+
+- **Schedule** merges the old Calendar and Schedule tabs and opens on **List**, from today on. Season and Team filters, **Add game** for the picked team, **Edit** and in-place time changes on every game. The old `#games` address opens Schedule.
+- **My Teams** holds season setup: **Import schedules**, **Copy schedule** and **Add a team** (folded away until asked for; open for a school with no teams). Each team's page adds **Import schedule** beside Add game, Post schedule and Take down.
+- Imports and copied schedules are saved for review and posted from My Teams; single games still post on save. Needs `20261207000100_import_review_before_posting.sql` (see `posting-on-save.md`).
+- Ask ADs: is List the right first view, and do they find Import schedules in My Teams without help?
+
