@@ -381,23 +381,28 @@ await wait();
 get('schedule-school').value = 'marlboro';
 get('schedule-school').dispatchEvent(new Event('change'));
 await wait();
-// Calendar filters: Season and one Team list of the school's own teams, as on the public Subscribe page.
+// Schedule filters: Team (a sport for boys or girls, grouped by season) and Level.
 get('staff-schedule-tab').click();
 await wait();
 const staffFilters = get('staff-filters').elements;
 const teamOptions = () => [...staffFilters.team.options].map(option => option.textContent);
-check('the calendar filters are Season and Team', staffFilters.season && staffFilters.team && !staffFilters.sport && !staffFilters.level && !staffFilters.gender);
-check('the Team filter lists the school’s teams by name', teamOptions()[0] === 'All teams' && teamOptions().includes('Girls Varsity Soccer') &&
+const levelOptions = () => [...staffFilters.level.options].map(option => option.textContent);
+check('the Schedule filters are Team and Level', staffFilters.team && staffFilters.level && !staffFilters.season && !staffFilters.sport && !staffFilters.gender);
+check('the Team list names each sport for boys or girls, grouped by season', teamOptions()[0] === 'All teams' &&
+  teamOptions().includes('Girls Soccer') && !teamOptions().some(name => /Varsity|JV|Freshman/.test(name)) &&
   staffFilters.team.querySelector('optgroup')?.label === 'Fall');
-staffFilters.team.value = staffFilters.team.querySelector('option[value]:not([value=""])').value;
+const fallTeams = [...(staffFilters.team.querySelector('optgroup')?.children ?? [])].map(option => option.textContent);
+check('each season’s teams are in alphabetical order', fallTeams.join() === [...fallTeams].sort((a, b) => a.localeCompare(b)).join());
+staffFilters.team.value = [...staffFilters.team.options].find(option => option.textContent === 'Girls Soccer').value;
 staffFilters.team.dispatchEvent(new Event('input', {bubbles:true}));
 await wait();
 check('picking a team filters to it and counts it', get('staff-filters-toggle').textContent === 'Filters · 1');
-check('the Season list offers only seasons the school has teams in', showTeams || [...staffFilters.season.options].map(option => option.value).join() === ',Fall');
-staffFilters.season.value = 'Fall';
-staffFilters.season.dispatchEvent(new Event('input', {bubbles:true}));
+check('the Level list offers only that team’s levels', levelOptions()[0] === 'All levels' && levelOptions().includes('Varsity') &&
+  levelOptions().every(name => ['All levels', 'Varsity', 'JV', 'Freshman'].includes(name)));
+staffFilters.level.value = 'Varsity';
+staffFilters.level.dispatchEvent(new Event('input', {bubbles:true}));
 await wait();
-check('choosing a season keeps that season’s teams and the picked team', teamOptions().includes('Girls Varsity Soccer') && staffFilters.team.value !== '');
+check('Level narrows the team further and counts too', get('staff-filters-toggle').textContent === 'Filters · 2');
 get('staff-filters').reset();
 await wait();
 get('staff-settings-tab').click();

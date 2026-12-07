@@ -161,3 +161,6 @@ ADs enter a season's games in one sitting after the scheduling meeting. The game
 
 - The start time and home venue carry over too (Alexa, December 7). Away venues don't, since each away game is somewhere else.
 
+## December 7: Team and Level filters on Schedule (Alexa)
+
+Season is gone from the Schedule filters (My Teams already groups by season). **Team** lists each sport for boys or girls ("Girls Basketball", "Boys Soccer"), grouped by season and alphabetical within it. **Level** narrows to Varsity, JV or Freshman, offering only the levels the picked team has.
