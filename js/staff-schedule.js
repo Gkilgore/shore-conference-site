@@ -168,6 +168,7 @@ function startStaffSchedule(client, invite) {
   const startTimeTbd = document.getElementById('start-time-tbd');
   const homeNeedsBus = document.getElementById('home-needs-bus');
   const saveButton = form.querySelector('#save-draft');
+  const saveAnother = document.getElementById('save-add-another');
   const venues = startStaffVenues(client, { currentSchool, schools: () => schools, fields });
   opponents = startStaffOpponents(client, {
     currentSchool, onChanged: () => opponentPicker?.refresh(),
@@ -397,6 +398,8 @@ function startStaffSchedule(client, invite) {
     ].filter(Boolean).join(' · ');
     dirty = false;
     document.getElementById('delete-game').hidden = !game;
+    // Adding games one after another (a season's schedule from the scheduling meeting): only for new games.
+    saveAnother.hidden = Boolean(game);
     if (game) {
       const bus = game.transportation;
       const values = { ...game, ...game.teams, ...bus, notes: game.notes, transport_notes: bus?.notes };
@@ -1382,6 +1385,8 @@ function startStaffSchedule(client, invite) {
 
   form.onsubmit = async event => {
     event.preventDefault();
+    // Save and add another keeps the team and opens a blank game for it once this one is saved.
+    const another = event.submitter === saveAnother && !activeGame;
     if (teams.loadState() !== 'ready' || !fields.sport.value) {
       formStatus.textContent = gameSportHint.textContent || 'Choose a sport from the Teams list.';
       return;
@@ -1409,7 +1414,7 @@ function startStaffSchedule(client, invite) {
     input.school_id = selector.value;
     input.id = activeGame?.id ?? null;
     input.revision = activeGame?.revision ?? null;
-    saveButton.disabled = true;
+    saveButton.disabled = saveAnother.disabled = true;
     const fieldsets = form.querySelectorAll('fieldset');
     fieldsets.forEach(fieldset => fieldset.disabled = true);
     closeEditor.disabled = true;
@@ -1434,7 +1439,7 @@ function startStaffSchedule(client, invite) {
       completion = await finishGameSave(savedId, input, () => { formStatus.textContent = 'Sending transportation email…'; });
       if (!completion || stopped) return;
     }
-    saveButton.disabled = false;
+    saveButton.disabled = saveAnother.disabled = false;
     fieldsets.forEach(fieldset => fieldset.disabled = false);
     closeEditor.disabled = false;
     scheduleTab.disabled = false;
@@ -1461,10 +1466,28 @@ function startStaffSchedule(client, invite) {
     const savedMessage = !posted.ok ? 'Game saved, but it didn’t post. Open My Teams and choose Post schedule for its team.'
       : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games that aren’t public. Open My Teams and choose Post schedule to post them together.'
       : 'Game posted.';
-    feedback(savedMessage + (transportationEmail?.ok ? ' Transportation email sent.'
-      : transportationEmail ? ' Transportation email not sent: ' + transportationEmail.message : ''));
+    const message = savedMessage + (transportationEmail?.ok ? ' Transportation email sent.'
+      : transportationEmail ? ' Transportation email not sent: ' + transportationEmail.message : '');
+    feedback(message);
     list.replaceChildren();
     await loadGames(input.game_date, false, savedId);
+    if (!another || stopped) return;
+    // A blank game for the same team, with what was just saved named at the top so the AD can keep count.
+    const team = { sport: input.sport, gender: input.gender, level: input.level, season: input.season };
+    addGameFor(team);
+    // Games set at one meeting often share a start time, and home games a venue: both are filled in, still editable.
+    if (input.start_time) fields.start_time.value = String(input.start_time).slice(0, 5);
+    else { startTimeTbd.checked = true; syncStartTime(); }
+    if (input.home_away === 'Home' && input.location) {
+      fields.home_away.value = 'Home';
+      venues.sync(input.location);
+      syncBusSection({ venueChanged: true });
+    }
+    dirty = false;
+    const opponent = chosenOpponent.name ?? input.opponent_name ?? '';
+    formStatus.textContent = message + ' Saved: ' + weekdayFormat.format(new Date(input.game_date + 'T12:00')) +
+      (opponent ? (input.home_away === 'Home' ? ' vs. ' : ' at ') + opponent : '') + '. Add the next ' +
+      [team.gender, team.level, String(team.sport ?? '').replace(new RegExp('^' + team.gender + ' ', 'i'), '')].join(' ') + ' game.';
   };
 
   return () => {
