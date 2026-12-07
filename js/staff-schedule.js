@@ -690,10 +690,10 @@ function startStaffSchedule(client, invite) {
       showDetails = createGameDetails(calendarTarget, { schoolColors: true,
         onEdit: event => openEditor(event.extendedProps.game), canEdit: () => canEdit });
       calendar = new FullCalendar.Calendar(calendarTarget, {
-        // The AD's schedule opens on the list (from today on); Month and Day are a click away.
-        initialView: 'listMonth',
+        // Month on desktops; phones and small tablets open on the list (from today on), as on the public calendar.
+        initialView: preferredCalendarView(),
         headerToolbar: {
-          start: 'title', center: 'listMonth,dayGridMonth,listDay filtersToggle', end: 'today prev,next',
+          start: 'title', center: 'dayGridMonth,listMonth,listDay filtersToggle', end: 'today prev,next',
         },
         customButtons: { filtersToggle: { text: 'Filters', click: () => filtersToggle.click() } },
         views: {
@@ -752,6 +752,7 @@ function startStaffSchedule(client, invite) {
       calendarTarget.hidden = false;
       list.hidden = true;
       calendar.render();
+      stopFollowingView = followPreferredView(calendar);
     }
     calendar.batchRendering(() => {
       calendar.getEventSources().forEach(source => source.remove());

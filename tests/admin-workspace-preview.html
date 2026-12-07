@@ -234,8 +234,11 @@ get('view-as').dispatchEvent(new Event('change'));
 await new Promise(resolve => setTimeout(resolve, 200));
 get('staff-schedule-tab').click();
 await new Promise(resolve => setTimeout(resolve, 100));
-check('Schedule opens on the list, from today on', !get('schedule-list').hidden && get('calendar').classList.contains('staff-table-mode') &&
-  document.querySelector('#calendar .fc-listMonth-button')?.classList.contains('fc-button-active'));
+// Month on desktops; phones open on the list, as on the public calendar.
+const phoneView = matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 1000px)').matches;
+check('Schedule opens on Month on desktop and on the list on phones', phoneView
+  ? !get('schedule-list').hidden && document.querySelector('#calendar .fc-listMonth-button')?.classList.contains('fc-button-active')
+  : get('schedule-list').hidden && document.querySelector('#calendar .fc-dayGridMonth-button')?.classList.contains('fc-button-active'));
 check('Schedule has Add game and no import or copy', !get('add-calendar-game').hidden && get('staff-schedule-panel').contains(get('add-calendar-game')) &&
   !get('staff-schedule-panel').contains(get('import-games')) && !get('staff-schedule-panel').contains(get('copy-schedule-button-teams')));
 // My Teams holds season setup: import, copy, add a team, then review and post.
