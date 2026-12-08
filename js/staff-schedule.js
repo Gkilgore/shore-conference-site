@@ -345,8 +345,10 @@ function startStaffSchedule(client, invite) {
     const role = viewRole = choice === 'office' ? 'conference_office' : choice.startsWith('ad:') ? 'ad' : invite.role;
     accessTab.hidden = !mayManageAccess || Boolean(choice);
     // Not for ADs, and not for a site admin looking at a school. A site admin reaches it through the Conference office view.
-    tournamentsTab.hidden = role !== 'conference_office';
-    documentsTab.hidden = role !== 'conference_office';
+    // Tournaments and Documents are switched off (Alexa, December 8): the conference office makes those changes in
+    // Website updates. Their panels and scripts stay, so a tab can be brought back by showing it here again.
+    tournamentsTab.hidden = true;
+    documentsTab.hidden = true;
     websiteTab.hidden = role !== 'conference_office';
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);

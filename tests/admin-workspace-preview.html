@@ -472,6 +472,8 @@ check('conference admin sees only social media in school settings, for every sch
   get('settings-branding').hidden && get('settings-venues').hidden && !get('settings-social').hidden && socialItems().length === 0 &&
   get('settings-tab-branding').hidden && get('settings-tab-venues').hidden && !get('settings-tab-social').hidden && !get('settings-tab-stream').hidden);
 check('conference admin sees Website updates', !get('staff-website-tab').hidden);
+check('conference admin has no Tournaments or Documents tab; those changes are made in Website updates',
+  get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
 get('staff-website-tab').click();
 await wait();
 check('Website updates shows the About page as visitors see it, not in editing mode', !get('staff-website-panel').hidden &&
