@@ -5,11 +5,16 @@
 //   history  Past finals, newest first: { season, champion, runnerUp, score }, plus optional championSeed,
 //            runnerUpSeed, photos, links { bracket, watch, coverage }, or { season, note } for a year not held.
 //   current  Next season, once the office enters it: { season, start, end (YYYY-MM-DD), seedingDate, finalSite,
-//            links { regulations, seeding, bracket, watch, coverage }, bracket, result }. Until it is entered,
-//            the page stays on "after" and shows the latest final. sample: true marks made-up details that
-//            show only in the preview buttons, never in the live view.
-//   honors   Optional, off until the office turns it on: 'mvp' (one player per year, row.mvp) or 'team'
-//            (an all-tournament team, row.team = [[player, school], ...]). The column shows once a year has one.
+//            links { regulations, seeding, bracket, watch, coverage }, bracket, result }, plus what this season's
+//            pop-up shows: site, formatNote, keyDates [{ label, date, detail, linkText, href }], schedule
+//            [{ day, items: [[time, what], ...] }] and weatherNote. Until it is entered, the page stays on "after"
+//            and shows the latest final. sample: true marks made-up details that show only in the preview
+//            buttons, never in the live view.
+//   honors   Optional, off until the office turns it on: 'mvp' (one player per year, row.mvp), 'team'
+//            (an all-tournament team, row.team = [[player, school], ...]) or 'individuals' (champions by weight
+//            or event, row.individuals = [[weight or event, name, school, time, note], ...], shown year by year
+//            on the page). A sixth item, [name, school, time], is that weight's runner-up when one is known.
+//            The column shows once a year has one.
 //
 // A school is a directory slug, a printed name for a school not in the directory ('Hoffman'), or
 // { school: slug, name: 'Red Bank' } when it won under an older name. key joins two printed names into one

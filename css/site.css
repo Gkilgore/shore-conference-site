@@ -94,7 +94,8 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
    The big logo below already names the conference, so the brand row is left out, and Staff sign-in moves to the
    footer of every public page (Greg, December 6). */
 @media (max-width: 640px) {
-  html { scroll-padding-top: 3.5rem; }
+  /* The two rows of tabs are 6rem tall, so in-page links stop below them. */
+  html { scroll-padding-top: 7rem; }
   .site-header { grid-template-columns: 1fr; gap: 0; padding-block: 0; }
   .site-header > .brand, .site-header > a.staff-link { display: none; }
   .site-header nav {

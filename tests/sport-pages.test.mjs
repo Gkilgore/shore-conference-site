@@ -8,7 +8,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 // readableInk lives in js/site.js; the scorebug only needs some ink color.
 const sandbox = vm.createContext({ URLSearchParams, readableInk: () => '#fff' });
 for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/sport-pages.js',
-  'js/sport-edits.js', 'js/sport-page.js']) vm.runInContext(read(file), sandbox);
+  'js/sport-edits.js', 'js/sport-season.js', 'js/sport-years.js', 'js/sport-page.js']) vm.runInContext(read(file), sandbox);
 const run = code => vm.runInContext(code, sandbox);
 // Runs page code against a small stand-in for document.createElement and returns what it builds, as JSON.
 const built = code => JSON.parse(run(`(() => {
@@ -414,7 +414,7 @@ test('a late redraw keeps the Past champions search, and its status line is alwa
   assert.deepEqual(shown.ids, ['sport-history-school', 'sport-history-year'], 'ids let the keyboard come back to the same box');
   assert.deepEqual([shown.statusRole, shown.statusClass, shown.statusHidden], ['status', 'visually-hidden', false]);
   const source = read('js/sport-page.js');
-  assert.match(source, /buildHistory\(active, rows, open, searches\.get\(active\.key\)\)/);
+  assert.match(source, /buildHistory\(active, rows, open, searches\.get\(active\.key\), yearHref\)/);
   assert.match(source, /element\.setSelectionRange\(\.\.\.caret\)/, 'the caret comes back too');
 });
 
@@ -532,9 +532,10 @@ test('each tournament is its own page, and the switch in the header band links b
 test('a year opens a pop-up only when it has a list the page does not already show', () => {
   const label = (tournament, row) => run(`sportDetailsLabel(${JSON.stringify(tournament)}, ${JSON.stringify(row)})`);
   assert.equal(label({}, { season: '2026', champion: 'manasquan', runnerUp: 'neptune', score: '2–1' }), '', 'a plain final has no pop-up');
-  assert.equal(label({ honors: 'individuals' }, { champion: 'howell', individuals: [['106', 'A. Wrestler', 'howell']] }), 'Individual champions');
+  // Individual champions and event winners are on the page itself, year by year (js/sport-years.js).
+  assert.equal(label({ honors: 'individuals' }, { champion: 'howell', individuals: [['106', 'A. Wrestler', 'howell']] }), '');
   assert.equal(label({ honors: 'individuals', individualWords: { heading: 'Event winners' } },
-    { champion: 'trinity-hall', individuals: [['50 Free', 'A. Swimmer', 'trinity-hall']] }), 'Event winners');
+    { champion: 'trinity-hall', individuals: [['50 Free', 'A. Swimmer', 'trinity-hall']] }), '');
   assert.equal(label({ honors: 'team' }, { champion: 'howell', team: [['A. Player', 'howell']] }), 'All-tournament team');
   assert.equal(label({ honors: 'mvp' }, { champion: 'howell', mvp: 'A. Player' }), '', 'an MVP already shows in the banner and table');
   assert.equal(label({}, { champion: 'howell', photos: 3 }), 'Photos');

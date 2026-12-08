@@ -43,7 +43,10 @@ Hovers change the whole background to a different solid color, with no movement.
 - Small uppercase labels: `.eyebrow`, or the label style used by `.filters`.
 - Form fields: plain `input`, `select`, and `textarea` are already styled. Wrap rows of fields in `.filters`.
 - Game lists: `.game-list`.
-- Pop-ups: `<dialog class="game-details">`.
+- Pop-ups: `<dialog class="game-details">`. A pop-up with a title bar and a body that scrolls uses the viewer's frame: one bar (name, then square symbol buttons such as Close ×) joined to the body by a 1px steel line (see `.sport-season-dialog` in `sport.html`).
+- Lists of rows: give the list `gap: 1px` over a steel background with white rows, so the lines between rows are the gaps (see `.sport-team` and `.sport-timetable`). Never a border on each row's top.
+- Stepping through years or choices: the stepper, ‹ select › in one frame under a visible label (`sportStepper` in `js/sport-years.js`, styled as `.sport-stepper`). Each arrow is named for where it goes ("Show 2025"); at an end it pales and is marked unavailable, and the keyboard stays on it.
+- Results: the TV-style scorebug, `.sport-scorebug` (a paper status bar over one row per team or person, joined by 1px steel lines, the winner bold); `.sport-winner` is one champion's card. Navy marks the one in view.
 - Public pages with sub-pages: `.side-layout` with `.side-tabs` on the left and one `.panel` per tab on the right (see `resources.html`). Lists of saved files use `.doc-list`.
 - Long articles: `.article` in a panel, with `.chapter` bands, `.history-timeline` lists of dated items, `.stat-row` number tiles, `.pullquote`, and framed `.photo` figures with a caption (see the History tab).
 - Staff pages: `.staff-panel` for framed sections and `.staff-tab` (with `aria-current`) for sidebar tabs. Game status colors are in `staff.css`.

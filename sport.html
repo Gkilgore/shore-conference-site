@@ -1,6 +1,7 @@
-<!-- A sport's own page: the tournament switch, title, sport, when it was first played, Live bracket and Game schedule
-     in the header band; this season while a tournament is coming up or under way; then the latest champion with the
-     final as a scorebug, most titles and past champions (searchable by school and year). -->
+<!-- A sport's own page: the tournament switch, title, sport, when it was first played, then Live bracket, this
+     season's pop-up (while a tournament is coming up or under way) and Game schedule in the header band; then the
+     latest champion with the final as a scorebug, most titles and past champions (searchable by school and year).
+     Wrestling and swimming step through their individual champions year by year and by weight or event. -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -23,6 +24,8 @@
   <script defer src="js/supabase-config.js"></script>
   <script defer src="data/document-archive.js"></script>
   <script defer src="js/document-archive.js"></script>
+  <script defer src="js/sport-season.js"></script>
+  <script defer src="js/sport-years.js"></script>
   <script defer src="js/sport-page.js"></script>
   <script defer src="js/document-links.js"></script>
   <script defer src="js/outside-links.js"></script>
@@ -73,6 +76,16 @@
     <dialog class="game-details sport-year" id="sport-year" aria-labelledby="sport-year-title">
       <div id="sport-year-body"></div>
       <form method="dialog"><button class="button secondary" type="submit">Close</button></form>
+    </dialog>
+    <!-- This season: one bar (its name, sport and stage, then Close as a square ×), then the dates, buttons, coach
+         deadlines, schedule and bracket so far, filled by js/sport-season.js each time it opens. -->
+    <dialog class="sport-season-dialog" id="sport-season" aria-labelledby="sport-season-title">
+      <div class="sport-dialog-bar">
+        <div class="sport-dialog-name"><h2 id="sport-season-title">This season</h2><span class="sport-dialog-of" id="sport-season-of"></span></div>
+        <span class="sport-status" id="sport-season-status"></span>
+        <form method="dialog"><button class="button secondary sport-dialog-close" type="submit" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button></form>
+      </div>
+      <div class="sport-dialog-body" id="sport-season-body"></div>
     </dialog>
   </main>
   <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics · <a href="admin.html">Staff sign-in</a></span></div></footer>

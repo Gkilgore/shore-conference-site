@@ -6,17 +6,17 @@ its own page, `sport.html?sport=<sport>&tournament=<key>` (such as `&tournament=
 links still work and are rewritten). The header band opens with the tournament switch (one equal link per
 tournament page, the open one navy, hidden when there is only one), then the tournament's name as the page title
 with the sport under it, then a quiet line on when it was first played (the tournament's About text, such as
-"First played in 1984.", Greg, December 7, 2026), then two buttons (see "Live bracket and Game schedule" below).
-The page then reads top to bottom:
+"First played in 1984.", Greg, December 7, 2026), then its buttons (see "The header band's buttons" below). The page
+under the header band is the same in every stage, like every other sport's: this season's dates, deadlines and
+schedule are in a pop-up, not on the page (Greg, December 7, 2026). It reads top to bottom:
 
-- While a tournament is coming up or under way: its season box (dates, site, buttons, and coach deadlines beside
-  them on a wide screen), its schedule, and the bracket so far.
 - The latest champion in school colors: the winner first (logo beside the name), then the final as a TV-style
   scorebug (status bar, then each team's logo, seed, name and score, the champion in bold; no "Beat …" sentence).
 - Under the champion, its buttons, all white: the bracket PDF when there is one, then Watch and Press coverage once
-  entered, then the year's honors list (Individual champions, Event winners or All-tournament team) when it has one.
-  There is no general "Season details" button: a year opens a pop-up only when the pop-up has a list the page does
-  not already show (Greg, December 7, 2026).
+  entered, then the year's All-tournament team when it has one. There is no general "Season details" button: a year
+  opens a pop-up only when the pop-up has a list the page does not already show (Greg, December 7, 2026).
+- A tournament with individual champions (wrestling, swimming, and track once its results are entered) steps
+  through them year by year instead: see "Individual champions, year by year" below.
 - Most titles: the top five schools as quiet white tiles, each with its logo, number of titles, name, and the years
   it won, newest first, instead of "13 titles · 17 finals" (Greg, December 7, 2026). The years stay on one line: as
   many as fit, then "+9" for the rest, so every tile keeps its size; a screen reader hears every year. On a wide
@@ -26,9 +26,10 @@ The page then reads top to bottom:
   decade ("199" is the 1990s). A search shows every year it finds; otherwise a long history shows its latest 15
   years with a button for the rest.
 
-## Live bracket and Game schedule
+## The header band's buttons
 
-The header band's two buttons sit under the sport's name; each tournament's page has its own.
+The header band's buttons sit under the sport's name; each tournament's page has its own. On a phone they share
+rows in pairs, and with three, Live bracket takes the top row.
 
 - **Live bracket** (maroon, the page's main button) opens the bracket website: this season's once the office enters
   it, otherwise the latest final's. An NJ.com bracket opens in a viewer over the page, with Open in a new tab (which
@@ -36,6 +37,8 @@ The header band's two buttons sit under the sport's name; each tournament's page
   the site (`js/outside-links.js`); another site, such as TrackWrestling, opens in a new tab. For now the site follows the winner and NJ.com has the only live
   scores, so this is usually the NJ.com bracket (Greg, December 7, 2026). It reads "Live bracket" unless the office
   typed another label, and it does not show until a bracket website is entered.
+- **2027 tournament** (white), while a tournament is coming up or under way, opens this season's pop-up (see
+  "This season's pop-up" below).
 - **Game schedule** (white) opens the conference calendar with its Tournament filter set to this tournament, for
   example "Boys Soccer · Shore Conference Tournament"
   (`calendar.html?team=Boys+Soccer&tournament=Shore+Conference+Tournament&tournament=SCT`). The calendar opens on
@@ -101,20 +104,64 @@ Every change saves as a private draft. **Publish changes** puts it on the public
 has changed keeps its built-in history. The editor needs the database change in
 `supabase/migrations/20261205162552_tournament_pages.sql`.
 
+## This season's pop-up
+
+While a tournament is coming up or under way, the header band has a white button named for the season ("2027
+tournament"). It opens a pop-up (`js/sport-season.js`) in the same frame as the site's viewer: a bar with the season,
+the sport and tournament, the stage (Coming up, or Under way in navy) and Close (×), over a body that scrolls. It
+holds, as entered:
+
+- the dates, site, seeding date and final site, then the one-line format summary;
+- the season's buttons (the bracket PDF, Seeding, Watch the final);
+- **For coaches** (before the first day): each deadline's date, then what is due, its details and any form;
+- **Schedule**: each day in a frame, one row per time, two days side by side when they fit, then the weather plan;
+- **Bracket so far** (bracket sports, while games are on), with Full bracket.
+
+Escape, Close or a click outside it closes it, and the keyboard goes back to its button. On a phone it fills the
+screen. A form link (such as a Google Form) opens inside the site or in a new tab, as every outside link does.
+
 ## What the page shows, and when
 
-The page moves on its own with the calendar. Nobody has to switch it.
+The page moves on its own with the calendar. Nobody has to switch it. The page itself looks the same in every
+stage; only the header band's season button comes and goes.
 
-| Stage | When | The "This season" box shows |
+| Stage | When | What changes |
 | --- | --- | --- |
-| After | No next season entered yet, or the final is in, or the last day has passed | The latest final, and that year's Bracket PDF, Watch and Press coverage buttons |
-| Before | Next season entered, before its first day | Dates, seeding date, final site, Seeding and the Bracket PDF |
-| During | From the first day through the last day | Dates, final site, the Bracket PDF and Watch, plus the bracket so far |
+| After | No next season entered yet, or the final is in, or the last day has passed | No season button. The champion's buttons are that year's Bracket PDF, Watch and Press coverage |
+| Before | Next season entered, before its first day | The season button; its pop-up has the dates, seeding date, final site, coach deadlines and schedule |
+| During | From the first day through the last day | The season button; its pop-up has the dates, final site, schedule and the bracket so far |
 
 In every stage the bracket website is the header band's Live bracket button, not a button in the page.
 
 The page stays on "After" until the office enters the next season. Last year's champion keeps the
 top of the page until then.
+
+## Individual champions, year by year
+
+A tournament whose honors are individual champions (wrestling by weight class, swimming by event, track once its
+results are entered) shows them on the page itself, not in a pop-up (Greg, December 7, 2026: "look back year by
+year and see a styled version of the winners"), from `js/sport-years.js`:
+
+- **The year in view.** The champion banner is joined to a **Year** bar, ‹ 2026 ›, in one frame, with the meet's
+  date when entered. The arrows and the list step through the years that have individual champions only (a
+  dual-meet final or a year not held stays in Past champions). The banner, its buttons and the champions change in
+  place.
+- **That year's champions**, under the heading "2026 individual champions" (or "2026 event winners") and a line
+  naming the school with the most titles that year. Each champion is a small scorebug card: the weight or event in
+  the card's top bar, then the logo, the name over the school, and the time when kept, with a tag such as "Meet
+  record". A relay names its school first, then its swimmers. The squares stay neutral, so the banner is the one
+  block in school colors. Three cards across on a wide screen when they carry times, four without; one list on a
+  phone.
+- **Champions by weight** (**Winners by event**), after Most titles (and Meet records): with All weights, titles by
+  school and the people who won more than one; with one weight or event picked, its champions year by year as
+  cards, newest first, with the event's meet record over them. The year in view above is marked navy.
+- A card's weight or year is a link: it opens that weight's champions, or that year, and Back returns to the card.
+  In Past champions, each of those years links to it too ("See the 14 champions").
+- The address keeps the view, so it can be shared: `sport.html?sport=boys-wrestling&year=2019&event=106`. A year or
+  weight the page does not have is dropped from the address.
+- A runner-up shows in the card under the champion, not bold, when one is entered: a sixth item on the row,
+  `['106', 'Name', 'school', '', '', ['Runner-up name', 'school', 'time']]`. None are entered yet, and the staff
+  editor does not keep them yet.
 
 ## What the office updates
 
@@ -147,7 +194,8 @@ can be kept with that year.
 Each tournament can turn on one kind of honor: an MVP, an all-tournament team, individual champions
 (event or weight class, name, school), or none (the default).
 Nothing about honors shows until the office turns it on and enters at least one year. Then a column
-appears in Past champions and the year’s pop-up lists them.
+appears in Past champions. An MVP shows in the banner and the table; an all-tournament team in the year's pop-up;
+individual champions on the page itself, year by year (above).
 
 ## Schools under older names
 
