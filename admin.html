@@ -61,6 +61,7 @@
   <script defer src="data/sport-pages.js"></script>
   <script defer src="js/sport-edits.js"></script>
   <script defer src="js/staff-tournament-editor.js"></script>
+  <script defer src="js/staff-roles.js"></script>
   <script defer src="js/admin.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -111,6 +112,9 @@
           <p class="eyebrow" id="workspace-role"></p>
           <h1 id="workspace-title"></h1>
           <p id="workspace-account"></p>
+          <label id="role-switch" class="staff-role-switch" hidden>Working as
+            <select id="role-switch-select"></select>
+          </label>
         </div>
         <a id="public-page-link" class="button secondary" target="_blank" rel="noopener" hidden>View public page</a>
       </header>
@@ -709,7 +713,7 @@
             <div id="staff-access-panel" hidden>
               <section class="staff-section" aria-labelledby="staff-access-add-title">
               <h4 id="staff-access-add-title">Add a person</h4>
-              <p class="staff-hint">Use their school email. More than one AD can share a school. No email is sent, so let them know yourself.</p>
+              <p class="staff-hint">Use their school email. More than one AD can share a school. To give someone a second role, such as a conference admin who is also a school's AD, add their email again with the other access. No email is sent, so let them know yourself.</p>
               <form id="staff-access-form">
                 <div class="filters access-fields">
                   <label>Email<input id="staff-access-email" type="email" maxlength="254" autocomplete="off" required></label>

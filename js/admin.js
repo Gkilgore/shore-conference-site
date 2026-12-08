@@ -30,6 +30,14 @@ function startStaffSignIn() {
   let stopSchedule;
   let workspaceUserId;
   let inviteKey;
+  let accessRows = [];
+  // The access open now; kept in memory too, in case this browser blocks saving the choice.
+  let workingAs;
+  const roleSwitch = document.getElementById('role-switch');
+  const roleSelect = document.getElementById('role-switch-select');
+  const savedAccessName = 'shore-staff-working-as';
+  const savedAccess = () => { try { return localStorage.getItem(savedAccessName); } catch { return null; } };
+  const saveAccess = key => { try { localStorage.setItem(savedAccessName, key); } catch {} };
 
   client.auth.onAuthStateChange((event, session) => {
     if (session?.user.id === workspaceUserId && stopSchedule &&
@@ -43,6 +51,7 @@ function startStaffSignIn() {
     stopSchedule?.();
     stopSchedule = undefined;
     inviteKey = undefined;
+    if (session?.user.id !== workspaceUserId) workingAs = undefined;
     workspaceUserId = session?.user.id;
     const check = ++latestCheck;
     workspace.hidden = true;
@@ -57,25 +66,37 @@ function startStaffSignIn() {
   });
 
   async function checkAccess(check) {
-    const { data: invite, error } = await client.from('users')
-      .select('name,email,role,school_id,schools(name)').maybeSingle();
+    // One row per access the person holds; most people have one.
+    const { data, error } = await client.from('users').select('name,email,role,school_id,schools(name)');
     if (check !== latestCheck) return;
     if (error) {
       authStatus.textContent = 'Staff access could not be checked. Refresh to try again.';
       return;
     }
-    if (!invite || !Object.hasOwn(workspaceTitles, invite.role)) {
+    const rows = orderStaffAccess(data);
+    const invite = chooseStaffAccess(rows, workingAs ?? savedAccess());
+    if (!invite) {
       stopSchedule?.();
       stopSchedule = undefined;
       inviteKey = undefined;
       workspace.hidden = true;
+      roleSwitch.hidden = true;
       authStatus.textContent = 'This email hasn’t been invited. Sign out and use the email your invitation was sent to.';
       return;
     }
-    const key = [invite.email,invite.name,invite.role,invite.school_id].join('|');
+    const key = rows.map(row => [row.email,row.name,row.role,row.school_id].join('|')).join(',') + '>' + staffAccessKey(invite);
     if (key === inviteKey && stopSchedule) return;
+    accessRows = rows;
+    startWorkspace(invite, key);
+  }
+
+  function startWorkspace(invite, key) {
     stopSchedule?.();
     inviteKey = key;
+    // Working as: shown only to people with more than one access. Switching opens that access's workspace.
+    roleSwitch.hidden = accessRows.length < 2;
+    roleSelect.replaceChildren(...accessRows.map(row => new Option(staffAccessLabel(row), staffAccessKey(row))));
+    roleSelect.value = staffAccessKey(invite);
     document.getElementById('workspace-title').textContent = workspaceTitles[invite.role];
     document.getElementById('workspace-account').textContent =
       [invite.name, invite.email].filter(Boolean).join(' · ');
@@ -83,6 +104,21 @@ function startStaffSignIn() {
     workspace.hidden = false;
     stopSchedule = startStaffSchedule(client, invite);
   }
+
+  roleSelect.addEventListener('change', () => {
+    const chosen = accessRows.find(row => staffAccessKey(row) === roleSelect.value);
+    const current = inviteKey?.split('>')[1];
+    roleSelect.value = current ?? roleSelect.value;
+    if (!chosen) return;
+    const open = () => {
+      workingAs = staffAccessKey(chosen);
+      saveAccess(workingAs);
+      startWorkspace(chosen, inviteKey.split('>')[0] + '>' + staffAccessKey(chosen));
+      authStatus.textContent = 'Working as ' + staffAccessLabel(chosen) + '.';
+    };
+    if (stopSchedule?.leave) stopSchedule.leave(open);
+    else open();
+  });
 
   window.addEventListener('focus', () => {
     if (workspaceUserId) checkAccess(++latestCheck);
