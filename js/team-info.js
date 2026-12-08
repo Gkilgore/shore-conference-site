@@ -1,6 +1,6 @@
 // Finds a team's division in the curated official lists and draws it as one line beside the schedule.
 // It only names a division when school, sport, team, level and season all point to one.
-const allDivisions = 'resources.html#divisions';
+const allDivisions = 'divisions.html';
 
 // A school year starts July 1. Fall and winter are named by the year they start in, spring by the year it is played.
 function seasonYear(season, isoDate) {
@@ -82,13 +82,13 @@ function renderTeamInfo(target, selection, { quietWhenAll = false } = {}) {
     const lists = shoreConferenceResources.divisionLists;
     const team = typeof divisionTeamLabel === 'function' ? divisionTeamLabel(result.list, lists) : result.list.sports[0];
     const key = typeof divisionListKey === 'function' ? divisionListKey(result.list) : '';
-    const sportPage = key ? 'resources.html?team=' + encodeURIComponent(key) + '#divisions' : allDivisions;
+    const sportPage = key ? 'divisions.html?team=' + encodeURIComponent(key) : allDivisions;
     const trail = part('nav', '', 'team-info-trail');
     trail.setAttribute('aria-label', 'Division');
     trail.append(crumb('Divisions', allDivisions), part('span', '›', 'team-info-sep'),
       crumb(team + ' · ' + result.label, sportPage), part('span', '›', 'team-info-sep'),
-      crumb(result.division, key ? 'resources.html?team=' + encodeURIComponent(key) +
-        '&division=' + encodeURIComponent(result.division) + '#divisions' : allDivisions));
+      crumb(result.division, key ? 'divisions.html?team=' + encodeURIComponent(key) +
+        '&division=' + encodeURIComponent(result.division) : allDivisions));
     if (result.level !== 'Varsity') trail.append(part('span', result.level, 'team-info-level'));
     parts.push(trail);
   } else if (result.state === 'all') {

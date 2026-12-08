@@ -11,7 +11,7 @@ function divisionTeamLabel(list, lists) {
   return shared && list.genders.length === 1 ? list.genders[0] + ' ' + sport : sport;
 }
 
-// A stable name for one list in links such as resources.html?team=girls-soccer-fall-2026#divisions.
+// A stable name for one list in links such as divisions.html?team=girls-soccer-fall-2026.
 function divisionListKey(list) {
   return [...list.genders, list.sports[0], list.season, list.year].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }

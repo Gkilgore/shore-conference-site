@@ -1,5 +1,5 @@
 // Conference office changes to division lists, published from the staff Website updates tab. Only changed lists
-// are stored, each keyed like resources.html?team=… (divisionListKey). A list nobody changed keeps the official
+// are stored, each keyed like divisions.html?team=… (divisionListKey). A list nobody changed keeps the official
 // one from data/conference-resources.js. Public pages apply the published changes once they load, then redraw.
 
 // Only well-formed changes, with trimmed names and sensible lengths. Entries are school slugs, slugs joined by
