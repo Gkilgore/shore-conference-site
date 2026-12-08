@@ -1262,3 +1262,18 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .tournament-settings { background: white; }
 .tournament-wide { grid-column: 1 / -1; }
 .tournament-field small.staff-hint { text-transform: none; letter-spacing: normal; font-size: 0.85rem; }
+
+/* Reports: quick reports, then the choices, then the matching games in a table and Open PDF. */
+.report-form { display: grid; gap: 0.75rem; }
+.report-quick { margin: 0; }
+.report-fields label, .report-dates label { flex: 1 1 10rem; display: grid; gap: 0.25rem; font-weight: 700; }
+.report-options { display: grid; gap: 0.35rem; }
+.report-result h4 { margin: 0; }
+.report-count { margin: 0.25rem 0 0.5rem; font-weight: 700; }
+.report-preview { overflow-x: auto; margin-top: 0.75rem; border: var(--frame); background: white; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.report-table th { position: sticky; top: 0; padding: 0.5rem 0.6rem; background: var(--school-color); color: var(--school-ink); text-align: left; white-space: nowrap; }
+.report-table td { padding: 0.45rem 0.6rem; border-top: 1px solid var(--steel); vertical-align: top; }
+.report-table tbody tr:nth-child(even) td { background: var(--paper); }
+.report-table td:first-child { white-space: nowrap; font-weight: 700; }
+.report-table td:nth-child(2) { white-space: nowrap; }

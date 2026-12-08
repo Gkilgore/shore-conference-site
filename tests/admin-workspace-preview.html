@@ -482,6 +482,7 @@ check('conference admin sees only social media in school settings, for every sch
 check('conference admin sees Website updates', !get('staff-website-tab').hidden);
 check('conference admin has no Tournaments or Documents tab; those changes are made in Website updates',
   get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
+check('conference admin has no Reports tab (school schedules are read-only there)', get('staff-reports-tab').hidden);
 get('staff-website-tab').click();
 await wait();
 check('Website updates shows the About page as visitors see it, not in editing mode', !get('staff-website-panel').hidden &&
@@ -608,6 +609,28 @@ get('view-as').value = 'ad:marlboro';
 get('view-as').dispatchEvent(new Event('change'));
 await wait();
 check('an AD does not see Website updates', get('staff-website-tab').hidden);
+// Reports: quick reports fill the choices; the table shows exactly the games the PDF will hold.
+check('an AD sees Reports', !get('staff-reports-tab').hidden);
+get('staff-reports-tab').click();
+await wait();
+const reportForm = get('report-form').elements;
+check('Reports opens with its choices and a table of games', !get('staff-reports-panel').hidden &&
+  ['team', 'level', 'side', 'dates', 'transport', 'include_off'].every(name => reportForm[name]) && get('report-preview').querySelector('table'));
+document.querySelector('[data-report="away-2-weeks"]').click();
+check('the quick report "Away games, next 2 weeks" fills the choices and includes transportation',
+  reportForm.side.value === 'Away' && reportForm.dates.value === 'next14' && reportForm.transport.checked &&
+  /Away games/.test(get('report-title').textContent) && [...get('report-preview').querySelectorAll('th')].some(cell => cell.textContent === 'Bus'));
+reportForm.side.value = '';
+reportForm.dates.value = 'all';
+reportForm.transport.checked = false;
+reportForm.dates.dispatchEvent(new Event('input', {bubbles:true}));
+check('All dates lists every saved game and Open PDF is ready', get('report-count').textContent === '1 game' &&
+  get('report-preview').querySelectorAll('tbody tr').length === 1 && !get('report-open').disabled &&
+  ![...get('report-preview').querySelectorAll('th')].some(cell => cell.textContent === 'Bus'));
+reportForm.dates.value = 'custom';
+reportForm.dates.dispatchEvent(new Event('input', {bubbles:true}));
+check('Choose dates shows From and To', !get('report-dates').hidden);
+check('Reports no page overflow', document.documentElement.scrollWidth <= innerWidth);
 check('an AD gets logo, venues and social media tabs for one school, opening on logo and colors', !get('staff-settings-tab').hidden &&
   get('schedule-school').options.length === 1 &&
   ['branding', 'venues', 'social', 'stream'].every(name => !get('settings-tab-' + name).hidden) &&
