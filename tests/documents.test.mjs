@@ -174,11 +174,12 @@ test('the upload form names what is missing or wrong', () => {
   assert.ok(documentUploadProblems(fields, { ...pdf, size: documentMaxBytes + 1 }, documentTypes).join().includes('larger than 10 MB'));
   assert.equal(documentUploadProblems({ title: ' ', type: 'Memo', school_year: '', description: '' }, pdf, documentTypes).length, 4);
 });
-test('the documents tab is wired for the conference admin view and the database rules protect it', () => {
+test('the documents tab stays wired but switched off, and the database rules protect it', () => {
   const admin = read('admin.html');
   for (const id of ['staff-documents-tab', 'staff-documents-panel', 'document-form', 'document-list', 'document-status']) assert.ok(admin.includes('id="' + id + '"'), id);
   assert.ok(admin.indexOf('js/document-archive.js') < admin.indexOf('js/staff-documents.js'));
-  assert.match(read('js/staff-schedule.js'), /documentsTab\.hidden = role !== 'conference_office'/);
+  // Switched off December 8: the conference office makes these changes in Website updates.
+  assert.match(read('js/staff-schedule.js'), /documentsTab\.hidden = true;/);
   const sql = read('supabase/migrations/20261114120347_conference_documents.sql');
   assert.match(sql, /alter table public\.conference_documents enable row level security/);
   assert.match(sql, /u\.role in \('conference_office', 'site_admin'\)/);

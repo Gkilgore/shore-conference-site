@@ -56,6 +56,8 @@ It flags a school that is not in the directory or is placed in two divisions, th
 
 ## Staff Documents tab
 
+**Switched off December 8 (Alexa):** the Documents and Tournaments tabs no longer show in the staff menu; the conference office makes those changes in Website updates. The code below stays and can be shown again in `selectView` (`js/staff-schedule.js`). Files uploaded before still show on the public pages.
+
 Conference admins can upload PDFs themselves on the staff page, under **Documents**. Site admins reach it through the Conference office view, the same way as Tournaments. ADs do not see it.
 
 - The form asks for the PDF, a title, a type, an optional sport, the school year, a one-sentence description and an optional note. Files are PDF only, up to 10 MB.
