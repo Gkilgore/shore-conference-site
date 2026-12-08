@@ -263,6 +263,14 @@ for (const row of [...document.querySelectorAll('#team-list .team-row')]) {
   if (!get('team-detail').hidden) break;
 }
 const teamImport = [...get('team-detail').querySelectorAll('button')].find(item => item.textContent === 'Import schedule');
+const teamGameList = get('team-detail').querySelector('.team-games');
+const teamGameDates = [...(teamGameList?.querySelectorAll('li > time') ?? [])].map(item => item.dateTime);
+check('a team page lists its games one per row, earliest first', teamGameList &&
+  getComputedStyle(teamGameList).gridTemplateColumns.split(' ').length === 1 &&
+  teamGameDates.join() === [...teamGameDates].sort().join() &&
+  teamGameList.querySelector('li .team-game-when') && teamGameList.querySelector('li .team-game-venue'));
+check('a team’s name and opponents don’t repeat words', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
+  ![...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].some(item => /^(vs\.?|at|@)\s/i.test(item.textContent)));
 check('a team page offers Import schedule beside Add game', Boolean(teamImport) &&
   [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === 'Add game'));
 teamImport?.click();
