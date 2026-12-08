@@ -52,7 +52,7 @@ Hovers change the whole background to a different solid color, with no movement.
 
 - A skip link, the shared masthead (brand, main nav, and the `.staff-link`), and the shared footer.
 - Relative links only.
-- Keep visitors on the site. Saved PDFs open in the site's document viewer (`js/document-links.js`). Links to other websites open in a new tab (`js/outside-links.js` marks them on every page, with "(opens in a new tab)" for screen readers). A file the site makes, such as the calendar PDF, opens in a new tab.
+- Keep visitors on the site: a link never takes over the window (Greg, December 7). Saved PDFs open in the site's document viewer (`js/document-links.js`). An outside page that can be shown inside the site opens in a viewer over the page, with square symbol buttons for Open in a new tab and Close, its name on one line, and a click outside it closing it like Close: NJ.com high school sports pages, YouTube videos and Google Forms (`js/outside-links.js`). Other websites open in a new tab (the same script marks them on every page, with "(opens in a new tab)" for screen readers). A file the site makes, such as the calendar PDF, opens in a new tab.
 - Check the page at phone width (390px) and desktop width before calling it done.
 
 ## Sport icons

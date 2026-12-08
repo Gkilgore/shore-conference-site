@@ -58,7 +58,8 @@ function renderPublicTournament(tournament, target, { idPrefix = '', headingLeve
   if (!rounds.size) target.append(text('p', emptyText));
 }
 
-// Shows a tournament's rules link, confirmed director and confirmed dates. Unconfirmed details stay off the page.
+// Shows a tournament's confirmed director and confirmed dates. Unconfirmed details stay off the page, and so do
+// rules (Greg, December 7: rules and regulations are not shown on the public tournament pages).
 function renderTournamentInfo(tournament, target) {
   const info = tournament.info || {};
   const items = [];
@@ -69,14 +70,6 @@ function renderTournamentInfo(tournament, target) {
     row.append(name, content);
     items.push(row);
   };
-  if (/^(https:\/\/\S+|assets\/documents\/[\w.-]+\.pdf)$/.test(info.rules_url || '')) {
-    const link = document.createElement('a');
-    link.href = info.rules_url;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.textContent = 'Tournament rules';
-    item('Official', link);
-  }
   if (info.director && info.director_confirmed === true) item('Director', info.director);
   const dateFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
   for (const row of Array.isArray(info.dates) ? info.dates : []) {

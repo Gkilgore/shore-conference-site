@@ -1,5 +1,5 @@
-/* Sport pages (sport.html): tournament tabs, the champion in school colors, this season, most titles and
-   past champions. Full frames and solid fills only, as in docs/design-guide.md. */
+/* Sport pages (sport.html): the tournament switch and title in the header band, the champion in school colors,
+   this season, most titles and past champions. Full frames and solid fills only, as in docs/design-guide.md. */
 
 /* Design-sample bar: yellow because the page is a preview. */
 .sport-preview { background: var(--yellow); color: var(--ink); border-bottom: var(--frame); }
@@ -7,73 +7,106 @@
 .sport-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .sport-stage span { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-right: 0.2rem; }
 .sport-stage .button { min-height: 2.25rem; padding: 0.3rem 0.7rem; }
-.intro .eyebrow { color: var(--red); margin: 0 0 0.3rem; }
 
-/* Tournament tabs: big, equal-width links, one per tournament page; the open one navy. */
-.sport-tabs { margin-bottom: 1.5rem; }
-.sport-tabs-label { margin: 0 0 0.5rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-.sport-tab-list { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+/* Header band: the tournament switch first, then the tournament's name with the sport under it, a quiet line on
+   when it was first played, then Live bracket and Game schedule. On a phone the two buttons share one row. */
+.sport-intro .sport-of { margin-top: 0.45rem; color: var(--ink); font-size: clamp(1.1rem, 2.6vw, 1.4rem); font-weight: 700; }
+.sport-intro .sport-about { margin-top: 0.35rem; }
+.sport-intro .sport-actions { margin-top: clamp(1rem, 2.5vw, 1.35rem); }
+@media (max-width: 640px) {
+  .sport-intro .sport-actions { width: min(100%, 24rem); flex-wrap: nowrap; gap: 0.5rem; }
+  .sport-intro .sport-actions .button { flex: 1 1 0; min-width: 0; padding-inline: 0.6rem; }
+}
+
+/* Tournament switch: one equal link per tournament page, in one frame; the open one navy. */
+.sport-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+  width: min(100%, 36rem);
+  margin-bottom: clamp(1.1rem, 3vw, 1.6rem);
+  background: var(--steel);
+  border: var(--frame);
+}
+.sport-tabs[hidden] { display: none; }
 .sport-tab {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 0.25rem;
-  height: 100%;
-  min-height: 5rem;
-  padding: 0.9rem 1.25rem;
-  border: var(--frame);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
   background: white;
   color: var(--ink);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
   text-decoration: none;
 }
-.sport-tab-name { font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 800; line-height: 1.15; }
-.sport-tab-note { font-size: 0.95rem; }
 .sport-tab:is(:hover, :focus-visible) { background: var(--hover); }
-.sport-tab[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: white; }
-.sport-tab[aria-current="page"]:is(:hover, :focus-visible) { background: var(--red); border-color: var(--red); }
-@media (max-width: 560px) { .sport-tab-list { grid-auto-flow: row; } .sport-tab { min-height: 4rem; } }
+.sport-tab[aria-current="page"] { background: var(--navy); color: white; }
+.sport-tab[aria-current="page"]:is(:hover, :focus-visible) { background: var(--red); }
 
-/* Champion and this season side by side; stacked on narrow screens. */
-.sport-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; }
-@media (max-width: 860px) { .sport-top { grid-template-columns: 1fr; } }
+/* One rhythm for every section under the band. */
+#sport-tournament { display: grid; gap: clamp(2rem, 5vw, 3rem); }
+#sport-tournament > section { min-width: 0; }
+.sport-section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
+.sport-section-head .doc-meta { margin-top: 0.3rem; }
 
-/* The champion belongs to a school, so it wears that school's color. */
+/* The champion belongs to a school, so it wears that school's color. The winner first, as one unit (logo beside the
+   eyebrow and name, centered on each other), then the final as a scorebug: beside the winner on a wide screen,
+   under it, on the same left edge, when the row runs out of room. Its buttons sit under the banner. */
+.sport-lead { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.sport-lead > .sport-links { margin: 0; }
 .sport-champion {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.25rem;
-  padding: clamp(1rem, 3vw, 1.75rem);
+  align-content: center;
+  justify-content: space-between;
+  gap: 1.25rem clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.1rem, 3vw, 2rem);
   background: var(--school-color);
   color: var(--school-ink);
   border: var(--frame);
 }
+.sport-champion-who { flex: 1 1 18rem; display: flex; align-items: center; gap: clamp(0.9rem, 2.5vw, 1.4rem); min-width: 0; }
 .sport-champion-logo {
   flex: none;
-  width: clamp(5rem, 14vw, 8.5rem);
+  width: clamp(3.75rem, 8vw, 4.75rem);
   height: auto;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .sport-champion-text { min-width: 0; }
+.sport-champion > .sport-scorebug { flex: 0 1 24rem; margin: 0; }
 .sport-champion .eyebrow { margin: 0 0 0.35rem; }
 .sport-champion h2 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); overflow-wrap: anywhere; }
 .sport-champion-final { margin-top: 0.5rem; font-size: 1.05rem; }
 .sport-champion-honor { margin-top: 0.2rem; font-weight: 700; }
-.sport-champion .actions { margin-top: 1rem; }
-.sport-champion .secondary { border-color: white; }
-@media (max-width: 480px) { .sport-champion { flex-direction: column; align-items: flex-start; } }
+/* Phones: the buttons under the banner share the width evenly. */
+@media (max-width: 640px) {
+  .sport-lead > .sport-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+  .sport-lead > .sport-links .button { width: 100%; }
+}
 
 /* This season: dates, the stage, links, and a short bracket while games are on. */
-.sport-season { padding: clamp(1rem, 3vw, 1.5rem); background: white; border: var(--frame); min-width: 0; }
+.sport-season { padding: clamp(1.1rem, 3vw, 2rem); background: white; border: var(--frame); min-width: 0; }
 .sport-season-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+/* With coach deadlines, a wide screen puts them beside the dates and buttons instead of under them. */
+@media (min-width: 861px) {
+  .sport-season.has-key-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "head head" "main dates"; column-gap: 2.5rem; align-items: start; }
+  .sport-season.has-key-dates > .sport-season-head { grid-area: head; }
+  .sport-season.has-key-dates > .sport-season-main { grid-area: main; }
+  .sport-season.has-key-dates > .sport-key-dates { grid-area: dates; }
+}
+.sport-format-note { max-width: 70ch; }
 .sport-season h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); }
 .sport-status { padding: 0.2rem 0.55rem; border: var(--frame); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .sport-status.is-during { background: var(--navy); border-color: var(--navy); color: white; }
-.sport-about { margin-top: 0.6rem; color: var(--muted); }
 .sport-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 1rem 0 0; }
 .sport-facts dt { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; padding-top: 0.15rem; }
 .sport-facts dd { margin: 0; }
 .sport-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
-.sport-bracket-section { margin-top: 2rem; }
 .sport-bracket { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .sport-bracket .tournament-match { background: white; }
 .sport-bracket .tournament-slot > span:last-child { flex: none; }
@@ -81,32 +114,73 @@
 .sport-bracket .tournament-match { padding: 0.55rem 0.65rem; }
 .sport-bracket .tournament-match p + p { margin-top: 0.2rem; }
 
-/* Most titles: one school-colored tile per school. */
-.sport-titles { margin-top: 2rem; }
-.sport-titles h2 { display: inline; margin-right: 0.6rem; }
-.sport-titles ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 0.6rem; margin: 0.9rem 0 0; padding: 0; list-style: none; }
+/* Most titles: quiet white tiles, so the champion banner above stays the one block in school colors. Each has the
+   logo, the number of titles, the name, then the years won, newest first, on one line: the years that fit, then
+   "+9" for the rest (sportFitTitleYears in js/sport-page.js). Wide screens: a card with the logo and number on top,
+   so the name and years get the tile's full width. */
+.sport-titles ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+/* In a row of cards, a name that wraps takes the spare height in its own row, so every card's logo and number line
+   up at the top, every name starts at the same height and every line of years sits on the bottom edge. */
 .sport-titles li {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "logo number" "name name" "years years";
   align-items: center;
-  column-gap: 0.7rem;
-  padding: 0.7rem 0.8rem;
-  background: var(--school-color);
-  color: var(--school-ink);
+  gap: 0.15rem 0.75rem;
+  padding: 0.75rem 0.85rem;
+  background: white;
+  color: var(--ink);
   border: var(--frame);
 }
-.sport-titles .sport-logo { grid-row: span 2; width: 2.75rem; height: 2.75rem; object-fit: contain;
-  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
-.sport-titles strong { font-size: 1.8rem; line-height: 1; }
-.sport-titles span { font-size: 0.92rem; overflow-wrap: anywhere; }
+.sport-titles li > .sport-logo { grid-area: logo; width: 2.25rem; height: 2.25rem; object-fit: contain; }
+.sport-titles-name { grid-area: name; align-self: start; min-width: 0; margin-top: 0.45rem; font-size: 0.95rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.sport-titles-number { grid-area: number; align-self: center; justify-self: end; font-size: 1.05rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sport-titles-years { grid-area: years; min-width: 0; }
+.sport-titles-line { display: flex; gap: 0.5em; overflow: hidden; white-space: nowrap; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sport-titles-more { color: var(--ink); font-weight: 600; }
+/* Five tiles fill a wide row; fewer keep the same size rather than stretching. */
+@media (min-width: 900px) { .sport-titles ol { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Phones: one full-width row per school, like a standings table: the logo, the name with the number at the right
+   edge, and under the name as many years as the row holds. */
+@media (max-width: 640px) {
+  .sport-titles ol { grid-template-columns: minmax(0, 1fr); }
+  .sport-titles li { grid-template-columns: 2.25rem minmax(0, 1fr) auto; grid-template-rows: auto auto; grid-template-areas: "logo name number" "logo years years"; padding: 0.55rem 0.8rem; }
+  .sport-titles-name { align-self: center; margin-top: 0; }
+  .sport-titles-number { align-self: start; }
+}
 
-/* Past champions table. */
-.sport-history { margin-top: 2.25rem; }
-.sport-history-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.9rem; }
-.sport-filter { display: grid; gap: 0.25rem; }
+/* The final as a TV scorebug: a status bar over one row per team (logo on the school's color, seed and name,
+   score), joined by 1px steel lines. The champion's row is bold; the other is muted. */
+.sport-scorebug {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 3rem;
+  gap: 1px;
+  max-width: 26rem;
+  margin-top: 0.9rem;
+  background: var(--steel);
+  border: var(--frame);
+  color: var(--ink);
+}
+.sport-scorebug.no-score { grid-template-columns: 2.5rem minmax(0, 1fr); }
+.sport-scorebug > * { margin: 0; background: white; }
+.sport-scorebug-status { grid-column: 1 / -1; padding: 0.3rem 0.7rem; background: var(--paper); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.sport-scorebug .sport-scorebug-logo { display: grid; place-items: center; background: var(--paper); }
+.sport-scorebug .sport-scorebug-logo.is-school { background: var(--school-color); }
+.sport-scorebug-logo .sport-logo { width: 1.75rem; height: 1.75rem; object-fit: contain;
+  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.sport-scorebug-team { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.45rem 0.7rem; color: var(--muted); font-weight: 500; overflow-wrap: anywhere; }
+.sport-scorebug-seed { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.sport-scorebug-score { display: grid; place-items: center; font-size: 1.25rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sport-scorebug .is-winner { color: var(--ink); font-weight: 800; }
+.sport-year .sport-scorebug { margin-top: 1.1rem; max-width: none; }
+
+/* Past champions table, searched by school and year. */
+.sport-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; }
+.sport-filter { display: flex; align-items: center; gap: 0.6rem; }
 .sport-filter span { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
 .sport-filter select { min-width: 14rem; }
+.sport-year-filter input { width: 8rem; }
 .sport-table { width: 100%; border-collapse: collapse; background: white; }
 .sport-table :is(th, td) { padding: 0.55rem 0.75rem; border: var(--frame); text-align: left; vertical-align: middle; }
 .sport-table thead th { background: var(--navy); color: white; font-weight: 700; }
@@ -140,7 +214,11 @@
 
 /* Phones: each season becomes a framed card with labels. */
 @media (max-width: 640px) {
-  .sport-filter, .sport-filter select { width: 100%; min-width: 0; }
+  /* School and Year share one row, each label over its box. */
+  .sport-filters { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0.5rem; width: 100%; }
+  .sport-filter { display: grid; gap: 0.3rem; }
+  .sport-filter select { min-width: 0; }
+  .sport-year-filter input { width: 100%; }
   .sport-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sport-table, .sport-table tbody, .sport-table tr, .sport-table :is(th, td) { display: block; }
   .sport-table tr { margin-bottom: 0.6rem; border: var(--frame); background: white; }
@@ -173,19 +251,16 @@
 .sport-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .sport-photos li { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--paper); border: var(--frame); color: var(--muted); font-size: 0.85rem; }
 .sport-year form { margin-top: 1.25rem; }
-.sport-history-head > a { padding: 0.4rem 0.7rem; border: var(--control-frame); background: white; color: var(--ink); font-weight: 700; text-decoration: none; }
-.sport-history-head > a:is(:hover, :focus-visible) { background: var(--hover); }
+.sport-section-head > a { padding: 0.4rem 0.7rem; border: var(--control-frame); background: white; color: var(--ink); font-weight: 700; text-decoration: none; }
+.sport-section-head > a:is(:hover, :focus-visible) { background: var(--hover); }
 
 /* An old school name keeps today's name under it; tiles count finals too; a long history folds. */
 .sport-name { display: inline-grid; }
 .sport-now { font-size: 0.82rem; color: var(--muted); }
-.sport-titles li > span { display: grid; }
-.sport-titles b { font-weight: 500; }
-.sport-titles small { font-size: 0.8rem; font-weight: 600; }
 .sport-more { margin-top: 0.75rem; }
 .sport-live-note { flex-basis: 100%; font-size: 0.92rem; }
 
-/* A tournament with nothing entered yet: a short note, and its saved rules and bracket as buttons. */
+/* A tournament with nothing entered yet: a short note, and its newest saved bracket as a button. */
 .sport-not-entered p { margin-top: 0.5rem; color: var(--muted); }
 /* Co-champions: the second school on its own line, then the note. */
 .sport-co { display: block; margin-top: 0.25rem; }
@@ -194,7 +269,6 @@
 @media (max-width: 640px) { .sport-table .sport-co { grid-column: 2 / -1; margin-top: 0; } }
 
 /* Individual champions: titles by school beside wrestlers with more than one title. */
-.sport-individuals { margin-top: 2rem; }
 .sport-individual-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 1.5rem; margin-top: 0.9rem; }
 @media (max-width: 760px) { .sport-individual-columns { grid-template-columns: 1fr; } }
 .sport-individuals h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
@@ -208,8 +282,7 @@
 @media (max-width: 640px) { .sport-format { align-items: start; } }
 
 /* Meet records, and the record tag on a winning time. */
-.sport-records { margin-top: 2rem; }
-.sport-records h2 { margin-bottom: 0.4rem; }
+.sport-records h2, .sport-individuals h2, .sport-schedule h2 { margin-bottom: 0.4rem; }
 .sport-records-table { margin-top: 0.9rem; }
 .sport-time { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .sport-record { padding: 0 0.3rem; background: var(--navy); color: white; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
@@ -223,8 +296,12 @@
 .sport-key-dates { margin-top: 1.25rem; padding: 0.8rem 1rem; background: var(--paper); border: var(--frame); }
 .sport-key-dates h3 { margin: 0; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); }
 .sport-key-dates .sport-facts { margin-top: 0.5rem; }
-.sport-schedule { margin-top: 2rem; }
-.sport-schedule-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 0.9rem; }
+/* Phones: each deadline's label sits over its date, so long labels do not squeeze the dates into a sliver. */
+@media (max-width: 640px) {
+  .sport-key-dates .sport-facts { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
+  .sport-key-dates .sport-facts dd + dt { margin-top: 0.5rem; }
+}
+.sport-schedule-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; margin-top: 1rem; }
 .sport-schedule-day { padding: 1rem 1.25rem; background: white; border: var(--frame); }
 .sport-schedule-day h3 { margin: 0 0 0.6rem; font-size: 1.1rem; }
 .sport-schedule-day ol { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }

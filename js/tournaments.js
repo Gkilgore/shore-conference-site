@@ -1,5 +1,5 @@
 // Runs the Tournaments page (tournaments.html): one tile per sport, grouped by season like the division lists,
-// each opening that sport's page (sport.html), where its brackets and rules are. js/document-archive.js adds files
+// each opening that sport's page (sport.html), where its champions and brackets are. js/document-archive.js adds files
 // uploaded by conference staff and calls drawResourceLists again once they load, so the file counts include them.
 (() => {
   const host = document.getElementById('tournament-tiles');
@@ -22,10 +22,14 @@
     host.replaceChildren(...groups.flatMap(group => {
       const tiles = node('div', '', 'division-teams tournament-tiles');
       tiles.append(...group.tiles.map(tile => {
-        // A sport with nothing entered yet still opens its page, but reads "Coming soon" on a gray tile.
-        const empty = !pages[tile.slug]?.tournaments?.some(item => item.history?.length) && !tile.files.length;
-        const meta = empty ? 'Coming soon' : pages[tile.slug]?.tournaments?.some(item => item.history?.length)
-          ? 'Champions' : 'Rules and brackets';
+        // A sport with nothing entered yet still opens its page, but reads "Coming soon" on a gray tile. Rules files
+        // stay off the public pages, so only a bracket counts: a saved bracket file, or a bracket website or PDF the
+        // office entered for this season (never a made-up sample season).
+        const champions = pages[tile.slug]?.tournaments?.some(item => item.history?.length);
+        const brackets = tile.files.some(file => /^bracket$/i.test(file.category ?? ''))
+          || Boolean(pages[tile.slug]?.tournaments?.some(item => !item.current?.sample && (item.current?.links?.bracket || item.current?.links?.bracketPdf)));
+        const empty = !champions && !brackets;
+        const meta = empty ? 'Coming soon' : champions ? 'Champions' : 'Brackets';
         const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug),
           'button secondary tournament-tile' + (empty ? ' is-empty' : ''));
         element.append(node('span', tile.label), node('small', meta));

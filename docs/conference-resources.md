@@ -63,7 +63,7 @@ Conference admins and site admins can change any sport's divisions in the staff 
 | Division lists and a team's division | The official lists in `data/conference-resources.js`, `divisionLists`; changes made in the staff Website updates tab, Divisions | Official lists: Greg, by pull request. Changes: conference admins and site admins, private until published |
 | School athletics website links | `data/conference-resources.js`, `schoolSites` | Greg, by pull request |
 | What the conference has posted for a tournament | `data/conference-resources.js`, `tournamentSources` | Greg, by pull request |
-| A tournament's rules link, director and key dates | The tournament itself, "Rules and dates" on the staff Tournaments tab | Conference admins and site admins. Private until published. |
+| A tournament's rules link, director and key dates | The tournament itself, "Rules and dates" on the staff Tournaments tab | Conference admins and site admins. Once published, the public tournament page shows the director and confirmed dates, not the rules link. |
 
 A file is enough for now: about 25 lists and 48 links that change once or twice a year. If ADs should set their own athletics link, add it to School settings beside logo and colors. That is a separate decision.
 

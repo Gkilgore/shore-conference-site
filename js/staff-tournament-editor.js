@@ -1,12 +1,13 @@
 // Website updates, Tournaments: conference admins keep each sport's tournament pages up to date.
 //   1. Pick a sport, then its tournament (SCT, Coaches Cup, Kim Cole Cup).
-//   2. This season: dates, site, and the Regulations and Bracket buttons (upload a PDF, or give the bracket a website).
+//   2. This season: dates, site, its regulations PDF (Information archive only; the public tournament pages show no
+//      rules, Greg, December 7) and the Bracket buttons (upload a PDF, or give the bracket a website).
 //   3. Add a result: the year's champion, runner-up and score, or its individual champions; or mark a year not held.
 //   4. Past champions: every year, each with Edit and Delete.
 // Changes save as a private draft of the "sports" site page ({ sports: { <slug>: { tournaments } } }); Publish
 // changes makes them public; Undo steps back; versions can be restored. A sport nobody changed keeps its built-in
-// history from data/sport-pages.js. PDFs upload to conference documents straight away; the buttons that point to
-// them go public with the next Publish.
+// history from data/sport-pages.js. PDFs upload to conference documents straight away; the bracket buttons that
+// point to them go public with the next Publish.
 
 // The school year a tournament season falls in: fall 2026 is 2026-27; winter and spring 2027 are 2026-27.
 function tournamentSchoolYear(season, seasonName) {
@@ -325,11 +326,12 @@ function startStaffTournamentEditor(client) {
     return card;
   }
 
-  // One way to fill a button: what it opens now (with Remove), then the controls to set it.
-  function slotRow(title, buttonName, href, controls, onRemove) {
+  // One way to fill a button: what it opens now (with Remove), then the controls to set it. where replaces "Button: …"
+  // for a file that has no button on the public pages.
+  function slotRow(title, buttonName, href, controls, onRemove, where = 'Button: ' + buttonName) {
     const row = node('div', '', 'tournament-slot');
     const head = node('div', '', 'tournament-slot-head');
-    head.append(node('h6', title), node('span', 'Button: ' + buttonName, 'tournament-slot-button'));
+    head.append(node('h6', title), node('span', where, 'tournament-slot-button'));
     const now = node('p');
     if (href) {
       const open = node('a', /^https?:/i.test(href) ? href : 'Open the PDF');
@@ -361,21 +363,23 @@ function startStaffTournamentEditor(client) {
         if (slot === 'bracketPdf' && links.bracket && !/^https?:/i.test(links.bracket)) delete links.bracket;
         item.current.links = links;
       });
-      say('Uploaded. The ' + buttonName + ' button goes public when you publish.');
+      say(kind === 'regulations' ? 'Uploaded. It is in the Information archive now.'
+        : 'Uploaded. The ' + buttonName + ' button goes public when you publish.');
     });
     const controls = node('div', '', 'tournament-upload');
     controls.append(field('PDF file', file), upload);
     return controls;
   }
 
-  // Regulations: one PDF, one button.
+  // Regulations: one PDF, kept in the Information archive. The public tournament pages show no rules (Greg, December 7).
   function regulationsBox(sport, tournament) {
     const links = tournament.current.links ?? {};
     const box = node('div', '', 'tournament-file');
     const problem = node('p', '', 'edit-problem');
     box.append(node('h5', 'Regulations'),
       slotRow('Rules and regulations PDF', 'Rules and Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Rules and Regulations', problem),
-        () => change((next, item) => { delete item.current.links.regulations; })),
+        () => change((next, item) => { delete item.current.links.regulations; }), 'Information archive only'),
+      node('p', 'To take it out of the archive, delete it in Website updates, Documents.', 'staff-hint'),
       problem);
     return box;
   }
@@ -414,12 +418,13 @@ function startStaffTournamentEditor(client) {
     box.append(slotRow('2. Live bracket website', site ? links.bracketLabel || 'Live bracket' : 'Live bracket', site, siteControls,
       () => change((next, item) => { delete item.current.links.bracket; delete item.current.links.bracketLabel; })));
 
-    // The bracket buttons exactly as the public page will show them.
+    // The bracket buttons in the public page's colors: the website maroon (it is the Live bracket button at the top
+    // of the page), the PDF white.
     const preview = node('div', '', 'tournament-preview');
     const buttons = sportBracketButtons(links);
     preview.append(node('span', 'Visitors will see:', 'tournament-preview-label'));
     if (buttons.length) {
-      for (const [index, item] of buttons.entries()) preview.append(node('span', item.label, 'button ' + (index ? 'secondary' : 'dark') + ' tournament-preview-button'));
+      for (const item of buttons) preview.append(node('span', item.label, 'button ' + (item.kind === 'site' ? 'primary' : 'secondary') + ' tournament-preview-button'));
     } else preview.append(node('span', 'No bracket button yet.'));
     box.append(preview, problem);
     return box;

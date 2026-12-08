@@ -86,7 +86,9 @@ async function loadSchoolColors() {
       const showFiltered = () => {
         const { school, sport, gender, level, search } = filters.elements;
         const query = search.value.trim().toLowerCase();
-        renderUpcoming(games.filter(game => (!school.value || game.schools.includes(school.value)) &&
+        // The Tournament filter, set by a sport page's Game schedule button (js/calendar.js).
+        const inTournament = calendarTournamentTest(filters.elements);
+        renderUpcoming(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
           (!sport.value || game.sport === sport.value) && (!gender.value || game.gender === gender.value) &&
           (!level.value || game.level === level.value) &&
           (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 5 });
