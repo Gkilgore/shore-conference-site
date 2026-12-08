@@ -442,6 +442,21 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       const { bus, earlyDismissal, location } = event.extendedProps;
       const details = [bus, earlyDismissal && 'Early dismissal ' + earlyDismissal, location].filter(Boolean);
       content.title = 'View details: ' + event.title;
+      // School pages: the row is laid out in columns across the full width (game, bus, venue, Directions), so the
+      // bus times and venues line up from row to row. Phones stack the same cells (see site.css).
+      if (inList && schoolSlug && !movedTo && isHomeAway(event)) {
+        content.classList.add('list-columns');
+        const busCell = document.createElement('span');
+        busCell.className = 'list-bus';
+        if (bus) busCell.append(Object.assign(document.createElement('strong'), { className: 'game-list-bus', textContent: bus }));
+        if (earlyDismissal) busCell.append(Object.assign(document.createElement('small'), { textContent: 'Early dismissal ' + earlyDismissal }));
+        const venueCell = Object.assign(document.createElement('span'), { className: 'list-venue', textContent: location ?? '' });
+        const directions = document.createElement('span');
+        directions.className = 'list-directions';
+        if (location) directions.append(createDirectionsLink(location, event.extendedProps.schools));
+        content.append(busCell, venueCell, directions);
+        return { domNodes: [content] };
+      }
       if (inList && (details.length || (location && !movedTo))) {
         const line = document.createElement('small');
         line.className = 'game-list-details';

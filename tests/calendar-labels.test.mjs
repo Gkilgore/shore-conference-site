@@ -47,4 +47,7 @@ test('school List rows lead with the time and Home or Away, and put the bus firs
   assert.match(source, /className: 'game-list-bus', textContent: bus/);
   const css = readFileSync(new URL('../css/site.css', import.meta.url), 'utf8');
   assert.match(css, /#calendar \.school-colored \.game-list-details \{ display: block; \}/, 'school rows keep the bus line on phones');
+  // Desktop: the row fills the width in columns (game, bus, venue, Directions).
+  assert.match(source, /content\.classList\.add\('list-columns'\)/);
+  assert.match(css, /#calendar \.game\.list-columns \{ display: grid; grid-template-columns:/);
 });

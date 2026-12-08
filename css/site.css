@@ -988,3 +988,22 @@ textarea { display: block; resize: vertical; }
 .tournament-tile.is-empty:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
 /* List rows: the details line (bus first, then early dismissal and venue) on its own line under the opponent. */
 #calendar .game-list-details { margin-top: 0.3rem; color: var(--muted); font-size: 0.88rem; font-weight: 500; line-height: 1.35; }
+/* School List rows in columns across the full width: game (team and opponent), bus, venue, Directions. */
+#calendar .game.list-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(7.5rem, 0.6fr) minmax(0, 1fr) auto;
+  align-items: center; gap: 0.2rem 1.75rem; }
+#calendar .list-bus { display: grid; gap: 0.1rem; }
+#calendar .list-bus small { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+#calendar .list-bus .game-list-bus { font-size: 1rem; }
+#calendar .list-venue { color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+#calendar .list-directions .game-directions { font-size: 0.9rem; }
+#calendar .list-bus:empty, #calendar .list-directions:empty { min-height: 0; }
+@media (max-width: 760px) {
+  /* Narrow screens: the same cells stack under the opponent; the bus and venue share a line. */
+  #calendar .game.list-columns { display: block; }
+  #calendar .list-bus, #calendar .list-venue { display: inline; font-size: 0.88rem; }
+  #calendar .list-bus .game-list-bus { font-size: inherit; }
+  #calendar .list-bus small { display: inline; font-size: inherit; }
+  #calendar .list-bus small::before { content: " · "; }
+  #calendar .list-bus:not(:empty) + .list-venue:not(:empty)::before { content: " · "; }
+  #calendar .list-directions { display: none; }
+}
