@@ -1,8 +1,10 @@
 // Draws a sport page from data/sport-pages.js. Each tournament has its own page (sport.html?sport=…&tournament=…).
-// The header band holds the switch between a sport's tournaments, the open tournament's title and sport, and the
-// Live bracket and Game schedule buttons; then this season's box, schedule and bracket while a tournament is coming
-// up or under way; then the latest champion in that school's colors (the winner, then the final as a scorebug, then
-// its buttons), most titles and past champions. Every name is set as text, never as HTML.
+// The header band holds the switch between a sport's tournaments, the open tournament's title and sport, and its
+// buttons: Live bracket, this season's pop-up while a tournament is coming up or under way (js/sport-season.js) and
+// Game schedule. The page under it is the same in every stage: the latest champion in that school's colors (the
+// winner, then the final as a scorebug, then its buttons), most titles and past champions. A tournament with
+// individual champions steps through them year by year and by weight or event (js/sport-years.js). Every name is set
+// as text, never as HTML.
 
 const sportStages = ['before', 'during', 'after'];
 const sportStageNames = { before: 'Coming up', during: 'Under way', after: 'Final played' };
@@ -313,19 +315,17 @@ function sportHasResult(row) {
   return Boolean(row.champion || row.individuals?.length);
 }
 
-// What a year's pop-up adds beyond the banner and the table: an honors list (all-tournament team, individual
-// champions or event winners) or photos. A year without one has no pop-up; the general "Season details" pop-up only
-// repeated the champion and the score (Greg, December 7).
+// What a year's pop-up adds beyond the banner and the table: the all-tournament team, or photos. A year without one
+// has no pop-up; the general "Season details" pop-up only repeated the champion and the score (Greg, December 7).
+// Individual champions and event winners are on the page itself, year by year (js/sport-years.js).
 function sportYearHasDetails(tournament, row) {
-  return Boolean((tournament.honors === 'team' && row.team?.length)
-    || (tournament.honors === 'individuals' && row.individuals?.length) || row.photos > 0);
+  return Boolean((tournament.honors === 'team' && row.team?.length) || row.photos > 0);
 }
 
 // The button that opens a year's pop-up, named for what is in it; '' when the year has no pop-up.
 function sportDetailsLabel(tournament, row) {
   if (!sportYearHasDetails(tournament, row)) return '';
   if (tournament.honors === 'team' && row.team?.length) return 'All-tournament team';
-  if (tournament.honors === 'individuals' && row.individuals?.length) return sportWords(tournament).heading;
   return 'Photos';
 }
 
@@ -355,33 +355,28 @@ function sportChampionWho(logo, text) {
   return who;
 }
 
-// With no team title, the banner leads with the latest year's individual champions.
-function buildIndividualsBanner(tournament, rows) {
-  const latest = rows.find(row => row.individuals?.length);
-  if (!latest) return null;
+// With no team title, the banner leads with that year's individual champions: its year, then how many.
+function buildIndividualsBanner(tournament, latest) {
+  if (!latest?.individuals?.length) return null;
   const banner = sportNode('section', '', 'sport-champion');
   banner.setAttribute('aria-labelledby', 'sport-champion-name');
   const text = sportNode('div', '', 'sport-champion-text');
   const words = sportWords(tournament);
-  text.append(sportNode('p', latest.season + ' ' + words.people, 'eyebrow'));
+  text.append(sportNode('p', String(latest.season), 'eyebrow'));
   const name = sportNode('h2', latest.individuals.length + ' ' + words.heading.toLowerCase());
   name.id = 'sport-champion-name';
   text.append(name);
-  const counts = new Map();
-  for (const [, , school] of latest.individuals) counts.set(sportTeam(school).key, (counts.get(sportTeam(school).key) ?? 0) + 1);
-  const most = Math.max(...counts.values());
-  const leaders = [...counts].filter(([, count]) => count === most).map(([key]) => sportKeyName(key));
-  if (most > 1) text.append(sportNode('p', leaders.join(' and ') + ' won ' + most + ' ' + words.titles + (leaders.length > 1 ? ' each' : '')
-    + ', the most of any school.', 'sport-champion-final'));
+  // The school with the most titles is named under the year's champions (js/sport-years.js).
   banner.append(sportChampionWho(null, text));
   return banner;
 }
 
 // The latest champion in that school's colors: the winner first (logo, eyebrow, name), then the final as a
-// scorebug. Its buttons sit under the banner (buildChampionLinks), not in it.
-function buildChampionBanner(tournament, rows) {
-  const latest = rows.find(row => row.champion);
-  if (!latest) return buildIndividualsBanner(tournament, rows);
+// scorebug. Its buttons sit under the banner (buildChampionLinks), not in it. chosen is the year in view on a page
+// that steps through the years (js/sport-years.js); a year with no team title leads with its individual champions.
+function buildChampionBanner(tournament, rows, chosen = null) {
+  const latest = chosen ?? rows.find(row => row.champion);
+  if (!latest?.champion) return buildIndividualsBanner(tournament, chosen ?? rows.find(row => row.individuals?.length));
   const banner = sportNode('section', '', 'sport-champion');
   banner.setAttribute('aria-labelledby', 'sport-champion-name');
   paintSchool(banner, latest.champion);
@@ -443,10 +438,12 @@ function sportCalendarHref(sport, tournament) {
 }
 
 // The header band's buttons, under the sport: the season's bracket website as Live bracket, in maroon (NJ.com has
-// the only live scores for now, and the page follows the winner), then the tournament's games on the calendar.
+// the only live scores for now, and the page follows the winner); while a season is coming up or under way, a white
+// "2027 tournament" button that opens its pop-up (js/sport-season.js); then the tournament's games on the calendar.
 // links are the season in view's: the one entered (coming up, under way or just played), else the latest final's.
 // An NJ.com bracket opens inside the site, over the page (js/outside-links.js); another website opens in a new tab.
-function buildHeaderActions(sport, tournament, links) {
+// season is { label, open } while the pop-up is offered.
+function buildHeaderActions(sport, tournament, links, season = null) {
   const buttons = [];
   const site = sportBracketButtons(links ?? {}).find(item => item.kind === 'site');
   if (site) {
@@ -454,6 +451,15 @@ function buildHeaderActions(sport, tournament, links) {
     live.id = 'sport-live-bracket';
     live.href = site.href;
     buttons.push(live);
+  }
+  if (season) {
+    const open = sportNode('button', season.label, 'button secondary');
+    open.type = 'button';
+    open.id = 'sport-season-open';
+    open.setAttribute('aria-haspopup', 'dialog');
+    open.setAttribute('aria-controls', 'sport-season');
+    open.addEventListener('click', season.open);
+    buttons.push(open);
   }
   // Game schedule only where the tournament plays bracket games: a meet or an individual tournament (swimming, track,
   // wrestling) has none on the calendar.
@@ -464,123 +470,6 @@ function buildHeaderActions(sport, tournament, links) {
     buttons.push(games);
   }
   return buttons;
-}
-
-// A short bracket while games are under way, in the same framed boxes as the full bracket page.
-function buildMiniBracket(current) {
-  const rounds = current.bracket;
-  const section = sportNode('section', '', 'sport-bracket-section');
-  section.setAttribute('aria-labelledby', 'sport-bracket-title');
-  const heading = sportNode('h2', 'Bracket so far');
-  heading.id = 'sport-bracket-title';
-  const full = sportNode('a', 'Full bracket');
-  full.href = current.links?.bracket ?? 'tournament.html';
-  const head = sportNode('div', '', 'sport-section-head');
-  head.append(heading, full);
-  section.append(head);
-  const bracket = sportNode('div', '', 'tournament-bracket sport-bracket');
-  for (const round of rounds) {
-    const column = sportNode('section', '', 'tournament-round');
-    column.append(sportNode('h3', round.round));
-    const list = sportNode('ol');
-    for (const game of round.games) {
-      const match = sportNode('li', '', 'tournament-match');
-      const played = game.top[2] !== undefined;
-      for (const [slug, seed, score] of [game.top, game.bottom]) {
-        const slot = sportNode('p', '', 'tournament-slot');
-        const who = sportNode('span');
-        who.append(seed ? seed + ' ' + sportSchoolName(slug) : 'To be decided');
-        slot.append(who);
-        if (played) {
-          const other = slug === game.top[0] ? game.bottom[2] : game.top[2];
-          const points = sportNode('span', String(score), score > other ? 'tournament-score' : '');
-          slot.append(points);
-        }
-        match.append(slot);
-      }
-      if (game.when) match.append(sportNode('p', game.when, 'doc-meta'));
-      list.append(match);
-    }
-    column.append(list);
-    bracket.append(column);
-  }
-  section.append(bracket);
-  return section;
-}
-
-// This season's box, while the tournament is coming up or under way: dates, site, format and links, with the coach
-// deadlines beside them on a wide screen. Once the final is played the champion banner's buttons take over.
-function buildSeason(tournament, stage, current) {
-  if (stage === 'after' || !current) return null;
-  const section = sportNode('section', '', 'sport-season');
-  section.setAttribute('aria-labelledby', 'sport-season-title');
-  const head = sportNode('div', '', 'sport-season-head');
-  const title = sportNode('h2', current.season + ' tournament');
-  title.id = 'sport-season-title';
-  head.append(title, sportNode('span', sportStageNames[stage], 'sport-status is-' + stage));
-  section.append(head);
-
-  const main = sportNode('div', '', 'sport-season-main');
-  const facts = sportNode('dl', '', 'sport-facts');
-  const fact = (term, value) => { if (value) facts.append(sportNode('dt', term), sportNode('dd', value)); };
-  fact('Dates', sportDateRange(current.start, current.end));
-  fact('Site', current.site);
-  if (stage === 'before') fact('Seeds announced', sportDate(current.seedingDate));
-  if (current.finalSite) fact('Final', current.finalSite + (current.end ? ', ' + sportDate(current.end, false) : ''));
-  if (facts.children.length) main.append(facts);
-  if (current.formatNote) main.append(sportNode('p', current.formatNote, 'sport-format-note'));
-
-  const links = buildStageLinks(current, stage, tournament.files);
-  if (links) main.append(links);
-  section.append(main);
-
-  // Deadlines for coaches and athletic directors, before the tournament starts.
-  if (stage === 'before' && current?.keyDates?.length) {
-    const box = sportNode('div', '', 'sport-key-dates');
-    box.append(sportNode('h3', 'For coaches'));
-    const list = sportNode('dl', '', 'sport-facts');
-    for (const item of current.keyDates) {
-      const value = sportNode('dd');
-      value.append([sportDate(item.date), item.detail].filter(Boolean).join(', '));
-      if (item.href) {
-        // A form (such as a Google Form) opens inside the site or in a new tab (js/outside-links.js).
-        const link = sportNode('a', item.linkText ?? 'Open');
-        link.href = item.href;
-        value.append(' ', link);
-      }
-      list.append(sportNode('dt', item.label), value);
-    }
-    box.append(list);
-    section.append(box);
-    section.classList.add('has-key-dates');
-  }
-  return section;
-}
-
-// The tournament's day-by-day schedule and its weather plan, from the regulations, until it ends.
-function buildSchedule(current, stage) {
-  if (stage === 'after' || !current?.schedule?.length) return null;
-  const section = sportNode('section', '', 'sport-schedule');
-  section.setAttribute('aria-labelledby', 'sport-schedule-title');
-  const heading = sportNode('h2', 'Schedule');
-  heading.id = 'sport-schedule-title';
-  section.append(heading);
-  const days = sportNode('div', '', 'sport-schedule-days');
-  for (const day of current.schedule) {
-    const box = sportNode('section', '', 'sport-schedule-day');
-    box.append(sportNode('h3', day.day));
-    const list = sportNode('ol');
-    for (const [time, what] of day.items) {
-      const item = sportNode('li');
-      item.append(sportNode('strong', time), sportNode('span', what));
-      list.append(item);
-    }
-    box.append(list);
-    days.append(box);
-  }
-  section.append(days);
-  if (current.weatherNote) section.append(sportNode('p', current.weatherNote, 'doc-meta sport-weather'));
-  return section;
 }
 
 function buildTitles(rows, tournament) {
@@ -662,60 +551,6 @@ function buildRecords(tournament) {
   return section;
 }
 
-// Individual champions across the years: titles by school, and wrestlers who won more than once.
-function buildIndividualStats(tournament, rows) {
-  const champions = rows.flatMap(row => (row.individuals ?? []).map(([weight, name, school]) => ({ season: row.season, weight, name, school })));
-  if (!champions.length) return null;
-  const section = sportNode('section', '', 'sport-individuals');
-  section.setAttribute('aria-labelledby', 'sport-individuals-title');
-  const words = sportWords(tournament);
-  const heading = sportNode('h2', words.heading);
-  heading.id = 'sport-individuals-title';
-  const years = [...new Set(champions.map(item => item.season))].sort();
-  section.append(heading, sportNode('p', champions.length + ' ' + words.titles + ' in ' + years.length
-    + (years.length === 1 ? ' tournament, ' : ' tournaments, ') + years[0] + ' to ' + years.at(-1) + '. Each year’s '
-    + words.people + ' are in its pop-up below.', 'doc-meta'));
-
-  const bySchool = new Map();
-  for (const item of champions) {
-    const key = sportTeam(item.school).key;
-    bySchool.set(key, (bySchool.get(key) ?? 0) + 1);
-  }
-  const schools = sportNode('ol', '', 'sport-count-list');
-  for (const [key, count] of [...bySchool].sort((a, b) => b[1] - a[1] || sportKeyName(a[0]).localeCompare(sportKeyName(b[0])))) {
-    const item = sportNode('li');
-    item.append(sportNode('span', sportKeyName(key)), sportNode('strong', String(count)));
-    schools.append(item);
-  }
-
-  const byWrestler = new Map();
-  // A relay with no names, or several names, counts for its school but is not one person's win.
-  for (const item of champions.filter(entry => entry.name && !entry.name.includes(','))) {
-    const key = item.name.toLowerCase();
-    byWrestler.set(key, [...(byWrestler.get(key) ?? []), item]);
-  }
-  const repeat = [...byWrestler.values()].filter(list => list.length > 1)
-    .sort((a, b) => b.length - a.length || a[0].name.localeCompare(b[0].name));
-  const wrestlers = sportNode('ul', '', 'sport-team');
-  for (const list of repeat) {
-    const item = sportNode('li');
-    const who = sportNode('span');
-    who.append(sportNode('strong', list[0].name), ' ' + [...new Set(list.map(entry => sportSchoolName(entry.school)))].join(' / '));
-    item.append(who, sportNode('span', list.length + ' ' + words.titles + ': '
-      + list.map(entry => entry.season + ' (' + entry.weight + ')').sort().join(', ')));
-    wrestlers.append(item);
-  }
-
-  const columns = sportNode('div', '', 'sport-individual-columns');
-  const left = sportNode('div');
-  left.append(sportNode('h3', words.bySchool), schools);
-  const right = sportNode('div');
-  right.append(sportNode('h3', words.repeat), repeat.length ? wrestlers : sportNode('p', 'None yet.', 'doc-meta'));
-  columns.append(left, right);
-  section.append(columns);
-  return section;
-}
-
 // The digits of a year search ("1998", or "199" for the 1990s), at most four.
 function sportYearQuery(text) {
   return String(text ?? '').replace(/\D/g, '').slice(0, 4);
@@ -728,7 +563,9 @@ function sportYearWords(year) {
 
 // Past champions: sortable by season or champion, searchable by school and by year, cards on a phone. `state` keeps
 // the search, sort and fold for the tournament, so a late redraw (uploaded files, published edits) does not wipe them.
-function buildHistory(tournament, rows, openYear, state = {}) {
+// yearHref(season) is the address of a year on a page that shows its individual champions (js/sport-years.js): those
+// years link there instead of opening a pop-up.
+function buildHistory(tournament, rows, openYear, state = {}, yearHref = null) {
   const section = sportNode('section', '', 'sport-history');
   section.setAttribute('aria-labelledby', 'sport-history-title');
   const head = sportNode('div', '', 'sport-section-head');
@@ -847,10 +684,22 @@ function buildHistory(tournament, rows, openYear, state = {}) {
       const seasonCell = sportNode('th');
       seasonCell.scope = 'row';
       seasonCell.dataset.label = 'Season';
-      // A year opens its pop-up only when the pop-up has a list the table does not show (individual champions,
-      // event winners, an all-tournament team or photos).
+      // A year with individual champions links to that year on the page. Otherwise a year opens its pop-up only when
+      // the pop-up has a list the table does not show (an all-tournament team or photos).
+      const toYear = yearHref && row.individuals?.length ? yearHref(String(row.season)) : '';
+      const toYearLink = (text, id) => {
+        const link = sportNode('a', text, id.includes('-see-') ? 'sport-link-button' : 'sport-year-button');
+        link.href = toYear;
+        link.id = id;
+        link.dataset.viewYear = String(row.season);
+        return link;
+      };
       const label = sportHasResult(row) ? sportDetailsLabel(tournament, row) : '';
-      if (label) {
+      if (toYear) {
+        const open = toYearLink(row.season, 'sport-history-year-' + row.season);
+        open.setAttribute('aria-label', row.season + ' ' + sportWords(tournament).heading.toLowerCase());
+        seasonCell.append(open);
+      } else if (label) {
         const open = sportNode('button', row.season, 'sport-year-button');
         open.type = 'button';
         open.setAttribute('aria-label', row.season + ' ' + label.toLowerCase());
@@ -904,9 +753,11 @@ function buildHistory(tournament, rows, openYear, state = {}) {
         if (hasFormat) honors.append(box);
         if (hasFormat && row.detail) box.append(sportNode('span', row.detail));
         const count = row.team?.length || row.individuals?.length;
-        if ((tournament.honors === 'team' && row.team?.length) || (tournament.honors === 'individuals' && row.individuals?.length)) {
-          const open = sportNode('button', tournament.honors === 'team' ? 'See the team'
-            : 'See the ' + (sportWords(tournament).showCount === false ? '' : count + ' ') + sportWords(tournament).people, 'sport-link-button');
+        if (toYear) {
+          box.append(toYearLink('See the ' + (sportWords(tournament).showCount === false ? '' : count + ' ') + sportWords(tournament).people,
+            'sport-history-see-' + row.season));
+        } else if (tournament.honors === 'team' && row.team?.length) {
+          const open = sportNode('button', 'See the team', 'sport-link-button');
           open.type = 'button';
           open.addEventListener('click', () => openYear(row));
           box.append(open);
@@ -951,7 +802,7 @@ function buildNotEntered(tournament) {
   return box;
 }
 
-// One year in a pop-up: the final, the honors, and photos when there are any.
+// One year in a pop-up: the final, the all-tournament team, and photos when there are any.
 function fillYear(body, tournament, row) {
   const head = sportNode('div', '', 'sport-year-head');
   paintSchool(head, row.champion);
@@ -965,7 +816,7 @@ function fillYear(body, tournament, row) {
   title.id = 'sport-year-title';
   if (row.champion) {
     text.append(title, sportNode('p', [row.coChampion ? 'Co-champions' : 'Champion', sportSeed(row.championSeed)].filter(Boolean).join(' · ')));
-  } else text.append(title, sportNode('p', row.individuals.length + ' ' + sportWords(tournament).classes));
+  } else text.append(title, sportNode('p', (row.individuals?.length ?? 0) + ' ' + sportWords(tournament).classes));
   head.append(text);
 
   const now = sportTeam(row.champion);
@@ -991,22 +842,6 @@ function fillYear(body, tournament, row) {
     parts.push(list);
   }
 
-  if (tournament.honors === 'individuals' && row.individuals?.length) {
-    if (row.champion) parts.push(sportNode('h3', sportWords(tournament).heading));
-    const list = sportNode('ul', '', 'sport-team');
-    // [event or weight, name, school], plus a time and a note such as "Meet record" where kept.
-    for (const [event, player, slug, time, note] of row.individuals) {
-      const item = sportNode('li');
-      const who = sportNode('span');
-      who.append(sportNode('strong', player ? event + ': ' + player : event));
-      const where = sportNode('span', [sportSchoolName(slug), time].filter(Boolean).join(' · '));
-      if (note) where.append(' ', sportNode('mark', note, 'sport-record'));
-      item.append(who, where);
-      list.append(item);
-    }
-    parts.push(list);
-  }
-
   // Photos only when a year has some; an empty "No photos yet." section was noise.
   if (row.photos) {
     const grid = sportNode('ul', '', 'sport-photos');
@@ -1019,10 +854,13 @@ function fillYear(body, tournament, row) {
   body.replaceChildren(...parts);
 }
 
-// The address of one tournament's page, keeping the rest of the address (the sport, the sample bar's settings).
+// The address of one tournament's page, keeping the rest of the address (the sport, the sample bar's settings). The
+// year and weight in view belong to the open tournament, so they are left off.
 function sportTournamentHref(key) {
   const url = new URL(location.href);
   url.searchParams.set('tournament', key);
+  url.searchParams.delete('year');
+  url.searchParams.delete('event');
   url.hash = '';
   return url.pathname.split('/').pop() + url.search;
 }
@@ -1086,11 +924,71 @@ function startSportPage() {
   };
   // The Past champions search, sort and fold, kept across redraws.
   const searches = new Map();
-
-  function draw() {
+  // On a page with individual champions (js/sport-years.js): the year and the weight or event in view, per tournament,
+  // kept across redraws. The opening tournament's come from the address (&year=2019&event=106).
+  const views = new Map([[active.key, { year: params.get('year') ?? '', event: params.get('event') ?? '' }]]);
+  const viewOf = tournament => {
+    if (!views.has(tournament.key)) views.set(tournament.key, { year: '', event: '' });
+    return views.get(tournament.key);
+  };
+  let yearView = null;
+  let eventsView = null;
+  let viewChoices = { years: [], events: [] };
+  const pageTitle = () => (viewOf(active).year ? viewOf(active).year + ' · ' : '') + active.name + ' · ' + sport.name + ' | The Shore Conference';
+  // The season shown: the one entered (a made-up sample only in the preview), at the stage the date or the preview
+  // button puts it.
+  const seasonNow = () => {
     const live = mode === 'live';
     const current = live && active.current?.sample ? null : active.current ?? null;
-    const stage = live ? sportLiveStage(current, today) : mode;
+    return { current, stage: live ? sportLiveStage(current, today) : mode };
+  };
+
+  // This season's pop-up (js/sport-season.js), filled each time it opens, so a late redraw never moves the keyboard
+  // inside it. Closing gives the keyboard back to its button, or to the button's replacement when the header band was
+  // drawn again meanwhile. Both pop-ups close on a click outside them, as Close does.
+  const seasonDialog = document.getElementById('sport-season');
+  let seasonOpener = null;
+  function openSeason(event) {
+    const { current, stage } = seasonNow();
+    if (!sportSeasonShown(stage, current)) return;
+    const season = buildSeasonParts(sport, active, stage, current);
+    document.getElementById('sport-season-title').textContent = season.title;
+    document.getElementById('sport-season-of').textContent = season.of;
+    const status = document.getElementById('sport-season-status');
+    status.textContent = season.status;
+    status.className = 'sport-status is-' + season.stage;
+    document.getElementById('sport-season-body').replaceChildren(...season.parts);
+    seasonOpener = event?.currentTarget ?? null;
+    seasonDialog.showModal();
+  }
+  seasonDialog.addEventListener('close', () => {
+    if (seasonOpener && !seasonOpener.isConnected) document.getElementById('sport-season-open')?.focus();
+  });
+  sportCloseOnOutsideClick(seasonDialog);
+  sportCloseOnOutsideClick(dialog);
+
+  // Changes the year or weight in view. A step (an arrow or a select) replaces the address, so Back still leaves the
+  // page; a jump (a card's weight or year, a year in Past champions) adds one, so Back returns to the link, which
+  // gets the keyboard back (popstate below).
+  function go(change, { push = false, announce = '', from = '' } = {}) {
+    const view = viewOf(active);
+    Object.assign(view, change);
+    if (push) {
+      window.history.replaceState({ ...(window.history.state ?? {}), sportFocus: from }, '', location.href);
+      window.history.pushState({}, '', sportViewHref(view));
+    } else window.history.replaceState(window.history.state, '', sportViewHref(view));
+    document.title = pageTitle();
+    yearView?.show(announce === 'years');
+    eventsView?.show(announce === 'events');
+    if (push) {
+      const target = 'year' in change ? yearView : eventsView;
+      target?.element.scrollIntoView({ block: 'start' });
+      target?.pick.focus({ preventScroll: true });
+    }
+  }
+
+  function draw() {
+    const { current, stage } = seasonNow();
     for (const button of preview.querySelectorAll('[data-stage]')) {
       const on = button.dataset.stage === mode;
       button.className = 'button ' + (on ? 'dark' : 'secondary');
@@ -1099,7 +997,6 @@ function startSportPage() {
     document.getElementById('sport-title').textContent = active.name;
     about.textContent = active.about ?? '';
     about.hidden = !active.about;
-    document.title = active.name + ' · ' + sport.name + ' | The Shore Conference';
     drawSportTabs(tabs, sport, active);
     document.getElementById('sport-preview-note').textContent = active.sampleNote ?? 'Nothing on this page is made up.';
     // What visitors see today, whichever preview button is on.
@@ -1114,28 +1011,66 @@ function startSportPage() {
     const rows = sportHistory(active, stage, current);
     const open = openYear(active);
     const latest = rows.find(sportHasResult);
-    // The header band ends with Live bracket and Game schedule. The bracket is the entered season's (coming up,
-    // under way or just played), else the latest final's.
-    actions.replaceChildren(...buildHeaderActions(sport, active, current ? current.links : latest?.links));
+    // The header band ends with Live bracket, the season pop-up's button (while a season is coming up or under way)
+    // and Game schedule. The bracket is the entered season's (coming up, under way or just played), else the latest
+    // final's.
+    const season = sportSeasonShown(stage, current) ? { label: current.season + ' tournament', open: openSeason } : null;
+    actions.replaceChildren(...buildHeaderActions(sport, active, current ? current.links : latest?.links, season));
     actions.hidden = !actions.children.length;
-    // The page reads top to bottom. While a tournament is coming up or under way: this season's box, its schedule
-    // and the bracket so far. Then the latest champion (the winner, then the final) with its buttons underneath,
-    // leading into most titles and past champions. Once the final is played the champion comes first, and its
-    // buttons are that season's bracket PDF and coverage.
-    const finished = stage === 'after' ? (current?.result ? current : latest ? { season: latest.season, links: latest.links } : null) : null;
-    const links = finished ? buildStageLinks(finished, 'after', active.files) : null;
-    const season = buildSeason(active, stage, current);
-    const lead = [buildChampionBanner(active, rows), buildChampionLinks(active, rows, open, links)].filter(Boolean);
-    const champion = lead.length ? sportNode('div', '', 'sport-lead') : null;
-    if (champion) champion.append(...lead);
-    const bracket = stage === 'during' && active.format !== 'points' && current?.bracket ? buildMiniBracket(current) : null;
+
+    // The page reads top to bottom, the same in every stage: the latest champion (the winner, then the final) with its
+    // buttons underneath, then most titles and past champions. Once a final is played its buttons are that season's
+    // bracket PDF and coverage. A page with individual champions steps through the years instead: the banner joined
+    // to its Year bar, that year's champions, and after most titles, champions by weight or event.
+    const view = viewOf(active);
+    const individual = sportShowsYears(active, rows);
+    viewChoices = individual ? { years: sportIndividualYears(rows), events: sportEventOrder(active, rows) } : { years: [], events: [] };
+    Object.assign(view, sportReadView(view, viewChoices.years, viewChoices.events));
+    // An address asking for a year or weight this page does not have is put right.
+    const asked = new URLSearchParams(location.search);
+    if ((asked.get('year') ?? '') !== view.year || (asked.get('event') ?? '') !== view.event) {
+      window.history.replaceState(window.history.state, '', sportViewHref(view));
+    }
+    document.title = pageTitle();
+    yearView = individual ? buildYearView(active, rows, view, go) : null;
+    eventsView = individual ? buildByEvent(active, rows, view, go) : null;
+    let lead = yearView?.element ?? null;
+    if (!yearView) {
+      const finished = stage === 'after' ? (current?.result ? current : latest ? { season: latest.season, links: latest.links } : null) : null;
+      const links = finished ? buildStageLinks(finished, 'after', active.files) : null;
+      const parts = [buildChampionBanner(active, rows), buildChampionLinks(active, rows, open, links)].filter(Boolean);
+      if (parts.length) {
+        lead = sportNode('div', '', 'sport-lead');
+        lead.append(...parts);
+      }
+    }
     if (!searches.has(active.key)) searches.set(active.key, {});
-    const pastChampions = rows.length ? buildHistory(active, rows, open, searches.get(active.key)) : null;
-    panel.replaceChildren(...[season, buildSchedule(current, stage), bracket, champion ?? (season ? null : buildNotEntered(active)),
-      buildTitles(rows, active), buildRecords(active), buildIndividualStats(active, rows), pastChampions]
-      .filter(Boolean));
+    const yearHref = individual ? year => sportViewHref({ ...view, year }) : null;
+    const pastChampions = rows.length ? buildHistory(active, rows, open, searches.get(active.key), yearHref) : null;
+    panel.replaceChildren(...[lead ?? buildNotEntered(active), buildTitles(rows, active), buildRecords(active), eventsView?.element,
+      pastChampions].filter(Boolean));
     sportFitTitleYears(panel);
   }
+  // A weight's or year's link on the page (a card's label, a year in Past champions) changes the view in place;
+  // Ctrl-, Cmd- or middle-click still opens that address in a new tab.
+  panel.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[data-view-year], a[data-view-event]');
+    if (!link || !yearView) return;
+    event.preventDefault();
+    go('viewYear' in link.dataset ? { year: link.dataset.viewYear } : { event: link.dataset.viewEvent }, { push: true, from: link.id });
+  });
+  // Back and Forward between views: the view follows the address, and the keyboard returns to the link that left it.
+  addEventListener('popstate', event => {
+    if (!yearView) return;
+    const asked = new URLSearchParams(location.search);
+    Object.assign(viewOf(active), sportReadView({ year: asked.get('year'), event: asked.get('event') }, viewChoices.years, viewChoices.events));
+    document.title = pageTitle();
+    yearView.show();
+    eventsView.show();
+    const from = event.state?.sportFocus;
+    if (from) document.getElementById(from)?.focus({ preventScroll: true });
+  });
   // The years under Most titles fit their tiles again when the page changes width or the site's font arrives.
   if (typeof ResizeObserver === 'function') {
     let width = 0;
@@ -1177,6 +1112,10 @@ function startSportPage() {
     }
   };
   draw();
+  // An address naming a weight (a shared link) opens on it.
+  if (eventsView && viewOf(active).event && performance?.getEntriesByType?.('navigation')[0]?.type === 'navigate') {
+    eventsView.element.scrollIntoView({ block: 'start' });
+  }
   // Changes the conference office published replace the built-in history once they load.
   addEventListener('shore:sports-updated', () => window.drawResourceLists());
   if (typeof startPublicSportEdits === 'function') startPublicSportEdits();
