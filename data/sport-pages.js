@@ -17,6 +17,9 @@
 // The conference's main tournament: the first tab of every sport until the office names it otherwise. Another
 // conference changes this one line.
 const sportDefaultTournament = { key: 'sct', name: 'Shore Conference Tournament', short: 'SCT' };
+// Shorter names the sport pages use for schools with long ones (Greg, December 7, 2026: "C.B.A."). An older name a
+// school won under still shows as printed. The rest of the site keeps the directory name.
+const sportShortSchoolNames = { 'christian-brothers-academy': 'C.B.A.' };
 
 const shoreSportPages = {
   'boys-basketball': {
@@ -284,8 +287,8 @@ const shoreSportPages = {
         format: 'final',
         honors: 'individuals',
         about: 'Team champions since 1975: a dual-meet final through 2017 and in 2022, the individual tournament in 2018–2020 and since 2023.',
-        // 2027, from the regulations (assets/documents/2027_Shore_Conference_Wrestling_Tournament.pdf). The Regulations
-        // button comes from that saved file; a Bracket button appears once a 2027 bracket is saved.
+        // 2027, from the regulations (assets/documents/2027_Shore_Conference_Wrestling_Tournament.pdf), which stay in
+        // the Information archive. A Bracket button appears once a 2027 bracket is saved.
         current: {
           season: '2027',
           start: '2027-01-15',

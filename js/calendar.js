@@ -59,6 +59,40 @@ function isHomeAway(event) {
   return ['Home', 'Away'].includes(event.extendedProps.home_away);
 }
 
+// The tournament a sport page's Game schedule button asks for, from the address:
+// calendar.html?team=Boys+Soccer&tournament=Shore+Conference+Tournament&tournament=SCT (its name, then its short
+// name). label names it in the Tournament filter; sentence in the note when none of its games are posted.
+function calendarTournamentRequest(search) {
+  const params = new URLSearchParams(search);
+  const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const names = [...new Set(params.getAll('tournament').map(clean).filter(Boolean))].slice(0, 4);
+  if (!names.length) return null;
+  const team = clean(params.get('team'));
+  const gender = team.match(/^(boys|girls|coed)\b/i)?.[1] ?? '';
+  return { names, gender, sport: team.slice(gender.length).trim(),
+    label: [team, names[0]].filter(Boolean).join(' · '), sentence: [team, names[0]].filter(Boolean).join(' ') };
+}
+
+// A game is in that tournament when it is a bracket game (it has a tournament_name) for the same sport and team, and
+// its bracket's name holds the tournament's name or short name as whole words: "Boys Soccer SCT" is in the SCT.
+function calendarGameInTournament(game, request) {
+  const words = text => ' ' + String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  const bracket = words(game.tournament_name);
+  if (!request || !bracket.trim() || !request.names.some(name => bracket.includes(words(name)))) return false;
+  // "Boys Soccer" and "Soccer" are the same sport, as js/public-calendar.js sportKey reads them.
+  const sport = text => words(text).replace(/^ (boys|girls|coed) /, ' ');
+  if (request.sport && sport(game.sport) !== sport(request.sport)) return false;
+  const gender = game.gender || String(game.sport ?? '').match(/^(boys|girls|coed)\b/i)?.[1] || '';
+  return !request.gender || gender.toLowerCase() === request.gender.toLowerCase();
+}
+
+// The Tournament filter's test for one pass over the games: every game passes while it is off. The conference
+// page's upcoming list (js/conference.js) uses it too.
+function calendarTournamentTest(fields) {
+  const request = fields.tournament?.value ? calendarTournamentRequest(location.search) : null;
+  return game => !request || calendarGameInTournament(game, request);
+}
+
 function renderCalendar(events, { schoolSlug = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
@@ -157,6 +191,18 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
   for (const level of levels) fields.level.add(new Option(level, level));
   // No season filter on public calendars: the month view covers it, and sports are grouped by season.
   fillSportOptions(null, fields.sport, events);
+  // A sport page's Game schedule button turns on the Tournament filter, set to that tournament (Clear filters turns it
+  // off), and the calendar opens on the tournament's next game, or its last one once it is over.
+  const requested = fields.tournament ? calendarTournamentRequest(location.search) : null;
+  let initialDate;
+  if (requested) {
+    fields.tournament.add(new Option(requested.label, requested.label));
+    fields.tournament.value = requested.label;
+    fields.tournament.closest('label').hidden = false;
+    const today = new Date().toLocaleDateString('en-CA');
+    const days = events.filter(game => calendarGameInTournament(game, requested)).map(game => game.start.slice(0, 10)).sort();
+    initialDate = days.find(day => day >= today) ?? days.at(-1);
+  }
 
   // Shown between the filters and the calendar when nothing matches: says why and offers the way out.
   const empty = document.createElement('div');
@@ -174,7 +220,10 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
   function showEmpty(results, matches, afterLastDay) {
     empty.hidden = results.length > 0;
     if (results.length) return;
-    const filtered = ['school', 'sport', 'gender', 'level', 'search'].some(name => fields[name]?.value);
+    const others = ['school', 'sport', 'gender', 'level', 'search'].some(name => fields[name]?.value);
+    const filtered = others || Boolean(fields.tournament?.value);
+    // Only the Tournament filter is on: that tournament's games are not on the calendar yet.
+    const tournamentOnly = Boolean(requested && fields.tournament?.value) && !others;
     const next = matches.map(game => game.start).filter(start => start.slice(0, 10) >= afterLastDay).sort()[0];
     if (next) {
       const day = monthDay.format(new Date(next.slice(0, 10) + 'T12:00'));
@@ -183,8 +232,9 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       emptyAction.onclick = () => calendar.gotoDate(next.slice(0, 10));
     } else {
       emptyText.textContent = matches.length ? 'No games in this view.'
-        : filtered ? 'No games match these filters.' : 'No games are posted yet.';
-      emptyAction.textContent = 'Clear filters';
+        : tournamentOnly ? 'No ' + requested.sentence + ' games are posted yet.'
+          : filtered ? 'No games match these filters.' : 'No games are posted yet.';
+      emptyAction.textContent = tournamentOnly && !matches.length ? 'Show all games' : 'Clear filters';
       emptyAction.onclick = () => filters.reset();
     }
     emptyAction.hidden = !next && !filtered;
@@ -210,6 +260,7 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
   }
   const calendar = new FullCalendar.Calendar(target, {
     initialView: preferredCalendarView(),
+    ...(initialDate ? { initialDate } : {}),
     headerToolbar: {
       start: 'title',
       center: 'dayGridMonth,timeGridWeek,listMonth,listDay filtersToggle',
@@ -298,7 +349,8 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       const query = (fields.search?.value ?? '').trim().toLowerCase();
       const firstDay = range.startStr.slice(0, 10);
       const afterLastDay = range.endStr.slice(0, 10);
-      const matches = events.filter(game =>
+      const inTournament = calendarTournamentTest(fields);
+      const matches = events.filter(game => inTournament(game) &&
         (!fields.school?.value || (game.schools ?? []).includes(fields.school?.value)) &&
         (!fields.sport?.value || game.sport === fields.sport?.value) &&
         (!fields.gender?.value || game.gender === fields.gender?.value) &&

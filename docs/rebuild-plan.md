@@ -139,6 +139,7 @@ A game's opponent is picked from search results in the game editor. An AD can sa
 8.  **Roll out to all 48 schools**, using the current NJSIAA roster including Ocean Academy (approved November 6; see `school-directory-access.md`). School records and reusable page links are ready; invitations and actual schedules are assigned separately.
 9.  **Tournament workflow implemented in ShoreConfNJSite, the production project.** Import CSV or generate seeded single elimination with byes, build a master schedule, review and publish. Confirmed participants appear on school calendars and feeds. "Winner of Game 3" slots fill in through reviewed results. ADs manage their own transportation. Further production rollout remains Greg's responsibility; development fixtures require a separate environment.
 10. **Later: installable phone app** (PWA) using the same pages and data
+11. **Later: tournament titles on school pages.** Each school's page shows how many conference tournament titles it has won, by sport, each linking to that sport's tournament page. The counts come from the same history as the sport pages' Most titles (`data/sport-pages.js` plus the office's published changes). Asked for by Greg, December 7, 2026; not started.
 
 ## 9. Working together: Greg and Alexa
 

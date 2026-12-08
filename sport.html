@@ -1,4 +1,6 @@
-<!-- A sport's own page: its conference tournaments, this season, the latest champion and past champions. -->
+<!-- A sport's own page: the tournament switch, title, sport, when it was first played, Live bracket and Game schedule
+     in the header band; this season while a tournament is coming up or under way; then the latest champion with the
+     final as a scorebug, most titles and past champions (searchable by school and year). -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -42,11 +44,13 @@
     </div>
   </header>
   <main id="main">
-    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg">
+    <section class="intro sport-intro" data-logo-wall="assets/logos/shore-conference.svg">
       <div class="wrap">
-        <p class="eyebrow" id="sport-season-label">Tournaments</p>
+        <div class="sport-tabs" id="sport-tabs" role="tablist" aria-label="Tournaments" hidden></div>
         <h1 id="sport-title">Tournaments</h1>
-        <p id="sport-subtitle">Conference tournaments, this season and past champions.</p>
+        <p class="sport-of" id="sport-subtitle"></p>
+        <p class="sport-about" id="sport-about" hidden></p>
+        <div class="actions sport-actions" id="sport-actions" hidden></div>
       </div>
     </section>
     <div class="sport-preview" id="sport-preview" hidden>
@@ -63,7 +67,6 @@
       </div>
     </div>
     <div class="wrap section">
-      <div class="sport-tabs" id="sport-tabs" role="tablist" aria-label="Tournaments"></div>
       <div id="sport-tournament" role="tabpanel" data-uploaded-files><noscript><p>Turn on JavaScript to see the tournaments.</p></noscript></div>
       <p class="sport-back"><a href="tournaments.html">All tournaments</a></p>
     </div>

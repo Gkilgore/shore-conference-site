@@ -87,6 +87,6 @@ A tournament document may carry an optional `info` object: `{rules_url, director
 - Key dates live only in `info.dates`. They are never matches, so they cannot appear in `tournament_games`, on a calendar or in a feed.
 - A date is either confirmed with a date, or marked "Needs date confirmation" with a note saying what is unsettled. A confirmed date with no date blocks publishing.
 - The staff section offers "Fill from official sources" when `data/conference-resources.js` has a record for the tournament's sport, gender, season and year. Dates the official sources disagree on arrive unconfirmed.
-- The public tournament page shows the rules link, a confirmed director and confirmed dates. Unconfirmed details and notes are not displayed there. They are still part of the published document, so keep private preparation notes out of them.
+- The public tournament page shows a confirmed director and confirmed dates only. The rules link, unconfirmed details and notes are not displayed there (rules stay off the public tournament pages, Greg, December 7, 2026). They are still part of the published document, so keep private preparation notes out of them.
 - `info` is tournament-wide, so changing it needs a full publication, like any other tournament detail.
 - The database keeps `info` only after migration `20261126000100_tournament_info.sql`. That migration is a draft: not applied, not tested. Until it runs, saving reports "Rules and dates were not" saved and keeps the typed values on screen.

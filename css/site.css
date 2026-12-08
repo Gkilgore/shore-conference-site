@@ -491,6 +491,9 @@ textarea { display: block; resize: vertical; }
 .filter-count:empty { display: none; }
 
 #calendar-filters { margin-bottom: 1rem; }
+/* The Tournament filter names a sport and a tournament ("Boys Soccer · Shore Conference Tournament"), so it gets
+   room for both. */
+#calendar-filters .tournament-filter { flex: 2 1 19rem; }
 #public-schedule-status:empty { display: none; }
 #filter-count { margin-block: 0 0.6rem; }
 /* Replaces the game count when nothing matches. */
@@ -776,6 +779,36 @@ textarea { display: block; resize: vertical; }
 }
 .game-details dt { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; padding-top: 0.15rem; }
 .game-details dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Another site's page shown inside this one (js/outside-links.js): NJ.com brackets, YouTube videos, Google Forms.
+   Nearly the whole window on a wide screen (a click on the dimmed page around it closes it) and all of it on a
+   phone. One bar: the page's name and its website on one line, then two square symbol buttons, Open in a new tab
+   and Close; then the page, joined to the bar by a 1px steel line. */
+.embed-viewer {
+  width: min(84rem, calc(100% - 2rem));
+  height: calc(100vh - 2rem);
+  height: calc(100dvh - 2rem);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: var(--frame);
+  background: var(--steel);
+  color: var(--ink);
+}
+.embed-viewer[open] { display: flex; flex-direction: column; gap: 1px; }
+.embed-viewer::backdrop { background: #002857b3; }
+.embed-viewer-bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.5rem 0.45rem 0.9rem; background: white; }
+.embed-viewer-name { display: flex; flex: 1 1 auto; align-items: baseline; gap: 0.6rem; min-width: 0; white-space: nowrap; }
+.embed-viewer h2 { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.1rem; }
+.embed-viewer-source { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 0.9rem; }
+.embed-viewer-bar .embed-viewer-icon { display: inline-grid; flex: none; place-items: center; width: 2.5rem; min-height: 2.5rem; padding: 0; }
+.embed-viewer-icon svg { display: block; }
+.embed-viewer iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: white; }
+@media (max-width: 640px) {
+  .embed-viewer { width: 100%; height: 100vh; height: 100dvh; margin: 0; border: 0; }
+  .embed-viewer-bar { padding-left: 0.75rem; }
+  .embed-viewer h2 { font-size: 1rem; }
+}
 
 /* Game pop-up: a band in the game's calendar color, then plain rows and the actions. */
 .game-details.game-card { padding: 0; }

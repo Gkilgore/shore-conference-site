@@ -2,9 +2,10 @@
 // the office has changed are stored, each as its full list of tournaments; a sport nobody changed keeps the history
 // built into data/sport-pages.js. Public pages apply the published changes once they load, then redraw.
 
-// The bracket buttons a season shows, in order. A bracket can have a website (links.bracket, such as TrackWrestling)
-// and a PDF (links.bracketPdf, or a saved bracket file for the season); each has its own button. The public sport
-// page draws these, and the staff editor shows them under "Visitors will see".
+// The bracket buttons a season shows, in order. A bracket can have a website (links.bracket, such as NJ.com or
+// TrackWrestling) and a PDF (links.bracketPdf, or a saved bracket file for the season); each has its own button. The
+// public sport page puts the website in its header band as "Live bracket" (NJ.com has the only live scores for now)
+// and the PDF in the page; the staff editor shows both under "Visitors will see".
 function sportBracketButtons(links = {}, savedPdf = '') {
   const isSite = /^https?:/i.test(links.bracket ?? '');
   const site = isSite ? links.bracket : '';

@@ -543,7 +543,7 @@ files.items.add(new File(['%PDF-1.4 preview'], 'regulations.pdf', {type:'applica
 regulationsBox.querySelector('input[type=file]').files = files.files;
 [...regulationsBox.querySelectorAll('button')].find(item => item.textContent === 'Upload PDF').click();
 await later();
-check('uploading regulations links the Regulations button to the new document', draftSport()?.current?.links?.regulations === 'document.html?doc=preview-doc-2');
+check('uploading regulations saves the new document link (Information archive only)', draftSport()?.current?.links?.regulations === 'document.html?doc=preview-doc-2');
 get('tournaments-publish').click();
 get('tournaments-confirm').querySelector('button').click();
 await later();

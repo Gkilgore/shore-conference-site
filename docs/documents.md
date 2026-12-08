@@ -40,7 +40,7 @@ How saved PDFs are shown, how to add new ones, and how older editions are kept. 
 
 ### How a new edition replaces an old one
 
-Two files are editions of the same document when they have the same sport and the same title once the years are removed. The edition with the latest school year shows on the Tournaments or Documents tab; the others show only in the Archive. Nothing is deleted. Brackets, regulations and entry forms go on Tournaments. Governance, leadership, award and other files go on Documents. Alignment PDFs show in the Archive; the Divisions tab still reads its schools from `data/conference-resources.js`.
+Two files are editions of the same document when they have the same sport and the same title once the years are removed. The edition with the latest school year shows on the Tournaments or Documents tab; the others show only in the Archive. Nothing is deleted. Brackets go on Tournaments, as buttons on their sport's page. Regulations and entry forms are sorted onto Tournaments too, but the public tournament pages do not show them (Greg, December 7, 2026), so they appear only in the Archive. Governance, leadership, award and other files go on Documents. Alignment PDFs show in the Archive; the Divisions tab still reads its schools from `data/conference-resources.js`.
 
 Files saved before this tool existed stay where they are in `assets/documents/`. Their school years are in `legacyYears` in `data/document-archive.js`.
 
