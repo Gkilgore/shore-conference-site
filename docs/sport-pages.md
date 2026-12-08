@@ -1,7 +1,10 @@
 # Sport pages
 
 Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on the
-Tournaments page (`tournaments.html`, in the top bar of every page). The page shows each conference tournament for that sport on its own tab: the latest
+Tournaments page (`tournaments.html`, in the top bar of every page). Each conference tournament for that sport has its own page,
+`sport.html?sport=<sport>&tournament=<key>` (such as `&tournament=coaches-cup`; older `#coaches-cup` links still work and
+are rewritten). Big tabs at the top, one per tournament with its latest champion, link between them and show that a
+sport has separate tournaments. Each page shows the latest
 champion in school colors, this season (with its Live bracket and Rules and Regulations buttons), most titles and
 past champions. Rules and brackets show only as buttons in that top box, never as a separate list.
 
