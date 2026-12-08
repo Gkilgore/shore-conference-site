@@ -27,7 +27,7 @@ const aboutDefaultBlocks = [
   { type: 'heading', text: 'How the conference works' },
   { type: 'paragraph', parts: [
     { text: 'Schools compete with one another in divisions and tournaments. The Executive Committee may set a base alignment, then make sport-specific division changes. Enrollment, geography and competitive balance are among the factors it may consider. That is why a school’s division can differ by sport or season.' },
-    { text: 'See the saved division lists.', href: '#divisions' }] },
+    { text: 'See the saved division lists.', href: 'divisions.html' }] },
   { type: 'paragraph', text: 'Conference leaders and school representatives oversee the organization. Eligibility follows NJSIAA rules; the constitution and conference rules govern conference operations.' },
   { type: 'heading', text: 'Official documents' },
   { type: 'link', text: 'Shore Conference Constitution', href: 'assets/documents/SC_Constitution_2024_.pdf', note: 'Revised June 2024 · latest revision verified in the saved conference records' },

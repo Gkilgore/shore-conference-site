@@ -1,10 +1,52 @@
-<!-- Forwards the old Divisions address to the Information page. -->
+<!-- Divisions: each team's division lists, by season; a team opens every division and school in a pop-up. -->
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0; url=resources.html#divisions">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="assets/logos/shore-conference.svg">
   <title>Divisions | The Shore Conference</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <script defer src="js/site.js"></script>
+  <script defer src="data/school-directory.js"></script>
+  <script defer src="data/conference-resources.js"></script>
+  <script defer src="js/resource-lists.js"></script>
+  <script defer src="js/division-edits.js"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/divisions.js"></script>
+  <script defer src="js/document-links.js"></script>
+  <script defer src="js/outside-links.js"></script>
 </head>
-<body><p><a href="resources.html#divisions">Divisions is now under Information.</a></p></body>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="site-header wrap">
+      <a class="brand" href="index.html">The Shore Conference</a>
+      <nav aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a href="schools.html">Schools</a>
+        <a href="calendar.html">Calendar</a>
+        <a href="tournaments.html">Tournaments</a>
+        <a href="divisions.html" aria-current="page">Divisions</a>
+        <a href="resources.html">Information</a>
+      </nav>
+      <a class="staff-link" href="admin.html">Staff sign-in</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg">
+      <div class="wrap">
+        <h1>Divisions</h1>
+        <p>Pick a team to see every division and school in it. Lists are varsity alignments.</p>
+      </div>
+    </section>
+    <div class="wrap section">
+      <div id="division-teams" class="panel-list"><noscript><p>Turn on JavaScript to see the division lists.</p></noscript></div>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics · <a href="admin.html">Staff sign-in</a></span></div></footer>
+</body>
 </html>

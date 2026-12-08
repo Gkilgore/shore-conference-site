@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const mastheadPages = ['index', 'resources', 'archive', 'calendar', 'admin', 'school', 'schools', 'subscribe', 'tournament'];
+const mastheadPages = ['index', 'resources', 'archive', 'calendar', 'admin', 'school', 'schools', 'subscribe', 'tournament', 'tournaments', 'divisions', 'sport', 'document'];
 // One tab's markup: from its opening tag to the next panel.
 const panel = (html, id) => {
   const start = html.indexOf('id="' + id + '"');
@@ -33,8 +33,7 @@ test('resources urls are labeled Information in every masthead', () => {
   assert.match(page, /aria-label="Conference information"/);
 });
 test('old addresses keep their Information panel targets', () => {
-  for (const [page, target] of [['about', 'resources.html'], ['divisions', 'resources.html#divisions'],
-    ['inside', 'resources.html#documents']]) {
+  for (const [page, target] of [['about', 'resources.html'], ['inside', 'resources.html#documents']]) {
     const html = read(page + '.html');
     assert.ok(html.includes('url=' + target + '"'), page);
     assert.match(html, /is now under Information\./, page);
@@ -107,7 +106,7 @@ test('Information layouts use the shared design system', () => {
 test('Tournaments is its own page in the top bar on every page', () => {
   for (const name of mastheadPages) {
     const page = read(name + '.html');
-    assert.match(page, /<a href="calendar\.html"[^>]*>Calendar<\/a>\s*<a href="tournaments\.html"[^>]*>Tournaments<\/a>\s*<a href="resources\.html"/, name);
+    assert.match(page, /<a href="calendar\.html"[^>]*>Calendar<\/a>\s*<a href="tournaments\.html"[^>]*>Tournaments<\/a>\s*<a href="divisions\.html"[^>]*>Divisions<\/a>\s*<a href="resources\.html"/, name);
   }
   const tournaments = read('tournaments.html');
   assert.match(tournaments, /<a href="tournaments\.html" aria-current="page">Tournaments<\/a>/);
@@ -121,4 +120,19 @@ test('Tournaments is its own page in the top bar on every page', () => {
   // Information no longer has a Tournaments tab; its old address is sent to the new page.
   assert.doesNotMatch(read('resources.html'), /href="#tournaments"/);
   assert.match(read('js/resources.js'), /location\.hash === '#tournaments'[\s\S]*location\.replace\('tournaments\.html'\)/);
+});
+
+test('Divisions is its own page in the top bar on every page', () => {
+  for (const name of mastheadPages) assert.match(read(name + '.html'), /<a href="divisions\.html"[^>]*>Divisions<\/a>/, name);
+  const divisions = read('divisions.html');
+  assert.match(divisions, /<a href="divisions\.html" aria-current="page">Divisions<\/a>/);
+  assert.ok(divisions.includes('id="division-teams"'));
+  assert.ok(divisions.indexOf('js/divisions.js') > divisions.indexOf('js/resource-lists.js'));
+  assert.doesNotMatch(divisions, /http-equiv="refresh"/);
+  // Information no longer has a Divisions tab; its old addresses, with a team and division, go to the new page.
+  assert.doesNotMatch(read('resources.html'), /href="#divisions"|id="divisions"/);
+  assert.match(read('js/resources.js'), /location\.hash === '#divisions'[\s\S]*location\.replace\('divisions\.html' \+ location\.search\)/);
+  // School pages link a team's division straight to the new page.
+  assert.match(read('js/team-info.js'), /'divisions\.html\?team='/);
+  assert.doesNotMatch(read('js/team-info.js'), /resources\.html/);
 });
