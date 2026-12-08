@@ -47,6 +47,8 @@
   <script defer src="js/staff-social.js"></script>
   <script defer src="js/live-stream-links.js"></script>
   <script defer src="js/staff-live-stream.js"></script>
+  <script defer src="js/schedule-pdf.js"></script>
+  <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -118,6 +120,7 @@
             <button id="staff-teams-tab" class="staff-tab" type="button" hidden>My Teams</button>
             <button id="staff-opponents-tab" class="staff-tab" type="button" hidden>Saved schools</button>
             <button id="staff-transportation-tab" class="staff-tab" type="button" hidden>Transportation</button>
+            <button id="staff-reports-tab" class="staff-tab" type="button" hidden>Reports</button>
             <button id="staff-coaches-tab" class="staff-tab" type="button" hidden>Coaches</button>
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
@@ -247,6 +250,41 @@
               <ul id="overview-stats" class="staff-stats" aria-label="Schedule totals"></ul>
               <p class="staff-hint">Games below don’t match what the other school entered, so they aren’t on the conference calendar yet. Fix the detail shown in red.</p>
               <ul id="link-list" class="game-list staff-attention"></ul>
+            </section>
+          </section>
+          <section id="staff-reports-panel" class="staff-panel" aria-labelledby="reports-title" hidden>
+            <h3 id="reports-title" tabindex="-1">Reports</h3>
+            <p class="staff-hint">Choose which games to include, check them below, then open the report as a PDF to print or download.</p>
+            <form id="report-form" class="staff-section report-form" aria-label="Report choices">
+              <div class="actions report-quick" role="group" aria-label="Quick reports">
+                <button class="button secondary" type="button" data-report="away-2-weeks">Away games, next 2 weeks</button>
+                <button class="button secondary" type="button" data-report="this-week">All games, next 7 days</button>
+                <button class="button secondary" type="button" data-report="home-month">Home games, this month</button>
+              </div>
+              <div class="filters report-fields">
+                <label>Team<select name="team"><option value="">All teams</option></select></label>
+                <label>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
+                <label>Home or away<select name="side"><option value="">Home and away</option><option>Home</option><option>Away</option></select></label>
+                <label>Dates<select name="dates">
+                  <option value="next7">Next 7 days</option><option value="next14" selected>Next 2 weeks</option><option value="month">This month</option>
+                  <option value="season">Rest of the season</option><option value="all">All dates</option><option value="custom">Choose dates</option>
+                </select></label>
+              </div>
+              <div id="report-dates" class="filters report-dates" hidden>
+                <label>From<input name="from" type="date"></label>
+                <label>To<input name="to" type="date"></label>
+              </div>
+              <div class="report-options">
+                <label class="staff-check"><input name="transport" type="checkbox"> Include transportation (bus, pickup, early dismissal, return)</label>
+                <label class="staff-check"><input name="include_off" type="checkbox"> Also show postponed and canceled games</label>
+              </div>
+            </form>
+            <section class="staff-section report-result" aria-labelledby="report-title">
+              <h4 id="report-title"></h4>
+              <p id="report-count" class="report-count" role="status"></p>
+              <div class="actions"><button id="report-open" class="button primary" type="button" disabled>Open PDF<span class="visually-hidden"> (opens in a new tab)</span></button></div>
+              <p id="report-status" role="status" aria-live="polite"></p>
+              <div id="report-preview" class="report-preview" tabindex="0" role="region" aria-label="Games in this report"></div>
             </section>
           </section>
           <section id="staff-transportation-panel" class="staff-panel prose" aria-labelledby="transportation-title" hidden>

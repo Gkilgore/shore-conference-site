@@ -68,6 +68,8 @@ function startStaffSchedule(client, invite) {
   const scheduleFeedback = document.getElementById('schedule-feedback');
   const closeEditor = document.getElementById('close-game-editor');
   const transportationTab = document.getElementById('staff-transportation-tab');
+  const reportsTab = document.getElementById('staff-reports-tab');
+  const reportsPanel = document.getElementById('staff-reports-panel');
   const transportationPanel = document.getElementById('staff-transportation-panel');
   const transportationTitle = document.getElementById('transportation-title');
   const settingsTab = document.getElementById('staff-settings-tab');
@@ -109,6 +111,10 @@ function startStaffSchedule(client, invite) {
       feedback(withdrawn ? 'Schedule taken down. Families no longer see it.' : 'Schedule posted.');
       teams.render();
     },
+  });
+  const reports = startStaffReports({
+    games: () => allGames, currentSchool: () => currentSchool(), canEdit: () => canEdit,
+    schoolName: slug => schools.find(school => school.slug === slug)?.name ?? '',
   });
   const teams = startStaffTeams(client, {
     currentSchool,
@@ -250,7 +256,7 @@ function startStaffSchedule(client, invite) {
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
   // "games" was the old Schedule table; its address now opens the Schedule tab.
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: opponentsTab,
-    transportation: transportationTab, settings: settingsTab, tournaments: tournamentsTab,
+    transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
     documents: documentsTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
@@ -500,6 +506,8 @@ function startStaffSchedule(client, invite) {
     addGame.hidden = !canEdit;
     importButton.hidden = !canEdit;
     transportationTab.hidden = !canEdit;
+    reportsTab.hidden = !canEdit;
+    reports.reset();
     settingsTab.hidden = false;
     opponentsTab.hidden = !canEdit;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
@@ -1062,7 +1070,7 @@ function startStaffSchedule(client, invite) {
   // Hides every panel and clears the selected tab; each opener then shows its own panel.
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
-      [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
+      [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
       [documentsPanel, documentsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
@@ -1138,6 +1146,16 @@ function startStaffSchedule(client, invite) {
   }
   const leaveEditor = closeEditorDialog;
 
+
+  // Reports: pick games by team, level, home or away, dates and status, then open a printable PDF.
+  function openReports(focus = true) {
+    if (!canEdit || !selector.value) return;
+    hidePanels();
+    reportsPanel.hidden = false;
+    reportsTab.setAttribute('aria-current', 'true');
+    reports.show();
+    if (focus) document.getElementById('reports-title').focus();
+  }
 
   function openTransportation(focus = true) {
     if (!canEdit || !selector.value) return;
@@ -1317,6 +1335,7 @@ function startStaffSchedule(client, invite) {
   accessTab.onclick = openStaffAccess;
 
   transportationTab.onclick = () => openTransportation();
+  reportsTab.onclick = () => openReports();
   coachesTab.onclick = () => openCoaches();
   teamsTab.onclick = () => openTeams();
   filterForm.onsubmit = event => event.preventDefault();
@@ -1561,6 +1580,8 @@ function startStaffSchedule(client, invite) {
     coachesTab.disabled = false;
     filterForm.oninput = filterForm.onreset = filterForm.onsubmit = null;
     transportationTab.onclick = null;
+    reportsTab.onclick = null;
+    reports.stop();
     settingsTab.onclick = null;
     settingsTab.disabled = false;
     stopFollowingView();
