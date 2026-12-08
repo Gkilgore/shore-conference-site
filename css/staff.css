@@ -1301,3 +1301,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 #staff-transportation-panel #transportation-contact-form input { flex: 1 1 16rem; min-width: 0; }
 /* The sheet scrolls sideways inside its frame on phones instead of widening the section. */
 #bus-section, #bus-section > *, #bus-section .report-result { min-width: 0; max-width: 100%; }
+
+/* Working as: people with more than one access (say, conference admin and a school's AD) switch workspaces here. */
+.staff-role-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem;
+  font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.staff-role-switch[hidden] { display: none; }
+.staff-role-switch select { width: auto; max-width: 100%; min-width: 0; min-height: 2.4rem;
+  font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: normal; }

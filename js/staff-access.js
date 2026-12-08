@@ -12,8 +12,12 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
   let requestNumber = 0, busy = false, saving = false, active = true;
   const allowed = value => value === 'site_admin' || value === 'conference_office';
   const normalized = value => String(value || '').trim().toLowerCase();
-  const canManage = account => account.role !== 'site_admin' &&
-    (actorRole === 'site_admin' || (actorRole === 'conference_office' && account.role === 'ad'));
+  // One email can hold several access rows (say, conference admin and a school's AD). Each row is edited on its own.
+  // A conference admin manages School AD rows only, and only for people whose every access is School AD.
+  const sameEmail = account => accounts.filter(item => normalized(item.email) === normalized(account.email));
+  const canManage = account => account.role !== 'site_admin' && normalized(account.email) !== normalized(invite.email) &&
+    (actorRole === 'site_admin' || (actorRole === 'conference_office' && account.role === 'ad' &&
+      sameEmail(account).every(item => item.role === 'ad')));
   const labelRole = value => value === 'ad' ? 'School AD' : value === 'conference_office' ? 'Conference admin' : 'Site admin';
   const schoolName = id => schoolsFn().find(item => item.slug === id)?.name ||
     directoryFn().find(item => item.slug === id)?.name || id || '';
@@ -123,7 +127,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
         actions.className = 'staff-actions';
         const edit = document.createElement('button');
         edit.type = 'button'; edit.className = 'button secondary'; edit.textContent = 'Edit';
-        edit.setAttribute('aria-label', 'Edit access for ' + account.email);
+        edit.setAttribute('aria-label', 'Edit ' + assignment(account) + ' access for ' + account.email);
         edit.onclick = () => {
           if (busy || !active || !canManage(account)) return;
           closeReview();
@@ -135,7 +139,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
         };
         const remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'button secondary'; remove.textContent = 'Remove';
-        remove.setAttribute('aria-label', 'Remove access for ' + account.email);
+        remove.setAttribute('aria-label', 'Remove ' + assignment(account) + ' access for ' + account.email);
         remove.onclick = () => {
           if (busy || !active || !canManage(account)) return;
           showReview({ ...account }, { ...account }, true);
@@ -195,18 +199,27 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
     }
     if (draft.role === 'ad' && !availableSchools().some(item => item.slug === draft.school_id)) return 'Choose a school from the list.';
     if (editing && (draft.email !== normalized(editing.email) || !canManage(editing))) return 'Choose this person from the current access list again.';
-    if (!editing && accounts.some(account => normalized(account.email) === draft.email)) return 'This email already has access. Use Edit on that person.';
+    const held = accounts.find(account => normalized(account.email) === draft.email && account.role === draft.role &&
+      account.access_revision !== editing?.access_revision);
+    if (held) return 'This email already has ' + labelRole(draft.role) + ' access. Use Edit on that row.';
     return draft;
   }
 
   function showReview(draft, previous, remove) {
     pending = {draft, previous, remove};
+    // The person's other access, which this change leaves as it is.
+    const others = accounts.filter(account => normalized(account.email) === normalized(draft.email) &&
+      account.access_revision !== previous?.access_revision).map(assignment);
+    const keeps = others.length ? '\nTheir other access stays: ' + others.join(', ') + '.' : '';
     get('review-title').textContent = remove ? 'Review access removal' : previous ? 'Review access change' : 'Review access';
     get('review-summary').textContent = remove
-      ? 'Remove access for ' + draft.email + '? Current access: ' + assignment(previous) + '. They will lose staff access when this change is saved.'
+      ? 'Remove ' + assignment(previous) + ' access for ' + draft.email + '?' + (others.length ? keeps
+        : ' They will lose staff access when this change is saved.')
       : (previous ? 'Current access: ' + previous.email + ' — ' + assignment(previous) + '.\n' : '') +
-        'Requested access: ' + draft.email + ' — ' + draft.name + ' — ' + assignment(draft) + '.\n' +
-        'They sign in with this email. No email is sent.';
+        (!previous && others.length ? 'Added access: ' : 'Requested access: ') +
+        draft.email + ' — ' + draft.name + ' — ' + assignment(draft) + '.' + keeps + '\n' +
+        (others.length ? 'After signing in they switch between their access with Working as. ' : 'They sign in with this email. ') +
+        'No email is sent.';
     confirm.textContent = remove ? 'Remove access' : previous ? 'Save change' : 'Add access';
     confirm.disabled = false;
     dialog.showModal();
@@ -249,6 +262,8 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
     if (!await load()) return;
     status.textContent = error?.code === '40001'
       ? 'Staff access changed while you were reviewing. Choose the person and review again.'
+      : error?.code === '23505'
+        ? 'This person already has that access. Use Edit on that row.'
       : error?.code === '42501'
         ? 'You can’t make this change. Choose a different one and review again.'
         : error ? 'The change may not have saved. Check the list before trying again.'

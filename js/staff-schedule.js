@@ -1569,7 +1569,8 @@ function startStaffSchedule(client, invite) {
       [team.gender, team.level, String(team.sport ?? '').replace(new RegExp('^' + team.gender + ' ', 'i'), '')].join(' ') + ' game.';
   };
 
-  return () => {
+  // Switching to another of the person's access (Working as) asks first when a game or bus sheet is unsaved.
+  const stopWorkspace = () => {
     stopped = true;
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);
@@ -1624,4 +1625,10 @@ function startStaffSchedule(client, invite) {
     transportationTab.disabled = false;
     list.replaceChildren();
   };
+  stopWorkspace.leave = action => {
+    if (busSheet.dirty() && !window.confirm('Leave without saving the bus times you typed?')) return false;
+    askToLeave(action);
+    return true;
+  };
+  return stopWorkspace;
 }
