@@ -642,9 +642,10 @@ check('Reports no page overflow', document.documentElement.scrollWidth <= innerW
 get('staff-transportation-tab').click();
 await wait();
 const busForm = get('bus-form').elements;
-check('Transportation opens on away games without a bus, next 4 weeks', !get('staff-transportation-panel').hidden &&
-  busForm.side.value === 'Away' && busForm.dates.value === 'next28' && busForm.only_missing.checked &&
-  document.querySelector('[data-bus="needs-bus"]').getAttribute('aria-pressed') === 'true' && get('staff-filters').hidden);
+check('Transportation opens on away games, next 2 weeks', !get('staff-transportation-panel').hidden &&
+  busForm.side.value === 'Away' && busForm.dates.value === 'next14' && !busForm.only_missing.checked &&
+  document.querySelector('[data-bus="away-2-weeks"]').getAttribute('aria-pressed') === 'true' &&
+  !document.querySelector('[data-bus="needs-bus"]') && get('staff-filters').hidden);
 busForm.side.value = '';
 busForm.dates.value = 'all';
 busForm.only_missing.checked = false;

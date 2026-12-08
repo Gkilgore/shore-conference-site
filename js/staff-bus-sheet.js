@@ -208,7 +208,6 @@ function startStaffBusSheet({ games, currentSchool, schoolName = () => '', save,
 
   // Quick picks fill the choices in one click; the one on screen stays selected, as in Reports.
   const quick = {
-    'needs-bus': { side: 'Away', dates: 'next28', missing: true },
     'away-2-weeks': { side: 'Away', dates: 'next14', missing: false },
     'away-month': { side: 'Away', dates: 'month', missing: false },
   };
