@@ -39,3 +39,12 @@ test('game details show the opponent once without the imported format text', () 
   assert.equal(element('h2').textContent, '@ Wall');
   assert.ok(!element('dl').children.some(child => child.textContent?.includes('VS/JV 6 quarters')));
 });
+
+test('school List rows lead with the time and Home or Away, and put the bus first in bold', () => {
+  const source = readFileSync(new URL('../js/calendar.js', import.meta.url), 'utf8');
+  assert.match(source, /time\.className = 'list-time';[\s\S]*?word\.className = 'list-home-away';[\s\S]*?timeCell\.replaceChildren\(time, word\)/);
+  assert.match(source, /const details = \[bus, earlyDismissal && 'Early dismissal ' \+ earlyDismissal, location\]/);
+  assert.match(source, /className: 'game-list-bus', textContent: bus/);
+  const css = readFileSync(new URL('../css/site.css', import.meta.url), 'utf8');
+  assert.match(css, /#calendar \.school-colored \.game-list-details \{ display: block; \}/, 'school rows keep the bus line on phones');
+});
