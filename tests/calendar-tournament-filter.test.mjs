@@ -20,6 +20,26 @@ test('the address names the team, then the tournament by its name and short name
   assert.deepEqual(request('?tournament=SCT&tournament=SCT').names, ['SCT'], 'a repeated name counts once');
 });
 
+test('only plain team and tournament names from the address show on the calendar', () => {
+  assert.equal(context.calendarTournamentRequest('?team=Boys+Soccer&tournament=Free+tickets+at+example.com'), null, 'no web address');
+  assert.equal(context.calendarTournamentRequest('?team=Boys+Soccer&tournament=https%3A%2F%2Fexample.org'), null);
+  assert.equal(context.calendarTournamentRequest('?team=Boys+Soccer&tournament=' + 'A'.repeat(61)), null, '60 characters at most');
+  assert.equal(context.calendarTournamentRequest('?team=%3Cb%3EBoys%3C%2Fb%3E&tournament=SCT'), null, 'a team that is not plain words');
+  assert.deepEqual(request('?team=Boys+Soccer&tournament=%3Cscript%3E&tournament=SCT').names, ['SCT'], 'only the plain names are kept');
+  assert.deepEqual(request("?team=Girls+Lacrosse&tournament=St.+Rose+%26+C.B.A.+Cup").names, ['St. Rose & C.B.A. Cup']);
+});
+
+test('the calendar opens on the tournament’s next game, or its last one once it is over', () => {
+  const asked = context.calendarTournamentRequest(soccer);
+  const game = (start, tournament_name = 'Boys Soccer SCT') => ({ start, tournament_name, sport: 'Soccer', gender: 'Boys' });
+  const games = [game('2026-11-07T13:00:00'), game('2026-11-03T15:00:00'), game('2026-11-10T19:00:00'), game('2026-11-20T12:00:00', 'Boys Soccer Coaches Cup')];
+  assert.equal(context.calendarTournamentStart(games, asked, '2026-11-05'), '2026-11-07');
+  assert.equal(context.calendarTournamentStart(games, asked, '2026-11-07'), '2026-11-07', 'a game today');
+  assert.equal(context.calendarTournamentStart(games, asked, '2026-11-01'), '2026-11-03', 'before it starts');
+  assert.equal(context.calendarTournamentStart(games, asked, '2026-12-01'), '2026-11-10', 'once it is over, its last game');
+  assert.equal(context.calendarTournamentStart([], asked, '2026-12-01'), undefined, 'no games: the calendar opens on today');
+});
+
 test('a game is in the tournament when its bracket is for the same team and names the tournament', () => {
   const asked = context.calendarTournamentRequest(soccer);
   const game = extra => ({ title: 'Boys Varsity Soccer · Boys Soccer SCT · Quarterfinal 1 · Wall at Manasquan',

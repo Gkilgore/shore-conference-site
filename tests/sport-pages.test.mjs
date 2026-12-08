@@ -281,6 +281,11 @@ test('the header band offers Live bracket (an NJ.com bracket too) and the tourna
     { label: 'Game schedule', className: 'button secondary', href: calendar, hidden: '' }]);
   assert.deepEqual(header({ bracket: 'tournament.html' }).map(item => item.label), ['Game schedule'], 'a PDF stays in the page');
   assert.deepEqual(header(undefined).map(item => item.label), ['Game schedule'], 'no bracket yet, still the games');
+  // A meet or an individual tournament plays no bracket games, so it has no Game schedule.
+  const meet = tournament => built(`buildHeaderActions({ name: 'Boys Swimming' }, ${JSON.stringify(tournament)},
+    { bracket: 'https://www.trackwrestling.com/x' }).map(item => item.text)`);
+  assert.deepEqual(meet({ name: 'Shore Conference Championship', short: 'Shore Conference', format: 'points' }), ['Live bracket']);
+  assert.deepEqual(meet({ name: 'Shore Conference Tournament', short: 'SCT', format: 'final', honors: 'individuals' }), ['Live bracket']);
   // A tournament whose short name is its name names it once.
   assert.equal(run("sportCalendarHref({ name: 'Field Hockey' }, { name: 'Coaches Cup', short: 'Coaches Cup' })"),
     'calendar.html?team=Field+Hockey&tournament=Coaches+Cup');
@@ -490,10 +495,38 @@ test('a screen reader hears each scorebug seed as a seed, not a bare number', ()
 });
 
 test('the tournament switch starts hidden, and a late redraw keeps the keyboard where it was', () => {
-  assert.match(read('sport.html'), /<div class="sport-tabs" id="sport-tabs" role="tablist" aria-label="Tournaments" hidden><\/div>/);
+  assert.match(read('sport.html'), /<nav class="sport-tabs" id="sport-tabs" aria-label="Tournaments" hidden><\/nav>/);
   assert.match(read('sport.html'), /<div class="actions sport-actions" id="sport-actions" hidden><\/div>/);
+  assert.match(read('sport.html'), /<div id="sport-tournament" data-uploaded-files>/, 'the panel is the page, not a tab panel');
   const source = read('js/sport-page.js');
   assert.match(source, /const focused = document\.activeElement\?\.id;[\s\S]*?draw\(\);\s*if \(focused && document\.activeElement === document\.body\) \{\s*const element = document\.getElementById\(focused\);\s*element\?\.focus\(\);/);
+});
+
+test('each tournament is its own page, and the switch in the header band links between them', () => {
+  sandbox.URL = URL;
+  sandbox.location = { href: 'https://example.org/sport.html?sport=boys-soccer&preview=1#coaches-cup' };
+  try {
+    // The address keeps the sport and the sample bar's settings, and drops an old #key.
+    assert.equal(run("sportTournamentHref('coaches-cup')"), 'sport.html?sport=boys-soccer&preview=1&tournament=coaches-cup');
+    const nav = built(`(() => {
+      const nav = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, replaceChildren(...parts) { this.children = parts; } };
+      const sport = sportPageFor('boys-soccer', shoreConferenceResources.divisionLists, [], shoreSportPages);
+      drawSportTabs(nav, sport, sport.tournaments[1]);
+      return nav;
+    })()`);
+    assert.equal(nav.attributes['aria-label'], 'Boys Soccer tournaments');
+    assert.deepEqual(nav.children.map(link => [link.tag, link.text, link.href, link.id, link.attributes['aria-current'] ?? null]), [
+      ['a', 'Shore Conference Tournament', 'sport.html?sport=boys-soccer&preview=1&tournament=sct', 'sport-tab-sct', null],
+      ['a', 'Coaches Cup', 'sport.html?sport=boys-soccer&preview=1&tournament=coaches-cup', 'sport-tab-coaches-cup', 'page']]);
+  } finally {
+    delete sandbox.URL;
+    delete sandbox.location;
+  }
+  const source = read('js/sport-page.js');
+  assert.match(source, /const wanted = params\.get\('tournament'\) \?\? location\.hash\.slice\(1\);/, 'older #key links still open their tournament');
+  assert.match(source, /active = sport\.tournaments\.find\(item => item\.key === wanted\) \?\? sport\.tournaments\.find\(item => item\.key === active\.key\)/,
+    'a tournament that arrives with uploaded files or staff edits opens when its address asked for it');
+  assert.doesNotMatch(source, /role', 'tab'|aria-selected/, 'the switch is links, not in-page tabs');
 });
 
 test('a year opens a pop-up only when it has a list the page does not already show', () => {

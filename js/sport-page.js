@@ -1,7 +1,8 @@
-// Draws a sport page from data/sport-pages.js: a tournament switch, title, sport, and the Live bracket and Game
-// schedule buttons in the header band; this season's box, schedule and bracket while a tournament is coming up or
-// under way; then the latest champion in that school's colors (the winner, then the final as a scorebug, then its
-// buttons), most titles and past champions. Every name is set as text, never as HTML.
+// Draws a sport page from data/sport-pages.js. Each tournament has its own page (sport.html?sport=…&tournament=…).
+// The header band holds the switch between a sport's tournaments, the open tournament's title and sport, and the
+// Live bracket and Game schedule buttons; then this season's box, schedule and bracket while a tournament is coming
+// up or under way; then the latest champion in that school's colors (the winner, then the final as a scorebug, then
+// its buttons), most titles and past champions. Every name is set as text, never as HTML.
 
 const sportStages = ['before', 'during', 'after'];
 const sportStageNames = { before: 'Coming up', during: 'Under way', after: 'Final played' };
@@ -454,10 +455,14 @@ function buildHeaderActions(sport, tournament, links) {
     live.href = site.href;
     buttons.push(live);
   }
-  const games = sportNode('a', 'Game schedule', 'button secondary');
-  games.id = 'sport-game-schedule';
-  games.href = sportCalendarHref(sport, tournament);
-  buttons.push(games);
+  // Game schedule only where the tournament plays bracket games: a meet or an individual tournament (swimming, track,
+  // wrestling) has none on the calendar.
+  if (tournament.format !== 'points' && tournament.honors !== 'individuals') {
+    const games = sportNode('a', 'Game schedule', 'button secondary');
+    games.id = 'sport-game-schedule';
+    games.href = sportCalendarHref(sport, tournament);
+    buttons.push(games);
+  }
   return buttons;
 }
 
@@ -722,7 +727,7 @@ function sportYearWords(year) {
 }
 
 // Past champions: sortable by season or champion, searchable by school and by year, cards on a phone. `state` keeps
-// the search, sort and fold for the tab, so a late redraw (uploaded files, published edits) does not wipe them.
+// the search, sort and fold for the tournament, so a late redraw (uploaded files, published edits) does not wipe them.
 function buildHistory(tournament, rows, openYear, state = {}) {
   const section = sportNode('section', '', 'sport-history');
   section.setAttribute('aria-labelledby', 'sport-history-title');
@@ -1014,6 +1019,27 @@ function fillYear(body, tournament, row) {
   body.replaceChildren(...parts);
 }
 
+// The address of one tournament's page, keeping the rest of the address (the sport, the sample bar's settings).
+function sportTournamentHref(key) {
+  const url = new URL(location.href);
+  url.searchParams.set('tournament', key);
+  url.hash = '';
+  return url.pathname.split('/').pop() + url.search;
+}
+
+// The switch in the header band: one equal link per tournament, each opening that tournament's own page; the open
+// one is navy. Each link has an id, so a late redraw (files or staff edits arriving) puts the keyboard back on it.
+function drawSportTabs(nav, sport, active) {
+  nav.setAttribute('aria-label', sport.name + ' tournaments');
+  nav.replaceChildren(...sport.tournaments.map(tournament => {
+    const link = sportNode('a', tournament.name, 'sport-tab');
+    link.href = sportTournamentHref(tournament.key);
+    link.id = 'sport-tab-' + tournament.key;
+    if (tournament === active) link.setAttribute('aria-current', 'page');
+    return link;
+  }));
+}
+
 function startSportPage() {
   const params = new URLSearchParams(location.search);
   const slug = params.get('sport') || 'boys-basketball';
@@ -1029,8 +1055,8 @@ function startSportPage() {
     return;
   }
   // The header band: the tournament switch first, then the open tournament's name, with the sport under it, when it
-  // was first played (tournament.about) and its two buttons last (drawn with each tab, since each tournament has its
-  // own history, bracket and games).
+  // was first played (tournament.about) and its two buttons last (each tournament has its own history, bracket and
+  // games).
   document.getElementById('sport-subtitle').textContent = sport.name;
   const about = document.getElementById('sport-about');
 
@@ -1046,13 +1072,19 @@ function startSportPage() {
   const tabs = document.getElementById('sport-tabs');
   // The switch shows only for a sport with two or more tournaments (sport.html starts it hidden).
   tabs.hidden = sport.tournaments.length < 2;
-  let active = sport.tournaments.find(item => '#' + item.key === location.hash) ?? sport.tournaments[0];
+  // Each tournament is its own page: sport.html?sport=boys-soccer&tournament=coaches-cup. Older links ended in
+  // #coaches-cup; they open the same page and the address is rewritten to the new form.
+  const wanted = params.get('tournament') ?? location.hash.slice(1);
+  let active = sport.tournaments.find(item => item.key === wanted) ?? sport.tournaments[0];
+  if (!params.has('tournament') && location.hash && active.key === wanted) {
+    window.history.replaceState(null, '', sportTournamentHref(active.key));
+  }
 
   const openYear = tournament => row => {
     fillYear(document.getElementById('sport-year-body'), tournament, row);
     dialog.showModal();
   };
-  // Each tab's Past champions search, sort and fold, kept across redraws.
+  // The Past champions search, sort and fold, kept across redraws.
   const searches = new Map();
 
   function draw() {
@@ -1068,30 +1100,8 @@ function startSportPage() {
     about.textContent = active.about ?? '';
     about.hidden = !active.about;
     document.title = active.name + ' · ' + sport.name + ' | The Shore Conference';
-    tabs.replaceChildren(...sport.tournaments.map(tournament => {
-      const tab = sportNode('button', tournament.name, 'sport-tab');
-      tab.type = 'button';
-      tab.id = 'sport-tab-' + tournament.key;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(tournament === active));
-      tab.tabIndex = tournament === active ? 0 : -1;
-      tab.addEventListener('click', () => {
-        active = tournament;
-        window.history.replaceState(null, '', location.search + '#' + tournament.key);
-        draw();
-        document.getElementById('sport-tab-' + tournament.key).focus();
-      });
-      tab.addEventListener('keydown', event => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
-        const list = sport.tournaments;
-        tabs.children[(list.indexOf(tournament) + step + list.length) % list.length].click();
-      });
-      return tab;
-    }));
-    if (tabs.hidden) panel.removeAttribute('aria-labelledby');
-    else panel.setAttribute('aria-labelledby', 'sport-tab-' + active.key);
-    document.getElementById('sport-preview-note').textContent = active.sampleNote ?? 'Nothing on this tab is made up.';
+    drawSportTabs(tabs, sport, active);
+    document.getElementById('sport-preview-note').textContent = active.sampleNote ?? 'Nothing on this page is made up.';
     // What visitors see today, whichever preview button is on.
     const liveNote = document.getElementById('sport-live-note');
     const liveCurrent = active.current?.sample ? null : active.current ?? null;
@@ -1147,15 +1157,17 @@ function startSportPage() {
     window.history.replaceState(null, '', url);
     draw();
   });
-  // Files uploaded by conference staff arrive after the page draws (js/document-archive.js); sort them onto
-  // their tabs and draw again, keeping the open tab. The redraw replaces the tabs and header buttons, so the keyboard
-  // goes back to the one it was on.
+  // Files uploaded by conference staff arrive after the page draws (js/document-archive.js); sort them onto their
+  // tournaments and draw again, keeping the open one. The redraw replaces the switch and header buttons, so the
+  // keyboard goes back to the one it was on.
   window.drawResourceLists = () => {
     const focused = document.activeElement?.id;
     // The caret too, so typing in the Year box carries on where it was.
     const caret = [document.activeElement?.selectionStart, document.activeElement?.selectionEnd];
     sport = sportPageFor(slug, shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages) ?? sport;
-    active = sport.tournaments.find(item => item.key === active.key) ?? sport.tournaments[0];
+    // The tournament in the address can arrive late too (a Coaches Cup bracket file, a tournament staff just added).
+    active = sport.tournaments.find(item => item.key === wanted) ?? sport.tournaments.find(item => item.key === active.key)
+      ?? sport.tournaments[0];
     tabs.hidden = sport.tournaments.length < 2;
     draw();
     if (focused && document.activeElement === document.body) {

@@ -62,12 +62,15 @@ function isHomeAway(event) {
 // The tournament a sport page's Game schedule button asks for, from the address:
 // calendar.html?team=Boys+Soccer&tournament=Shore+Conference+Tournament&tournament=SCT (its name, then its short
 // name). label names it in the Tournament filter; sentence in the note when none of its games are posted.
+// The words show on the calendar, so only plain names are used: letters, digits, spaces and . & ' ( ) -, 60
+// characters at most, and nothing that reads as a web address. Anything else is ignored.
 function calendarTournamentRequest(search) {
   const params = new URLSearchParams(search);
-  const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  const names = [...new Set(params.getAll('tournament').map(clean).filter(Boolean))].slice(0, 4);
-  if (!names.length) return null;
+  const clean = text => String(text ?? '').replace(/\s+/g, ' ').trim();
+  const plain = text => /^[\p{L}\d .&'’()-]{1,60}$/u.test(text) && !/[\p{L}\d]\.\p{L}{2,}/u.test(text);
+  const names = [...new Set(params.getAll('tournament').map(clean).filter(plain))].slice(0, 4);
   const team = clean(params.get('team'));
+  if (!names.length || (team && !plain(team))) return null;
   const gender = team.match(/^(boys|girls|coed)\b/i)?.[1] ?? '';
   return { names, gender, sport: team.slice(gender.length).trim(),
     label: [team, names[0]].filter(Boolean).join(' · '), sentence: [team, names[0]].filter(Boolean).join(' ') };
@@ -84,6 +87,12 @@ function calendarGameInTournament(game, request) {
   if (request.sport && sport(game.sport) !== sport(request.sport)) return false;
   const gender = game.gender || String(game.sport ?? '').match(/^(boys|girls|coed)\b/i)?.[1] || '';
   return !request.gender || gender.toLowerCase() === request.gender.toLowerCase();
+}
+
+// The day the calendar opens on for that tournament: its next game from today, or its last one once it is over.
+function calendarTournamentStart(events, request, today) {
+  const days = events.filter(game => calendarGameInTournament(game, request)).map(game => game.start.slice(0, 10)).sort();
+  return days.find(day => day >= today) ?? days.at(-1);
 }
 
 // The Tournament filter's test for one pass over the games: every game passes while it is off. The conference
@@ -199,9 +208,7 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
     fields.tournament.add(new Option(requested.label, requested.label));
     fields.tournament.value = requested.label;
     fields.tournament.closest('label').hidden = false;
-    const today = new Date().toLocaleDateString('en-CA');
-    const days = events.filter(game => calendarGameInTournament(game, requested)).map(game => game.start.slice(0, 10)).sort();
-    initialDate = days.find(day => day >= today) ?? days.at(-1);
+    initialDate = calendarTournamentStart(events, requested, new Date().toLocaleDateString('en-CA'));
   }
 
   // Shown between the filters and the calendar when nothing matches: says why and offers the way out.

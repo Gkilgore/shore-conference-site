@@ -255,7 +255,7 @@ function startStaffTournamentEditor(client) {
       const settings = { name: typed, short: short.value.replace(/\s+/g, ' ').trim() || typed, format: results.value,
         honors: honors.value || undefined, about: about.value.replace(/\s+/g, ' ').trim() || undefined };
       if (adding) {
-        // Its address on the public page (sport.html#…) comes from the name and never changes after.
+        // Its address on the public page (sport.html?tournament=…) comes from the name and never changes after.
         const base = typed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tournament';
         let key = base;
         for (let n = 2; sport.tournaments.some(item => item.key === key); n++) key = base + '-' + n;
@@ -379,6 +379,7 @@ function startStaffTournamentEditor(client) {
     box.append(node('h5', 'Regulations'),
       slotRow('Rules and regulations PDF', 'Rules and Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Rules and Regulations', problem),
         () => change((next, item) => { delete item.current.links.regulations; }), 'Information archive only'),
+      node('p', 'To take it out of the archive, delete it in Website updates, Documents.', 'staff-hint'),
       problem);
     return box;
   }
@@ -417,12 +418,13 @@ function startStaffTournamentEditor(client) {
     box.append(slotRow('2. Live bracket website', site ? links.bracketLabel || 'Live bracket' : 'Live bracket', site, siteControls,
       () => change((next, item) => { delete item.current.links.bracket; delete item.current.links.bracketLabel; })));
 
-    // The bracket buttons exactly as the public page will show them.
+    // The bracket buttons in the public page's colors: the website maroon (it is the Live bracket button at the top
+    // of the page), the PDF white.
     const preview = node('div', '', 'tournament-preview');
     const buttons = sportBracketButtons(links);
     preview.append(node('span', 'Visitors will see:', 'tournament-preview-label'));
     if (buttons.length) {
-      for (const [index, item] of buttons.entries()) preview.append(node('span', item.label, 'button ' + (index ? 'secondary' : 'dark') + ' tournament-preview-button'));
+      for (const item of buttons) preview.append(node('span', item.label, 'button ' + (item.kind === 'site' ? 'primary' : 'secondary') + ' tournament-preview-button'));
     } else preview.append(node('span', 'No bracket button yet.'));
     box.append(preview, problem);
     return box;

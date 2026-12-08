@@ -8,6 +8,12 @@
 // Links drawn later (lists, pop-ups) are handled as they appear. Other links that already choose a target, and
 // mailto:/tel: links, are left alone.
 
+// Seconds from a YouTube start time: 90, 90s, 2m or 1h2m3s.
+function youtubeSeconds(value) {
+  const parts = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(value ?? '');
+  return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60 + Number(parts[3] ?? 0) : 0;
+}
+
 // The address to show in the viewer for a link, or '' when the page has to open in its own tab. Only sites checked to
 // allow it are shown inside the site (YouTube's own watch page does not, so a video uses its embed player).
 function embeddedAddress(href) {
@@ -20,11 +26,23 @@ function embeddedAddress(href) {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
   const host = url.hostname.toLowerCase();
   if (host === 'highschoolsports.nj.com') return 'https://highschoolsports.nj.com' + url.pathname + url.search + url.hash;
+  const youtube = /^(www\.|m\.)?youtube(-nocookie)?\.com$/.test(host);
+  // A channel's live stream or a playlist player depends on its channel or list, so it keeps them.
+  const player = youtube && url.pathname.match(/^\/embed\/(live_stream|videoseries)$/)?.[1];
+  if (player) {
+    const key = player === 'live_stream' ? 'channel' : 'list';
+    const value = url.searchParams.get(key);
+    return value && /^[\w-]{6,64}$/.test(value) ? 'https://www.youtube-nocookie.com/embed/' + player + '?' + key + '=' + value : '';
+  }
   const video = host === 'youtu.be' ? url.pathname.slice(1)
-    : /^(www\.|m\.)?youtube\.com$/.test(host)
-      ? (url.pathname === '/watch' ? url.searchParams.get('v') : url.pathname.match(/^\/(?:live|shorts|embed)\/([^/]+)/)?.[1])
+    : youtube ? (url.pathname === '/watch' ? url.searchParams.get('v') : url.pathname.match(/^\/(?:live|shorts|embed)\/([^/]+)$/)?.[1])
       : '';
-  if (video) return /^[\w-]{6,20}$/.test(video) ? 'https://www.youtube-nocookie.com/embed/' + video : '';
+  if (video) {
+    if (!/^[\w-]{6,20}$/.test(video)) return '';
+    // A link to a moment in the video starts there.
+    const start = youtubeSeconds(url.searchParams.get('t') ?? url.searchParams.get('start'));
+    return 'https://www.youtube-nocookie.com/embed/' + video + (start ? '?start=' + start : '');
+  }
   if (host === 'docs.google.com' && /^\/forms\/(u\/\d+\/)?d\/(e\/)?[\w-]+\/viewform$/.test(url.pathname)) {
     url.searchParams.set('embedded', 'true');
     return url.href.replace(/^http:/, 'https:');
@@ -43,22 +61,33 @@ function embeddedAddress(href) {
   };
   // The viewer's own "Open in a new tab" button keeps its plain new-tab behavior.
   const inViewer = link => Boolean(link.closest('.embed-viewer'));
+  const newTab = link => {
+    link.target = '_blank';
+    link.rel = [...new Set([...link.rel.split(/\s+/).filter(Boolean), 'noopener'])].join(' ');
+  };
   const mark = root => {
     const links = root.matches?.('a[href]') ? [root] : root.querySelectorAll?.('a[href]') ?? [];
     for (const link of links) {
       if (!outside(link) || inViewer(link)) continue;
       if (embeddedAddress(link.href)) {
         // Opens the viewer. The new tab is only the fallback for a browser without it, so screen readers hear
-        // "dialog" rather than "(opens in a new tab)".
-        link.target = '_blank';
-        link.rel = [...new Set([...link.rel.split(/\s+/).filter(Boolean), 'noopener'])].join(' ');
+        // "dialog" rather than "(opens in a new tab)": only that phrase goes, any other hidden words stay.
+        newTab(link);
         link.setAttribute('aria-haspopup', 'dialog');
-        for (const note of link.querySelectorAll('.visually-hidden')) if (/opens in a new tab/i.test(note.textContent)) note.remove();
+        link.setAttribute('data-viewer', '');
+        for (const note of link.querySelectorAll('.visually-hidden')) {
+          if (!/opens in a new tab/i.test(note.textContent)) continue;
+          note.textContent = note.textContent.replace(/\s*\(?opens in a new tab\)?/i, '');
+          if (!note.textContent.trim()) note.remove();
+        }
         continue;
       }
-      if (link.hasAttribute('target')) continue;
-      link.target = '_blank';
-      link.rel = [...new Set([...link.rel.split(/\s+/).filter(Boolean), 'noopener'])].join(' ');
+      if (link.hasAttribute('data-viewer')) {
+        // A viewer link whose address changed to a site that has to open in its own tab.
+        link.removeAttribute('data-viewer');
+        link.removeAttribute('aria-haspopup');
+      } else if (link.hasAttribute('target')) continue;
+      newTab(link);
       if (!/opens in a new tab/i.test(link.textContent)) {
         const note = document.createElement('span');
         note.className = 'visually-hidden';
@@ -86,7 +115,21 @@ function embeddedAddress(href) {
     element.append(drawing);
     return element;
   };
+  // A new frame for each page shown, its address set before it goes in, so showing a page adds nothing to the
+  // browser's history and Back still leaves the page. The outside page runs as its own site and can open new tabs,
+  // but it can never navigate this window.
+  const makeFrame = (address, name) => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation');
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.title = name;
+    frame.src = address;
+    return frame;
+  };
   function makeViewer() {
+    const state = { frame: null, opener: null };
     const dialog = document.createElement('dialog');
     dialog.className = 'embed-viewer';
     dialog.setAttribute('aria-labelledby', 'embed-viewer-title');
@@ -102,49 +145,52 @@ function embeddedAddress(href) {
     const open = symbolButton(document.createElement('a'), 'Open in a new tab', 'M11 3h6v6M17 3l-8 8M14 12v5H3V6h5');
     open.target = '_blank';
     open.rel = 'noopener';
+    // The page moves to its own tab, so the viewer closes (a video stops rather than playing on behind it).
+    open.addEventListener('click', () => dialog.close());
     const close = symbolButton(document.createElement('button'), 'Close', 'M4.5 4.5l11 11M15.5 4.5l-11 11');
     close.type = 'button';
     // The keyboard starts on Close (Escape closes too); closing puts it back on the link that opened the viewer.
     close.autofocus = true;
     close.addEventListener('click', () => dialog.close());
     // A click outside the viewer, on the dimmed page, closes it as Close does. It has to start there too, so a drag
-    // that ends outside does not.
+    // that ends outside does not, and a click on the viewer's own frame lines does not count.
+    const beyond = event => {
+      const box = dialog.getBoundingClientRect();
+      return event.target === dialog
+        && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+    };
     let pressedOutside = false;
-    dialog.addEventListener('pointerdown', event => { pressedOutside = event.target === dialog; });
+    dialog.addEventListener('pointerdown', event => { pressedOutside = beyond(event); });
     dialog.addEventListener('click', event => {
-      if (event.target === dialog && pressedOutside) dialog.close();
+      if (pressedOutside && beyond(event)) dialog.close();
       pressedOutside = false;
     });
     bar.append(name, open, close);
-    const frame = document.createElement('iframe');
-    // The outside page runs as its own site and can open new tabs, but it can never navigate this window.
-    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation');
-    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    frame.allowFullscreen = true;
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    dialog.append(bar, frame);
-    // Closing stops a video and frees the page.
-    dialog.addEventListener('close', () => frame.removeAttribute('src'));
-    // The keyboard goes back to the link that opened the viewer, or to its replacement when the page redrew it
-    // meanwhile (the same id, such as the sport page's Live bracket).
+    dialog.append(bar);
     dialog.addEventListener('close', () => {
-      const opener = viewer?.opener;
+      // Closing removes the page, which stops a video and frees it.
+      state.frame?.remove();
+      state.frame = null;
+      // The keyboard goes back to the link that opened the viewer, or to its replacement when the page redrew it
+      // meanwhile (the same id, such as the sport page's Live bracket).
+      const opener = state.opener;
       if (opener && !opener.isConnected && opener.id) document.getElementById(opener.id)?.focus();
     });
     document.body.append(dialog);
-    return { dialog, source, title, open, frame };
+    return Object.assign(state, { dialog, source, title, open });
   }
 
   function show(link, address) {
     viewer ??= makeViewer();
-    const label = [...link.childNodes].filter(part => !(part.nodeType === 1 && part.classList.contains('visually-hidden')))
-      .map(part => part.textContent).join('').replace(/\s+/g, ' ').trim();
+    // The link's words as a screen reader hears them, without the new-tab note.
+    const label = link.textContent.replace(/\(?opens in a new tab\)?/i, '').replace(/\s+/g, ' ').trim();
     const host = new URL(link.href).hostname.replace(/^www\./, '');
     viewer.source.textContent = label ? host : '';
     viewer.title.textContent = label || host;
     viewer.open.href = link.href;
-    viewer.frame.title = label || host;
-    viewer.frame.src = address;
+    viewer.frame?.remove();
+    viewer.frame = makeFrame(address, label || host);
+    viewer.dialog.append(viewer.frame);
     viewer.opener = link;
     viewer.dialog.showModal();
   }

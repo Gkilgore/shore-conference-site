@@ -6,7 +6,8 @@ Network or YouTube page. Only the link is saved; video stays on the streaming si
 ## What visitors see
 
 A **Live stream** button on the school's calendar page (`school.html`), in the top box next to Subscribe and
-Athletics site. It opens the stream page in a new tab; a link to one YouTube video opens in the site's viewer
+Athletics site. It opens the stream page in a new tab; a link to one YouTube video (starting at its time, such as
+`?t=90`), a channel's live stream (`youtube.com/embed/live_stream?channel=…`) or a playlist opens in the site's viewer
 instead (`js/outside-links.js`, so the site's window is never taken over). The button shows all the time, not only
 on game days, and is hidden when the school has not saved a link.
 

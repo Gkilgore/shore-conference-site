@@ -1,9 +1,11 @@
 # Sport pages
 
 Each sport and gender has its own public page, `sport.html?sport=<sport>`, opened from its tile on the
-Tournaments page (`tournaments.html`, in the top bar of every page). The header band opens with the tournament
-switch (one equal tab per tournament, hidden when there is only one), then the open tournament's name as the page
-title with the sport under it, then a quiet line on when it was first played (the tournament's About text, such as
+Tournaments page (`tournaments.html`, in the top bar of every page). Each conference tournament for that sport has
+its own page, `sport.html?sport=<sport>&tournament=<key>` (such as `&tournament=coaches-cup`; older `#coaches-cup`
+links still work and are rewritten). The header band opens with the tournament switch (one equal link per
+tournament page, the open one navy, hidden when there is only one), then the tournament's name as the page title
+with the sport under it, then a quiet line on when it was first played (the tournament's About text, such as
 "First played in 1984.", Greg, December 7, 2026), then two buttons (see "Live bracket and Game schedule" below).
 The page then reads top to bottom:
 
@@ -26,12 +28,12 @@ The page then reads top to bottom:
 
 ## Live bracket and Game schedule
 
-The header band's two buttons sit under the sport's name and change with the tab.
+The header band's two buttons sit under the sport's name; each tournament's page has its own.
 
 - **Live bracket** (maroon, the page's main button) opens the bracket website: this season's once the office enters
-  it, otherwise the latest final's. An NJ.com bracket opens in a viewer over the page, with Open in a new tab and
-  Close (a click outside it closes it too), so visitors stay on the site (`js/outside-links.js`); another site, such as TrackWrestling, opens in a new
-  tab. For now the site follows the winner and NJ.com has the only live
+  it, otherwise the latest final's. An NJ.com bracket opens in a viewer over the page, with Open in a new tab (which
+  moves it to its own tab and closes the viewer) and Close (a click outside it closes it too), so visitors stay on
+  the site (`js/outside-links.js`); another site, such as TrackWrestling, opens in a new tab. For now the site follows the winner and NJ.com has the only live
   scores, so this is usually the NJ.com bracket (Greg, December 7, 2026). It reads "Live bracket" unless the office
   typed another label, and it does not show until a bracket website is entered.
 - **Game schedule** (white) opens the conference calendar with its Tournament filter set to this tournament, for
@@ -41,7 +43,10 @@ The header band's two buttons sit under the sport's name and change with the tab
   A game counts when it comes from a bracket published on the staff Tournaments tab for the same sport and team,
   and the bracket's name contains the tournament's name or short name ("Boys Soccer SCT" or "Shore Conference
   Tournament" both work). Until such a bracket is published, the calendar says "No Boys Soccer Shore Conference
-  Tournament games are posted yet."
+  Tournament games are posted yet." The calendar uses only plain names from its address (letters, digits, spaces
+  and . & ' ( ) -, 60 characters at most, no web address), since they show on the page.
+  A meet or an individual tournament (swimming, track, wrestling and the other points sports, or any tournament
+  whose honors are individual champions) plays no bracket games, so it has no Game schedule button.
 
 Brackets show only as buttons, never as a separate list.
 
@@ -51,7 +56,7 @@ in the Information archive.
 
 Every sport in the division lists has a page from the start, except Football: the conference runs no football
 tournament, so it has no tile, page or editor entry (`sportsWithoutTournament` in `js/resource-lists.js`). Before anything is entered, it shows the
-sport's saved bracket as a Bracket button (sorted onto the SCT, Coaches Cup or Kim Cole Cup tab) and says past
+sport's saved bracket as a Bracket button (sorted onto the SCT, Coaches Cup or Kim Cole Cup page) and says past
 champions have not been entered yet. Boys Basketball is the first sport with its history entered.
 
 ## Format
@@ -124,9 +129,9 @@ top of the page until then.
   schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.
 
 **Brackets.** Upload the PDF from Website updates → Tournaments (or the Documents tab, with type Bracket, the
-sport, and the season's year in the title). Regulations PDFs go to the Information archive only. A file goes on the tab whose
-tournament name its title or description mentions, whatever the conference calls its tournaments; otherwise on
-the first tab. A bracket can also be a website, such as NJ.com or TrackWrestling: it becomes the header band's
+sport, and the season's year in the title). Regulations PDFs go to the Information archive only. A file goes on the page of the
+tournament its title or description names, whatever the conference calls its tournaments; otherwise on the
+first tournament's page. A bracket can also be a website, such as NJ.com or TrackWrestling: it becomes the header band's
 Live bracket button (or a chosen label), and opens inside the site (NJ.com) or in a new tab. With both, the PDF stays in the page as "Bracket
 (PDF)". The bracket buttons show from the time they are posted, through the tournament and after it.
 
