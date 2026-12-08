@@ -150,6 +150,7 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
       cell.textContent = 'No games match these choices.';
     }
     preview.replaceChildren(table);
+    markQuick();
   }
 
   function reportRows(list, includeOff) {
@@ -179,6 +180,16 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
       fields.include_off.checked = false;
       update();
     };
+  }
+  // The quick report whose choices are on screen shows as selected (school color, aria-pressed); changing any
+  // choice clears it, and setting the same choices by hand selects it again.
+  function markQuick() {
+    for (const button of form.querySelectorAll('[data-report]')) {
+      const preset = quick[button.dataset.report];
+      const on = Boolean(preset) && !fields.team.value && !fields.level.value && fields.side.value === preset.side &&
+        fields.dates.value === preset.dates && fields.transport.checked === preset.transport && !fields.include_off.checked;
+      button.setAttribute('aria-pressed', String(on));
+    }
   }
   form.onsubmit = event => event.preventDefault();
   form.oninput = event => {
