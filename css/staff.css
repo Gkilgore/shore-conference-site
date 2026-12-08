@@ -906,6 +906,22 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .team-heading { margin: 0; font-size: clamp(1.3rem, 3.5vw, 1.7rem); }
 .team-state { margin: 0; }
 .team-state .team-tag { margin-right: 0.4rem; }
+/* A team's games: one full-width row each, earliest first (never the two-column grid used for Next games).
+   Columns: date, day and time, Home/Away, opponent, venue, Edit; a match problem gets its own line underneath. */
+.staff-section .game-list.team-games { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 1px; background: var(--steel); }
+.game-list.team-games li {
+  grid-template-columns: 4.75rem 5.5rem 4.25rem minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  gap: 0 1rem; align-items: center; padding-right: 0.85rem;
+}
+.game-list.team-games li > time { grid-row: auto; align-self: stretch; }
+.game-list.team-games li > .button { grid-column: auto; grid-row: auto; align-self: center; }
+.team-game-when { display: grid; padding: 0.55rem 0; line-height: 1.2; color: var(--ink); }
+.team-game-when small { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.team-game-when b { font-variant-numeric: tabular-nums; }
+.team-games .team-game-side { justify-self: start; padding: 0.1rem 0.45rem; font-size: 0.74rem; }
+.team-games .team-game-opponent { padding: 0.55rem 0; overflow-wrap: anywhere; }
+.team-games .team-game-venue { padding: 0.55rem 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.game-list.team-games li > .staff-reason { grid-column: 2 / -1; padding-bottom: 0.55rem; }
 .team-games { background: white; }
 .team-games .staff-tag.is-postponed { background: var(--yellow); border-color: var(--yellow); }
 .team-games .staff-tag.is-canceled { background: var(--red); border-color: var(--red); color: white; }
@@ -926,8 +942,15 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .team-coaches button { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media (max-width: 640px) {
-  .team-games li { grid-template-columns: 3.75rem minmax(0, 1fr); }
-  .team-games li > .button { grid-column: 2; grid-row: auto; justify-self: start; }
+  /* Phones: the date on the left; day, time and Home/Away on top, then opponent and venue, with Edit on the right. */
+  .game-list.team-games li { grid-template-columns: 3.75rem minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; }
+  .game-list.team-games li > time { grid-column: 1; grid-row: 1 / span 4; }
+  .team-game-when { grid-column: 2; grid-row: 1; display: flex; gap: 0.4rem; align-items: baseline; padding: 0.55rem 0 0; }
+  .team-games .team-game-side { grid-column: 3; grid-row: 1; align-self: end; justify-self: end; }
+  .team-games .team-game-opponent { grid-column: 2; grid-row: 2; padding: 0; }
+  .team-games .team-game-venue { grid-column: 2; grid-row: 3; padding: 0 0 0.55rem; }
+  .game-list.team-games li > .button { grid-column: 3; grid-row: 2 / span 2; align-self: center; }
+  .game-list.team-games li > .staff-reason { grid-column: 2 / -1; grid-row: 4; }
 }
 
 /* Games tab: the two ways to enter games sit side by side at the top; the import section opens under them. */

@@ -86,6 +86,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     render();
   }
 
+  // "Girls Varsity Basketball", without repeating Girls when the sport was saved as "Girls Basketball".
+  const teamSport = team => String(team.sport ?? '').replace(new RegExp('^' + (team.gender ?? '') + ' ', 'i'), '');
+  const staffTeamLabel = team => [team.gender, team.level, teamSport(team)].join(' ');
+
   // A team is one sport, gender, level and season. The publish records also carry its year.
   // If those have not loaded, teams are still listed from the saved games, without a publish status.
   function teams() {
@@ -94,11 +98,12 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const knownIds = new Set();
     const registered = teamRecords.map(team => ({
       id: team.id, key: 'team:' + team.id, group: null, ...team,
-      label: [team.gender, team.level, team.sport].join(' ') + ' · ' + team.season,
+      label: staffTeamLabel(team) + ' · ' + team.season,
       games: all.filter(game => game.team_id === team.id),
     }));
     const fromGroups = groups().map(group => ({
-      id: group.team_id, key: group.team_id + '|' + group.season_year, group, label: publicationTeamLabel(group),
+      id: group.team_id, key: group.team_id + '|' + group.season_year, group,
+      label: publicationTeamLabel({ ...group, sport: teamSport(group) }),
       sport: group.sport, gender: group.gender, level: group.level, season: group.season,
       games: group.games.filter(entry => entry.draft).map(entry => byId.get(entry.id)).filter(Boolean),
     }));
@@ -112,7 +117,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       const key = [team.sport, team.gender, team.level, team.season].join('|');
       if (!derived.has(key)) {
         derived.set(key, { id: game.team_id, key: 'team:' + game.team_id, group: null, ...team,
-          label: [team.gender, team.level, team.sport].join(' ') + ' · ' + team.season, games: [] });
+          label: staffTeamLabel(team) + ' · ' + team.season, games: [] });
       }
       derived.get(key).games.push(game);
     }
@@ -147,7 +152,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     if (!(map instanceof Map)) return [];
     return team.games.filter(game => game.game_date >= today() && map.has(game.id) && !map.get(game.id).linked);
   }
-  const opponent = game => (game.home_away === 'Home' ? 'vs. ' : 'at ') + (schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent');
+  // The opponent's name alone: Home/Away has its own tag. Imported names sometimes start with "vs", "at" or "@".
+  const opponentName = game => String(schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent')
+    .replace(/^\s*(vs\.?|at|@)\s+/i, '');
+  const opponent = game => (game.home_away === 'Home' ? 'vs. ' : 'at ') + opponentName(game);
 
   // The list has five columns: Team, Games, Next game, Matched, Status. Teams of one sport and season
   // fold into one row that opens to show each level; a sport with a single team stays a plain row.
@@ -275,20 +283,26 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     prepContainer.replaceChildren(...prepContent);
   }
 
+  // One row per game, in date order: date, day and time, Home/Away, opponent (with any tags), venue, Edit.
   function gameRow(game, reason) {
-    const row = node('li');
+    const row = node('li', undefined, game.home_away === 'Away' ? 'is-away' : '');
     const date = node('time', shortDate.format(when(game)));
     date.dateTime = game.game_date;
-    const title = node('strong', opponent(game));
+    const time = game.start_time ? timeFormat.format(new Date(game.game_date + 'T' + game.start_time)) : 'TBD';
+    const whenCell = node('span', undefined, 'team-game-when');
+    whenCell.append(node('small', dateFormat.format(when(game)).split(',')[0]), node('b', time));
+    const homeAway = ['Home', 'Away'].includes(game.home_away)
+      ? node('span', game.home_away, 'home-away-badge is-' + game.home_away.toLowerCase()) : node('span');
+    homeAway.classList.add('team-game-side');
+    const title = node('strong', opponentName(game), 'team-game-opponent');
     const state = states().map.get(game.id);
     if (state) title.append(' ', node('span', state === 'Draft' ? 'Not posted' : 'Change not posted', 'staff-tag'));
     if (game.status !== 'Scheduled') title.append(' ', node('span', game.status, 'staff-tag is-' + game.status.toLowerCase()));
-    const time = game.start_time ? timeFormat.format(new Date(game.game_date + 'T' + game.start_time)) : 'TBD';
-    const details = node('span', [dateFormat.format(when(game)).split(',')[0], time, game.location].filter(Boolean).join(' · '));
-    if (reason) details.append(node('em', reason, 'staff-reason'));
+    const venue = node('span', game.location || '', 'team-game-venue');
     const edit = button('Edit', 'secondary', () => openGame(game));
     edit.setAttribute('aria-label', 'Edit ' + shortDate.format(when(game)) + ' ' + opponent(game));
-    row.append(date, title, details, edit);
+    row.append(date, whenCell, homeAway, title, venue, edit);
+    if (reason) row.append(node('em', reason, 'staff-reason'));
     return row;
   }
   function section(title, ...children) {
@@ -358,7 +372,9 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     }
 
     const schedule = node('ul', undefined, 'game-list staff-attention team-games');
-    schedule.append(...(team.games.length ? team.games.map(game => gameRow(game))
+    // Earliest game first, by date and then start time (a game with no time yet sorts first that day).
+    const byDate = [...team.games].sort((a, b) => (a.game_date + (a.start_time ?? '')).localeCompare(b.game_date + (b.start_time ?? '')));
+    schedule.append(...(byDate.length ? byDate.map(game => gameRow(game))
       : [node('li', 'No games yet.', 'staff-empty')]));
     parts.push(section('Schedule', schedule));
 
