@@ -1273,6 +1273,25 @@ function startStaffSchedule(client, invite) {
     document.getElementById('website-title').focus();
   }
   websiteTab.onclick = openWebsite;
+  // Website updates → Documents: the conference PDF upload (formerly the Documents tab) as one more section.
+  // Choosing it hides the other sections; choosing any other section hides it again.
+  const websiteDocumentsTab = document.getElementById('website-tab-documents');
+  const websiteDocuments = document.getElementById('website-documents-editor');
+  const otherWebsiteSections = [['website-tab-about', 'website-about-editor'], ['website-tab-divisions', 'website-divisions-editor'],
+    ['website-tab-tournaments', 'website-tournaments-editor']];
+  websiteDocumentsTab.onclick = () => {
+    for (const [tab, editor] of otherWebsiteSections) {
+      document.getElementById(tab).removeAttribute('aria-current');
+      document.getElementById(editor).hidden = true;
+    }
+    websiteDocuments.hidden = false;
+    websiteDocumentsTab.setAttribute('aria-current', 'true');
+    documents.load();
+  };
+  for (const [tab] of otherWebsiteSections) document.getElementById(tab).addEventListener('click', () => {
+    websiteDocuments.hidden = true;
+    websiteDocumentsTab.removeAttribute('aria-current');
+  });
 
   async function openStaffAccess() {
     if (!mayManageAccess || accessTab.hidden) return;
@@ -1523,6 +1542,7 @@ function startStaffSchedule(client, invite) {
     liveStream.stop();
     documentsTab.onclick = null;
     websiteTab.onclick = null;
+    websiteDocumentsTab.onclick = null;
     tournamentsTab.onclick = null;
     tournamentsTab.disabled = false;
     accessTab.onclick = null;
