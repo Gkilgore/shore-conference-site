@@ -49,6 +49,7 @@
   <script defer src="js/staff-live-stream.js"></script>
   <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/staff-reports.js"></script>
+  <script defer src="js/staff-bus-sheet.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -287,13 +288,46 @@
               <div id="report-preview" class="report-preview" tabindex="0" role="region" aria-label="Games in this report"></div>
             </section>
           </section>
-          <section id="staff-transportation-panel" class="staff-panel prose" aria-labelledby="transportation-title" hidden>
+          <section id="staff-transportation-panel" class="staff-panel" aria-labelledby="transportation-title" hidden>
             <h3 id="transportation-title" tabindex="-1">Transportation</h3>
             <p id="transportation-school"></p>
-            <section id="bus-section" class="staff-section" aria-labelledby="bus-title">
-              <h4 id="bus-title">Scheduled buses</h4>
-              <p class="staff-hint">Upcoming away games with a bus departure entered. Saving sends the details to the saved transportation contact when email is configured.</p>
-              <ul id="bus-list" class="game-list"></ul>
+            <section id="bus-section" class="staff-section" aria-labelledby="bus-heading">
+              <h4 id="bus-heading">Buses</h4>
+              <p class="staff-hint">Pick the games, type each bus right in the table, then Save changes. Each saved bus is sent to the transportation contacts below when email is configured.</p>
+              <form id="bus-form" class="report-form" aria-label="Which games">
+                <div class="actions report-quick" role="group" aria-label="Quick picks">
+                  <button class="button secondary" type="button" data-bus="away-2-weeks">Away games, next 2 weeks</button>
+                  <button class="button secondary" type="button" data-bus="away-month">Away games, this month</button>
+                </div>
+                <div class="filters report-fields">
+                  <label>Team<select name="team"><option value="">All teams</option></select></label>
+                  <label>Level<select name="level"><option value="">All levels</option><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
+                  <label>Home or away<select name="side"><option value="">Home and away</option><option>Home</option><option selected>Away</option></select></label>
+                  <label>Dates<select name="dates">
+                    <option value="next7">Next 7 days</option><option value="next14" selected>Next 2 weeks</option><option value="next28">Next 4 weeks</option>
+                    <option value="month">This month</option><option value="season">Rest of the season</option><option value="custom">Choose dates</option>
+                  </select></label>
+                </div>
+                <div id="bus-dates" class="filters report-dates" hidden>
+                  <label>From<input name="from" type="date"></label>
+                  <label>To<input name="to" type="date"></label>
+                </div>
+                <div class="report-options">
+                  <label class="staff-check"><input name="only_missing" type="checkbox"> Only games without a bus yet</label>
+                </div>
+              </form>
+              <div class="report-result">
+                <h4 id="bus-title"></h4>
+                <p id="bus-count" class="report-count" role="status"></p>
+                <div class="actions">
+                  <button id="bus-save" class="button primary" type="button" disabled>Save changes</button>
+                  <button id="bus-pdf" class="button secondary" type="button" disabled>Open PDF<span class="visually-hidden"> (opens in a new tab)</span></button>
+                </div>
+                <p id="bus-status" role="status" aria-live="polite"></p>
+                <div id="bus-sheet" class="report-preview" tabindex="0" role="region" aria-label="Buses for these games"></div>
+              </div>
+              <!-- The read-only list of scheduled buses (js/staff-overview.js) is kept for its totals but no longer shown. -->
+              <ul id="bus-list" class="game-list" hidden></ul>
             </section>
             <section class="staff-section">
             <h4>Transportation contacts</h4>

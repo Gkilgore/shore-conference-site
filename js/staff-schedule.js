@@ -112,6 +112,12 @@ function startStaffSchedule(client, invite) {
       teams.render();
     },
   });
+  // Transportation's bus sheet: each changed row saves through the game's normal save, then posts and emails as usual.
+  const busSheet = startStaffBusSheet({
+    games: () => allGames, currentSchool: () => currentSchool(),
+    schoolName: slug => schools.find(school => school.slug === slug)?.name ?? '',
+    save: saveBus, reload: () => loadGames(),
+  });
   const reports = startStaffReports({
     games: () => allGames, currentSchool: () => currentSchool(), canEdit: () => canEdit,
     schoolName: slug => schools.find(school => school.slug === slug)?.name ?? '',
@@ -282,6 +288,9 @@ function startStaffSchedule(client, invite) {
     tab.click();
   }
   page?.addEventListener('popstate', openFromAddress);
+  // Leaving the page with buses typed but not saved asks first.
+  const warnUnsavedBuses = event => { if (busSheet.dirty()) { event.preventDefault(); event.returnValue = ''; } };
+  page?.addEventListener('beforeunload', warnUnsavedBuses);
 
   function syncStartTime() {
     const isTbd = startTimeTbd.checked;
@@ -508,6 +517,7 @@ function startStaffSchedule(client, invite) {
     transportationTab.hidden = !canEdit;
     reportsTab.hidden = !canEdit;
     reports.reset();
+    busSheet.reset();
     settingsTab.hidden = false;
     opponentsTab.hidden = !canEdit;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
@@ -1017,6 +1027,20 @@ function startStaffSchedule(client, invite) {
     };
   }
 
+  // One game's bus details from the Transportation sheet; everything else about the game stays as saved.
+  async function saveBus(game, bus) {
+    const input = { ...quickTimeSaveValues(game, '', null), ...bus };
+    const { data: savedId, error } = await client.rpc('save_staff_game', { input });
+    if (stopped) return { ok: false, message: 'The page was closed.' };
+    if (error) return { ok: false, message: error.code === '40001' ? 'changed elsewhere; it was reloaded, try again' : 'not saved, try again' };
+    const completion = await finishGameSave(savedId, input);
+    if (!completion) return { ok: false, message: 'The page was closed.' };
+    const { posted, transportationEmail } = completion;
+    return { ok: true, emailed: Boolean(transportationEmail?.ok && !transportationEmail.skipped),
+      problem: !posted.ok ? 'saved, but it didn’t post' : transportationEmail && !transportationEmail.ok
+        ? 'email not sent (' + transportationEmail.message + ')' : '' };
+  }
+
   function quickTimeSaveValues(game, field, value) {
     const transport = game.transportation ?? {};
     return {
@@ -1162,10 +1186,12 @@ function startStaffSchedule(client, invite) {
     hidePanels();
     transportationPanel.hidden = false;
     transportationTab.setAttribute('aria-current', 'true');
-    filterForm.hidden = false;
+    // The bus sheet has its own choices, so the Schedule filters stay hidden here.
+    filterForm.hidden = true;
     overview.render(visibleGames());
     document.getElementById('transportation-school').textContent = selector.selectedOptions[0].text;
     transportation.load();
+    busSheet.show();
     if (focus) transportationTitle.focus();
   }
 
@@ -1547,6 +1573,7 @@ function startStaffSchedule(client, invite) {
     stopped = true;
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);
+    page?.removeEventListener('beforeunload', warnUnsavedBuses);
     transportation.stop();
     settings.stop();
     publication.stop();
@@ -1582,6 +1609,7 @@ function startStaffSchedule(client, invite) {
     transportationTab.onclick = null;
     reportsTab.onclick = null;
     reports.stop();
+    busSheet.stop();
     settingsTab.onclick = null;
     settingsTab.disabled = false;
     stopFollowingView();
