@@ -254,7 +254,7 @@ function startStaffTournamentEditor(client) {
       const settings = { name: typed, short: short.value.replace(/\s+/g, ' ').trim() || typed, format: results.value,
         honors: honors.value || undefined, about: about.value.replace(/\s+/g, ' ').trim() || undefined };
       if (adding) {
-        // Its address on the public page (sport.html#…) comes from the name and never changes after.
+        // Its address on the public page (sport.html?tournament=…) comes from the name and never changes after.
         const base = typed.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tournament';
         let key = base;
         for (let n = 2; sport.tournaments.some(item => item.key === key); n++) key = base + '-' + n;

@@ -9,23 +9,29 @@
 .sport-stage .button { min-height: 2.25rem; padding: 0.3rem 0.7rem; }
 .intro .eyebrow { color: var(--red); margin: 0 0 0.3rem; }
 
-/* Tournament tabs: one row, the open one navy. */
-.sport-tabs { display: flex; flex-wrap: wrap; margin-bottom: 1.25rem; }
+/* Tournament tabs: big, equal-width links, one per tournament page; the open one navy. */
+.sport-tabs { margin-bottom: 1.5rem; }
+.sport-tabs-label { margin: 0 0 0.5rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.sport-tab-list { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .sport-tab {
-  flex: 0 1 auto;
-  min-height: 2.75rem;
-  padding: 0.55rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 100%;
+  min-height: 5rem;
+  padding: 0.9rem 1.25rem;
   border: var(--frame);
   background: white;
   color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+  text-decoration: none;
 }
-.sport-tab + .sport-tab { margin-left: -1px; }
+.sport-tab-name { font-size: clamp(1.15rem, 2.4vw, 1.6rem); font-weight: 800; line-height: 1.15; }
+.sport-tab-note { font-size: 0.95rem; }
 .sport-tab:is(:hover, :focus-visible) { background: var(--hover); }
-.sport-tab[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: white; }
-.sport-tab[aria-selected="true"]:is(:hover, :focus-visible) { background: var(--red); border-color: var(--red); }
+.sport-tab[aria-current="page"] { background: var(--navy); border-color: var(--navy); color: white; }
+.sport-tab[aria-current="page"]:is(:hover, :focus-visible) { background: var(--red); border-color: var(--red); }
+@media (max-width: 560px) { .sport-tab-list { grid-auto-flow: row; } .sport-tab { min-height: 4rem; } }
 
 /* Champion and this season side by side; stacked on narrow screens. */
 .sport-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: stretch; }

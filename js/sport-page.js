@@ -1,4 +1,4 @@
-// Draws a sport page from data/sport-pages.js: one tab per tournament, each with the latest champion in that
+// Draws a sport page from data/sport-pages.js: one page per tournament (big tabs link between them), each with the latest champion in that
 // school's colors, this season (before, during or after the tournament), most titles and past champions.
 // Every name is set as text, never as HTML.
 
@@ -823,6 +823,37 @@ function fillYear(body, tournament, row) {
   body.replaceChildren(...parts);
 }
 
+// The address of one tournament's page, keeping the rest of the address (the sport, the sample bar's settings).
+function sportTournamentHref(key) {
+  const url = new URL(location.href);
+  url.searchParams.set('tournament', key);
+  url.hash = '';
+  return url.pathname.split('/').pop() + url.search;
+}
+
+// One big link per tournament, so visitors see at a glance that the sport has separate tournaments. Each opens
+// that tournament's own page; the open one is navy. Under each name: its latest champion, or when it began.
+function drawSportTabs(nav, sport, active) {
+  nav.setAttribute('aria-label', sport.name + ' tournaments');
+  const label = sportNode('p', sport.tournaments.length + ' tournaments', 'sport-tabs-label');
+  const list = sportNode('ul', '', 'sport-tab-list');
+  for (const tournament of sport.tournaments) {
+    const item = sportNode('li');
+    const link = sportNode('a', '', 'sport-tab');
+    link.href = sportTournamentHref(tournament.key);
+    if (tournament === active) link.setAttribute('aria-current', 'page');
+    link.append(sportNode('span', tournament.name, 'sport-tab-name'));
+    const latest = tournament.history.find(sportHasResult);
+    const first = tournament.history.filter(row => row.champion).map(row => row.season.slice(0, 4)).sort()[0];
+    const note = latest?.champion ? latest.season.slice(0, 4) + ' champion: ' + sportSchoolName(latest.champion)
+      : first ? 'Since ' + first : tournament.short !== tournament.name ? tournament.short : '';
+    if (note) link.append(sportNode('span', note, 'sport-tab-note'));
+    item.append(link);
+    list.append(item);
+  }
+  nav.replaceChildren(label, list);
+}
+
 function startSportPage() {
   const params = new URLSearchParams(location.search);
   const slug = params.get('sport') || 'boys-basketball';
@@ -853,7 +884,13 @@ function startSportPage() {
   const dialog = document.getElementById('sport-year');
   const tabs = document.getElementById('sport-tabs');
   tabs.hidden = sport.tournaments.length < 2;
-  let active = sport.tournaments.find(item => '#' + item.key === location.hash) ?? sport.tournaments[0];
+  // Each tournament is its own page: sport.html?sport=boys-soccer&tournament=coaches-cup. Older links ended in
+  // #coaches-cup; they open the same page and the address is rewritten to the new form.
+  const wanted = params.get('tournament') ?? location.hash.slice(1);
+  let active = sport.tournaments.find(item => item.key === wanted) ?? sport.tournaments[0];
+  if (!params.has('tournament') && location.hash && active.key === wanted) {
+    window.history.replaceState(null, '', sportTournamentHref(active.key));
+  }
 
   const openYear = tournament => row => {
     fillYear(document.getElementById('sport-year-body'), tournament, row);
@@ -869,30 +906,8 @@ function startSportPage() {
       button.className = 'button ' + (on ? 'dark' : 'secondary');
       button.setAttribute('aria-pressed', String(on));
     }
-    tabs.replaceChildren(...sport.tournaments.map(tournament => {
-      const tab = sportNode('button', tournament.short === tournament.name ? tournament.name : tournament.name + ' (' + tournament.short + ')',
-        'sport-tab');
-      tab.type = 'button';
-      tab.id = 'sport-tab-' + tournament.key;
-      tab.setAttribute('role', 'tab');
-      tab.setAttribute('aria-selected', String(tournament === active));
-      tab.tabIndex = tournament === active ? 0 : -1;
-      tab.addEventListener('click', () => {
-        active = tournament;
-        window.history.replaceState(null, '', location.search + '#' + tournament.key);
-        draw();
-        document.getElementById('sport-tab-' + tournament.key).focus();
-      });
-      tab.addEventListener('keydown', event => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-        if (!step) return;
-        const list = sport.tournaments;
-        tabs.children[(list.indexOf(tournament) + step + list.length) % list.length].click();
-      });
-      return tab;
-    }));
-    if (tabs.hidden) panel.removeAttribute('aria-labelledby');
-    else panel.setAttribute('aria-labelledby', 'sport-tab-' + active.key);
+    document.title = (sport.tournaments.length > 1 ? active.name + ' · ' : '') + sport.name + ' | The Shore Conference';
+    drawSportTabs(tabs, sport, active);
     document.getElementById('sport-preview-note').textContent = active.sampleNote ?? 'Nothing on this tab is made up.';
     // What visitors see today, whichever preview button is on.
     const liveNote = document.getElementById('sport-live-note');
