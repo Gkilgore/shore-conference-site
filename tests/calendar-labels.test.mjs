@@ -39,3 +39,27 @@ test('game details show the opponent once without the imported format text', () 
   assert.equal(element('h2').textContent, '@ Wall');
   assert.ok(!element('dl').children.some(child => child.textContent?.includes('VS/JV 6 quarters')));
 });
+
+test('school List rows lead with the time and Home or Away, and put the bus first in bold', () => {
+  const source = readFileSync(new URL('../js/calendar.js', import.meta.url), 'utf8');
+  assert.match(source, /time\.className = 'list-time';[\s\S]*?word\.className = 'list-home-away';[\s\S]*?timeCell\.replaceChildren\(time, word\)/);
+  assert.match(source, /const details = \[bus, earlyDismissal && 'Early dismissal ' \+ earlyDismissal, location\]/);
+  assert.match(source, /className: 'game-list-bus', textContent: bus/);
+  const css = readFileSync(new URL('../css/site.css', import.meta.url), 'utf8');
+  assert.match(css, /#calendar \.school-colored \.game-list-details \{ display: block; \}/, 'school rows keep the bus line on phones');
+  // Desktop: the row fills the width in columns (game, bus, venue, Directions).
+  assert.match(source, /content\.classList\.add\('list-columns'\)/);
+  assert.match(css, /#calendar \.game\.list-columns \{ display: grid; grid-template-columns:/);
+});
+
+test('List day headings read weekday first, with the day as an ordinal', () => {
+  const heading = (y, m, d) => vm.runInContext(`listDayHeading(${y}, ${m}, ${d})`, context);
+  assert.equal(heading(2026, 11, 8), 'Tuesday, December 8th, 2026');
+  assert.equal(heading(2026, 11, 1), 'Tuesday, December 1st, 2026');
+  assert.equal(heading(2027, 0, 2), 'Saturday, January 2nd, 2027');
+  assert.equal(heading(2027, 0, 3), 'Sunday, January 3rd, 2027');
+  assert.equal(heading(2027, 0, 11), 'Monday, January 11th, 2027');
+  assert.equal(heading(2027, 0, 22), 'Friday, January 22nd, 2027');
+  assert.equal(heading(2027, 0, 13), 'Wednesday, January 13th, 2027');
+});
+

@@ -404,10 +404,15 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   border-color: white;
   color: var(--ink);
 }
-/* List rows on school pages: the left block says Home (school color) or Away (light, framed), and the time leads the opponent. */
-#calendar .list-home-away { display: block; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; }
-#calendar .school-colored td.fc-list-event-time { width: 6.5rem; }
-#calendar .fc-list-event .game-list-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* List rows on school pages. The left block is what parents scan: the game time, large, with Home (school color) or
+   Away (light, framed) under it. On the right: the team, the opponent, then the bus time in bold and the venue. */
+#calendar .school-colored td.fc-list-event-time { width: 6.75rem; padding: 0.8rem 0.5rem; }
+#calendar .list-time { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#calendar .list-home-away { display: block; margin-top: 0.35rem; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.14em; }
+#calendar .school-colored td.fc-list-event-title { padding: 0.8rem 1.1rem; vertical-align: middle; }
+#calendar .school-colored .game-title { line-height: 1.3; }
+#calendar .game-list-bus { color: var(--ink); font-weight: 800; }
+#calendar .school-colored + .fc-list-day .fc-list-day-cushion, #calendar .fc-list-day .fc-list-day-cushion { padding: 0.5rem 1.1rem; }
 /* Next games: the date block takes the calendar colors (see renderUpcoming). */
 .game-list li.is-away time { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--school-color); }
 .game-list li:is(.is-home, .is-away):is(.is-postponed, .is-canceled) time { background: var(--steel); color: var(--ink); }
@@ -679,8 +684,14 @@ textarea { display: block; resize: vertical; }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
   .game-directions-part { display: none; }
-  /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. */
+  /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. School
+     list rows still show the details line (bus time first), since families plan around it. */
   #calendar .game-list-details { display: none; }
+  #calendar .school-colored .game-list-details { display: block; }
+  #calendar .school-colored td.fc-list-event-time { width: 5.5rem; padding: 0.7rem 0.35rem; }
+  #calendar .list-time { font-size: 1.05rem; }
+  #calendar .school-colored td.fc-list-event-title { padding: 0.7rem 0.8rem; }
+  #calendar .fc-list-day .fc-list-day-cushion { padding: 0.45rem 0.8rem; }
   #calendar-filters:not(.is-open) { display: none; }
   #calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) { display: flex; gap: 0.5rem; }
   #calendar .fc-toolbar-chunk:nth-child(2) > * { margin: 0; }
@@ -975,3 +986,24 @@ textarea { display: block; resize: vertical; }
 .tournament-tiles .button { flex: 0 1 9.5rem; width: auto; }
 .tournament-tile.is-empty { background: var(--paper); border-color: var(--steel); color: var(--muted); }
 .tournament-tile.is-empty:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
+/* List rows: the details line (bus first, then early dismissal and venue) on its own line under the opponent. */
+#calendar .game-list-details { margin-top: 0.3rem; color: var(--muted); font-size: 0.88rem; font-weight: 500; line-height: 1.35; }
+/* School List rows in columns across the full width: game (team and opponent), bus, venue, Directions. */
+#calendar .game.list-columns { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(7.5rem, 0.6fr) minmax(0, 1fr) auto;
+  align-items: center; gap: 0.2rem 1.75rem; }
+#calendar .list-bus { display: grid; gap: 0.1rem; }
+#calendar .list-bus small { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+#calendar .list-bus .game-list-bus { font-size: 1rem; }
+#calendar .list-venue { color: var(--muted); font-size: 0.95rem; font-weight: 500; }
+#calendar .list-directions .game-directions { font-size: 0.9rem; }
+#calendar .list-bus:empty, #calendar .list-directions:empty { min-height: 0; }
+@media (max-width: 760px) {
+  /* Narrow screens: the same cells stack under the opponent; the bus and venue share a line. */
+  #calendar .game.list-columns { display: block; }
+  #calendar .list-bus, #calendar .list-venue { display: inline; font-size: 0.88rem; }
+  #calendar .list-bus .game-list-bus { font-size: inherit; }
+  #calendar .list-bus small { display: inline; font-size: inherit; }
+  #calendar .list-bus small::before { content: " · "; }
+  #calendar .list-bus:not(:empty) + .list-venue:not(:empty)::before { content: " · "; }
+  #calendar .list-directions { display: none; }
+}

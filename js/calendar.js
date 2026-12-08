@@ -40,6 +40,13 @@ function splitTeamTitle(title, details = {}) {
   return { team: (title.slice(0, at) + cardTeam(details)).trim(),
     matchup: matchupParts(title.slice(at + team.length).replace(/^\s*·?\s*/, '')).matchup };
 }
+// "Tuesday, December 8th, 2026" for a List day heading (month counts from 0, as FullCalendar passes it).
+function listDayHeading(year, month, day) {
+  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(Date.UTC(year, month, day)).getUTCDay()];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const suffix = day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[day % 10] ?? 'th';
+  return weekday + ', ' + months[month] + ' ' + day + suffix + ', ' + year;
+}
 function cardTeamLine(team) {
   const line = document.createElement('span');
   line.className = 'game-card-sport';
@@ -220,6 +227,9 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       listMonth: { buttonText: 'List' },
       listDay: { buttonText: 'Day' },
     },
+    // List day headings read as one line, weekday first: "Tuesday, December 8th, 2026".
+    listDayFormat: ({ date }) => listDayHeading(date.year, date.month, date.day),
+    listDaySideFormat: false,
     moreLinkClick: 'listDay',
     moreLinkText: count => '+' + count + ' more',
     navLinks: true,
@@ -237,10 +247,17 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
       if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
+        // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
+        const off = status === 'Postponed' || status === 'Canceled';
+        const time = document.createElement(off ? 's' : 'span');
+        time.className = 'list-time';
+        time.textContent = (event.allDay || !event.start ? 'TBD'
+          : new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(event.start)) +
+          (event.extendedProps.moved_from ? '*' : '');
         const word = document.createElement('span');
         word.className = 'list-home-away';
         word.textContent = event.extendedProps.home_away;
-        timeCell.replaceChildren(word);
+        timeCell.replaceChildren(time, word);
         if (status === 'Postponed' || status === 'Canceled') {
           const label = document.createElement('span');
           label.className = 'game-status is-' + status.toLowerCase();
@@ -333,15 +350,8 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       if (inList && listStatus && title.textContent.endsWith(' · ' + listStatus)) {
         title.textContent = title.textContent.slice(0, -listStatus.length - 3);
       }
-      // School pages: the colored block on the left says Home or Away (see eventDidMount), so the time leads
-      // the opponent here, struck through when the game is postponed or canceled.
-      if (inList && schoolSlug && !movedTo && isHomeAway(event)) {
-        const when = document.createElement(listStatus === 'Postponed' || listStatus === 'Canceled' ? 's' : 'strong');
-        when.className = 'game-list-time';
-        when.textContent = (event.allDay || !event.start ? 'TBD'
-          : new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(event.start)) + (movedFrom ? '*' : '');
-        title.prepend(when, ' · ');
-      }
+      // School pages: the block on the left holds the time and Home or Away (see eventDidMount); the bus and venue
+      // are on the details line below.
       if (listParts?.team) title.prepend(cardTeamLine(listParts.team));
       // Conference List rows: a quiet line on where the game came from, the same words as the pop-up.
       if (inList && (event.extendedProps.listed_by || event.extendedProps.matched)) {
@@ -438,13 +448,31 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
         line.textContent = 'To ' + movedTo.text;
         content.append(line);
       }
-      const details = [event.extendedProps.location, event.extendedProps.bus,
-        event.extendedProps.earlyDismissal && 'Early dismissal ' + event.extendedProps.earlyDismissal].filter(Boolean);
+      // The details line: the bus time first and in bold (families plan around it), then early dismissal and the venue.
+      const { bus, earlyDismissal, location } = event.extendedProps;
+      const details = [bus, earlyDismissal && 'Early dismissal ' + earlyDismissal, location].filter(Boolean);
       content.title = 'View details: ' + event.title;
-      if (inList && (details.length || (event.extendedProps.location && !movedTo))) {
+      // School pages: the row is laid out in columns across the full width (game, bus, venue, Directions), so the
+      // bus times and venues line up from row to row. Phones stack the same cells (see site.css).
+      if (inList && schoolSlug && !movedTo && isHomeAway(event)) {
+        content.classList.add('list-columns');
+        const busCell = document.createElement('span');
+        busCell.className = 'list-bus';
+        if (bus) busCell.append(Object.assign(document.createElement('strong'), { className: 'game-list-bus', textContent: bus }));
+        if (earlyDismissal) busCell.append(Object.assign(document.createElement('small'), { textContent: 'Early dismissal ' + earlyDismissal }));
+        const venueCell = Object.assign(document.createElement('span'), { className: 'list-venue', textContent: location ?? '' });
+        const directions = document.createElement('span');
+        directions.className = 'list-directions';
+        if (location) directions.append(createDirectionsLink(location, event.extendedProps.schools));
+        content.append(busCell, venueCell, directions);
+        return { domNodes: [content] };
+      }
+      if (inList && (details.length || (location && !movedTo))) {
         const line = document.createElement('small');
         line.className = 'game-list-details';
-        line.textContent = details.join(' · ');
+        if (bus) line.append(Object.assign(document.createElement('strong'), { className: 'game-list-bus', textContent: bus }),
+          details.length > 1 ? ' · ' : '');
+        line.append(details.slice(bus ? 1 : 0).join(' · '));
         // List rows get a Directions link when the game has a venue.
         if (event.extendedProps.location && !movedTo) {
           line.append(directionsPart(details.length, event.extendedProps.location, event.extendedProps.schools));
