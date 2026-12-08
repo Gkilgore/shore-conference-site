@@ -56,7 +56,7 @@ It flags a school that is not in the directory or is placed in two divisions, th
 
 ## Staff Documents tab
 
-**Switched off December 8 (Alexa):** the Documents and Tournaments tabs no longer show in the staff menu; the conference office makes those changes in Website updates. The code below stays and can be shown again in `selectView` (`js/staff-schedule.js`). Files uploaded before still show on the public pages.
+**Moved December 8 (Alexa):** the upload is now **Website updates → Documents** in the conference office view; the old Documents and Tournaments tabs no longer show in the staff menu (they can be shown again in `selectView`, `js/staff-schedule.js`). The form, file list and rules below are unchanged. Each sport's rules and brackets are uploaded in Website updates → Tournaments.
 
 Conference admins can upload PDFs themselves on the staff page, under **Documents**. Site admins reach it through the Conference office view, the same way as Tournaments. ADs do not see it.
 

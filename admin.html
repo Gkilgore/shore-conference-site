@@ -518,7 +518,7 @@
                 <span class="side-tab is-soon">History <small>Coming soon</small></span>
                 <button id="website-tab-divisions" class="side-tab" type="button">Divisions</button>
                 <button id="website-tab-tournaments" class="side-tab" type="button">Tournaments</button>
-                <span class="side-tab is-soon">Documents <small>Coming soon</small></span>
+                <button id="website-tab-documents" class="side-tab" type="button">Documents</button>
                 <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
               </nav>
               <div class="side-panels">
@@ -602,31 +602,34 @@
                     <ul id="tournaments-version-list"></ul>
                   </details>
                 </div>
+                <div id="website-documents-editor" class="website-editor" hidden>
+                  <p class="staff-hint">Upload alignments, entry forms, governance and other conference PDFs. A file shows on the public Information page (Documents and Archive) as soon as you upload it. Each sport’s rules and brackets are uploaded in Tournaments.</p>
+                  <p id="document-status" role="status" aria-live="polite"></p>
+                  <form id="document-form" class="staff-section" aria-labelledby="document-form-title">
+                    <h4 id="document-form-title">Upload a file</h4>
+                    <div class="filters document-fields">
+                      <label class="document-wide">PDF file<input name="file" type="file" accept=".pdf,application/pdf" required></label>
+                      <label class="document-wide">Title<input name="title" maxlength="160" autocomplete="off" placeholder="2027 Soccer Rules and Entry Information" required></label>
+                      <label>Type<select name="type" required></select></label>
+                      <label>Sport, if any<input name="sport" maxlength="60" autocomplete="off" placeholder="e.g. Boys Basketball"></label>
+                      <label>School year<select name="school_year" required></select></label>
+                      <label class="document-wide">Description<input name="description" maxlength="300" autocomplete="off" placeholder="One sentence shown under the title" required></label>
+                      <label class="document-wide">Note, if any<input name="note" maxlength="300" autocomplete="off"></label>
+                </div>
+                <p class="staff-hint">Use the same title each year and change only the year. The new file then replaces last year’s on the public page, and last year’s moves to the Archive.</p>
+                <div class="actions"><button id="document-submit" class="button primary" type="submit">Upload and post</button></div>
+              </form>
+              <section class="staff-section" aria-labelledby="document-list-title">
+                <h4 id="document-list-title">Uploaded files</h4>
+                <div id="document-list" class="panel-list"></div>
+              </section>
+                </div>
               </div>
             </div>
           </section>
           <section id="staff-documents-panel" class="staff-panel" aria-labelledby="documents-title" hidden>
             <h3 id="documents-title" tabindex="-1">Documents</h3>
             <p class="staff-hint">Upload alignments, tournament regulations, entry forms and other conference PDFs. A file shows on the public Information page as soon as you upload it.</p>
-            <p id="document-status" role="status" aria-live="polite"></p>
-            <form id="document-form" class="staff-section" aria-labelledby="document-form-title">
-              <h4 id="document-form-title">Upload a file</h4>
-              <div class="filters document-fields">
-                <label class="document-wide">PDF file<input name="file" type="file" accept=".pdf,application/pdf" required></label>
-                <label class="document-wide">Title<input name="title" maxlength="160" autocomplete="off" placeholder="2027 Soccer Rules and Entry Information" required></label>
-                <label>Type<select name="type" required></select></label>
-                <label>Sport, if any<input name="sport" maxlength="60" autocomplete="off" placeholder="e.g. Boys Basketball"></label>
-                <label>School year<select name="school_year" required></select></label>
-                <label class="document-wide">Description<input name="description" maxlength="300" autocomplete="off" placeholder="One sentence shown under the title" required></label>
-                <label class="document-wide">Note, if any<input name="note" maxlength="300" autocomplete="off"></label>
-              </div>
-              <p class="staff-hint">Use the same title each year and change only the year. The new file then replaces last year’s on the public page, and last year’s moves to the Archive.</p>
-              <div class="actions"><button id="document-submit" class="button primary" type="submit">Upload and post</button></div>
-            </form>
-            <section class="staff-section" aria-labelledby="document-list-title">
-              <h4 id="document-list-title">Uploaded files</h4>
-              <div id="document-list" class="panel-list"></div>
-            </section>
           </section>
           <section id="staff-access-workspace" class="staff-panel" aria-labelledby="staff-access-title" hidden>
             <h3 id="staff-access-title" tabindex="-1">Staff access</h3>

@@ -578,6 +578,22 @@ check('Undo takes the new tournament back out', hockeyDraft().length === 2 || !p
 get('website-tab-about').click();
 await wait();
 check('About closes the Tournaments editor', get('website-tournaments-editor').hidden && !get('website-about-editor').hidden);
+// Website updates → Documents: the conference PDF upload, as one more section.
+check('Documents is a working section in Website updates', get('website-tab-documents')?.tagName === 'BUTTON' &&
+  get('website-documents-editor').contains(get('document-form')) && get('website-documents-editor').contains(get('document-list')));
+get('website-tab-documents').click();
+await later();
+check('Documents opens the upload form and the uploaded files', !get('website-documents-editor').hidden &&
+  get('website-tab-documents').getAttribute('aria-current') === 'true' && get('website-about-editor').hidden &&
+  get('website-tournaments-editor').hidden && get('document-form').elements.type.options.length > 1 &&
+  get('document-list').textContent.includes('2027 Soccer Rules and Entry Information'));
+check('Website updates Documents no page overflow', document.documentElement.scrollWidth <= innerWidth);
+get('website-tab-tournaments').click();
+await wait();
+check('another section closes Documents', get('website-documents-editor').hidden && !get('website-tab-documents').hasAttribute('aria-current') &&
+  !get('website-tournaments-editor').hidden);
+get('website-tab-about').click();
+await wait();
 get('staff-settings-tab').click();
 await wait();
 get('view-as').value = 'ad:marlboro';
