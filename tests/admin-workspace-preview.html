@@ -617,6 +617,11 @@ const reportForm = get('report-form').elements;
 check('Reports opens with its choices and a table of games', !get('staff-reports-panel').hidden &&
   ['team', 'level', 'side', 'dates', 'transport', 'include_off'].every(name => reportForm[name]) && get('report-preview').querySelector('table'));
 document.querySelector('[data-report="away-2-weeks"]').click();
+const quickButton = name => document.querySelector('[data-report="' + name + '"]');
+await new Promise(resolve => setTimeout(resolve, 400)); // Let the button's color fade finish.
+check('the chosen quick report stays selected in the school color, and only that one',
+  quickButton('away-2-weeks').getAttribute('aria-pressed') === 'true' && quickButton('this-week').getAttribute('aria-pressed') === 'false' &&
+  getComputedStyle(quickButton('away-2-weeks')).backgroundColor !== getComputedStyle(quickButton('this-week')).backgroundColor);
 check('the quick report "Away games, next 2 weeks" fills the choices and includes transportation',
   reportForm.side.value === 'Away' && reportForm.dates.value === 'next14' && reportForm.transport.checked &&
   /Away games/.test(get('report-title').textContent) && [...get('report-preview').querySelectorAll('th')].some(cell => cell.textContent === 'Bus'));
@@ -624,6 +629,7 @@ reportForm.side.value = '';
 reportForm.dates.value = 'all';
 reportForm.transport.checked = false;
 reportForm.dates.dispatchEvent(new Event('input', {bubbles:true}));
+check('changing a choice clears the selected quick report', quickButton('away-2-weeks').getAttribute('aria-pressed') === 'false');
 check('All dates lists every saved game and Open PDF is ready', get('report-count').textContent === '1 game' &&
   get('report-preview').querySelectorAll('tbody tr').length === 1 && !get('report-open').disabled &&
   ![...get('report-preview').querySelectorAll('th')].some(cell => cell.textContent === 'Bus'));
