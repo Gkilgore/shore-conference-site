@@ -637,6 +637,33 @@ reportForm.dates.value = 'custom';
 reportForm.dates.dispatchEvent(new Event('input', {bubbles:true}));
 check('Choose dates shows From and To', !get('report-dates').hidden);
 check('Reports no page overflow', document.documentElement.scrollWidth <= innerWidth);
+// Transportation: pick games like Reports, type buses into the table, save them all at once. (The sample game's bus
+// is 3:00 PM by now: an earlier check changed it from the list.)
+get('staff-transportation-tab').click();
+await wait();
+const busForm = get('bus-form').elements;
+check('Transportation opens on away games without a bus, next 4 weeks', !get('staff-transportation-panel').hidden &&
+  busForm.side.value === 'Away' && busForm.dates.value === 'next28' && busForm.only_missing.checked &&
+  document.querySelector('[data-bus="needs-bus"]').getAttribute('aria-pressed') === 'true' && get('staff-filters').hidden);
+busForm.side.value = '';
+busForm.dates.value = 'all';
+busForm.only_missing.checked = false;
+busForm.dates.dispatchEvent(new Event('input', {bubbles:true}));
+const busRow = get('bus-sheet').querySelector('tbody tr');
+check('the bus sheet shows each game with its saved bus in editable fields', get('bus-count').textContent === '1 game' &&
+  busRow?.querySelector('input[name="bus_departure"]')?.value === '15:00' && busRow.querySelector('input[name="pickup_location"]').value === 'Main entrance' &&
+  get('bus-save').disabled);
+busRow.querySelector('input[name="return_time"]').value = '19:15';
+busRow.querySelector('input[name="return_time"]').dispatchEvent(new Event('input', {bubbles:true}));
+check('typing marks the row changed and counts it on Save changes', busRow.classList.contains('is-changed') &&
+  get('bus-save').textContent === 'Save changes (1)' && !get('bus-save').disabled);
+const busEmailsBefore = transportationEmails.length;
+get('bus-save').click();
+await new Promise(resolve => setTimeout(resolve, 400));
+check('Save changes saves the bus with the rest of the game unchanged, and sends the transportation email',
+  saveCalls.at(-1)?.return_time === '19:15' && saveCalls.at(-1)?.bus_departure === '15:00' && saveCalls.at(-1)?.location === 'Marlboro High School' &&
+  transportationEmails.length === busEmailsBefore + 1 && /1 game saved/.test(get('bus-status').textContent) && get('bus-save').disabled);
+check('Transportation no page overflow', document.documentElement.scrollWidth <= innerWidth);
 check('an AD gets logo, venues and social media tabs for one school, opening on logo and colors', !get('staff-settings-tab').hidden &&
   get('schedule-school').options.length === 1 &&
   ['branding', 'venues', 'social', 'stream'].every(name => !get('settings-tab-' + name).hidden) &&

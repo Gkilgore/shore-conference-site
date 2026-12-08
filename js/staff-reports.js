@@ -4,7 +4,7 @@
 
 const reportLevels = ['Varsity', 'JV', 'Freshman'];
 const reportPresets = {
-  next7: 'Next 7 days', next14: 'Next 2 weeks', month: 'This month', season: 'Rest of the season', all: 'All dates', custom: 'Choose dates',
+  next7: 'Next 7 days', next14: 'Next 2 weeks', next28: 'Next 4 weeks', month: 'This month', season: 'Rest of the season', all: 'All dates', custom: 'Choose dates',
 };
 
 // "YYYY-MM-DD" for a local date, and that many days later.
@@ -20,6 +20,7 @@ function reportAddDays(day, days) {
 function reportRange(preset, today, from = '', to = '') {
   if (preset === 'next7') return { from: today, to: reportAddDays(today, 6) };
   if (preset === 'next14') return { from: today, to: reportAddDays(today, 13) };
+  if (preset === 'next28') return { from: today, to: reportAddDays(today, 27) };
   if (preset === 'month') {
     const [year, month] = today.split('-').map(Number);
     return { from: today, to: reportDay(new Date(year, month, 0)) };

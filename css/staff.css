@@ -1280,3 +1280,24 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .report-table tbody tr:nth-child(even) td { background: var(--paper); }
 .report-table td:first-child { white-space: nowrap; font-weight: 700; }
 .report-table td:nth-child(2) { white-space: nowrap; }
+
+/* Transportation: the bus sheet is the Reports table with the four bus fields as inputs. A changed row is tinted
+   yellow until it is saved. */
+.bus-table td { vertical-align: middle; }
+.bus-table td strong { font-weight: 700; }
+/* The When column stays in view while the bus fields scroll sideways on narrow screens. */
+.bus-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; min-width: 6rem; box-shadow: inset -1px 0 var(--steel); }
+.bus-table :is(th, td) { padding-inline: 0.45rem; }
+.bus-table td:first-child { background: white; }
+.bus-table th:first-child { background: var(--school-color); z-index: 2; }
+.bus-table tbody tr:nth-child(even) td:first-child { background: var(--paper); }
+.bus-table tbody tr.is-changed td:first-child { background: color-mix(in srgb, var(--yellow) 22%, white); }
+.bus-table input[type="time"] { min-width: 6.5rem; }
+.bus-table input { width: 100%; min-width: 6rem; min-height: 2.4rem; padding: 0.3rem 0.35rem; font: inherit; }
+.bus-table input[name="pickup_location"] { min-width: 7.5rem; }
+.bus-table tbody tr.is-changed td { background: color-mix(in srgb, var(--yellow) 22%, white); }
+#bus-section .report-result { margin-top: 0.75rem; }
+#staff-transportation-panel #transportation-contact-form div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#staff-transportation-panel #transportation-contact-form input { flex: 1 1 16rem; min-width: 0; }
+/* The sheet scrolls sideways inside its frame on phones instead of widening the section. */
+#bus-section, #bus-section > *, #bus-section .report-result { min-width: 0; max-width: 100%; }
