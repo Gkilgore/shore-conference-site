@@ -51,3 +51,15 @@ test('school List rows lead with the time and Home or Away, and put the bus firs
   assert.match(source, /content\.classList\.add\('list-columns'\)/);
   assert.match(css, /#calendar \.game\.list-columns \{ display: grid; grid-template-columns:/);
 });
+
+test('List day headings read weekday first, with the day as an ordinal', () => {
+  const heading = (y, m, d) => vm.runInContext(`listDayHeading(${y}, ${m}, ${d})`, context);
+  assert.equal(heading(2026, 11, 8), 'Tuesday, December 8th, 2026');
+  assert.equal(heading(2026, 11, 1), 'Tuesday, December 1st, 2026');
+  assert.equal(heading(2027, 0, 2), 'Saturday, January 2nd, 2027');
+  assert.equal(heading(2027, 0, 3), 'Sunday, January 3rd, 2027');
+  assert.equal(heading(2027, 0, 11), 'Monday, January 11th, 2027');
+  assert.equal(heading(2027, 0, 22), 'Friday, January 22nd, 2027');
+  assert.equal(heading(2027, 0, 13), 'Wednesday, January 13th, 2027');
+});
+

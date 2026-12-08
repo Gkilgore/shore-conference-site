@@ -40,6 +40,13 @@ function splitTeamTitle(title, details = {}) {
   return { team: (title.slice(0, at) + cardTeam(details)).trim(),
     matchup: matchupParts(title.slice(at + team.length).replace(/^\s*·?\s*/, '')).matchup };
 }
+// "Tuesday, December 8th, 2026" for a List day heading (month counts from 0, as FullCalendar passes it).
+function listDayHeading(year, month, day) {
+  const weekday = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(Date.UTC(year, month, day)).getUTCDay()];
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const suffix = day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[day % 10] ?? 'th';
+  return weekday + ', ' + months[month] + ' ' + day + suffix + ', ' + year;
+}
 function cardTeamLine(team) {
   const line = document.createElement('span');
   line.className = 'game-card-sport';
@@ -220,6 +227,9 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       listMonth: { buttonText: 'List' },
       listDay: { buttonText: 'Day' },
     },
+    // List day headings read as one line, weekday first: "Tuesday, December 8th, 2026".
+    listDayFormat: ({ date }) => listDayHeading(date.year, date.month, date.day),
+    listDaySideFormat: false,
     moreLinkClick: 'listDay',
     moreLinkText: count => '+' + count + ' more',
     navLinks: true,
