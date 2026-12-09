@@ -1,6 +1,6 @@
 // Imports games from a CSV file: reads it, previews every row, flags problems, then saves the ready rows.
 const importColumns = ['date', 'start_time', 'sport', 'home_away', 'opponent',
-  'location', 'bus_departure', 'pickup_location', 'early_dismissal_time', 'return_time', 'transport_notes', 'notes'];
+  'location', 'bus_departure', 'pickup_location', 'early_dismissal_time', 'return_time', 'transport_notes', 'notes', 'type'];
 // Schedule formats the importer can read. Each entry maps a file's column names (lowercase) to the site's fields.
 // To teach the importer a new format, add an entry with that file's column names; columns not listed are ignored.
 // The header row may sit below title lines, so exported reports work without editing.
@@ -10,6 +10,7 @@ const importFormats = [
     venue: 'location', 'bus departure': 'bus_departure', bus: 'bus_departure', pickup: 'pickup_location',
     'early dismissal': 'early_dismissal_time', 'early dismissal time': 'early_dismissal_time',
     return: 'return_time', opponents: 'opponent', transportation_notes: 'transport_notes', game_notes: 'notes',
+    'game type': 'type', game_type: 'type', 'game or scrimmage': 'type',
   } },
   // "Sports Schedule Report" export: a title line, then Number, Start Date, Start Time, Sport, H/A, Opponents/Title, Type, Facility.
   { name: 'Sports Schedule Report', columns: {
@@ -131,7 +132,11 @@ function pickValue(value, choices) {
 // ("vs Manalapan  vs Manalapan") or add an event title after a slash ("vs Saint Rose / Senior Night").
 function importedOpponentParts(value) {
   const strip = text => text.trim().replace(/^(?:@|at|vs\.?)\s+/i, '').trim();
-  let plain = strip(value);
+  // "Scrimmage" written around the name ("Visitor (Scrimmage)", "Scrimmage vs Visitor", "Visitor - scrimmage")
+  // marks the game and is not part of the opponent's name.
+  const marked = /\bscrimmage\b/i.test(value ?? '');
+  let plain = strip(String(value ?? '').replace(/^\s*scrimmage\s*[:\-]?\s*/i, '')
+    .replace(/\s*(?:[(\[]\s*scrimmage\s*[)\]]|[-–:]\s*scrimmage)\s*$/i, ''));
   const format = plain.match(/\s*\/\s*(VS\/JV\s+\d+\s+quarters?)\s*$/i);
   if (format) plain = plain.slice(0, format.index);
   const titled = plain.match(/^(.*?)\s+\/\s+(.+)$/);
@@ -139,7 +144,7 @@ function importedOpponentParts(value) {
   if (titled) plain = titled[1];
   const repeated = plain.match(/^(.+?)\s+(?:@|at|vs\.?)\s+(.+)$/i);
   if (repeated && repeated[1].trim().toLowerCase() === repeated[2].trim().toLowerCase()) plain = repeated[1];
-  return { name: plain.replace(/\s+/g, ' ').trim(), title };
+  return { name: plain.replace(/\s+/g, ' ').trim(), title, scrimmage: marked };
 }
 
 function importedOpponent(value) {
@@ -250,6 +255,7 @@ function parsePdfScheduleText(text) {
       let opponent = '';
       let location = '';
       let status = '';
+      let type = '';
       let j = i + 1;
 
       // Next line should have home/away indicator (H or A)
@@ -282,6 +288,7 @@ function parsePdfScheduleText(text) {
         // Check for game type (SCRIMMAGE, GAME, TOURNAMENT, Play Day)
         if (nextLine.match(/^(SCRIMMAGE|GAME|TOURNAMENT|Play Day)/i)) {
           status = 'Scheduled';
+          type = /^SCRIMMAGE/i.test(nextLine) ? 'Scrimmage' : 'Game';
           j++;
           break;
         }
@@ -309,6 +316,7 @@ function parsePdfScheduleText(text) {
           gender: 'Girls',
           level: 'Varsity',
           status: status || 'Scheduled',
+          type: type || 'Game',
           notes: ''
         });
       }
@@ -422,7 +430,7 @@ async function previewScheduleFiles(files, check, teamInfo) {
         }
 
         // Build CSV
-        const header = 'date,start_time,home_away,opponent,location,sport,notes';
+        const header = 'date,start_time,home_away,opponent,location,sport,notes,type';
         const csvRows = [header];
         
         games.forEach(game => {
@@ -433,7 +441,8 @@ async function previewScheduleFiles(files, check, teamInfo) {
             game.opponent || '',
             game.location || '',
             game.sport || '',
-            game.notes || ''
+            game.notes || '',
+            game.type || ''
           ];
           csvRows.push(row.map(cell => escapeCsvCell(String(cell))).join(','));
         });
@@ -556,7 +565,7 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
       problems.push('Home or away is missing');
       game.home_away = null;
     }
-    const { name: opponent, title: eventTitle } = importedOpponentParts(need('opponent', 'Opponent'));
+    const { name: opponent, title: eventTitle, scrimmage: markedScrimmage } = importedOpponentParts(need('opponent', 'Opponent'));
     const listed = opponent && opponents().find(item =>
       [item.name.toLowerCase(), item.slug].includes(opponent.toLowerCase()));
     const member = listed && schools().find(item =>
@@ -569,6 +578,11 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     game.location = need('location', 'Location');
     if (game.location && game.location.length > 160) problems.push('Location is too long');
     game.status = 'Scheduled';
+    // Type (optional): Game or Scrimmage. Report exports say GAME, SCRIMMAGE, TOURNAMENT or Play Day; only a
+    // scrimmage is marked, everything else is a regular game. "Scrimmage" in the opponent cell counts too.
+    game.game_type = /scrimmage/i.test(raw.type ?? '') || markedScrimmage ? 'Scrimmage' : 'Game';
+    // A title that only said "Scrimmage" is not kept as a game note.
+    const note = /^\s*scrimmage\s*$/i.test(eventTitle ?? '') ? null : eventTitle;
     for (const [name, label] of [['bus_departure', 'Bus departure'], ['early_dismissal_time', 'Early dismissal'],
       ['return_time', 'Return time']]) {
       game[name] = raw[name] ? importTime(raw[name]) : null;
@@ -577,7 +591,7 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     game.pickup_location = raw.pickup_location || null;
     game.transport_notes = raw.transport_notes || null;
     // An event title from the opponent cell ("Senior Night") becomes the game note when the file has none.
-    game.notes = raw.notes || eventTitle || null;
+    game.notes = raw.notes || note || null;
     if ((game.notes ?? '').length > 1000 || (game.transport_notes ?? '').length > 1000) problems.push('Notes are too long');
 
     const key = [game.sport, game.game_date, game.start_time].join('|');
@@ -730,7 +744,21 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
         show();
       });
     }
-    haTd.append(haSelect);
+    // Game or scrimmage, under Home/Away and editable the same way.
+    const typeSelect = document.createElement('select');
+    typeSelect.className = 'import-game-type';
+    typeSelect.setAttribute?.('aria-label', 'Game or scrimmage');
+    typeSelect.append(...['Game', 'Scrimmage'].map(val => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = val;
+      if ((game.game_type ?? 'Game') === val) opt.selected = true;
+      return opt;
+    }));
+    if (typeof typeSelect.addEventListener === 'function') {
+      typeSelect.addEventListener('change', () => { game.game_type = typeSelect.value; });
+    }
+    haTd.append(haSelect, typeSelect);
     tr.append(haTd);
 
     // Opponent and location share one wide cell, stacked, so both names show in full.
@@ -869,8 +897,8 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
 
   template.onclick = () => {
     const lines = [importColumns.join(','),
-      '2026-11-09,3:45 PM,Soccer,Home,Colts Neck,Marlboro Turf Field,,,,,,',
-      '2026-11-12,4:00 PM,Field Hockey,Away,Shore Regional,Shore Regional Turf Field,3:00 PM,Front loop,1:30 PM,6:30 PM,,'];
+      '2026-11-09,3:45 PM,Soccer,Home,Colts Neck,Marlboro Turf Field,,,,,,,Game',
+      '2026-11-12,4:00 PM,Field Hockey,Away,Shore Regional,Shore Regional Turf Field,3:00 PM,Front loop,1:30 PM,6:30 PM,,,Scrimmage'];
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv' }));
     link.download = 'game-import-template.csv';

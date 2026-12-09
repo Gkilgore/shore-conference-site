@@ -289,6 +289,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       ? node('span', game.home_away, 'home-away-badge is-' + game.home_away.toLowerCase()) : node('span');
     homeAway.classList.add('team-game-side');
     const title = node('strong', opponentName(game), 'team-game-opponent');
+    if (game.game_type === 'Scrimmage') title.append(' ', node('span', 'Scrimmage', 'scrimmage-tag'));
     const state = states().map.get(game.id);
     if (state) title.append(' ', node('span', state === 'Draft' ? 'Not posted' : 'Change not posted', 'staff-tag'));
     if (game.status !== 'Scheduled') title.append(' ', node('span', game.status, 'staff-tag is-' + game.status.toLowerCase()));

@@ -30,8 +30,10 @@ function publicCalendarEvents(schedule) {
   // The calendar function deployed before November 16 sends its middle-dot separators re-encoded as
   // "Â·". Repair them here; the fixed function source no longer produces them once redeployed.
   const repair = text => typeof text === 'string' ? text.replaceAll('\u00c2\u00b7', '\u00b7') : text;
-  return schedule.events.map(game => ({ ...game, title: repair(game.title),
-    classNames: game.status === 'Scheduled' ? [] : ['is-' + game.status.toLowerCase()],
+  // The calendar function puts "· Scrimmage" in the title for subscribed calendars; the website shows a tag instead.
+  return schedule.events.map(game => ({ ...game, title: repair(game.title)?.replace(' \u00b7 Scrimmage', ''),
+    classNames: [...(game.status === 'Scheduled' ? [] : ['is-' + game.status.toLowerCase()]),
+      ...(game.game_type === 'Scrimmage' ? ['is-scrimmage'] : [])],
     bus: game.transportation?.bus_departure
       ? 'Bus ' + formatTime(game.transportation.bus_departure) : '',
     earlyDismissal: game.transportation?.early_dismissal_time

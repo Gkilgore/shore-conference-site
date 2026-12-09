@@ -1,5 +1,17 @@
 // Configures the shared calendar and updates its events when filters change.
 
+// The Scrimmage tag shown beside a scrimmage everywhere games are listed. Regular games get none.
+function isScrimmage(game) {
+  return (game?.game_type ?? game?.extendedProps?.game_type ?? game?.extendedProps?.game?.game_type) === 'Scrimmage';
+}
+function createScrimmageTag() {
+  const tag = document.createElement('span');
+  tag.className = 'scrimmage-tag';
+  tag.textContent = 'Scrimmage';
+  return tag;
+}
+
+
 // Phones (including landscape and "desktop site" mode) and small tablets start in the list view.
 // Rotating or resizing across that size switches between the list and the month grid.
 const listViewQuery = matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 1000px)');
@@ -500,6 +512,12 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
         head.append(label);
       }
       if (head.childNodes.length) content.append(head);
+      // A scrimmage carries its tag after the matchup, in every view.
+      if (isScrimmage(event)) {
+        title.append(' ', createScrimmageTag());
+        // Month squares can cut the tag off, so a scrimmage's square also gets a dashed inner border.
+        content.classList.add('is-scrimmage-square');
+      }
       content.append(title);
       if (movedTo && !inList) {
         const line = document.createElement('span');
@@ -692,6 +710,7 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
       label.textContent = status;
       teamLine.append(label);
     }
+    if (isScrimmage(event)) teamLine.append(' ', createScrimmageTag());
     dialog.className = 'game-details game-card is-' + status.toLowerCase() +
       (schoolColors ? ' uses-school-colors is-' + (homeAway === 'Away' ? 'away' : 'home') : '');
 

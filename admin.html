@@ -246,7 +246,7 @@
             <div id="schedule-games"></div>
             <div class="calendar-footer">
               <ul class="staff-legend" aria-label="Game status colors">
-                <li class="is-scheduled">Scheduled</li><li class="is-postponed">Postponed</li><li class="is-canceled">Canceled</li><li class="is-unpublished">Outlined: not posted</li>
+                <li class="is-scheduled">Scheduled</li><li class="is-postponed">Postponed</li><li class="is-canceled">Canceled</li><li class="is-unpublished">Outlined: not posted</li><li class="is-scrimmage">Dashed: scrimmage</li>
               </ul>
               <p id="schedule-status" role="status"></p>
             </div>
@@ -768,6 +768,9 @@
                     <input id="game-start-time" name="start_time" type="time" required>
                     <label class="start-time-tbd"><input id="start-time-tbd" type="checkbox"> TBD</label>
                   </div>
+                </div>
+                <div class="game-type-field"><span id="game-type-label">Game or scrimmage</span>
+                  <div class="copy-toggle" role="radiogroup" aria-labelledby="game-type-label"><label><input type="radio" name="game_type" value="Game" checked><span>Game</span></label><label><input type="radio" name="game_type" value="Scrimmage"><span>Scrimmage</span></label></div>
                 </div>
                 <label>Home or away <select name="home_away"><option>Home</option><option>Away</option></select></label>
                 <label>Status <select name="status"><option>Scheduled</option><option>Postponed</option><option>Canceled</option></select></label>

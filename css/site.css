@@ -400,6 +400,24 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 /* Away reads light everywhere: white with a frame in the school's main color. */
 .home-away-badge.is-away { background: white; border-color: var(--school-color); color: var(--ink); }
 .game-list strong .home-away-badge { margin-right: 0.4rem; padding: 0.1rem 0.5rem; font-size: 0.76rem; }
+/* Scrimmage: a white tag with a dashed frame, readable on any school color, beside the matchup wherever games are
+   listed (calendar squares and lists, the game pop-up, team pages, staff lists). Regular games have no tag. */
+.scrimmage-tag, .game-list strong .scrimmage-tag {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px dashed currentColor;
+  background: white;
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.fc-daygrid .scrimmage-tag { padding: 0 0.3rem; font-size: 0.6rem; border-color: var(--ink); }
+.fc-daygrid .is-scrimmage-square { outline: 2px dashed currentColor; outline-offset: -4px; }
 #calendar .fc-daygrid-event .home-away-badge.is-home {
   background: white;
   border-color: white;

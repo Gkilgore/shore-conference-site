@@ -185,6 +185,8 @@ function startStaffCopySchedule(client, { currentSchool, teams, games = () => []
         opponent_directory_slug: game.opponent_directory_slug || null,
         opponent_name: game.opponent_name || null,
         status: 'Scheduled',
+        // A copied scrimmage stays a scrimmage.
+        game_type: game.game_type ?? 'Game',
         notes: game.notes || null,
         ...adjust(game, choice),
       } });

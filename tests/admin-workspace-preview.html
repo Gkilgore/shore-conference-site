@@ -89,7 +89,7 @@ const sampleGame = {
   team_id:'33333333-4444-4555-8666-777777777777',
   game_date:[sampleDate.getFullYear(), String(sampleDate.getMonth()+1).padStart(2,'0'), String(sampleDate.getDate()).padStart(2,'0')].join('-'),
   start_time:'17:00:00', home_away:'Home', opponent_school_id:'colts-neck', opponent_name:null,
-  location:'Marlboro High School', status:'Scheduled', notes:null,
+  location:'Marlboro High School', status:'Scheduled', notes:null, game_type:'Scrimmage',
   teams:{sport:'Soccer',gender:'Girls',level:'Varsity',season:'Fall'},
   transportation:{bus_departure:'14:30:00',pickup_location:'Main entrance',early_dismissal_time:null,return_time:null,notes:null},
 };
@@ -383,6 +383,8 @@ await new Promise(resolve => setTimeout(resolve, 50));
 scheduleAgenda.querySelector('.schedule-agenda-actions button')?.click();
 await new Promise(resolve => setTimeout(resolve, 50));
 check('editing a game hides Save and add another', get('game-form-title').textContent === 'Edit game' && get('save-add-another').hidden);
+check('the editor has Game or scrimmage, showing this game’s type', document.querySelectorAll('#game-form [name="game_type"]').length === 2 &&
+  document.querySelector('#game-form [name="game_type"]:checked')?.value === 'Scrimmage' && /\(Scrimmage\)/.test(get('game-form-context').textContent));
 get('close-game-editor').click();
 await new Promise(resolve => setTimeout(resolve, 50));
 check('agenda uses the available width', scheduleAgenda.getBoundingClientRect().width >= get('schedule-list').clientWidth);
@@ -406,7 +408,8 @@ if (gameTimeInput) {
 }
 check('game-time save preserves the other game and bus details',
   saveCalls.at(-1)?.start_time === '18:15' && saveCalls.at(-1)?.bus_departure === '14:30:00' &&
-  saveCalls.at(-1)?.location === 'Marlboro High School');
+  saveCalls.at(-1)?.location === 'Marlboro High School' && saveCalls.at(-1)?.game_type === 'Scrimmage');
+check('the schedule list tags the scrimmage', Boolean(scheduleAgenda.querySelector('.scrimmage-tag')));
 const busTimeButton = document.querySelector('#schedule-list .quick-edit-time[aria-label^="Edit bus departure"]');
 busTimeButton?.click();
 const busTimeInput = document.querySelector('#schedule-list input[type="time"]');
