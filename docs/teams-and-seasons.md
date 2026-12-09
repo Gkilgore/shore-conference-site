@@ -4,14 +4,23 @@ Teams are the school's reusable sport, gender, level and season entries. A Girls
 
 The database already stores the schedule year on `team_publications` and `published_games` as `season_year`. It derives that year from each game's date and the team's season. Winter games in January through June belong to the school year that began the previous fall. The same team ID can therefore have separate yearly schedules. The unique rule on `teams` deliberately prevents a duplicate sport, gender, level and season for one school.
 
-My Teams opens on the current season: Fall from July through November, Winter from December through February, and Spring from March through June. The school-year arrows (‹ 2026–27 ›) and the **Fall**, **Winter** and **Spring** buttons switch the list. Each button shows its number of teams.
+## Which teams run each year
 
-The list has one row per team in that season, with only that year's games, next game, matched games and posting state. Every team appears in every year of its season, with 0 games until some are added. The arrows reach from last school year to next school year, and to any year that has saved games.
+A team record is one sport, gender, level and season, and it is shared across years. `public.team_seasons` lists the years each team runs, by schedule year (`season_year`: Fall and Winter by the year they start, Spring by the year it is played, the same as `shore_private.schedule_year`). This was added in migration `20261209120000_team_seasons`. Keeping one team record means games, posted schedules, imports and subscriptions still line up across years.
 
-To start next year's schedule, move to next school year, pick the season and open the team. Then choose **Add game** or **Import schedule** and use dates in that season. Saving creates that year's public schedule under the existing posting-on-save rules. The team page shows **Post schedule** for that year's posting record. Use **Add a team** only for a sport, gender or level the school has not offered before. The form starts in the season on screen. Games and imports for the new year must use the existing team ID.
+- **Starting a year.** Opening a school year in My Teams starts each of its seasons, for this year or later, with last year's teams of that season, via `start_team_season`. This happens only the first time: `team_season_starts` records that the season was started. After that the list is the AD's own, and a removed team stays removed. A team that got onto next year early, because a game was saved there, does not stop the rest from coming over. Past years are never filled in.
+- **Removing.** **Remove from Fall 2027** on a team page takes the team off that one year. The database refuses it while the team has games or a posted schedule that year. If no other year, game or posted schedule is left, the team record is removed too.
+- **Adding.** **Add a team** puts teams on the year and season on screen. A team the school already has is added back to that year; only new sport, gender or level combinations create a team record.
+- **Games.** Saving a game puts its team on that year's list automatically (a trigger on `games`), however the game was saved.
+- **Backfill.** Every team was put on each year it has games or a posted schedule, plus 2026–27. Seasons up to 2026–27 that have teams count as started.
+- **Without the migration.** Until the migration is applied, My Teams works as before: every team shows in every year of its season, and Remove team deletes the whole team.
 
-The earlier **Start next year's schedules** block was removed (December 2026). Next year's games now appear on the same team row once that year is chosen, not as a separate row. The **Copy schedule** picker still lists each team per posted year (`teams.all()`).
+## The My Teams screen
 
-No `school_year` column, team backfill or `copyTeamsForSeason()` insert is needed. Copying team rows would break the one-team identity and require changes to game, publication, import and subscription lookups. A future empty-schedule setup flow would need a separate design decision; this implementation starts a new year's schedule with its first saved game.
+My Teams opens on the current season: Fall from July through November, Winter from December through February, and Spring from March through June. The school-year arrows (‹ 2026–27 ›) and the **Fall**, **Winter** and **Spring** buttons switch the list. Each button shows how many teams run that season. The list has one row per team, with that year's games, next game, matched games and posting state. The arrows reach from last school year to next school year, and to any year with saved games.
+
+To start next year's schedule, move to next school year, pick the season and open the team. Then choose **Add game** or **Import schedule**. The earlier **Start next year's schedules** block was removed (December 2026). The **Copy schedule** picker still lists each team per posted year (`teams.all()`).
+
+Team rows are not copied per year: that would break the one-team identity and require changes to game, publication, import and subscription lookups. The yearly list is a separate table that only says which years a team runs.
 
 This change does not alter the production database or the schedule code being developed separately. It removes a placeholder button that claimed teams were copied without saving them.

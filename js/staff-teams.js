@@ -1,6 +1,8 @@
-// Teams tab: pick a season (school year, then Fall, Winter or Spring), see that season's teams with that year's
-// games, and open a team for its schedule and posting status. Teams have no year: each one shows in every year of
-// its season. It reads what the other controllers already loaded and sends every change through their existing steps.
+// Teams tab: pick a season (school year, then Fall, Winter or Spring), see the teams running that year with that
+// year's games, and open a team for its schedule and posting status. A team is one record across years (so games and
+// posted schedules line up), and public.team_seasons lists the years it runs. A new season starts with last year's
+// teams copied over; the AD adds or removes teams for that year only. Until that table exists, every team shows
+// in every year of its season. It reads what the other controllers already loaded and sends every change through their existing steps.
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
   openGame, addGame, importFor = () => {}, reviewTeam, unpublishTeam, editCoach, addCoach }) {
   const list = document.getElementById('team-list');
@@ -19,6 +21,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   let selected = null;
   let selectedId = null;
   let teamRecords = [];
+  // The years each team runs, as "team id|season year". Null when the yearly lists are not available.
+  let teamYears = null;
+  // Seasons already started (last year's teams copied) in this visit, so each is asked for once.
+  const started = new Set();
   let teamRequest = 0;
   let teamsLoaded = false;
   let teamLoadFailed = false;
@@ -54,10 +60,14 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     teamLoadFailed = false;
     saveTeam.disabled = true;
     status.textContent = 'Loading teams…';
-    const { data, error } = await client.from('teams')
+    const [{ data, error }, years] = await Promise.all([client.from('teams')
       .select('id,sport,gender,level,season').eq('school_id', school.slug)
-      .order('season').order('sport').order('gender').order('level');
+      .order('season').order('sport').order('gender').order('level'),
+    Promise.resolve(client.from('team_seasons').select('team_id,season_year').eq('school_id', school.slug))
+      .catch(() => ({ error: true }))]);
     if (!active || request !== teamRequest) return;
+    teamYears = years?.error || !Array.isArray(years?.data) ? null
+      : new Set(years.data.map(row => row.team_id + '|' + row.season_year));
     if (error) {
       teamsLoaded = false;
       teamLoadFailed = true;
@@ -147,15 +157,20 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     .replace(/^\s*(vs\.?|at|@)\s+/i, '');
   const opponent = game => (game.home_away === 'Home' ? 'vs. ' : 'at ') + opponentName(game);
 
+  const runs = (id, year) => !teamYears || teamYears.has(id + '|' + year);
   // The season's teams, each with that year's games and posting record. Teams come from the team list; if it has
   // not loaded, from the saved games. The key matches the posting record's, so Post schedule finds it.
   function seasonTeams(season = shownSeason, schoolYear = shownYear) {
     const year = staffTeamSeasonYear(season, schoolYear);
     const all = games();
     const byId = new Map();
-    for (const team of teamRecords) if (team.season === season) byId.set(team.id, team);
+    for (const team of teamRecords) if (team.season === season && runs(team.id, year)) byId.set(team.id, team);
+    // A team with games that year runs that year, even before the list catches up.
     for (const game of all) {
-      if (game.teams?.season === season && !byId.has(game.team_id)) byId.set(game.team_id, { id: game.team_id, ...game.teams });
+      if (game.teams?.season === season && !byId.has(game.team_id) && game.game_date &&
+        staffTeamGameYear(season, game.game_date) === year) {
+        byId.set(game.team_id, teamRecords.find(team => team.id === game.team_id) ?? { id: game.team_id, ...game.teams });
+      }
     }
     const listed = groups();
     return sort([...byId.values()].map(team => ({
@@ -178,8 +193,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     yearPrev.disabled = shownYear <= first;
     yearNext.disabled = shownYear >= last;
     seasonTabs.replaceChildren(...seasons.map(season => {
-      const count = new Set([...teamRecords.filter(team => team.season === season).map(team => team.id),
-        ...games().filter(game => game.teams?.season === season).map(game => game.team_id)]).size;
+      const count = seasonTeams(season, shownYear).length;
       const item = button('', 'secondary team-season', () => {
         shownSeason = season;
         selected = selectedId = null;
@@ -320,7 +334,11 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       if (group.published_at) actions.append(button('Take down…', 'secondary', () => unpublishTeam(team.key)));
     }
     if (team.id) {
-      const remove = button('Remove team', 'secondary', () => {
+      // With yearly lists, a team leaves this year only; other years keep it. Without them, the whole team goes.
+      const yearly = Boolean(teamYears);
+      const term = staffTeamSeasonLabel(team.season, team.season_year);
+      const removeLabel = yearly ? 'Remove from ' + term : 'Remove team';
+      const remove = button(removeLabel, 'secondary', () => {
         if (remove.disabled) return;
         if (remove.dataset.confirm !== 'yes') {
           remove.dataset.confirm = 'yes';
@@ -329,15 +347,19 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
           return;
         }
         remove.disabled = true;
-        return removeTeam(team);
+        return yearly ? removeFromYear(team) : removeTeam(team);
       });
-      // The team record covers every year, so any year's games or posting keep it.
-      const inUse = games().some(game => game.team_id === team.id) || groups().some(item => item.team_id === team.id);
+      // This year's games or posted schedule keep it on this year's list (any year's, for the whole team).
+      const inUse = yearly ? Boolean(team.games.length || team.group)
+        : games().some(game => game.team_id === team.id) || groups().some(item => item.team_id === team.id);
       remove.disabled = !teamsLoaded || inUse;
-      remove.setAttribute('aria-label', 'Remove ' + team.label);
+      remove.setAttribute('aria-label', (yearly ? 'Remove ' + staffTeamLabel(team) + ' from ' + term : 'Remove ' + team.label));
       actions.append(remove);
       if (inUse) {
-        actions.append(node('span', 'This team has games or a posted schedule in at least one year. Remove those first to remove the team.', 'team-remove-hint'));
+        actions.append(node('span', yearly
+          ? 'This team has games or a posted schedule in ' + term + '. Remove those first to take it off this year.'
+          : 'This team has games or a posted schedule in at least one year. Remove those first to remove the team.',
+        'team-remove-hint'));
       }
     }
     const head = node('div', undefined, 'team-head');
@@ -378,6 +400,38 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     detail.replaceChildren(...parts);
   }
 
+  // Opening a school year starts each of its seasons (this year or later) with last year's teams of that season,
+  // the first time only. Asked once per visit; the database copies only when a season is first started, so a list
+  // the AD has already changed (or a season that only has a team from a game saved early) is never filled in twice.
+  async function startYear() {
+    const school = currentSchool();
+    if (!school || !teamsLoaded || !teamYears) return;
+    const schoolYear = shownYear;
+    const due = seasons.filter(season => {
+      const year = staffTeamSeasonYear(season, schoolYear);
+      const key = school.slug + '|' + season + '|' + year;
+      if (started.has(key) || year < staffTeamSeasonYear(season, opening.schoolYear)) return false;
+      if (!teamRecords.some(team => team.season === season && teamYears.has(team.id + '|' + (year - 1)))) return false;
+      started.add(key);
+      return true;
+    });
+    if (!due.length) return;
+    const results = await Promise.all(due.map(season => client.rpc('start_team_season',
+      { p_school: school.slug, p_season: season, p_year: staffTeamSeasonYear(season, schoolYear) })));
+    if (!active || currentSchool()?.slug !== school.slug) return;
+    const copied = due.map((season, index) => [season, results[index].error ? null : results[index].data])
+      .filter(([, count]) => count);
+    if (results.some(result => result.error)) {
+      status.textContent = 'Last year’s teams could not be copied. Add this year’s teams with Add a team.';
+      return;
+    }
+    if (!copied.length) return;
+    await load();
+    if (schoolYear !== shownYear) return;
+    status.textContent = 'Started ' + schoolYear + '–' + String(schoolYear + 1).slice(-2) + ' with last year’s teams (' +
+      copied.map(([season, count]) => season + ' ' + count).join(', ') + '). Remove any that aren’t running this year.';
+  }
+
   function render() {
     const all = seasonTeams();
     const team = all.find(item => item.key === selected) ?? all.find(item => item.id === selectedId);
@@ -388,6 +442,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     detail.hidden = !team;
     if (team) renderDetail(team);
     else { detail.replaceChildren(); renderList(all); }
+    startYear();
   }
   function moveYear(step) {
     shownYear += step;
@@ -397,6 +452,26 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   }
   yearPrev.onclick = () => moveYear(-1);
   yearNext.onclick = () => moveYear(1);
+
+  // Takes a team off one year's list. If no year, game or posted schedule is left, the team record goes too.
+  async function removeFromYear(team) {
+    const school = currentSchool();
+    if (!school || !teamsLoaded) return;
+    const term = staffTeamSeasonLabel(team.season, team.season_year);
+    const { data, error } = await client.from('team_seasons').delete()
+      .eq('team_id', team.id).eq('season_year', team.season_year).eq('school_id', school.slug).select('team_id');
+    if (!active || currentSchool()?.slug !== school.slug) return;
+    if (error || !data?.length) {
+      status.textContent = 'The team was not taken off ' + term + '. It may have games or a posted schedule that year; refresh and try again.';
+      return;
+    }
+    const elsewhere = [...teamYears].some(item => item.startsWith(team.id + '|') && item !== team.id + '|' + team.season_year) ||
+      games().some(game => game.team_id === team.id) || groups().some(item => item.team_id === team.id);
+    if (!elsewhere) await client.from('teams').delete().eq('id', team.id).eq('school_id', school.slug).select('id');
+    selected = selectedId = null;
+    await load();
+    if (teamsLoaded) status.textContent = staffTeamLabel(team) + ' was taken off ' + term + '. Other years are unchanged.';
+  }
 
   async function removeTeam(team) {
     const school = currentSchool();
@@ -428,18 +503,28 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       status.textContent = 'Select at least one level.';
       return;
     }
-    const duplicates = levels.filter(level => teamRecords.some(team =>
-      team.sport.trim().toLocaleLowerCase() === sport.toLocaleLowerCase() &&
-      team.gender === gender && team.level === level && team.season === season));
+    const school = currentSchool();
+    const year = staffTeamSeasonYear(season, shownYear);
+    const term = staffTeamSeasonLabel(season, year);
+    const existing = level => teamRecords.find(team => team.sport.trim().toLocaleLowerCase() === sport.toLocaleLowerCase() &&
+      team.gender === gender && team.level === level && team.season === season);
+    // With yearly lists, a team the school already has is added back to this year; only new teams are created.
+    const duplicates = levels.filter(level => existing(level) && (!teamYears || runs(existing(level).id, year)));
     if (duplicates.length) {
-      status.textContent = 'Already on the team list for this season: ' + duplicates.join(', ') + '.';
+      status.textContent = 'Already on the team list for ' + (teamYears ? term : 'this season') + ': ' + duplicates.join(', ') + '.';
       return;
     }
     saveTeam.disabled = true;
-    const school = currentSchool();
-    const { error } = await client.from('teams').insert(levels.map(level => ({
-      school_id: school.slug, sport, gender, level, season,
-    })));
+    const fresh = levels.filter(level => !existing(level));
+    let error = null, created = [];
+    if (fresh.length) {
+      const insert = client.from('teams').insert(fresh.map(level => ({ school_id: school.slug, sport, gender, level, season })));
+      ({ data: created, error } = teamYears ? await insert.select('id') : await insert);
+    }
+    if (!error && teamYears) {
+      const ids = [...levels.filter(existing).map(level => existing(level).id), ...(created ?? []).map(team => team.id)];
+      ({ error } = await client.from('team_seasons').insert(ids.map(id => ({ school_id: school.slug, team_id: id, season_year: year }))));
+    }
     if (!active || currentSchool()?.slug !== school.slug) return;
     if (error) {
       saveTeam.disabled = false;
@@ -452,7 +537,8 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     form.elements.season.value = season;
     shownSeason = season;
     await load();
-    if (teamsLoaded) status.textContent = levels.length === 1 ? 'Team added.' : levels.length + ' teams added.';
+    if (teamsLoaded) status.textContent = (levels.length === 1 ? 'Team added' : levels.length + ' teams added') +
+      (teamYears ? ' to ' + term + '.' : '.');
   };
 
   return {
