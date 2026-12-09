@@ -1,6 +1,6 @@
 # Games and scrimmages
 
-Every game is a regular **Game** or a **Scrimmage**: `games.game_type`, added in migration `20261210120000_game_type`. It defaults to Game, so every game saved before it is a regular game.
+Every game is a regular **Game** or a **Scrimmage**: `games.game_type`, added in migration `20261209200341_game_type`. It defaults to Game, so every game saved before it is a regular game.
 
 ## Entering
 
