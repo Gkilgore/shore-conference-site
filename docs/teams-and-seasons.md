@@ -19,7 +19,9 @@ A team record is one sport, gender, level and season, and it is shared across ye
 
 My Teams opens on the current season: Fall from July through November, Winter from December through February, and Spring from March through June. The school-year arrows (‹ 2026–27 ›) and the **Fall**, **Winter** and **Spring** buttons switch the list. Each button shows how many teams run that season. The list has one row per team, with that year's games, next game, matched games and posting state. The arrows reach from last school year to next school year, and to any year with saved games.
 
-To start next year's schedule, move to next school year, pick the season and open the team. Then choose **Add game** or **Import schedule**. The earlier **Start next year's schedules** block was removed (December 2026). The **Copy schedule** picker still lists each team per posted year (`teams.all()`).
+The season list has one button, **Add a team**. A team's page holds that team's actions: **Add game**, **Import schedule**, **Copy schedule**, **Post schedule** and **Remove from** that year. Add a team is hidden there. From a team's page, Copy schedule opens with that team chosen: as the team to copy from when it has games that year, otherwise as the team to copy into. There is no longer a whole-school Import schedules button; each team imports its own file.
+
+To start next year's schedule, move to next school year, pick the season and open the team. Then choose **Add game**, **Import schedule** or **Copy schedule**. The earlier **Start next year's schedules** block was removed (December 2026). The **Copy schedule** picker still lists each team per posted year (`teams.all()`).
 
 Team rows are not copied per year: that would break the one-team identity and require changes to game, publication, import and subscription lookups. The yearly list is a separate table that only says which years a team runs.
 

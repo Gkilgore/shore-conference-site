@@ -214,10 +214,16 @@ function startStaffCopySchedule(client, { currentSchool, teams, games = () => []
   cancelBtn.onclick = () => dialog.close();
 
   return {
-    open() {
+    // From a team's page: that team is the one to copy from when it has games, otherwise the one to copy into.
+    open(team = null) {
       populateTeamSelects();
       populateHomeVenues();
       form.reset();
+      if (team) {
+        const entries = teams().filter(item => item.id === team.id);
+        const entry = entries.find(item => item.key === team.id + '|' + team.season_year) ?? entries[0];
+        if (entry) (team.games?.length ? sourceTeamSelect : targetTeamSelect).value = entry.key;
+      }
       syncChoices();
       dialog.showModal();
     },

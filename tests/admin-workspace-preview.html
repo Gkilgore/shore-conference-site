@@ -275,22 +275,17 @@ check('Schedule opens on Month on desktop and on the list on phones', phoneView
   ? !get('schedule-list').hidden && document.querySelector('#calendar .fc-listMonth-button')?.classList.contains('fc-button-active')
   : get('schedule-list').hidden && document.querySelector('#calendar .fc-dayGridMonth-button')?.classList.contains('fc-button-active'));
 check('Schedule has Add game and no import or copy', !get('add-calendar-game').hidden && get('staff-schedule-panel').contains(get('add-calendar-game')) &&
-  !get('staff-schedule-panel').contains(get('import-games')) && !get('staff-schedule-panel').contains(get('copy-schedule-button-teams')));
-// My Teams holds season setup: import, copy, add a team, then review and post.
+  !get('staff-schedule-panel').contains(get('import-section')) && !get('staff-schedule-panel').contains(get('copy-schedule-dialog')));
+// My Teams: the season list adds teams; each team's page imports, copies, reviews and posts.
 get('staff-teams-tab').click();
 await new Promise(resolve => setTimeout(resolve, 150));
-check('My Teams holds Import schedules, Copy schedule and Add a team', get('teams-title').textContent === 'My Teams' &&
-  ['import-games', 'copy-schedule-button-teams', 'team-add-toggle'].every(id => get('staff-teams-panel').contains(get(id)) && !get(id).hidden) &&
-  get('staff-teams-panel').contains(get('import-section')));
+check('the season list offers only Add a team; Import and Copy are on each team’s page', get('teams-title').textContent === 'My Teams' &&
+  !get('team-add-toggle').hidden && [...document.querySelectorAll('.teams-actions button')].length === 1 &&
+  !get('import-games') && !get('copy-schedule-button-teams') && get('staff-teams-panel').contains(get('import-section')));
 check('Add a team is folded away until asked for', get('team-form').hidden && get('team-add-toggle').getAttribute('aria-expanded') === 'false');
 get('team-add-toggle').click();
 check('Add a team opens its form', !get('team-form').hidden && get('team-add-toggle').getAttribute('aria-expanded') === 'true');
 get('team-add-toggle').click();
-get('import-games').click();
-check('Import schedules opens for files of many teams', !get('import-section').hidden && get('import-title').textContent === 'Import schedules' &&
-  /posts the games to the public schedule/.test(get('import-hint').textContent));
-get('import-games').click();
-check('Import schedules closes again', get('import-section').hidden);
 // The season picker: three seasons of one school year, one pressed, each with its team count.
 const seasonButtons = [...document.querySelectorAll('#team-season-tabs .team-season')];
 check('My Teams has a season picker with Fall, Winter and Spring of one school year', seasonButtons.length === 3 &&
@@ -316,16 +311,24 @@ check('a team page lists its games one per row, earliest first', teamGameList &&
   teamGameList.querySelector('li .team-game-when') && teamGameList.querySelector('li .team-game-venue'));
 check('a team’s name and opponents don’t repeat words', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
   ![...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].some(item => /^(vs\.?|at|@)\s/i.test(item.textContent)));
-check('a team page offers Import schedule beside Add game', Boolean(teamImport) &&
-  [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === 'Add game'));
+check('a team page offers Add game, Import schedule and Copy schedule, and hides Add a team', Boolean(teamImport) &&
+  ['Add game', 'Copy schedule'].every(text => [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === text)) &&
+  get('team-add-toggle').hidden);
+[...get('team-detail').querySelectorAll('button')].find(item => item.textContent === 'Copy schedule').click();
+await new Promise(resolve => setTimeout(resolve, 50));
+const copyDialog = get('copy-schedule-dialog');
+const copyPicked = copyDialog.querySelector('[name="copy-source-team"]').value || copyDialog.querySelector('[name="copy-target-team"]').value;
+check('Copy schedule from a team page opens with that team already chosen', copyDialog.open && copyPicked !== '');
+copyDialog.querySelector('[name="copy-cancel"]').click();
 teamImport?.click();
 await new Promise(resolve => setTimeout(resolve, 50));
 check('a team page import is for that team', !get('import-section').hidden && /^Import .+ schedule$/.test(get('import-title').textContent) &&
   /this team’s games/.test(get('import-hint').textContent));
 check('My Teams import no page overflow', document.documentElement.scrollWidth <= innerWidth);
 get('import-clear').click?.();
-get('import-games').click();
-get('import-games').click();
+get('team-back').click();
+await new Promise(resolve => setTimeout(resolve, 50));
+check('back on the season list, the team’s import box closes and Add a team returns', get('import-section').hidden && !get('team-add-toggle').hidden);
 get('staff-schedule-tab').click();
 await new Promise(resolve => setTimeout(resolve, 100));
 const gameSportSelect = document.querySelector('#game-form [name="sport"]');
