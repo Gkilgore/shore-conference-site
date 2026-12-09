@@ -56,7 +56,7 @@ Automated controller checks: `node --test tests/staff-access.test.mjs`. No conne
 
 ## More than one access per email
 
-One email can hold several access rows, for example the conference president who is also Shore Regional's AD (migration `20261208120000_staff_multiple_roles`). `public.users` is keyed by email and role, so a person has at most one row per role and one school per AD row.
+One email can hold several access rows, for example the conference president who is also Shore Regional's AD (migration `20261209201439_staff_multiple_roles`). `public.users` is keyed by email and role, so a person has at most one row per role and one school per AD row.
 
 - **Database.** Permission checks already ask whether any of the person's rows allows an action, so a person with two rows can do what either allows. Functions that need one acting row (`list_staff_access`, `manage_staff_access`, `import_opponent_directory`, tournament tools) use `shore_private.staff_actor()`, the highest row: site admin, then conference admin, then AD.
 - **Adding and editing.** Adding access for an email that already has some adds a second row; the same role twice is refused. Edit and Remove act on one row, named by its revision, and the person's other rows stay. Saving a row copies its name to the person's other rows. A conference admin manages School AD rows only, and only for people whose every row is School AD. Nobody changes their own access, and site-admin rows are never changed here.
