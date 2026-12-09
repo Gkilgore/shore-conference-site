@@ -4,7 +4,7 @@
 // teams copied over; the AD adds or removes teams for that year only. Until that table exists, every team shows
 // in every year of its season. It reads what the other controllers already loaded and sends every change through their existing steps.
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
-  openGame, addGame, importFor = () => {}, reviewTeam, unpublishTeam, editCoach, addCoach }) {
+  openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, editCoach, addCoach }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -14,6 +14,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   const yearPrev = document.getElementById('team-year-prev');
   const yearNext = document.getElementById('team-year-next');
   const seasonTabs = document.getElementById('team-season-tabs');
+  const addToggle = document.getElementById('team-add-toggle');
   const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -325,8 +326,9 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     else if (group?.pending_count) stateLine.append(' Families still see the earlier version.');
     const actions = node('div', undefined, 'actions');
     actions.append(button('Add game', 'primary', () => addGame(team)));
-    // Season setup for this one team: its whole schedule from a CSV or PDF.
+    // Season setup for this one team: its whole schedule from a CSV or PDF, or copied from another team.
     actions.append(button('Import schedule', 'secondary', () => importFor(team)));
+    actions.append(button('Copy schedule', 'secondary', () => copyFor(team)));
     if (group) {
       const publish = button('Post schedule', 'secondary', () => reviewTeam(team.key));
       publish.disabled = Boolean(group.published_at && !group.pending_count);
@@ -438,6 +440,12 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     if (team) selected = team.key;
     else selected = selectedId = null;
     renderSeasons();
+    // The season list offers Add a team; a team's page has that team's own actions instead.
+    if (addToggle) addToggle.hidden = Boolean(team);
+    if (team && !form.hidden) { form.hidden = true; addToggle?.setAttribute('aria-expanded', 'false'); }
+    // A team's import box belongs to its page; back on the list it closes.
+    const importBox = document.getElementById('import-section');
+    if (!team && importBox) importBox.hidden = true;
     list.hidden = Boolean(team);
     detail.hidden = !team;
     if (team) renderDetail(team);

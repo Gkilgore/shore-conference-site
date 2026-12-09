@@ -8,8 +8,6 @@ function startStaffSchedule(client, invite) {
   const roleLabel = document.getElementById('workspace-role');
   const roleLabels = { ad: 'Athletic director', conference_office: 'Conference admin', site_admin: 'Site admin' };
   const publicLink = document.getElementById('public-page-link');
-  const importButton = document.getElementById('import-games');
-  const copyScheduleButtonTeams = document.getElementById('copy-schedule-button-teams');
   const unpublishedBar = document.getElementById('unpublished-bar');
   const discardDialog = document.getElementById('discard-dialog');
   let unpublished = new Map();
@@ -131,6 +129,8 @@ function startStaffSchedule(client, invite) {
     openGame: game => openEditor(game),
     addGame: team => addGameFor(team),
     importFor: team => startImport(team),
+    // Copy schedule from a team's page starts with that team chosen.
+    copyFor: team => copySchedule.open(team),
     reviewTeam: key => publication.reviewTeam(key),
     unpublishTeam: key => publication.reviewTeam(key, true),
     editCoach: id => { openCoaches(false); coachList.edit(id); },
@@ -513,7 +513,6 @@ function startStaffSchedule(client, invite) {
     setHeading();
     scheduleFeedback.textContent = '';
     addGame.hidden = !canEdit;
-    importButton.hidden = !canEdit;
     transportationTab.hidden = !canEdit;
     reportsTab.hidden = !canEdit;
     reports.reset();
@@ -1109,8 +1108,6 @@ function startStaffSchedule(client, invite) {
     if (conferenceTheme) { conferenceTheme = false; applySchoolTheme(client, workspaceSchool()); }
     selector.parentElement.hidden = false;
     addGame.hidden = !canEdit;
-    importButton.hidden = !canEdit;
-    if (copyScheduleButtonTeams) copyScheduleButtonTeams.hidden = !canEdit;
     setHeading();
     closeEditorDialog();
     filterForm.hidden = true;
@@ -1139,11 +1136,9 @@ function startStaffSchedule(client, invite) {
     teams.render();
     if (focus) (document.getElementById('team-title') ?? document.getElementById('teams-title')).focus();
   }
-  // Import lives in My Teams. From a team's page it is for that team (files with no team columns use it);
-  // from the top of My Teams it reads the team from each row.
+  // Import lives on each team's page in My Teams, for that team (files with no team columns use it).
   function showImport(open) {
     importSection.hidden = !open;
-    importButton.setAttribute('aria-expanded', String(open));
   }
   function startImport(team = null) {
     importTeam = team;
@@ -1278,7 +1273,6 @@ function startStaffSchedule(client, invite) {
     tournamentsTab.setAttribute('aria-current', 'true');
     selector.parentElement.hidden = true;
     addGame.hidden = true;
-    importButton.hidden = true;
     title.textContent = 'Shore Conference';
     applySchoolTheme(client, null);
     conferenceTheme = true;
@@ -1294,7 +1288,6 @@ function startStaffSchedule(client, invite) {
     documentsTab.setAttribute('aria-current', 'true');
     selector.parentElement.hidden = true;
     addGame.hidden = true;
-    importButton.hidden = true;
     title.textContent = 'Shore Conference';
     applySchoolTheme(client, null);
     conferenceTheme = true;
@@ -1310,7 +1303,6 @@ function startStaffSchedule(client, invite) {
     websiteTab.setAttribute('aria-current', 'true');
     selector.parentElement.hidden = true;
     addGame.hidden = true;
-    importButton.hidden = true;
     title.textContent = 'Shore Conference';
     applySchoolTheme(client, null);
     conferenceTheme = true;
@@ -1346,7 +1338,6 @@ function startStaffSchedule(client, invite) {
     accessTab.setAttribute('aria-current','true');
     selector.parentElement.hidden = true;
     addGame.hidden = true;
-    importButton.hidden = true;
     title.textContent = 'Shore Conference';
     applySchoolTheme(client, null);
     conferenceTheme = true;
@@ -1417,10 +1408,6 @@ function startStaffSchedule(client, invite) {
     filtersToggle.setAttribute('aria-expanded', String(Boolean(open)));
     syncCalendarFilters();
   };
-  importButton.onclick = () => (importSection.hidden || importTeam ? startImport(null) : showImport(false));
-  if (copyScheduleButtonTeams) {
-    copyScheduleButtonTeams.onclick = () => copySchedule.open();
-  }
   teamAddToggle.onclick = () => {
     const open = teamForm.hidden;
     showTeamForm(open);
