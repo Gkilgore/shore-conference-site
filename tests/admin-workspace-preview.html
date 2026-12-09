@@ -113,7 +113,16 @@ if (showTeams) {
     previewGroups.push({team_id:id, season_year:2026, sport, gender, level, season, token:'t' + index,
       published_at:pending === 2 || index === 5 ? null : '2026-11-01T12:00:00Z', pending_count:pending, games:[{id:game.id, draft:true, published:!pending}]});
   });
+  // Girls JV Tennis also has next fall's first game saved, as an AD starting next year's schedule would.
+  const tennis = listedTeams.find(team => team.sport === 'Tennis');
+  previewGames.push({...sampleGame, id:'cccccccc-0000-4000-8000-000000000001', team_id:tennis.id,
+    game_date:(sampleDate.getFullYear() + 1) + '-09-10', teams:{sport:'Tennis',gender:'Girls',level:'JV',season:'Fall'}});
 }
+// Yearly team lists: every listed team runs this school year; next year is started by copying, as the database does.
+const previewNow = new Date();
+const previewSchoolYear = previewNow.getMonth() >= 6 ? previewNow.getFullYear() : previewNow.getFullYear() - 1;
+const teamSeasonRows = listedTeams.map(team => ({team_id:team.id, season_year:team.season === 'Spring' ? previewSchoolYear + 1 : previewSchoolYear}));
+const seasonStarts = new Set();
 const saveCalls = [];
 let uploadCount = 0;
 const transportationEmails = [];
@@ -130,6 +139,21 @@ const client = {
   from(table) {
     if (table === 'school_social_accounts') return socialTable();
     if (table === 'school_live_streams') return streamTable();
+    if (table === 'team_seasons') {
+      const query = {then: callback => Promise.resolve({data:teamSeasonRows.map(row => ({...row}))}).then(callback)};
+      for (const name of ['select','eq']) query[name] = () => query;
+      query.insert = rows => { teamSeasonRows.push(...rows.map(({team_id, season_year}) => ({team_id, season_year}))); return Promise.resolve({error:null}); };
+      query.delete = () => {
+        const filters = {};
+        const del = {eq:(field, value) => { filters[field] = value; return del; }, select:() => {
+          const gone = teamSeasonRows.filter(row => row.team_id === filters.team_id && row.season_year === filters.season_year);
+          for (const row of gone) teamSeasonRows.splice(teamSeasonRows.indexOf(row), 1);
+          return Promise.resolve({data:gone, error:null});
+        }};
+        return del;
+      };
+      return query;
+    }
     const result = {data: table === 'schools' ? schools : table === 'opponent_directory' ? opponentDirectory
       : table === 'conference_documents' ? documents
       : table === 'games' ? previewGames : table === 'teams' ? listedTeams : []};
@@ -158,6 +182,17 @@ const client = {
     }
     if (name === 'discard_site_page_draft') { pageStore(args.p_slug).draft = null; return {data:null}; }
     if (name === 'restore_site_page_version') { const store = pageStore(args.p_slug); store.draft = store.versions.find(v => v.id === args.p_version).content; return {data:store.draft}; }
+    if (name === 'start_team_season') {
+      const season = listedTeams.filter(team => team.season === args.p_season).map(team => team.id);
+      const key = args.p_season + '|' + args.p_year;
+      if (seasonStarts.has(key) || args.p_year <= previewSchoolYear + (args.p_season === 'Spring' ? 1 : 0)) return {data:0};
+      seasonStarts.add(key);
+      const copied = teamSeasonRows.filter(row => season.includes(row.team_id) && row.season_year === args.p_year - 1 &&
+        !teamSeasonRows.some(item => item.team_id === row.team_id && item.season_year === args.p_year))
+        .map(row => ({team_id:row.team_id, season_year:args.p_year}));
+      teamSeasonRows.push(...copied);
+      return {data:copied.length};
+    }
     if (name === 'list_staff_access') return {data:{actor_role:'site_admin',accounts}};
     if (name === 'review_schedule_publication' && showTeams) return {data:previewGroups};
     if (name === 'game_link_status' && showTeams) return {data:previewGames.map((game, index) => ({game_id:game.id, linked:index % 3 !== 1, reason:index % 3 !== 1 ? 'On the conference calendar' : 'Time doesn’t match'}))};
@@ -256,7 +291,17 @@ check('Import schedules opens for files of many teams', !get('import-section').h
   /posts the games to the public schedule/.test(get('import-hint').textContent));
 get('import-games').click();
 check('Import schedules closes again', get('import-section').hidden);
-// Open the first single team (a sport row with several teams only folds open).
+// The season picker: three seasons of one school year, one pressed, each with its team count.
+const seasonButtons = [...document.querySelectorAll('#team-season-tabs .team-season')];
+check('My Teams has a season picker with Fall, Winter and Spring of one school year', seasonButtons.length === 3 &&
+  seasonButtons.filter(item => item.getAttribute('aria-pressed') === 'true').length === 1 &&
+  /^\d{4}–\d{2}$/.test(get('team-year-label').textContent));
+check('the old next-year block is gone', !get('team-prep-section'));
+// Show the season that has the sample team, then open its first team.
+seasonButtons.find(item => !/^0 /.test(item.querySelector('small').textContent))?.click();
+await new Promise(resolve => setTimeout(resolve, 60));
+check('a season lists one plain row per team', document.querySelectorAll('#team-list .team-row').length > 0 &&
+  !document.querySelector('#team-list .team-group'));
 for (const row of [...document.querySelectorAll('#team-list .team-row')]) {
   row.click();
   await new Promise(resolve => setTimeout(resolve, 60));
@@ -705,7 +750,7 @@ if (new URLSearchParams(location.search).get('show') === 'settings') {
   await wait();
   get('staff-teams-tab').click();
   await wait();
-  document.querySelector('#team-list .team-group')?.click();
+  document.querySelector('#team-season-tabs .team-season')?.click();
 } else get('staff-schedule-tab').click();
 check('no script errors', errors.length === 0);
 const result = document.createElement('pre'); result.id = 'qa-results'; result.hidden = true;

@@ -1160,6 +1160,8 @@ function startStaffSchedule(client, invite) {
   }
   // Add a team is folded away until asked for; a school with no teams yet starts with it open.
   function showTeamForm(open) {
+    // A new team starts in the season My Teams is showing.
+    if (open && teamForm.hidden) teamForm.elements.season.value = teams.shownSeason();
     teamForm.hidden = !open;
     teamAddToggle.setAttribute('aria-expanded', String(open));
   }

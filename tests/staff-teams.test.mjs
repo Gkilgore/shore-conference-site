@@ -27,7 +27,10 @@ function descendants(element) {
   return element.children.flatMap(child => child instanceof Element ? [child, ...descendants(child)] : []);
 }
 
-function mount({ records = [], games = [], groups = [] } = {}) {
+// years: the yearly team lists ({ team_id, season_year } rows). Leave it out for a database without them.
+// starts: seasons already started, as "Fall|2026"; by default every season and year in years.
+function mount({ records = [], games = [], groups = [], years = null, starts = null } = {}) {
+  const started = new Set(starts ?? (years ?? []).map(row => records.find(team => team.id === row.team_id)?.season + '|' + row.season_year));
   const elements = new Map();
   const document = {
     getElementById(id) {
@@ -51,8 +54,23 @@ function mount({ records = [], games = [], groups = [] } = {}) {
 
   const writes = [];
   const addedGames = [];
+  const rpcs = [];
   const client = {
+    async rpc(name, args) {
+      rpcs.push({ name, args });
+      assert.equal(name, 'start_team_season');
+      const season = records.filter(team => team.season === args.p_season).map(team => team.id);
+      const key = args.p_season + '|' + args.p_year;
+      if (started.has(key)) return { data: 0 };
+      started.add(key);
+      const copied = years.filter(row => season.includes(row.team_id) && row.season_year === args.p_year - 1 &&
+        !years.some(item => item.team_id === row.team_id && item.season_year === args.p_year))
+        .map(row => ({ team_id: row.team_id, season_year: args.p_year }));
+      years.push(...copied);
+      return { data: copied.length };
+    },
     from(table) {
+      if (table === 'team_seasons') return seasonsTable();
       assert.equal(table, 'teams');
       const query = { filters: {}, mode: 'read' };
       query.select = () => query;
@@ -60,8 +78,11 @@ function mount({ records = [], games = [], groups = [] } = {}) {
       query.order = () => query;
       query.insert = values => {
         writes.push({ type: 'insert', values });
-        records.push(...values.map((value, index) => ({ ...value, id: 'new-' + writes.length + '-' + index })));
-        return Promise.resolve({ error: null });
+        const added = values.map((value, index) => ({ ...value, id: 'new-' + writes.length + '-' + index }));
+        records.push(...added);
+        const done = Promise.resolve({ error: null });
+        done.select = () => Promise.resolve({ data: added.map(team => ({ id: team.id })), error: null });
+        return done;
       };
       query.delete = () => { query.mode = 'delete'; return query; };
       query.then = (resolve, reject) => Promise.resolve().then(() => {
@@ -77,6 +98,33 @@ function mount({ records = [], games = [], groups = [] } = {}) {
       return query;
     },
   };
+  // The yearly lists: read, add and remove, with the database's rule that a year with games keeps its team.
+  function seasonsTable() {
+    const query = { filters: {}, mode: 'read' };
+    query.select = () => query;
+    query.eq = (field, value) => { query.filters[field] = value; return query; };
+    query.insert = rows => {
+      writes.push({ type: 'add-year', rows });
+      years.push(...rows.map(({ team_id, season_year }) => ({ team_id, season_year })));
+      return Promise.resolve({ error: null });
+    };
+    query.delete = () => { query.mode = 'delete'; return query; };
+    query.then = (resolve, reject) => Promise.resolve().then(() => {
+      if (!years) return { data: null, error: { code: '42P01' } };
+      if (query.mode === 'delete') {
+        const { team_id, season_year } = query.filters;
+        const team = records.find(item => item.id === team_id);
+        const busy = games.some(game => game.team_id === team_id &&
+          context.staffTeamGameYear(team.season, game.game_date) === season_year);
+        const gone = busy ? [] : years.filter(row => row.team_id === team_id && row.season_year === season_year);
+        years = years.filter(row => !gone.includes(row));
+        writes.push({ type: 'remove-year', filters: query.filters });
+        return { data: gone.map(row => ({ team_id: row.team_id })), error: null };
+      }
+      return { data: years.map(row => ({ ...row })), error: null };
+    }).then(resolve, reject);
+    return query;
+  }
   const context = vm.createContext({ document });
   vm.runInContext(readFileSync(new URL('../js/publication-review.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-teams.js', import.meta.url), 'utf8'), context);
@@ -91,7 +139,7 @@ function mount({ records = [], games = [], groups = [] } = {}) {
     filterValues: () => ({}),
     openGame() {}, addGame(team) { addedGames.push(team); }, reviewTeam() {}, unpublishTeam() {}, editCoach() {}, addCoach() {},
   });
-  return { controller, document, form, records: () => records, writes, addedGames,
+  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames,
     status: document.getElementById('teams-status') };
 }
 
@@ -99,33 +147,13 @@ function findButton(root, label) {
   return descendants(root).find(item => item.tag === 'button' && item.textContent === label);
 }
 
-test('existing teams start another year through the Schedule tab without copying team rows', async () => {
-  const team = { id: 'soccer', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' };
-  const app = mount({ records: [team] });
-  await app.controller.load();
-  const prep = app.document.getElementById('team-prep-container');
-  const nextFall = new Date().getMonth() >= 8 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-  assert.ok(descendants(prep).some(item => item.tag === 'h4' && item.textContent === 'Fall ' + nextFall));
-  const button = findButton(prep, 'Add game');
-  assert.ok(button, 'existing team has a next-year game action');
-  button.onclick();
-  assert.equal(app.addedGames.length, 1);
-  assert.equal(app.addedGames[0].id, team.id);
-  assert.equal(app.writes.length, 0, 'starting next year does not duplicate the team');
-  assert.ok(!descendants(prep).some(item => /Copy Selected|Teams copied/.test(item.textContent || '')));
-});
-
-test('the next schedule labels fall, winter and spring by their playing dates', async () => {
-  const base = { school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity' };
-  const app = mount({ records: ['Fall', 'Winter', 'Spring'].map(season => ({ ...base, id: season, season })) });
-  await app.controller.load();
-  const prep = descendants(app.document.getElementById('team-prep-container'));
-  const nextFall = new Date().getMonth() >= 8 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-  const headings = prep.filter(item => item.tag === 'h4').map(item => item.textContent);
-  assert.deepEqual(headings, ['Fall ' + nextFall,
-    'Winter ' + nextFall + '–' + String(nextFall + 1).slice(-2),
-    'Spring ' + (nextFall + 1)]);
-});
+// The season buttons read "Fall 2026" with "3 teams" under it.
+const seasonButton = (app, season) => app.document.getElementById('team-season-tabs').children
+  .find(item => item.children[0].textContent.startsWith(season));
+function showSeason(app, season) { seasonButton(app, season).onclick(); }
+// The team rows on screen (after the column headings): name and game count.
+const shownRows = app => app.document.getElementById('team-list').children.slice(1)
+  .map(row => row.children[0]).filter(Boolean).map(row => row.children[0].textContent + ' ' + row.children[1].textContent);
 
 test('AD can add multiple levels for one sport and season', async () => {
   const app = mount();
@@ -166,6 +194,7 @@ test('AD must confirm removing an unused team and cannot remove one with games',
     { id: 'empty', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'JV', season: 'Fall' },
   ] });
   await unused.controller.load();
+  showSeason(unused, 'Fall');
   unused.document.getElementById('team-list').children[1].children[0].onclick();
   const remove = findButton(unused.document.getElementById('team-detail'), 'Remove team');
   remove.onclick();
@@ -181,6 +210,7 @@ test('AD must confirm removing an unused team and cannot remove one with games',
       teams: { sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' } }],
   });
   await withGames.controller.load();
+  showSeason(withGames, 'Fall');
   withGames.document.getElementById('team-list').children[1].children[0].onclick();
   assert.equal(findButton(withGames.document.getElementById('team-detail'), 'Remove team').disabled, true);
   assert.equal(withGames.writes.length, 0);
@@ -202,4 +232,193 @@ test('a team schedule is always in date order, then start time', async () => {
   const fromGroups = mount({ records: [team], games, groups });
   await fromGroups.controller.load();
   assert.equal(order(fromGroups.controller.all()[0].games), 'a,b,c,d');
+});
+
+test('the season on screen starts from today: fall July–November, winter December–February, spring March–June', () => {
+  const app = mount();
+  const now = (y, m) => { const r = app.context.staffTeamSeasonNow(new Date(y, m - 1, 15)); return r.season + ' ' + r.schoolYear; };
+  assert.equal(now(2026, 9), 'Fall 2026');
+  assert.equal(now(2026, 12), 'Winter 2026');
+  assert.equal(now(2027, 1), 'Winter 2026');
+  assert.equal(now(2027, 4), 'Spring 2026');
+  assert.equal(now(2027, 7), 'Fall 2027');
+});
+
+test('one row per team in the chosen season, and next year shows the same team with that year’s games', async () => {
+  const tennis = { id: 'tennis', school_id: 'marlboro', sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  const hoops = { id: 'hoops', school_id: 'marlboro', sport: 'Basketball', gender: 'Boys', level: 'Varsity', season: 'Winter' };
+  const { schoolYear } = staffNow();
+  const game = (id, date) => ({ id, team_id: 'tennis', game_date: date, start_time: '15:30:00', home_away: 'Home',
+    opponent_name: 'Opponent', status: 'Scheduled', teams: tennis });
+  const games = [game('this-year', schoolYear + '-09-10'), game('next-year-1', (schoolYear + 1) + '-09-08'),
+    game('next-year-2', (schoolYear + 1) + '-09-15')];
+  const groups = [{ team_id: 'tennis', season_year: schoolYear + 1, sport: 'Tennis', gender: 'Girls', level: 'Varsity',
+    season: 'Fall', published_at: null, pending_count: 2, games: [] }];
+  const app = mount({ records: [tennis, hoops], games, groups });
+  await app.controller.load();
+  const labels = () => app.document.getElementById('team-season-tabs').children.map(item => item.children[0].textContent);
+  assert.deepEqual(labels(), ['Fall ' + schoolYear, 'Winter ' + schoolYear + '–' + String(schoolYear + 1).slice(-2),
+    'Spring ' + (schoolYear + 1)]);
+  showSeason(app, 'Fall');
+  assert.equal(seasonButton(app, 'Fall').attributes['aria-pressed'], 'true');
+  assert.deepEqual(shownRows(app), ['Girls Varsity Tennis 1']);
+  // Next school year: the same team, its two games, and the not-yet-posted record for that year.
+  app.document.getElementById('team-year-next').onclick();
+  assert.equal(app.document.getElementById('team-year-label').textContent, (schoolYear + 1) + '–' + String(schoolYear + 2).slice(-2));
+  assert.deepEqual(shownRows(app), ['Girls Varsity Tennis 2']);
+  const row = app.document.getElementById('team-list').children[1].children[0];
+  assert.equal(row.dataset.team, 'tennis|' + (schoolYear + 1), 'the key matches the posting record, so Post schedule finds it');
+  row.onclick();
+  const detail = descendants(app.document.getElementById('team-detail'));
+  assert.ok(detail.some(item => item.id === 'team-title' && item.textContent === 'Girls Varsity Tennis · Fall ' + (schoolYear + 1)));
+  assert.ok(findButton(app.document.getElementById('team-detail'), 'Post schedule'));
+  // Winter lists only the winter team.
+  app.document.getElementById('team-detail').children[0].children[0].onclick();
+  showSeason(app, 'Winter');
+  assert.deepEqual(shownRows(app), ['Boys Varsity Basketball 0']);
+});
+
+test('a season with no teams says so, and Add a team starts in that season', async () => {
+  const app = mount({ records: [{ id: 'v', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' }] });
+  await app.controller.load();
+  showSeason(app, 'Spring');
+  assert.match(app.document.getElementById('team-list').children.at(-1).textContent, /No spring teams yet/);
+  assert.equal(app.controller.shownSeason(), 'Spring');
+  app.form.elements.season.value = 'Spring';
+  app.form.levels[0].checked = true;
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.deepEqual(shownRows(app), ['Girls Varsity Soccer 0']);
+});
+
+function staffNow() {
+  const date = new Date(), year = date.getFullYear(), month = date.getMonth() + 1;
+  return { schoolYear: month >= 7 ? year : year - 1 };
+}
+
+// Yearly team lists: each year runs its own set of teams, started from last year's.
+function yearlySchool() {
+  const { schoolYear } = staffNow();
+  const team = (id, level) => ({ id, school_id: 'marlboro', sport: 'Soccer', gender: 'Boys', level, season: 'Fall' });
+  const records = [team('varsity', 'Varsity'), team('freshman', 'Freshman')];
+  const years = [{ team_id: 'varsity', season_year: schoolYear }, { team_id: 'freshman', season_year: schoolYear }];
+  return { schoolYear, records, years };
+}
+const plain = value => JSON.parse(JSON.stringify(value));
+const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+const teamPage = app => app.document.getElementById('team-detail');
+const openRow = (app, name) => app.document.getElementById('team-list').children.slice(1)
+  .find(row => row.children[0]?.children[0]?.textContent === name).children[0].onclick();
+
+test('next year starts with last year’s teams, and a team can leave one year without touching the other', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  const app = mount({ records, years });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0', 'Boys Freshman Soccer 0']);
+  assert.equal(app.rpcs.length, 0, 'nothing to copy into this year: last year had no teams');
+  app.document.getElementById('team-year-next').onclick();
+  await settle(); await settle();
+  assert.deepEqual(plain(app.rpcs.map(call => call.args)), [{ p_school: 'marlboro', p_season: 'Fall', p_year: schoolYear + 1 }]);
+  assert.match(app.status.textContent, new RegExp('Started ' + (schoolYear + 1) + '–\\d{2} with last year’s teams \\(Fall 2\\)\\. Remove any'));
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0', 'Boys Freshman Soccer 0']);
+  // No freshman team next fall.
+  openRow(app, 'Boys Freshman Soccer');
+  const remove = findButton(teamPage(app), 'Remove from Fall ' + (schoolYear + 1));
+  assert.ok(remove);
+  remove.onclick();
+  assert.equal(remove.textContent, 'Confirm removal');
+  await remove.onclick();
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
+  assert.match(app.status.textContent, /taken off Fall .*Other years are unchanged/);
+  assert.ok(app.records().some(team => team.id === 'freshman'), 'the team record stays for the year it ran');
+  app.document.getElementById('team-year-prev').onclick();
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0', 'Boys Freshman Soccer 0']);
+  // Back to next year: started already, so the removed freshman team is not copied back.
+  app.document.getElementById('team-year-next').onclick();
+  await settle();
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
+});
+
+test('a team with a game saved early in a new year does not stop the rest of last year’s teams coming over', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  const tennis = { id: 'tennis', school_id: 'marlboro', sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  records.push(tennis);
+  years.push({ team_id: 'tennis', season_year: schoolYear }, { team_id: 'tennis', season_year: schoolYear + 1 });
+  const games = [{ id: 'g', team_id: 'tennis', game_date: (schoolYear + 1) + '-09-10', start_time: '15:30:00', home_away: 'Home',
+    opponent_name: 'Opponent', location: 'Courts', status: 'Scheduled', teams: tennis }];
+  const app = mount({ records, years, games, starts: ['Fall|' + schoolYear] });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  app.document.getElementById('team-year-next').onclick();
+  await settle(); await settle();
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0', 'Boys Freshman Soccer 0', 'Girls Varsity Tennis 1']);
+  assert.match(app.status.textContent, /with last year’s teams \(Fall 2\)/);
+});
+
+test('a team with games that year cannot leave that year', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  const games = [{ id: 'g1', team_id: 'freshman', game_date: schoolYear + '-09-20', start_time: '15:30:00', home_away: 'Away',
+    opponent_name: 'Opponent', location: 'Field', status: 'Scheduled', teams: records[1] }];
+  const app = mount({ records, years, games });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  openRow(app, 'Boys Freshman Soccer');
+  assert.equal(findButton(teamPage(app), 'Remove from Fall ' + schoolYear).disabled, true);
+  assert.ok(descendants(teamPage(app)).some(item => /games or a posted schedule in Fall \d{4}\. Remove those first/.test(item.textContent ?? '')));
+});
+
+test('adding a team the school already has puts it back on that year, without a new team record', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  years.push({ team_id: 'varsity', season_year: schoolYear + 1 });
+  const app = mount({ records, years, starts: ['Fall|' + schoolYear, 'Fall|' + (schoolYear + 1)] });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  app.document.getElementById('team-year-next').onclick();
+  await settle();
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
+  assert.equal(app.rpcs.length, 1);
+  assert.equal(app.status.textContent, '', 'a season already started is not copied again, so the freshman team stays off');
+  Object.assign(app.form.elements, { sport: { value: 'soccer' }, gender: { value: 'Boys' }, season: { value: 'Fall' } });
+  app.form.levels[2].checked = true;
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.deepEqual(app.writes.map(write => write.type), ['add-year']);
+  assert.deepEqual(plain(app.writes[0].rows), [{ school_id: 'marlboro', team_id: 'freshman', season_year: schoolYear + 1 }]);
+  assert.equal(app.status.textContent, 'Team added to Fall ' + (schoolYear + 1) + '.');
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0', 'Boys Freshman Soccer 0']);
+  // The same team again for the same year is refused.
+  app.form.elements.sport.value = 'Soccer';
+  app.form.levels[2].checked = true;
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.match(app.status.textContent, /Already on the team list for Fall/);
+  assert.equal(app.writes.length, 1);
+});
+
+test('a brand-new team is created and put on the year on screen only', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  const app = mount({ records, years });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  Object.assign(app.form.elements, { sport: { value: 'Tennis' }, gender: { value: 'Girls' }, season: { value: 'Fall' } });
+  app.form.levels[0].checked = true;
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.deepEqual(app.writes.map(write => write.type), ['insert', 'add-year']);
+  assert.equal(app.writes[1].rows[0].season_year, schoolYear);
+  assert.ok(shownRows(app).includes('Girls Varsity Tennis 0'));
+});
+
+test('past years are never filled in, and taking a team off its only year removes the team', async () => {
+  const { schoolYear, records, years } = yearlySchool();
+  const app = mount({ records, years });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  app.document.getElementById('team-year-prev').onclick();
+  await settle();
+  assert.ok(app.rpcs.every(call => call.args.p_year >= schoolYear), 'a past year is never started');
+  assert.match(app.document.getElementById('team-list').children.at(-1).textContent, /No fall teams yet/);
+  app.document.getElementById('team-year-next').onclick();
+  openRow(app, 'Boys Freshman Soccer');
+  const remove = findButton(teamPage(app), 'Remove from Fall ' + schoolYear);
+  remove.onclick(); await remove.onclick();
+  assert.ok(!app.records().some(team => team.id === 'freshman'), 'no year, game or posting left, so the team record goes');
+  assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
 });

@@ -161,13 +161,21 @@
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>
-            <p class="staff-hint teams-intro">Set up each season here: add teams, and import or copy their schedules. Day-to-day changes are on Schedule.</p>
-            <p id="teams-status" role="status"></p>
-            <div class="actions teams-actions">
-              <button id="import-games" class="button primary" type="button" aria-expanded="false" aria-controls="import-section">Import schedules</button>
-              <button id="copy-schedule-button-teams" class="button secondary" type="button" hidden>Copy schedule</button>
-              <button id="team-add-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="team-form">Add a team</button>
+            <p class="staff-hint teams-intro">Pick a season to see its teams. Each new year starts with last year’s teams: remove any that aren’t running, or add new ones. Choose a team to add games, import its schedule or post it.</p>
+            <div class="team-season-bar">
+              <div class="team-year" role="group" aria-label="School year">
+                <button id="team-year-prev" class="button secondary" type="button" aria-label="Previous school year">&#8249;</button>
+                <strong id="team-year-label" aria-live="polite"></strong>
+                <button id="team-year-next" class="button secondary" type="button" aria-label="Next school year">&#8250;</button>
+              </div>
+              <div id="team-season-tabs" class="team-season-tabs" role="group" aria-label="Season"></div>
             </div>
+            <div class="actions teams-actions">
+              <button id="team-add-toggle" class="button primary" type="button" aria-expanded="false" aria-controls="team-form">Add a team</button>
+              <button id="import-games" class="button secondary" type="button" aria-expanded="false" aria-controls="import-section">Import schedules</button>
+              <button id="copy-schedule-button-teams" class="button secondary" type="button" hidden>Copy schedule</button>
+            </div>
+            <p id="teams-status" role="status"></p>
             <p id="games-feedback" role="status"></p>
             <section id="import-section" class="staff-section import-panel" aria-labelledby="import-title" hidden>
                 <h4 id="import-title" tabindex="-1">Import schedules</h4>
@@ -223,11 +231,6 @@
               <div class="actions"><button id="team-save" class="button primary" type="submit">Add team</button></div>
             </form>
             <ul id="team-list" class="team-list"></ul>
-            <section id="team-prep-section" class="staff-section team-prep-section" hidden>
-              <h4>Start next year's schedules</h4>
-              <p class="staff-hint">Teams stay on your list each year. Choose a team, then add a game dated in the new season. Its schedule is grouped by year automatically.</p>
-              <div id="team-prep-container"></div>
-            </section>
             <div id="team-detail" hidden></div>
           </section>
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
