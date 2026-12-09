@@ -113,6 +113,10 @@ if (showTeams) {
     previewGroups.push({team_id:id, season_year:2026, sport, gender, level, season, token:'t' + index,
       published_at:pending === 2 || index === 5 ? null : '2026-11-01T12:00:00Z', pending_count:pending, games:[{id:game.id, draft:true, published:!pending}]});
   });
+  // Girls JV Tennis also has next fall's first game saved, as an AD starting next year's schedule would.
+  const tennis = listedTeams.find(team => team.sport === 'Tennis');
+  previewGames.push({...sampleGame, id:'cccccccc-0000-4000-8000-000000000001', team_id:tennis.id,
+    game_date:(sampleDate.getFullYear() + 1) + '-09-10', teams:{sport:'Tennis',gender:'Girls',level:'JV',season:'Fall'}});
 }
 const saveCalls = [];
 let uploadCount = 0;
@@ -256,7 +260,17 @@ check('Import schedules opens for files of many teams', !get('import-section').h
   /posts the games to the public schedule/.test(get('import-hint').textContent));
 get('import-games').click();
 check('Import schedules closes again', get('import-section').hidden);
-// Open the first single team (a sport row with several teams only folds open).
+// The season picker: three seasons of one school year, one pressed, each with its team count.
+const seasonButtons = [...document.querySelectorAll('#team-season-tabs .team-season')];
+check('My Teams has a season picker with Fall, Winter and Spring of one school year', seasonButtons.length === 3 &&
+  seasonButtons.filter(item => item.getAttribute('aria-pressed') === 'true').length === 1 &&
+  /^\d{4}–\d{2}$/.test(get('team-year-label').textContent));
+check('the old next-year block is gone', !get('team-prep-section'));
+// Show the season that has the sample team, then open its first team.
+seasonButtons.find(item => !/^0 /.test(item.querySelector('small').textContent))?.click();
+await new Promise(resolve => setTimeout(resolve, 60));
+check('a season lists one plain row per team', document.querySelectorAll('#team-list .team-row').length > 0 &&
+  !document.querySelector('#team-list .team-group'));
 for (const row of [...document.querySelectorAll('#team-list .team-row')]) {
   row.click();
   await new Promise(resolve => setTimeout(resolve, 60));
@@ -705,7 +719,7 @@ if (new URLSearchParams(location.search).get('show') === 'settings') {
   await wait();
   get('staff-teams-tab').click();
   await wait();
-  document.querySelector('#team-list .team-group')?.click();
+  document.querySelector('#team-season-tabs .team-season')?.click();
 } else get('staff-schedule-tab').click();
 check('no script errors', errors.length === 0);
 const result = document.createElement('pre'); result.id = 'qa-results'; result.hidden = true;
