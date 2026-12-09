@@ -602,7 +602,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   outline-offset: 1px;
   border-color: var(--school-color);
 }
-.import-home-away {
+.import-home-away, .import-game-type {
+  display: block;
   min-width: 6rem;
   padding: 0.3rem 0.4rem;
   font-family: inherit;
@@ -610,7 +611,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   border: 1px solid var(--steel);
   background: white;
 }
-.import-home-away:focus {
+.import-game-type { margin-top: 0.3rem; }
+.import-home-away:focus, .import-game-type:focus {
   outline: 2px solid var(--school-color);
   outline-offset: 1px;
   border-color: var(--school-color);
@@ -806,6 +808,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   text-decoration: none;
 }
 .staff-legend .is-unpublished::before { background: white; border: 2px solid var(--school-color); }
+.staff-legend .is-scrimmage::before { background: var(--school-color); outline: 2px dashed white; outline-offset: -4px; }
 .import-panel { display: grid; gap: 0.5rem; margin-top: 1rem; scroll-margin-top: 1rem; }
 .import-panel h4 { margin: 0; font-size: 1.15rem; font-weight: 800; }
 .staff-check { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; }
@@ -1308,3 +1311,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .staff-role-switch[hidden] { display: none; }
 .staff-role-switch select { width: auto; max-width: 100%; min-width: 0; min-height: 2.4rem;
   font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: normal; }
+
+/* Game or scrimmage, in the game editor beside Home or away. */
+.game-type-field { display: grid; gap: 0.3rem; flex: 0 0 auto; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.game-type-field .copy-toggle label { display: block; flex: none; font-size: 0.95rem; text-transform: none; letter-spacing: normal; }
+.game-type-field .copy-toggle span { min-width: 5.5rem; }

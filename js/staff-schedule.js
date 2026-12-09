@@ -171,7 +171,7 @@ function startStaffSchedule(client, invite) {
     teams.setStatus(text);
   }
   const transportation = startStaffTransportation(client, invite,
-    () => schools.find(school => school.slug === selector.value), gameTitle);
+    () => schools.find(school => school.slug === selector.value), gameName);
   const form = document.getElementById('game-form');
   const editorDialog = document.getElementById('game-editor');
   const formStatus = document.getElementById('game-form-status');
@@ -409,7 +409,7 @@ function startStaffSchedule(client, invite) {
     // Say whose game this is and whether families can see it, so nobody edits the wrong record.
     const state = game ? unpublished.get(game.id) : null;
     document.getElementById('game-form-context').textContent = [currentSchool()?.name,
-      game ? gameTitle(game) : 'New game',
+      game ? gameName(game) : 'New game',
       game ? weekdayFormat.format(new Date(game.game_date + 'T12:00')) : '',
       !game ? '' : state === 'Draft' ? 'Not posted' : state === 'Changed' ? 'Has a change that isn’t posted' : 'Posted',
     ].filter(Boolean).join(' · ');
@@ -424,6 +424,8 @@ function startStaffSchedule(client, invite) {
         if (field.name === 'opponent_school_id') continue;
         if (!field.name || !Object.hasOwn(values, field.name)) continue;
         if (field.type === 'checkbox') field.checked = Boolean(values[field.name]);
+        // Game or scrimmage: two radio buttons sharing a name; a game saved before types existed is a game.
+        else if (field.type === 'radio') field.checked = field.value === (values[field.name] ?? 'Game');
         else field.value = values[field.name] ?? '';
       }
     }
@@ -876,6 +878,7 @@ function startStaffSchedule(client, invite) {
         opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') +
           (schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent');
         headline.append(team, badge, opponent);
+        if (isScrimmage(game)) headline.append(createScrimmageTag());
         const pending = unpublished.get(game.id);
         if (pending) {
           const tag = document.createElement('span');
@@ -1053,6 +1056,7 @@ function startStaffSchedule(client, invite) {
       game_date: game.game_date,
       start_time: field === 'start_time' ? value || null : game.start_time,
       home_away: game.home_away,
+      game_type: game.game_type ?? 'Game',
       opponent_school_id: game.opponent_school_id,
       opponent_directory_slug: game.opponent_directory_slug,
       opponent_name: game.opponent_name,
@@ -1088,6 +1092,11 @@ function startStaffSchedule(client, invite) {
     const opponent = schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name;
     return [game.teams.gender, game.teams.level, staffSport(game.teams),
       game.home_away === 'Home' ? 'vs.' : 'at', opponent].join(' ');
+  }
+  // The same, with "(Scrimmage)" for a scrimmage: for words that stand alone (the editor heading, transportation
+  // emails). Calendar entries show a Scrimmage tag instead.
+  function gameName(game) {
+    return gameTitle(game) + (game.game_type === 'Scrimmage' ? ' (Scrimmage)' : '');
   }
 
   // Hides every panel and clears the selected tab; each opener then shows its own panel.
@@ -1546,6 +1555,8 @@ function startStaffSchedule(client, invite) {
     // Games set at one meeting often share a start time, and home games a venue: both are filled in, still editable.
     if (input.start_time) fields.start_time.value = String(input.start_time).slice(0, 5);
     else { startTimeTbd.checked = true; syncStartTime(); }
+    // A run of scrimmages (a preseason weekend) stays on Scrimmage for the next one.
+    if (input.game_type === 'Scrimmage') fields.game_type.value = 'Scrimmage';
     if (input.home_away === 'Home' && input.location) {
       fields.home_away.value = 'Home';
       venues.sync(input.location);

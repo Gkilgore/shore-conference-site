@@ -277,3 +277,24 @@ test('a sport calendar finds games however the school typed the sport', () => {
   assert.deepEqual(ids({ sport: 'Boys Basketball' }), ['game-boys', 'game-girls']);
   assert.deepEqual(ids({ sport: 'Soccer' }), ['game-one']);
 });
+
+test('a scrimmage is labeled in the event and its title; older games without a type are regular games', () => {
+  const scrimmage = { ...home, game_type: 'Scrimmage' };
+  const event = project([scrimmage]).events[0];
+  assert.equal(event.game_type, 'Scrimmage');
+  assert.match(event.title, / · Scrimmage$/);
+  assert.match(buildCalendar(project([scrimmage])), /SUMMARY:.* · Scrimmage/);
+  const old = project([home]).events[0];
+  assert.equal(old.game_type, 'Game');
+  assert.doesNotMatch(old.title, /Scrimmage/);
+  // A postponed scrimmage keeps both words, the type first.
+  assert.match(project([{ ...scrimmage, status: 'Postponed' }]).events[0].title, / · Scrimmage · Postponed$/);
+});
+
+test('a matched game is a scrimmage when either school marked it one', () => {
+  for (const [homeType, awayType, expected] of [['Scrimmage', 'Game', 'Scrimmage'], ['Game', 'Scrimmage', 'Scrimmage'],
+    ['Game', 'Game', 'Game'], [undefined, undefined, 'Game']]) {
+    const event = project([{ ...home, game_type: homeType }, { ...away, game_type: awayType }], { scope: 'conference' }).events[0];
+    assert.equal(event.game_type, expected, homeType + '/' + awayType);
+  }
+});

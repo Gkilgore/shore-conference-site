@@ -116,7 +116,10 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
         const away = awayByKey.get(key);
         if (!away || emitted.has(key)) return [];
         emitted.add(key);
-        return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), feed_id: [home.id, away.id].sort().join('-'),
+        // A scrimmage on either side is shown as a scrimmage (game_link_status asks the schools to agree).
+        const gameType = [home.game_type, away.game_type].includes('Scrimmage') ? 'Scrimmage' : 'Game';
+        return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), game_type: gameType,
+          feed_id: [home.id, away.id].sort().join('-'),
           revision: home.revision + away.revision,
           updated_at: home.updated_at > away.updated_at ? home.updated_at : away.updated_at }];
       });
@@ -141,13 +144,17 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     const title = (game.notes?.startsWith('DEMO ONLY:') ? '[DEMO] ' : '') + (isConference
       ? teamName + ' \u00b7 ' + (directory.get(awaySlug)?.name ?? opponent) + ' at ' + directory.get(homeSlug).name
       : teamName + (game.home_away === 'Home' ? ' vs. ' : ' at ') + opponent);
+    // Games posted before game types existed carry none: they are regular games.
+    const scrimmage = game.game_type === 'Scrimmage';
     const event = {
       id: game.feed_id ?? game.id, revision: game.revision, updated_at: game.updated_at,
-      title: title + (game.status === 'Scheduled' ? '' : ' \u00b7 ' + game.status),
+      // Scrimmages are labeled in the title too, so subscribed calendars show it.
+      title: title + (scrimmage ? ' \u00b7 Scrimmage' : '') + (game.status === 'Scheduled' ? '' : ' \u00b7 ' + game.status),
       start: game.start_time ? game.game_date + 'T' + game.start_time : game.game_date, location: game.location,
       status: game.status, notes: game.notes ?? '', school: game.school_id, home_away: game.home_away,
       schools: (isConference ? [homeSlug, awaySlug] : [game.school_id, game.opponent_school_id]).filter(Boolean),
       sport: team.sport, gender: team.gender, level: team.level, season: team.season,
+      game_type: scrimmage ? 'Scrimmage' : 'Game',
     };
     if (isConference && game.listed_by) {
       event.listed_by = { school: game.listed_by, name: directory.get(game.listed_by)?.name ?? '' };
@@ -169,7 +176,7 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     event.moved_from = { date: move.from_date, time: move.from_time ?? null, text: slotText(move.from_date, move.from_time) };
     const note = {
       id: event.id + '-moved', revision: event.revision, updated_at: event.updated_at,
-      title: title + ' \u00b7 Moved to ' + slotText(game.game_date, game.start_time),
+      title: title + (scrimmage ? ' \u00b7 Scrimmage' : '') + ' \u00b7 Moved to ' + slotText(game.game_date, game.start_time),
       start: move.from_time ? move.from_date + 'T' + move.from_time : move.from_date, location: '',
       status: 'Moved', notes: '', school: event.school, home_away: event.home_away, schools: event.schools,
       sport: team.sport, gender: team.gender, level: team.level, season: team.season,

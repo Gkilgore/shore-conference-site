@@ -93,7 +93,9 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
     const [year, month, date] = day.split('-').map(Number);
     return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(year, month - 1, date));
   };
-  const opponent = game => String(schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent').replace(/^\s*(vs\.?|at|@)\s+/i, '');
+  // The opponent's name, with "(Scrimmage)" after it for a scrimmage, on screen and in the PDF.
+  const opponent = game => String(schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent').replace(/^\s*(vs\.?|at|@)\s+/i, '') +
+    (game.game_type === 'Scrimmage' ? ' (Scrimmage)' : '');
   const team = game => [game.teams?.gender, game.teams?.level, reportSport(game.teams)].filter(Boolean).join(' ');
   const transport = () => fields.transport.checked;
 

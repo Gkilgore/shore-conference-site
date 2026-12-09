@@ -285,3 +285,49 @@ test('games saved but held back from posting show a warning naming the team to p
   assert.equal(elements.get('import-result-public').hidden, true);
   controller.stop();
 });
+
+test('CSV import reads Game or Scrimmage from a Type column, report exports and the opponent cell', async () => {
+  const saved = [];
+  const {controller, elements} = mountImport([], {
+    async rpc(name, {input}) { saved.push(input); return {data: 'saved-' + saved.length, error: null}; },
+  });
+  const input = elements.get('import-file');
+  input.files = [new File([
+    header + ',type\n' +
+    '2031-08-28,10:00 AM,Soccer,Girls,Varsity,Home,Visitor,Field,Scrimmage\n' +
+    '2031-09-02,4:00 PM,Soccer,Girls,Varsity,Away,Visitor,Field,GAME\n' +
+    '2031-09-05,4:00 PM,Soccer,Girls,Varsity,Away,Visitor,Field,TOURNAMENT\n' +
+    '2031-09-09,4:00 PM,Soccer,Girls,Varsity,Home,Visitor (Scrimmage),Field,\n',
+  ], 'types.csv')];
+  await input.onchange();
+  await elements.get('import-save').onclick();
+  assert.deepEqual(saved.map(game => game.game_type), ['Scrimmage', 'Game', 'Game', 'Scrimmage']);
+  controller.stop();
+});
+
+test('a file with no type column imports regular games', async () => {
+  const saved = [];
+  const {controller, elements} = mountImport([], {
+    async rpc(name, {input}) { saved.push(input); return {data: 'saved', error: null}; },
+  });
+  elements.get('import-file').files = [new File([header + '\n' + row], 'plain.csv')];
+  await elements.get('import-file').onchange();
+  await elements.get('import-save').onclick();
+  assert.equal(saved[0].game_type, 'Game');
+  controller.stop();
+});
+
+test('"Scrimmage" around an imported opponent marks the game and leaves the name clean', () => {
+  for (const cell of ['Visitor (Scrimmage)', 'Scrimmage vs Visitor', 'Visitor - scrimmage', 'vs. Visitor / Scrimmage']) {
+    const parts = context.importedOpponentParts(cell);
+    assert.equal(parts.name, 'Visitor', cell);
+    assert.equal(parts.scrimmage, true, cell);
+  }
+  assert.equal(context.importedOpponentParts('Visitor').scrimmage, false);
+});
+
+test('PDF schedules mark SCRIMMAGE rows as scrimmages', () => {
+  const games = context.parsePdfScheduleText(['TUESDAY, DEC 08, 2026', '4:00pm', 'H', '@ Marlboro / Main Gym', 'GAME', '',
+    'WEDNESDAY, DEC 09, 2026', '6:00pm', 'A', 'vs. Colts Neck / Colts Neck High School', 'SCRIMMAGE'].join('\n'));
+  assert.deepEqual(JSON.parse(JSON.stringify(games.map(game => game.type))), ['Game', 'Scrimmage']);
+});
