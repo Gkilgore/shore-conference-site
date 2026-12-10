@@ -54,6 +54,8 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
 
   const writes = [];
   const addedGames = [];
+  const seasonPosts = [];
+  let seasonOffered = 1;
   const rpcs = [];
   const client = {
     async rpc(name, args) {
@@ -138,8 +140,10 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     schoolName: () => '',
     filterValues: () => ({}),
     openGame() {}, addGame(team) { addedGames.push(team); }, reviewTeam() {}, unpublishTeam() {}, editCoach() {}, addCoach() {},
+    async postSeason(...args) { seasonPosts.push(args); return seasonOffered; },
   });
-  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames,
+  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames, seasonPosts,
+    offer: count => { seasonOffered = count; },
     status: document.getElementById('teams-status') };
 }
 
@@ -421,4 +425,40 @@ test('past years are never filled in, and taking a team off its only year remove
   remove.onclick(); await remove.onclick();
   assert.ok(!app.records().some(team => team.id === 'freshman'), 'no year, game or posting left, so the team record goes');
   assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
+});
+
+test('Post season shows on the season list when teams have games not yet public, and asks for that season', async () => {
+  const { schoolYear } = staffNow();
+  const team = (id, level) => ({ id, school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level, season: 'Fall' });
+  const records = [team('v', 'Varsity'), team('jv', 'JV'), team('f', 'Freshman')];
+  const group = (id, published, pending) => ({ team_id: id, season_year: schoolYear, season: 'Fall', sport: 'Soccer', gender: 'Girls',
+    level: 'Varsity', published_at: published ? '2026-09-01T12:00:00Z' : null, pending_count: pending, games: [] });
+  const groups = [group('v', true, 0), group('jv', false, 1), group('f', true, 2)];
+  const app = mount({ records, groups });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  const button = app.document.getElementById('team-post-season');
+  assert.equal(button.hidden, false);
+  assert.equal(button.textContent, 'Post Fall ' + schoolYear + ' (2 teams)');
+  await button.onclick();
+  assert.deepEqual(plain(app.seasonPosts), [['Fall', schoolYear, 'Fall ' + schoolYear]]);
+  // A team page has its own Post schedule; the season button is for the list.
+  app.document.getElementById('team-list').children[1].children[0].onclick();
+  assert.equal(button.hidden, true);
+  // Nothing left to post when the review finds the season already public.
+  app.offer(0);
+  app.document.getElementById('team-detail').children[0].children[0].onclick();
+  await button.onclick();
+  assert.match(app.status.textContent, /Everything in Fall \d{4} is already posted/);
+});
+
+test('Post season stays hidden when every team in the season is posted, or has no posting record', async () => {
+  const { schoolYear } = staffNow();
+  const records = [{ id: 'v', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' },
+    { id: 'n', school_id: 'marlboro', sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' }];
+  const groups = [{ team_id: 'v', season_year: schoolYear, season: 'Fall', published_at: '2026-09-01T12:00:00Z', pending_count: 0, games: [] }];
+  const app = mount({ records, groups });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  assert.equal(app.document.getElementById('team-post-season').hidden, true);
 });

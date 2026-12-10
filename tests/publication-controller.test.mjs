@@ -201,3 +201,29 @@ test('a game the server already posted inside the save sends nothing more',async
   assert.deepEqual(plain(result.held),[]);
   assert.equal(api.sent.length,0);
 });
+
+test('Post season reviews every team in that season with games not yet public, then posts them together',async()=>{
+  const winter={...group('Hoops',false,[entry('w1','draft')],'t4'),season:'Winter'};
+  const lastYear={...group('Track',false,[entry('l1','draft')],'t5'),season_year:2030};
+  const api=server(()=>[group('Tennis',false,[entry('g1','draft'),entry('g2','draft')],'t1'),
+    group('Soccer',true,[entry('g3','changed'),entry('g4','posted')],'t2'),
+    group('Cross Country',true,[entry('g5','posted')],'t3'), winter, lastYear]);
+  const app=mount(api.rpc);
+  const offered=await app.controller.reviewSeason('Fall',2031,'Fall 2031');
+  assert.equal(offered,2,'the posted team, the winter team and last year are left out');
+  assert.equal(app.element('publication-dialog').open,true);
+  assert.equal(app.element('publication-dialog-title').textContent,'Post Fall 2031');
+  assert.match(app.element('publication-dialog-summary').textContent,/^2 team schedules post together\./);
+  assert.equal(app.element('publication-confirm').textContent,'Post 2 schedules');
+  assert.equal(api.sent.length,0,'nothing posts before the review is confirmed');
+  await app.element('publication-confirm').onclick();
+  assert.deepEqual(api.sent,[{p_school:'marlboro',withdraw:false,selections:[
+    {team_id:'Soccer',season_year:2031,token:'t2'},{team_id:'Tennis',season_year:2031,token:'t1'}]}]);
+});
+
+test('Post season on a season that is all posted opens nothing',async()=>{
+  const api=server(()=>[group('Soccer',true,[entry('g1','posted')])]);
+  const app=mount(api.rpc);
+  assert.equal(await app.controller.reviewSeason('Fall',2031,'Fall 2031'),0);
+  assert.equal(app.element('publication-dialog').open,false);
+});
