@@ -4,7 +4,8 @@
 // teams copied over; the AD adds or removes teams for that year only. Until that table exists, every team shows
 // in every year of its season. It reads what the other controllers already loaded and sends every change through their existing steps.
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
-  openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, editCoach, addCoach }) {
+  openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, postSeason = async () => 0,
+  editCoach, addCoach }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -15,6 +16,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   const yearNext = document.getElementById('team-year-next');
   const seasonTabs = document.getElementById('team-season-tabs');
   const addToggle = document.getElementById('team-add-toggle');
+  const postSeasonButton = document.getElementById('team-post-season');
   const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
@@ -443,6 +445,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     renderSeasons();
     // The season list offers Add a team; a team's page has that team's own actions instead.
     if (addToggle) addToggle.hidden = Boolean(team);
+    syncPostSeason(team ? [] : all);
     if (team && !form.hidden) { form.hidden = true; addToggle?.setAttribute('aria-expanded', 'false'); }
     // A team's import box belongs to its page; back on the list it closes.
     const importBox = document.getElementById('import-section');
@@ -453,6 +456,20 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     else { detail.replaceChildren(); renderList(all); }
     startYear();
   }
+  // Post season: shown on the season list when some of its teams have games families can't see yet (never posted,
+  // or changed since). It names the season and how many teams will post.
+  function syncPostSeason(all) {
+    if (!postSeasonButton) return;
+    const waiting = all.filter(team => team.group && (!team.group.published_at || team.group.pending_count));
+    postSeasonButton.hidden = !waiting.length;
+    const label = staffTeamSeasonLabel(shownSeason, staffTeamSeasonYear(shownSeason, shownYear));
+    postSeasonButton.textContent = 'Post ' + label + (waiting.length ? ' (' + waiting.length + (waiting.length === 1 ? ' team)' : ' teams)') : '');
+    postSeasonButton.onclick = async () => {
+      const offered = await postSeason(shownSeason, staffTeamSeasonYear(shownSeason, shownYear), label);
+      if (!offered) status.textContent = 'Everything in ' + label + ' is already posted.';
+    };
+  }
+
   function moveYear(step) {
     shownYear += step;
     selected = selectedId = null;
@@ -585,6 +602,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       teamRequest++;
       form.onsubmit = null;
       yearPrev.onclick = yearNext.onclick = null;
+      if (postSeasonButton) postSeasonButton.onclick = null;
     },
     // Add a team opens with the season on screen already chosen.
     shownSeason: () => shownSeason,

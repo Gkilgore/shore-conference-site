@@ -279,8 +279,8 @@ check('Schedule has Add game and no import or copy', !get('add-calendar-game').h
 // My Teams: the season list adds teams; each team's page imports, copies, reviews and posts.
 get('staff-teams-tab').click();
 await new Promise(resolve => setTimeout(resolve, 150));
-check('the season list offers only Add a team; Import and Copy are on each team’s page', get('teams-title').textContent === 'My Teams' &&
-  !get('team-add-toggle').hidden && [...document.querySelectorAll('.teams-actions button')].length === 1 &&
+check('the season list offers Add a team (and Post season); Import and Copy are on each team’s page', get('teams-title').textContent === 'My Teams' &&
+  !get('team-add-toggle').hidden && [...document.querySelectorAll('.teams-actions button')].filter(item => item.id !== 'team-post-season').length === 1 &&
   !get('import-games') && !get('copy-schedule-button-teams') && get('staff-teams-panel').contains(get('import-section')));
 check('Add a team is folded away until asked for', get('team-form').hidden && get('team-add-toggle').getAttribute('aria-expanded') === 'false');
 get('team-add-toggle').click();
@@ -292,6 +292,8 @@ check('My Teams has a season picker with Fall, Winter and Spring of one school y
   seasonButtons.filter(item => item.getAttribute('aria-pressed') === 'true').length === 1 &&
   /^\d{4}–\d{2}$/.test(get('team-year-label').textContent));
 check('the old next-year block is gone', !get('team-prep-section'));
+check('Post season sits beside Add a team and hides when nothing waits to be posted',
+  get('team-post-season')?.parentElement === get('team-add-toggle').parentElement && get('team-post-season').hidden === !previewGroups.length);
 // Show the season that has the sample team, then open its first team.
 seasonButtons.find(item => !/^0 /.test(item.querySelector('small').textContent))?.click();
 await new Promise(resolve => setTimeout(resolve, 60));

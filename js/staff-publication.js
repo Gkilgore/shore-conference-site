@@ -83,16 +83,21 @@ function startStaffPublication(client, currentSchool, { canEdit = () => true, sc
     return result;
   }
 
-  // The reviewed step, for posting a team's held-back games or taking its schedule down.
-  function preview(chosen, withdraw) {
+  // A team schedule with games families don't see as saved yet: never posted, or edited since.
+  const hasWaiting = group => group.games.some(entry => waiting(group, entry));
+
+  // The reviewed step, for posting held-back games (one team, or a whole season's teams at once) or taking a
+  // team's schedule down.
+  function preview(chosen, withdraw, title = null) {
     if (!chosen.length || busy) return;
     const names = Object.fromEntries(schools().map(school => [school.slug, school.name]));
     pending = { school: currentSchool().slug, withdraw, selections: chosen.map(group => ({
       team_id: group.team_id, season_year: group.season_year, token: group.token })) };
-    dialogTitle.textContent = withdraw ? 'Take this schedule down?' : 'Post this schedule';
+    dialogTitle.textContent = withdraw ? 'Take this schedule down?' : title ?? 'Post this schedule';
     document.getElementById('publication-dialog-summary').textContent = withdraw
       ? 'Families will no longer see this team’s games. The games stay saved here.'
-      : 'Check what families will see. Times are Eastern.';
+      : (chosen.length > 1 ? chosen.length + ' team schedules post together. ' : '') +
+        'Check what families will see. Times are Eastern.';
     const content = document.getElementById('publication-dialog-games');
     content.replaceChildren(...chosen.map(group => {
       const host = document.createElement('section');
@@ -123,7 +128,7 @@ function startStaffPublication(client, currentSchool, { canEdit = () => true, sc
       host.append(heading, games);
       return host;
     }));
-    confirm.textContent = withdraw ? 'Take down' : 'Post schedule';
+    confirm.textContent = withdraw ? 'Take down' : chosen.length > 1 ? 'Post ' + chosen.length + ' schedules' : 'Post schedule';
     confirm.disabled = false;
     dialogStatus.textContent = '';
     dialog.showModal();
@@ -161,6 +166,15 @@ function startStaffPublication(client, currentSchool, { canEdit = () => true, sc
       if (!await load()) return;
       const group = groups.find(item => key(item) === teamKey);
       if (group && (!withdraw || group.published_at)) preview([group], withdraw);
+    },
+    // Every team in one season (Fall 2027) with games not yet public, reviewed and posted together.
+    // Returns how many teams were offered (0 when the whole season is already posted).
+    async reviewSeason(season, seasonYear, label) {
+      if (!await load()) return 0;
+      const chosen = groups.filter(group => group.season === season && group.season_year === seasonYear && hasWaiting(group))
+        .sort((a, b) => publicationTeamLabel(a).localeCompare(publicationTeamLabel(b)));
+      if (chosen.length) preview(chosen, false, 'Post ' + label);
+      return chosen.length;
     },
     reset() {
       requestNumber++; groups = []; pending = null; busy = false;

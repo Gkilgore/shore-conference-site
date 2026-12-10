@@ -133,6 +133,8 @@ function startStaffSchedule(client, invite) {
     copyFor: team => copySchedule.open(team),
     reviewTeam: key => publication.reviewTeam(key),
     unpublishTeam: key => publication.reviewTeam(key, true),
+    // Post season: every team in the season on screen with games not yet public, in one review.
+    postSeason: (season, year, label) => publication.reviewSeason(season, year, label),
     editCoach: id => { openCoaches(false); coachList.edit(id); },
     addCoach: team => { openCoaches(false); coachList.addFor(team); },
   });
