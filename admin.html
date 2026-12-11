@@ -31,6 +31,7 @@
   <script defer src="js/staff-pdf-import.js"></script>
   <script defer src="js/staff-opponent-search.js"></script>
   <script defer src="js/staff-opponent-picker.js"></script>
+  <script defer src="js/staff-extra-opponents.js"></script>
   <script defer src="js/staff-opponents.js"></script>
   <script defer src="js/tournament-engine.js"></script>
   <script defer src="js/tournament-public.js"></script>
@@ -814,6 +815,7 @@
               </div>
               <p id="status-hint" class="staff-hint" role="status"></p>
               <div class="filters">
+                <div class="opponent-stack">
                 <label class="opponent-combobox">Opponent
                   <input id="game-opponent-search" type="text" role="combobox" aria-autocomplete="list"
                     aria-expanded="false" aria-controls="game-opponent-results" autocomplete="off" required>
@@ -826,6 +828,9 @@
                   <button id="game-opponent-add-cancel" class="button secondary" type="button">Cancel</button>
                 </div>
                 <p id="game-opponent-status" role="status"></p>
+                <div id="game-extra-opponents" class="extra-opponents" hidden></div>
+                <button id="game-add-opponent" class="add-opponent" type="button"><span aria-hidden="true">+</span> Add another team</button>
+                </div>
                 <input name="opponent_school_id" type="hidden">
                 <input name="opponent_name" type="hidden">
                 <input name="opponent_directory_slug" type="hidden">

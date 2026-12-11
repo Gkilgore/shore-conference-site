@@ -26,6 +26,11 @@ function sportKey(sport) {
     .replace(/^(boys|girls|coed|mens|womens) /, '');
 }
 
+// "Holmdel", "Holmdel & Marlboro", "Holmdel, Marlboro & Wall".
+function joinTeams(names) {
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+}
+
 function matchKey(game) {
   if (!game.start_time) return null;
   const home = game.home_away === 'Home';
@@ -112,10 +117,14 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     selected = matchingMembers.filter(game => game.home_away === 'Home')
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap(home => {
-        const key = matchKey(home);
-        const away = awayByKey.get(key);
+        // A multi-team event (a tri-meet, a quad) is listed once, under the host. It pairs with any visiting
+        // school's entry, and every visitor's entry for it is folded in, so it never shows once per school.
+        const keys = [home.opponent_school_id, ...(home.extra_opponents ?? []).map(item => item.opponent_school_id).filter(Boolean)]
+          .map(opponent => matchKey({ ...home, opponent_school_id: opponent }));
+        const key = keys.find(item => awayByKey.has(item) && !emitted.has(item));
+        const away = key && awayByKey.get(key);
         if (!away || emitted.has(key)) return [];
-        emitted.add(key);
+        for (const item of keys) emitted.add(item);
         // A scrimmage on either side is shown as a scrimmage (game_link_status asks the schools to agree).
         const gameType = [home.game_type, away.game_type].includes('Scrimmage') ? 'Scrimmage' : 'Game';
         return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), game_type: gameType,
@@ -137,13 +146,20 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   const events = selected.flatMap(game => {
     const team = game.teams;
     const opponent = directory.get(game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent';
+    // The other teams in a multi-team event, in order (none for most games).
+    const extras = (game.extra_opponents ?? []).map(item => directory.get(item.opponent_school_id)?.name ?? item.opponent_name ?? 'Opponent');
     const teamName = [team.gender, team.level, team.sport].join(' ');
     // Conference games are written from the home school's side. A one-school listing may be the away entry.
     const [homeSlug, awaySlug] = isConference && game.listed_by && game.home_away === 'Away'
       ? [game.opponent_school_id, game.school_id] : [game.school_id, game.opponent_school_id];
+    // Conference: everyone visiting, then the host. A school's own calendar: "vs. Holmdel, Marlboro & Wall" at home,
+    // "at Holmdel (with Marlboro & Wall)" away.
+    const visitors = joinTeams([directory.get(awaySlug)?.name ?? opponent, ...extras]);
+    const theirs = !extras.length ? opponent
+      : game.home_away === 'Away' ? opponent + ' (with ' + joinTeams(extras) + ')' : joinTeams([opponent, ...extras]);
     const title = (game.notes?.startsWith('DEMO ONLY:') ? '[DEMO] ' : '') + (isConference
-      ? teamName + ' \u00b7 ' + (directory.get(awaySlug)?.name ?? opponent) + ' at ' + directory.get(homeSlug).name
-      : teamName + (game.home_away === 'Home' ? ' vs. ' : ' at ') + opponent);
+      ? teamName + ' \u00b7 ' + visitors + ' at ' + directory.get(homeSlug).name
+      : teamName + (game.home_away === 'Home' ? ' vs. ' : ' at ') + theirs);
     // Games posted before game types existed carry none: they are regular games.
     const scrimmage = game.game_type === 'Scrimmage';
     const event = {
@@ -152,7 +168,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       title: title + (scrimmage ? ' \u00b7 Scrimmage' : '') + (game.status === 'Scheduled' ? '' : ' \u00b7 ' + game.status),
       start: game.start_time ? game.game_date + 'T' + game.start_time : game.game_date, location: game.location,
       status: game.status, notes: game.notes ?? '', school: game.school_id, home_away: game.home_away,
-      schools: (isConference ? [homeSlug, awaySlug] : [game.school_id, game.opponent_school_id]).filter(Boolean),
+      schools: [...new Set([...(isConference ? [homeSlug, awaySlug] : [game.school_id, game.opponent_school_id]),
+        ...(game.extra_opponents ?? []).map(item => item.opponent_school_id)].filter(Boolean))],
       sport: team.sport, gender: team.gender, level: team.level, season: team.season,
       game_type: scrimmage ? 'Scrimmage' : 'Game',
     };

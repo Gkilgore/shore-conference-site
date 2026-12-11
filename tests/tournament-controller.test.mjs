@@ -474,6 +474,7 @@ function mountStaffSchedule(role) {
   vm.runInContext(readFileSync(new URL('../js/tournament-public.js',import.meta.url),'utf8').split('(async () => {')[0],context);
   for(const name of ['startStaffAccess','startStaffOverview','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
   context.startStaffOpponentPicker=()=>({set(){},selected(){return null;},refresh(){}});
+  context.startStaffExtraOpponents=()=>({set(){},values(){return [];},problem(){return '';},reset(){},refresh(){},stop(){}});
   context.startStaffNjcom=()=>({setAccess(){},stop(){}});
   for(const file of ['staff-tournaments.js','staff-schedule.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
   let tournamentStarts=0;

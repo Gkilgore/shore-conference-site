@@ -318,7 +318,7 @@
 .opponent-rename-form { grid-column: 1 / -1; }
 .opponent-combobox { position: relative; min-width: min(100%, 16rem); }
 .opponent-combobox input { width: 100%; }
-#game-opponent-results {
+#game-opponent-results, .extra-opponent [role="listbox"] {
   position: absolute;
   z-index: 10;
   top: 100%;
@@ -338,7 +338,25 @@
 .opponent-result:is(:hover, [aria-selected="true"]) { background: var(--hover); }
 .opponent-result-heading { background: var(--navy); color: white; font-size: 0.75rem; }
 .opponent-inline-add { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; padding: 0.75rem; border: var(--frame); }
-.opponent-inline-add[hidden], #game-opponent-results[hidden] { display: none; }
+.opponent-inline-add[hidden], #game-opponent-results[hidden], .extra-opponent [role="listbox"][hidden] { display: none; }
+/* Opponent, any added teams (a tri-meet, a quad) and "+ Add another team", stacked beside Venue. */
+.opponent-stack { display: grid; flex: 1 1 16rem; align-content: start; gap: 0.4rem; min-width: 0; }
+.opponent-stack > p:empty { display: none; }
+.extra-opponents { display: grid; gap: 0.4rem; }
+.extra-opponents[hidden] { display: none; }
+.extra-opponent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.3rem 0.4rem; }
+.extra-opponent > :is(.opponent-inline-add, p) { grid-column: 1 / -1; }
+.extra-opponent > p:empty { display: none; }
+.extra-opponent-remove { width: 2.75rem; min-height: 2.75rem; padding: 0; border: var(--control-frame); background: white;
+  color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.extra-opponent-remove:is(:hover, :focus-visible) { background: var(--red); border-color: var(--red); color: white; }
+/* A quiet text link, not a big button: the plus sign and words in the school's accent. */
+.add-opponent { justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.2rem; padding: 0.15rem 0.1rem;
+  border: 0; background: none; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
+.add-opponent span { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: var(--school-color); color: var(--school-ink); font-size: 1rem; line-height: 1; }
+.add-opponent:is(:hover, :focus-visible) { text-decoration: underline; }
+.add-opponent[hidden] { display: none; }
 .opponent-inline-add label { display: grid; flex: 1 1 11rem; }
 @media (max-width: 540px) {
   .opponent-list > li:not(.staff-empty) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.3rem; }

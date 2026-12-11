@@ -75,6 +75,9 @@ test('last option opens inline add and selects the saved school', async () => {
   assert.equal(picker.selected().name, 'New School');
   assert.equal(picker.selected().address, '1 Main Street');
   input.onfocus();
-  input.onkeydown({key:'Escape'});
+  // Escape with the results open closes just them; the game editor around it stays open.
+  let kept = false;
+  input.onkeydown({key:'Escape', preventDefault() { kept = true; }});
   assert.equal(input.attrs['aria-expanded'], 'false');
+  assert.equal(kept, true);
 });

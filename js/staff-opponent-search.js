@@ -47,3 +47,22 @@ function opponentTown(address) {
   const last = (address ?? '').split(',').at(-1).trim();
   return last.replace(/\s+NJ\s+\d{5}(?:-\d{4})?$/i, '').trim() || last;
 }
+
+// The other teams in a multi-team event (a tri-meet, a quad), by name, in order. A game's extra teams come from
+// the game_opponents table on staff pages, or as extra_opponents in a posted game's public copy.
+function extraOpponentNames(game, nameOf = () => '') {
+  return [...(game?.game_opponents ?? game?.extra_opponents ?? [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map(item => nameOf(item.opponent_school_id) || item.opponent_name || nameOf(item.opponent_directory_slug) || 'Opponent');
+}
+// "Holmdel", "Holmdel & Marlboro", "Holmdel, Marlboro & Wall".
+function joinTeamNames(names) {
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+}
+// Everyone the school plays in one game, after "vs." or "@": at home "Holmdel, Marlboro & Wall"; away, the host
+// first, "Holmdel (with Marlboro & Wall)". A game with one opponent reads as before.
+function matchupOpponents(game, first, nameOf = () => '') {
+  const extra = extraOpponentNames(game, nameOf);
+  if (!extra.length) return first;
+  return game.home_away === 'Away' ? first + ' (with ' + joinTeamNames(extra) + ')' : joinTeamNames([first, ...extra]);
+}
