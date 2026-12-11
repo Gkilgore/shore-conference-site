@@ -23,7 +23,7 @@ for (const script of markup.querySelectorAll('script[src]')) {
     item.onload = resolve; item.onerror = reject; document.head.append(item);
   });
 }
-const schools = ['colts-neck', 'marlboro', 'shore-regional'].map(slug => ({slug, name: shoreSchools[slug].name}));
+const schools = ['colts-neck', 'marlboro', 'shore-regional'].map(slug => ({slug, name: shoreSchools[slug].name, is_conference_member:true}));
 const opponentDirectory = [
   {slug:'colts-neck',name:'Colts Neck',address:'59 Five Points Road, Colts Neck NJ 07722',source:'conference',added_by_school:null},
   {slug:'marlboro',name:'Marlboro',address:'95 North Main Street, Marlboro NJ 07746',source:'conference',added_by_school:null},

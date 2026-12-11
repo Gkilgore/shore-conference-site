@@ -290,6 +290,8 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   /* Two short buttons share one row under the school name. */
   .school-hero .actions { flex-basis: 100%; flex-wrap: nowrap; gap: 0.5rem; }
   .school-hero .actions .button { flex: 1 1 0; min-width: 0; min-height: 2.5rem; padding: 0.35rem 0.6rem; font-size: 0.92rem; white-space: nowrap; }
+  .school-hero .actions:has(#njcom-home:not([hidden])) { flex-wrap: wrap; }
+  .school-hero .actions:has(#njcom-home:not([hidden])) .button { flex: 1 1 8rem; }
 }
 #school-logo {
   flex: none;
@@ -305,6 +307,14 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 /* The calendar leads the school page; the next games follow it. */
 .school-upcoming { margin-top: 2.5rem; }
 .school-calendar h2 { margin-bottom: 0.9rem; }
+.school-sports { margin-bottom: 1rem; }
+.school-sports-body { padding: 0.75rem; }
+.school-sports-body .filters { max-width: 12rem; }
+.school-sports-body h3 { margin: 0.75rem 0 0.35rem; font-size: 1rem; }
+.school-sports-body .doc-list { padding: 1px; }
+.school-sports-body .doc-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.45rem 0.75rem; }
+.school-sports-body .doc-list a { font-size: 1rem; }
+.school-sports-body .doc-list a + a { font-size: 0.9rem; font-weight: 500; }
 
 /* Buttons: solid fills; hover swaps to a different solid color. */
 .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }

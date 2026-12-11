@@ -37,6 +37,7 @@ function startStaffSchedule(client, invite) {
   const websiteTab = document.getElementById('staff-website-tab');
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
+  const njcom = startStaffNjcom(client, () => schools);
   // Its Divisions side tab: change a sport's divisions and schools.
   const divisionsEditor = startStaffDivisions(client);
   // Its Tournaments side tab: each sport's season, regulations, bracket and past champions.
@@ -367,6 +368,7 @@ function startStaffSchedule(client, invite) {
     tournamentsTab.hidden = true;
     documentsTab.hidden = true;
     websiteTab.hidden = role !== 'conference_office';
+    njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
@@ -1585,6 +1587,7 @@ function startStaffSchedule(client, invite) {
     tournaments.stop();
     documents.stop();
     website.stop();
+    njcom.stop();
     divisionsEditor.stop();
     tournamentEditor.stop();
     social.stop();

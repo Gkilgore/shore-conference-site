@@ -11,6 +11,8 @@ const origin = 'http://127.0.0.1:' + port;
 const sandbox = vm.createContext({});
 vm.runInContext(await readFile(resolve(root, 'data/sample-data.js'), 'utf8'), sandbox);
 vm.runInContext(await readFile(resolve(root, 'data/school-directory.js'), 'utf8'), sandbox);
+vm.runInContext(await readFile(resolve(root, 'data/njcom-mappings.js'), 'utf8'), sandbox);
+const coverage = vm.runInContext('njcomPilotMappings', sandbox);
 const data = vm.runInContext('({ schools: shoreSchools, games: sampleGames })', sandbox);
 const schools = Object.entries(data.schools).map(([slug, school]) => ({ slug, name: school.name,
   is_conference_member: true, schedule_published: ['colts-neck', 'marlboro'].includes(slug),
@@ -81,6 +83,17 @@ createServer(async (req, res) => {
       const response = await handle(new Request(url, { method: req.method }));
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
+      return;
+    }
+    if (url.pathname === '/rest/v1/njcom_school_links') {
+      const slug = url.searchParams.get('school_id')?.replace(/^eq\./, '');
+      const rows = coverage.schools.filter(row => row.school_id === slug).map(row => ({
+        ...row, offerings: coverage.offerings.filter(team => team.school_id === slug).map(team => ({
+          ...team, sport_mapping: coverage.sports.find(sport => sport.sport_key === team.sport_key),
+        })),
+      }));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(rows));
       return;
     }
     // Social links for the preview. These are the platforms' own public accounts, standing in for school accounts.
