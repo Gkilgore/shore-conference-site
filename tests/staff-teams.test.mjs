@@ -516,3 +516,15 @@ test('a posted season shows a quiet Posted line and no banner', async () => {
   assert.match(pageText(app), /✓ Posted/);
   assert.equal(findButton(teamPage(app), 'Post schedule'), undefined);
 });
+
+test('team page games read vs. before a home opponent and @ before an away one, once', async () => {
+  const { team, games, groups } = seasonTeam(true, 0);
+  games[0].opponent_name = 'vs. Colts Neck';
+  const app = mount({ records: [team], games, groups });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  openRow(app, 'Girls Varsity Soccer');
+  const names = descendants(teamPage(app)).filter(item => item.className === 'team-game-opponent')
+    .map(item => item.children.map(child => typeof child === 'string' ? child : child.textContent).join(''));
+  assert.deepEqual(plain(names), ['@ Colts Neck', 'vs. Opponent 1', '@ Opponent 2']);
+});

@@ -332,8 +332,13 @@ check('a team page lists its games one per row, earliest first', teamGameList &&
   getComputedStyle(teamGameList).gridTemplateColumns.split(' ').length === 1 &&
   teamGameDates.join() === [...teamGameDates].sort().join() &&
   teamGameList.querySelector('li .team-game-when') && teamGameList.querySelector('li .team-game-venue'));
-check('a team’s name and opponents don’t repeat words', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
-  ![...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].some(item => /^(vs\.?|at|@)\s/i.test(item.textContent)));
+check('a team’s name and opponents don’t repeat words, with one vs. or @ each', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
+  [...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].every(item =>
+    /^(vs\. |@ )/.test(item.textContent) && !/^(vs\.|@) (vs\.?|at|@)\s/i.test(item.textContent)));
+check('a team’s games read vs. for home and @ for away', [...(teamGameList?.querySelectorAll('li') ?? [])].every(row =>
+  !row.querySelector('.team-game-opponent') ||
+  (row.querySelector('.home-away-badge.is-home') ? /^vs\. /.test(row.querySelector('.team-game-opponent').textContent)
+    : /^@ /.test(row.querySelector('.team-game-opponent').textContent))));
 check('a team page offers Add game, Import schedule and Copy schedule, and hides Add a team', Boolean(teamImport) &&
   ['Add game', 'Copy schedule'].every(text => [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === text)) &&
   get('team-add-toggle').hidden);
