@@ -2,6 +2,12 @@
 
 Merged into `main` on 2026-12-11 (from `feature/njcom-school-coverage`).
 
+## Pick up at home
+
+1. Pull `main`. The school-page merge is `d8ef047`. Open `school.html?school=marlboro` to check the new tabs, School info and team cards.
+2. Open [Staff → Schedule Committee](../admin.html#committee) as a site or conference admin. Release the fictional games, then switch between the AD and public school calendar previews. The public preview starts with **Time and location TBD** and updates when that school's AD saves the details. This prototype stores changes in the current browser tab. See the [builder plan](schedule-committee-builder.md) for the decisions and remaining work before connecting it to live calendars.
+3. Open a sport with recently added brackets, such as `sport.html?sport=girls-basketball`, then pick 2026 and open **Live bracket**. The Dec. 11 batch adds 66 links. The two 2019 hockey finals still need their 2018–19 brackets. The saved NJ.com lookup had no entries for them.
+
 ## At work: start here
 
 Home is blocked by NJ.com, so the tournament bracket IDs get collected from work, which is on a different connection.
@@ -26,8 +32,7 @@ Home is blocked by NJ.com, so the tournament bracket IDs get collected from work
 
 ## Open
 
-1. **Tournament bracket links.** NJ.com bracket addresses end in an ID number (`/girlssoccer/brackets/season/2025-2026/10452`),
-   so they cannot be assumed. NJ.com lists a sport's brackets at `/{sport}/brackets/season/{YYYY-YYYY}`. Read about one
+1. **Remaining tournament bracket links.** NJ.com bracket addresses end in an ID number (`/girlssoccer/brackets/season/2025-2026/10452`). NJ.com lists a sport's brackets at `/{sport}/brackets/season/{YYYY-YYYY}`. Read about one
    page per sport and season, slowly, once the block lifts: `node tools/njcom-brackets.mjs .`
    This writes `brackets.json`. Put each matching ID into `links: { bracket: ... }` on the matching `history` entry in
    `data/sport-pages.js`. No staff edits are published, so that file is the only source.

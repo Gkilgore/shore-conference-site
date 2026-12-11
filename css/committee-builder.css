@@ -1,0 +1,36 @@
+/* Compact game rows and controls for the committee builder preview. */
+.committee-workspace { display: grid; gap: 1rem; }
+.committee-workspace button:disabled { opacity: 0.55; cursor: not-allowed; }
+.committee-workspace [role="status"]:empty,
+.committee-details [role="alert"]:empty { display: none; }
+.committee-field { display: grid; gap: 0.25rem; }
+
+.committee-games {
+  list-style: none;
+  display: grid;
+  gap: 1px;
+  padding: 1px;
+  margin: 0;
+  background: var(--steel);
+}
+
+.committee-games li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  background: white;
+}
+
+.committee-game-meta { color: var(--muted); font-size: 0.9rem; }
+.committee-game-meta.is-pending { color: var(--ink); background: var(--yellow); padding-inline: 0.3rem; }
+.committee-details form { display: grid; gap: 1rem; margin-top: 0.65rem; }
+
+#staff-committee-frame { display: block; width: 100%; min-height: 19rem; border: 0; }
+.committee-embedded { min-height: 0; background: white; }
+.committee-embedded :is(.skip-link, .masthead, .intro, .site-footer) { display: none; }
+.committee-embedded .committee-workspace { width: 100%; padding-block: 1rem 0; }
+
+@media (min-width: 48rem) {
+  .committee-games li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .committee-games li .actions { grid-column: 2; grid-row: 1 / span 2; }
+}

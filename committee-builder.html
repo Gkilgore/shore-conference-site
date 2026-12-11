@@ -1,0 +1,80 @@
+<!-- Local prototype for releasing required divisional games to school calendars. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule Committee Builder | The Shore Conference</title>
+  <link rel="icon" href="assets/logos/shore-conference.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/committee-builder.css">
+  <script defer src="js/committee-builder.js"></script>
+  <script defer src="js/committee-builder-page.js"></script>
+  <script defer src="js/outside-links.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead"><div class="site-header wrap">
+    <a class="brand" href="index.html">The Shore Conference</a>
+    <nav aria-label="Main navigation"><a href="index.html">Home</a><a href="schools.html">Schools</a><a href="calendar.html">Calendar</a><a href="tournaments.html">Tournaments</a><a href="divisions.html">Divisions</a><a href="resources.html">Information</a></nav>
+    <a class="staff-link" href="admin.html">Staff sign-in</a>
+  </div></header>
+  <main id="main">
+    <section class="intro">
+      <div class="wrap">
+        <h1>Schedule Committee builder</h1>
+        <p>Local preview with fictional Girls Varsity Tennis games.</p>
+      </div>
+    </section>
+    <div class="wrap section committee-workspace" id="committee-preview">
+      <div class="actions" role="group" aria-label="Schedule view">
+        <button class="button dark" type="button" id="view-committee" aria-pressed="true">Committee schedule</button>
+        <button class="button secondary" type="button" id="view-school" aria-pressed="false">AD calendar</button>
+        <button class="button secondary" type="button" id="view-public" aria-pressed="false">Public school calendar</button>
+      </div>
+      <section class="panel" id="committee-panel" aria-labelledby="committee-title">
+        <h2 id="committee-title">Required divisional games</h2>
+        <form id="committee-game-form" class="filters">
+          <label>Date <input name="date" type="date" required></label>
+          <div class="committee-field"><label for="committee-home">Home school</label><select id="committee-home" name="home" required></select></div>
+          <div class="committee-field"><label for="committee-away">Away school</label><select id="committee-away" name="away" required></select></div>
+          <button class="button secondary" type="submit" id="committee-add">Add game</button>
+          <button class="button secondary" type="button" id="committee-cancel-edit" hidden>Cancel edit</button>
+        </form>
+        <ul class="committee-games" id="committee-games" aria-label="Required divisional games"></ul>
+        <div class="actions">
+          <button class="button primary" type="button" id="committee-release">Release to school calendars</button>
+        </div>
+      </section>
+      <section class="panel" id="school-panel" aria-labelledby="school-title" hidden>
+        <h2 id="school-title">AD calendar</h2>
+        <div class="filters">
+          <div class="committee-field"><label for="calendar-school">School</label><select id="calendar-school"></select></div>
+        </div>
+        <p id="school-empty">Released division games will appear here.</p>
+        <ul class="committee-games" id="school-games" aria-label="School calendar games" hidden></ul>
+      </section>
+      <p id="committee-status" role="status"></p>
+    </div>
+    <dialog class="game-details committee-details" id="committee-details" aria-labelledby="committee-details-title">
+      <h2 id="committee-details-title">Game details</h2>
+      <p id="committee-details-game"></p>
+      <form id="committee-details-form">
+        <div class="filters">
+          <label>Start time <input type="time" name="time" required></label>
+          <label>Location <input type="text" name="location" maxlength="160" required></label>
+        </div>
+        <p id="committee-details-error" role="alert"></p>
+        <div class="actions">
+          <button class="button primary" type="submit">Save details</button>
+          <button class="button secondary" type="button" id="committee-details-close">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics</span></div></footer>
+</body>
+</html>
