@@ -53,3 +53,25 @@ test('Reports is its own staff tab, and its PDF opens in a new tab', () => {
   assert.match(source, /orientation: landscape \? 'landscape' : 'portrait'/);
   assert.match(read('js/staff-schedule.js'), /reportsTab\.hidden = !canEdit;/);
 });
+
+test('a report note holds the game notes, and the bus notes when transportation is included', () => {
+  const game = JSON.stringify({ notes: 'Senior Night  - arrive early', transportation: { notes: 'Two buses' } });
+  assert.equal(run('reportNote(' + game + ')'), 'Senior Night - arrive early');
+  assert.equal(run('reportNote(' + game + ', true)'), 'Senior Night - arrive early · Bus: Two buses');
+  assert.equal(run('reportNote({ notes: "VS/JV 2 quarters" })'), '', 'imported format text is left out');
+  assert.equal(run('reportNote({ notes: "Varsity first · VS/JV 2 quarters" })'), 'Varsity first');
+  assert.equal(run('reportNote({ notes: null })'), '');
+});
+
+test('the PDF puts a game’s note on a full-width line under it, in the same shade', () => {
+  const body = run('reportPdfBody([["Mon", "A"], ["Tue", "B"], ["Wed", "C"]], ["", "Senior Night", ""], 2)');
+  assert.equal(body.length, 4, 'three games and one note');
+  assert.deepEqual(body[2], [{ content: 'Note: Senior Night', colSpan: 2,
+    styles: { fillColor: [244, 246, 248], fontStyle: 'italic', textColor: [55, 65, 75], cellPadding: { top: 0, right: 4.5, bottom: 5, left: 4.5 },
+      lineWidth: { top: 0, right: 0.5, bottom: 0.5, left: 0.5 } } }]);
+  assert.equal(body[1][0].styles.lineWidth.bottom, 0, 'no rule between a game and its note');
+  assert.equal(body[0][0].styles.lineWidth, undefined);
+  assert.deepEqual(body[1][0].styles.fillColor, body[2][0].styles.fillColor, 'the note shares its game’s shade');
+  assert.deepEqual(body[0][0].styles.fillColor, [255, 255, 255]);
+  assert.deepEqual(body[3][0].styles.fillColor, [255, 255, 255], 'shading alternates by game, not by row');
+});

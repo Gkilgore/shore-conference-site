@@ -132,7 +132,9 @@ if (showTeams) {
       id:'eeeeeeee-0000-4000-8000-0000000000' + String(index).padStart(2, '0'), revision:1, school_id:'shore-regional', team_id:soccer.id,
       game_date:fallYear + '-' + day, start_time:time + ':00', home_away:side,
       opponent_school_id:['colts-neck','marlboro'].includes(slug) ? slug : null, opponent_name:['colts-neck','marlboro'].includes(slug) ? null : name,
-      location:side === 'Home' ? home : name + ' High School', status:'Scheduled', notes:null, game_type:type,
+      location:side === 'Home' ? home : name + ' High School', status:'Scheduled', game_type:type,
+      // Two games carry notes, for the Reports PDF.
+      notes:day === '09-25' ? 'Senior Night: seniors and families on the field at 11:30 AM' : day === '10-09' ? 'JV plays first at 10:00 AM; varsity follows' : null,
       teams:{sport:'Soccer',gender:'Girls',level:'Varsity',season:'Fall'}, transportation:null }));
   previewGames.push(...fall);
   previewGroups.push({team_id:soccer.id, season_year:fallYear, sport:'Soccer', gender:'Girls', level:'Varsity', season:'Fall', token:'t-sr',

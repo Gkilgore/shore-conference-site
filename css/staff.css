@@ -1315,7 +1315,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .report-table th { position: sticky; top: 0; padding: 0.5rem 0.6rem; background: var(--school-color); color: var(--school-ink); text-align: left; white-space: nowrap; }
 .report-table td { padding: 0.45rem 0.6rem; border-top: 1px solid var(--steel); vertical-align: top; }
-.report-table tbody tr:nth-child(even) td { background: var(--paper); }
+.report-table tbody tr.is-shaded td, .bus-table tbody tr:nth-child(even) td { background: var(--paper); }
+/* A game's notes, on a line under it in the report (and its PDF). */
+.report-table tr.has-note td { padding-bottom: 0.15rem; }
+.report-table tr.report-note td { padding-top: 0; border-top: 0; font-style: italic; font-weight: 500; color: var(--muted); white-space: normal; }
 .report-table td:first-child { white-space: nowrap; font-weight: 700; }
 .report-table td:nth-child(2) { white-space: nowrap; }
 
