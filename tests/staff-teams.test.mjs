@@ -29,7 +29,7 @@ function descendants(element) {
 
 // years: the yearly team lists ({ team_id, season_year } rows). Leave it out for a database without them.
 // starts: seasons already started, as "Fall|2026"; by default every season and year in years.
-function mount({ records = [], games = [], groups = [], years = null, starts = null } = {}) {
+function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map() } = {}) {
   const started = new Set(starts ?? (years ?? []).map(row => records.find(team => team.id === row.team_id)?.season + '|' + row.season_year));
   const elements = new Map();
   const document = {
@@ -134,7 +134,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     currentSchool: () => ({ slug: 'marlboro' }),
     games: () => games,
     groups: () => groups,
-    states: () => ({ map: new Map() }),
+    states: () => ({ map: pending }),
     links: () => new Map(),
     coaches: () => null,
     schoolName: () => '',
@@ -461,4 +461,58 @@ test('Post season stays hidden when every team in the season is posted, or has n
   await app.controller.load();
   showSeason(app, 'Fall');
   assert.equal(app.document.getElementById('team-post-season').hidden, true);
+});
+
+// The team page says once whether the season is posted, instead of tagging every game.
+function seasonTeam(published, pendingCount) {
+  const { schoolYear } = staffNow();
+  const team = { id: 'gvs', school_id: 'shore-regional', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  const games = ['09-02', '09-10', '09-14'].map((day, index) => ({ id: 'g' + index, team_id: 'gvs', game_date: schoolYear + '-' + day,
+    start_time: '15:45:00', home_away: index % 2 ? 'Home' : 'Away', opponent_name: 'Opponent ' + index, location: 'Field',
+    status: 'Scheduled', game_type: 'Game', teams: team }));
+  const groups = [{ team_id: 'gvs', season_year: schoolYear, season: 'Fall', sport: 'Soccer', gender: 'Girls', level: 'Varsity',
+    published_at: published ? '2026-08-01T12:00:00Z' : null, pending_count: pendingCount, games: [] }];
+  return { schoolYear, team, games, groups };
+}
+// All text in an element, including plain strings appended beside child elements.
+const textOf = element => (element.textContent ?? '') + ' ' + element.children.map(child => typeof child === 'string' ? child : textOf(child)).join(' ');
+const pageText = app => textOf(teamPage(app));
+const pageTags = app => descendants(teamPage(app)).filter(item => /staff-tag/.test(item.className ?? '')).map(item => item.textContent);
+
+test('an unposted season shows one banner with Post schedule, and no tag on each game', async () => {
+  const { schoolYear, team, games, groups } = seasonTeam(false, 3);
+  const app = mount({ records: [team], games, groups, pending: new Map(games.map(game => [game.id, 'Draft'])) });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  openRow(app, 'Girls Varsity Soccer');
+  const banner = descendants(teamPage(app)).find(item => /team-post-banner/.test(item.className ?? ''));
+  assert.ok(banner);
+  assert.match(textOf(banner), new RegExp('Fall ' + schoolYear + ' isn’t posted yet\\.'));
+  assert.match(textOf(banner), /Families can’t see these 3 games\./);
+  assert.ok(findButton(banner, 'Post schedule'));
+  assert.deepEqual(pageTags(app), [], 'no Not posted tag on each game');
+  assert.equal(findButton(teamPage(app), 'Take down…'), undefined);
+});
+
+test('a posted season with a few edits names how many, and marks only those games', async () => {
+  const { team, games, groups } = seasonTeam(true, 2);
+  const app = mount({ records: [team], games, groups, pending: new Map([['g0', 'Changed'], ['g2', 'Draft']]) });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  openRow(app, 'Girls Varsity Soccer');
+  assert.match(pageText(app), /2 changes aren’t posted yet\./);
+  assert.ok(findButton(teamPage(app), 'Post changes'));
+  assert.deepEqual(plain(pageTags(app)), ['Changed', 'New']);
+  assert.ok(findButton(teamPage(app), 'Take down…'));
+});
+
+test('a posted season shows a quiet Posted line and no banner', async () => {
+  const { team, games, groups } = seasonTeam(true, 0);
+  const app = mount({ records: [team], games, groups });
+  await app.controller.load();
+  showSeason(app, 'Fall');
+  openRow(app, 'Girls Varsity Soccer');
+  assert.ok(!descendants(teamPage(app)).some(item => /team-post-banner/.test(item.className ?? '')));
+  assert.match(pageText(app), /✓ Posted/);
+  assert.equal(findButton(teamPage(app), 'Post schedule'), undefined);
 });
