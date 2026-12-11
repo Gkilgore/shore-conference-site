@@ -117,11 +117,32 @@ if (showTeams) {
   const tennis = listedTeams.find(team => team.sport === 'Tennis');
   previewGames.push({...sampleGame, id:'cccccccc-0000-4000-8000-000000000001', team_id:tennis.id,
     game_date:(sampleDate.getFullYear() + 1) + '-09-10', teams:{sport:'Tennis',gender:'Girls',level:'JV',season:'Fall'}});
+  // A real-shaped season that is saved but not posted: Shore Regional Girls Varsity Soccer, next fall, 18 games
+  // (two scrimmages first), as an AD enters it from the scheduling meeting.
+  const soccer = {id:'dddddddd-0000-4000-8000-000000000001', school_id:'shore-regional', sport:'Soccer', gender:'Girls', level:'Varsity', season:'Fall'};
+  listedTeams.push(soccer);
+  const fallYear = sampleDate.getFullYear() + 1, home = 'Feeney Turf Field - Shore Regional High School';
+  const fall = [['08-24','10:00','Home','neptune','Neptune','Scrimmage'], ['08-28','10:00','Home',null,'Rumson-Fair Haven Regional','Scrimmage'],
+    ['08-31','10:00','Home',null,'Holmdel'], ['09-02','15:45','Away','colts-neck','Colts Neck'], ['09-10','15:45','Home',null,'Central Regional'],
+    ['09-14','15:45','Away',null,'Red Bank Regional'], ['09-16','15:45','Away',null,'Matawan Regional'], ['09-18','10:00','Away',null,'Ocean Township'],
+    ['09-20','16:00','Home',null,'Monmouth Regional'], ['09-22','15:45','Away',null,'Saint Rose'], ['09-25','12:00','Home',null,'Jackson Township'],
+    ['09-28','15:45','Away',null,'Wall Township'], ['09-30','15:45','Home',null,'Raritan'], ['10-04','15:45','Home',null,'Lacey Township'],
+    ['10-06','15:45','Home','marlboro','Marlboro'], ['10-09','10:00','Away',null,'Long Branch'], ['10-12','15:45','Away',null,'Barnegat'],
+    ['10-21','16:00','Home',null,'Manchester Township']].map(([day, time, side, slug, name, type = 'Game'], index) => ({
+      id:'eeeeeeee-0000-4000-8000-0000000000' + String(index).padStart(2, '0'), revision:1, school_id:'shore-regional', team_id:soccer.id,
+      game_date:fallYear + '-' + day, start_time:time + ':00', home_away:side,
+      opponent_school_id:['colts-neck','marlboro'].includes(slug) ? slug : null, opponent_name:['colts-neck','marlboro'].includes(slug) ? null : name,
+      location:side === 'Home' ? home : name + ' High School', status:'Scheduled', notes:null, game_type:type,
+      teams:{sport:'Soccer',gender:'Girls',level:'Varsity',season:'Fall'}, transportation:null }));
+  previewGames.push(...fall);
+  previewGroups.push({team_id:soccer.id, season_year:fallYear, sport:'Soccer', gender:'Girls', level:'Varsity', season:'Fall', token:'t-sr',
+    published_at:null, pending_count:fall.length, games:fall.map(game => ({id:game.id, draft:game, published:null}))});
 }
 // Yearly team lists: every listed team runs this school year; next year is started by copying, as the database does.
 const previewNow = new Date();
 const previewSchoolYear = previewNow.getMonth() >= 6 ? previewNow.getFullYear() : previewNow.getFullYear() - 1;
 const teamSeasonRows = listedTeams.map(team => ({team_id:team.id, season_year:team.season === 'Spring' ? previewSchoolYear + 1 : previewSchoolYear}));
+if (showTeams) teamSeasonRows.push({team_id:'dddddddd-0000-4000-8000-000000000001', season_year:sampleDate.getFullYear() + 1});
 const seasonStarts = new Set();
 const saveCalls = [];
 let uploadCount = 0;
@@ -311,8 +332,13 @@ check('a team page lists its games one per row, earliest first', teamGameList &&
   getComputedStyle(teamGameList).gridTemplateColumns.split(' ').length === 1 &&
   teamGameDates.join() === [...teamGameDates].sort().join() &&
   teamGameList.querySelector('li .team-game-when') && teamGameList.querySelector('li .team-game-venue'));
-check('a team’s name and opponents don’t repeat words', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
-  ![...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].some(item => /^(vs\.?|at|@)\s/i.test(item.textContent)));
+check('a team’s name and opponents don’t repeat words, with one vs. or @ each', !/(Girls|Boys) \w+ \1 /.test(get('team-title').textContent) &&
+  [...(teamGameList?.querySelectorAll('.team-game-opponent') ?? [])].every(item =>
+    /^(vs\. |@ )/.test(item.textContent) && !/^(vs\.|@) (vs\.?|at|@)\s/i.test(item.textContent)));
+check('a team’s games read vs. for home and @ for away', [...(teamGameList?.querySelectorAll('li') ?? [])].every(row =>
+  !row.querySelector('.team-game-opponent') ||
+  (row.querySelector('.home-away-badge.is-home') ? /^vs\. /.test(row.querySelector('.team-game-opponent').textContent)
+    : /^@ /.test(row.querySelector('.team-game-opponent').textContent))));
 check('a team page offers Add game, Import schedule and Copy schedule, and hides Add a team', Boolean(teamImport) &&
   ['Add game', 'Copy schedule'].every(text => [...get('team-detail').querySelectorAll('button')].some(item => item.textContent === text)) &&
   get('team-add-toggle').hidden);

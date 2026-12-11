@@ -1,12 +1,13 @@
 // Builds school directories, logo backdrops and upcoming-game previews.
 // Sport names are normalized here so public pages share one small icon set.
-const sportIconNames = new Set(['football', 'basketball', 'baseball', 'soccer', 'lacrosse', 'wrestling', 'track', 'swimming', 'volleyball', 'tennis', 'hockey', 'golf']);
+const sportIconNames = new Set(['football', 'basketball', 'baseball', 'soccer', 'lacrosse', 'wrestling', 'track', 'swimming', 'volleyball', 'tennis', 'hockey', 'golf', 'fieldhockey', 'gymnastics', 'bowling', 'cheer', 'fencing']);
 function sportIconName(sport) {
   const name = String(sport || '').toLowerCase();
-  if (name.includes('field hockey') || name.includes('ice hockey')) return 'hockey';
+  if (name.includes('field hockey')) return 'fieldhockey';
+  if (name.includes('ice hockey')) return 'hockey';
   if (name.includes('cross country') || name.includes('track')) return 'track';
   if (name.includes('softball')) return 'baseball';
-  if (name.includes('bowling')) return null;
+  if (name.includes('cheer')) return 'cheer';
   for (const icon of sportIconNames) if (name.includes(icon)) return icon;
   return null;
 }

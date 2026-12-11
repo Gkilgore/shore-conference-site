@@ -32,27 +32,69 @@ function schoolCoverageAnchor(coverage, teamName) {
   return link;
 }
 
+// The team's division, read from the division lists (and any realignment the conference office has published),
+// so a change to the lists shows here with no edit to this page. Nothing is shown when the lists don't place the team.
+function schoolTeamDivision(school, sport, year) {
+  if (typeof teamDivision !== 'function' || typeof shoreConferenceResources === 'undefined') return null;
+  try {
+    const result = teamDivision({ school: school.school_id, sport: sport.sport, gender: sport.gender, level: 'Varsity', date: year + '-09-01' });
+    if (result.state !== 'assigned') return null;
+    const key = typeof divisionListKey === 'function' ? divisionListKey(result.list) : '';
+    return { name: result.division,
+      href: key ? 'divisions.html?team=' + encodeURIComponent(key) + '&division=' + encodeURIComponent(result.division) : 'divisions.html' };
+  } catch {
+    return null;
+  }
+}
+
 function renderSchoolSports(directory, teams, school, year, sample) {
   const groups = [];
   for (const season of seasonOrder) {
     const listed = teams.filter(({ sport }) => sport.season === season);
     if (!listed.length) continue;
+    const group = document.createElement('section');
+    group.className = 'team-season';
     const heading = document.createElement('h3');
     heading.textContent = season;
     const list = document.createElement('ul');
-    list.className = 'doc-list';
+    list.className = 'team-tiles';
     for (const { sport, offering } of listed) {
       const row = document.createElement('li');
       const link = document.createElement('a');
       const name = [sport.gender, sport.sport].filter(Boolean).join(' ');
-      link.textContent = name;
+      link.className = 'team-tile-name';
+      const icon = typeof createSportIcon === 'function' ? createSportIcon(sport.sport) : null;
+      if (icon) link.append(icon);
+      else {
+        const initial = document.createElement('span');
+        initial.className = 'sport-icon';
+        initial.setAttribute('aria-hidden', 'true');
+        initial.textContent = sport.sport.charAt(0);
+        link.append(initial);
+      }
+      link.append(name);
       link.href = schoolSportAddress(school.school_id, year, sport.sport_key, sample);
       row.append(link);
       const coverage = njcomCoverageLink(school, sport, offering, year);
-      if (coverage) row.append(schoolCoverageAnchor(coverage, name));
+      if (coverage) {
+        const news = schoolCoverageAnchor(coverage, name);
+        news.className = 'button secondary team-tile-news';
+        row.append(news);
+      }
+      const division = schoolTeamDivision(school, sport, year);
+      if (division) {
+        const tag = document.createElement('a');
+        tag.className = 'team-tile-division';
+        tag.href = division.href;
+        const label = document.createElement('span');
+        label.textContent = 'Division';
+        tag.append(label, division.name);
+        row.append(tag);
+      }
       list.append(row);
     }
-    groups.push(heading, list);
+    group.append(heading, list);
+    groups.push(group);
   }
   directory.replaceChildren(...groups);
   if (!groups.length) directory.textContent = 'No sports listed for this school year.';
@@ -100,10 +142,13 @@ async function startSchoolCoverage(schoolId, { sample }) {
       label.textContent = 'Coverage';
       const link = schoolCoverageAnchor(coverage, [team.sport.gender, team.sport.sport].filter(Boolean).join(' '));
       link.id = 'njcom-selected-link';
+      link.className = 'button secondary';
       selected.append(label, link);
     }
   }
   window.addEventListener('shore:calendar-view', ({ detail }) => { view = detail; draw(); });
+  // The conference office's published division changes arrive after the page loads; redraw the team rows with them.
+  window.addEventListener('shore:divisions-updated', () => { lastYear = undefined; draw(); });
   mappings = await loadNjcomMappings(schoolId, { sample });
   if (!mappings?.school || mappings.school.school_id !== schoolId) return null;
   const home = njcomSchoolUrl(mappings.school);
@@ -115,7 +160,6 @@ async function startSchoolCoverage(schoolId, { sample }) {
   const requested = schoolSportsForYear(mappings, year, currentYear).find(({ sport }) => sport.sport_key === query.get('team'));
   view ??= requested?.sport;
   section.hidden = !mappings.offerings.some(row => row.school_id === schoolId && row.offered);
-  if (location.hash === '#school-sports') section.open = true;
   select.addEventListener('change', () => {
     const nextYear = Number(select.value);
     const team = schoolSportInView(schoolSportsForYear(mappings, nextYear, currentYear), view);

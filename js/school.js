@@ -65,6 +65,7 @@ if (school) {
   // The school's live stream page, when its AD has saved one (School settings → Live Stream Link). The button stays
   // hidden if nothing is saved or the link can't load; the saved link is checked again before it is shown.
   showLiveStream(schoolSlug);
+  if (typeof loadSchoolInfo === 'function') loadSchoolInfo(schoolSlug, { sample });
   const coverage = typeof startSchoolCoverage === 'function'
     ? startSchoolCoverage(schoolSlug, { sample }).catch(() => null) : null;
   // The division line follows the calendar's team, and redraws if the conference office's changes arrive later.

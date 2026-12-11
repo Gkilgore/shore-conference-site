@@ -152,7 +152,9 @@ test('social account loading reads every page and does not return a partial resu
 test('the social sections sit directly beneath the upcoming games and load no platform script up front', () => {
   for (const page of ['school.html', 'index.html']) {
     const html = read(page);
-    assert.match(html, /id="upcoming"><\/ul>\s*<\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>/, page);
+    // The school page keeps social media on its own tab; Home puts it right under the upcoming games.
+    if (page === 'school.html') assert.match(html, /data-panel="social" hidden>\s*<section id="social"[^>]*\shidden>/, page);
+    else assert.match(html, /id="upcoming"><\/ul>\s*<\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>/, page);
     assert.ok(html.indexOf('js/social-links.js') < html.indexOf('js/social.js'), page);
     assert.doesNotMatch(html, /instagram\.com|facebook\.net|platform\.twitter\.com/, page);
   }
