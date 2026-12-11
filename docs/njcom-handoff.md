@@ -1,7 +1,18 @@
 # NJ.com work: pickup note (updated 2026-12-11)
 
-Branch: `feature/njcom-school-coverage` (pushed). The pull request is not open yet because `gh` is not signed in. Open it from
-<https://github.com/Gkilgore/shore-conference-site/compare/main...feature/njcom-school-coverage>.
+Merged into `main` on 2026-12-11 (from `feature/njcom-school-coverage`).
+
+## At work: start here
+
+Home is blocked by NJ.com, so the tournament bracket IDs get collected from work, which is on a different connection.
+
+1. `git pull` on `main`, or clone `https://github.com/Gkilgore/shore-conference-site` (Node 20 or newer, no npm install).
+2. From the repo folder: `node tools/njcom-brackets.mjs .`
+   It reads one NJ.com bracket list per tournament sport and season (about 100 pages, 1.5 s apart). It waits on its own
+   if NJ.com says to slow down, and a rerun skips pages it already has (`brackets/`).
+3. It writes `brackets.json`. Tell Claude: "apply brackets.json to data/sport-pages.js per docs/njcom-handoff.md".
+   Claude needs only that file. Don't commit `brackets/` or `brackets.json`.
+4. Quick check after: open a sport page (e.g. `sport.html?sport=girls-soccer`) and press Live bracket on a past season.
 
 ## Done
 

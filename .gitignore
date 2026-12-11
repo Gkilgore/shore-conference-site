@@ -4,3 +4,7 @@
 # Local editor settings and screenshots from design reviews; not site files.
 .claude/
 artifacts/
+
+# NJ.com bracket lookup output (tools/njcom-brackets.mjs)
+brackets/
+brackets.json
