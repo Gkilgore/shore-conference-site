@@ -145,9 +145,21 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
     const headRow = table.createTHead().insertRow();
     for (const name of head) headRow.append(Object.assign(document.createElement('th'), { scope: 'col', textContent: name }));
     const body = table.createTBody();
-    for (const row of reportRows(shown, picked.includeOff)) {
+    const notes = shown.map(game => reportNote(game, transport()));
+    for (const [index, row] of reportRows(shown, picked.includeOff).entries()) {
       const line = body.insertRow();
+      // Every other game is shaded; its note row shares the shade.
+      const shade = index % 2 ? ' is-shaded' : '';
+      line.className = shade.trim();
       for (const value of row) line.insertCell().textContent = value;
+      // A game's notes on a full-width line under it, as in the PDF.
+      if (!notes[index]) continue;
+      line.className = ('has-note' + shade).trim();
+      const note = body.insertRow();
+      note.className = 'report-note' + shade;
+      const cell = note.insertCell();
+      cell.colSpan = head.length;
+      cell.textContent = 'Note: ' + notes[index];
     }
     if (!shown.length) {
       const cell = body.insertRow().insertCell();
@@ -214,6 +226,7 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
       const slug = currentSchool()?.slug;
       const school = typeof shoreSchools !== 'undefined' ? shoreSchools[slug] : null;
       const result = await downloadReportPdf({ tab, title: get('report-title').textContent, rows: reportRows(shown, picked.includeOff),
+        notes: shown.map(game => reportNote(game, transport())),
         head: [...preview.querySelectorAll('thead th')].map(cell => cell.textContent), landscape: transport(),
         logo: school?.logo ?? 'assets/logos/shore-conference.svg',
         color: school?.color ?? '#00263e', ink: school && typeof readableInk === 'function' ? readableInk(school.color) : '#ffffff' });
@@ -236,9 +249,33 @@ function startStaffReports({ games, currentSchool, schoolName = () => '', canEdi
   };
 }
 
+// What a report says under a game: its game notes, and its bus notes when transportation is included.
+// Imported schedule-format text ("VS/JV 2 quarters") is left out, as on the public calendar.
+function reportNote(game, withBus = false) {
+  const notes = String(game?.notes ?? '').replace(/(?:^|\s*·\s*)VS\/JV\s+\d+\s+quarters?\s*$/i, '').trim();
+  const bus = withBus ? String(game?.transportation?.notes ?? '').trim() : '';
+  return [notes, bus && 'Bus: ' + bus].filter(Boolean).join(' · ').replace(/\s+/g, ' ');
+}
+
+// The PDF table's rows: each game, then its note (if any) across every column. A game and its note share one
+// shade, alternating by game, so the note reads as part of the game above it.
+function reportPdfBody(rows, notes = [], width = rows[0]?.length ?? 1) {
+  return rows.flatMap((row, index) => {
+    const fillColor = index % 2 ? [244, 246, 248] : [255, 255, 255];
+    // No rule between a game and its note, so the two read as one entry.
+    const open = { top: 0.5, right: 0.5, bottom: 0, left: 0.5 };
+    const game = row.map(content => ({ content, styles: notes[index] ? { fillColor, lineWidth: open } : { fillColor } }));
+    if (!notes[index]) return [game];
+    return [game, [{ content: 'Note: ' + notes[index], colSpan: width,
+      styles: { fillColor, fontStyle: 'italic', textColor: [55, 65, 75], cellPadding: { top: 0, right: 4.5, bottom: 5, left: 4.5 },
+        lineWidth: { top: 0, right: 0.5, bottom: 0.5, left: 0.5 } } }]];
+  });
+}
+
 // Draws the report PDF and opens it in the tab passed in (or downloads it when there is none). Returns 'opened' or
-// 'downloaded'. Uses the PDF library and logo helper from js/schedule-pdf.js.
-async function downloadReportPdf({ tab = null, title, head, rows, landscape = false, logo = '', color = '#00263e', ink = '#ffffff' }) {
+// 'downloaded'. Uses the PDF library and logo helper from js/schedule-pdf.js. `notes` (one per row, '' for none)
+// puts each game's notes on a line under it.
+async function downloadReportPdf({ tab = null, title, head, rows, notes = [], landscape = false, logo = '', color = '#00263e', ink = '#ffffff' }) {
   const [picture] = await Promise.all([schedulePdfLogo(logo), loadSchedulePdfLibrary()]);
   const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter', orientation: landscape ? 'landscape' : 'portrait' });
   const margin = 36;
@@ -267,11 +304,10 @@ async function downloadReportPdf({ tab = null, title, head, rows, landscape = fa
   doc.autoTable({
     startY: headerBottom + 14,
     margin: { left: margin, right: margin, bottom: margin + 8 },
-    head: [head], body: rows,
+    head: [head], body: reportPdfBody(rows, notes, head.length),
     styles: { font: 'helvetica', fontSize: landscape ? 8.5 : 9, cellPadding: 4.5, textColor: [20, 30, 40], lineColor: [205, 212, 220],
       lineWidth: 0.5, overflow: 'linebreak', valign: 'top' },
     headStyles: { fillColor: color, textColor: ink, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [244, 246, 248] },
     columnStyles: Object.fromEntries(head.map((name, index) => [index, narrow[name] ? { cellWidth: narrow[name] } : {}])
       .concat([[head.indexOf('Home/Away'), { cellWidth: 66, fontStyle: 'bold' }]])),
     didDrawPage: () => {
