@@ -280,7 +280,9 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   }
 
   // One row per game, in date order: date, day and time, Home/Away, opponent (with any tags), venue, Edit.
-  function gameRow(game, reason) {
+  // seasonUnposted: the whole season isn't public yet, which the banner above the schedule says once, so the
+  // rows carry no per-game tag. On a posted schedule only the games with unposted changes are marked.
+  function gameRow(game, reason, seasonUnposted = false) {
     const row = node('li', undefined, game.home_away === 'Away' ? 'is-away' : '');
     const date = node('time', shortDate.format(when(game)));
     date.dateTime = game.game_date;
@@ -293,7 +295,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const title = node('strong', opponentName(game), 'team-game-opponent');
     if (game.game_type === 'Scrimmage') title.append(' ', node('span', 'Scrimmage', 'scrimmage-tag'));
     const state = states().map.get(game.id);
-    if (state) title.append(' ', node('span', state === 'Draft' ? 'Not posted' : 'Change not posted', 'staff-tag'));
+    if (state && !seasonUnposted) title.append(' ', node('span', state === 'Draft' ? 'New' : 'Changed', 'staff-tag is-pending'));
     if (game.status !== 'Scheduled') title.append(' ', node('span', game.status, 'staff-tag is-' + game.status.toLowerCase()));
     const venue = node('span', game.location || '', 'team-game-venue');
     const edit = button('Edit', 'secondary', () => openGame(game));
@@ -309,7 +311,6 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   }
 
   function renderDetail(team) {
-    const state = publishState(team);
     const group = team.group;
     const back = button('← All teams', 'secondary', () => {
       const key = selected;
@@ -323,25 +324,34 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const heading = node('h4', team.label, 'team-heading');
     heading.id = 'team-title';
     heading.tabIndex = -1;
-    const stateLine = node('p', undefined, 'team-state');
-    if (state.text) stateLine.append(node('span', state.text, 'team-tag ' + state.tone));
-    if (group && !group.published_at) stateLine.append(' Families can’t see this schedule yet.');
-    else if (group?.pending_count) stateLine.append(' Families still see the earlier version.');
+    // One posting status for the whole season, above the schedule: a yellow banner with Post schedule when families
+    // can't see it (or some changes), a quiet line when it's posted.
+    const term = staffTeamSeasonLabel(team.season, team.season_year);
+    const seasonUnposted = Boolean(group && !group.published_at);
+    const gameCount = team.games.length === 1 ? '1 game' : team.games.length + ' games';
+    const stateLine = node('div', undefined, 'team-state');
+    if (seasonUnposted || group?.pending_count) {
+      stateLine.classList.add('team-post-banner');
+      const words = node('p');
+      words.append(node('strong', seasonUnposted ? term + ' isn’t posted yet.'
+        : group.pending_count + (group.pending_count === 1 ? ' change isn’t' : ' changes aren’t') + ' posted yet.'),
+      ' ', seasonUnposted ? 'Families can’t see ' + (team.games.length === 1 ? 'this game' : 'these ' + gameCount) + '.'
+        : 'Families still see the earlier version. The changed games are marked below.');
+      const publish = button(seasonUnposted ? 'Post schedule' : 'Post changes', 'primary', () => reviewTeam(team.key));
+      publish.id = 'team-post-schedule';
+      stateLine.append(words, publish);
+    } else if (group?.published_at) {
+      stateLine.append(node('span', '✓ Posted', 'team-posted-line'), ' Families can see this schedule.');
+    }
     const actions = node('div', undefined, 'actions');
     actions.append(button('Add game', 'primary', () => addGame(team)));
     // Season setup for this one team: its whole schedule from a CSV or PDF, or copied from another team.
     actions.append(button('Import schedule', 'secondary', () => importFor(team)));
     actions.append(button('Copy schedule', 'secondary', () => copyFor(team)));
-    if (group) {
-      const publish = button('Post schedule', 'secondary', () => reviewTeam(team.key));
-      publish.disabled = Boolean(group.published_at && !group.pending_count);
-      actions.append(publish);
-      if (group.published_at) actions.append(button('Take down…', 'secondary', () => unpublishTeam(team.key)));
-    }
+    if (group?.published_at) actions.append(button('Take down…', 'secondary', () => unpublishTeam(team.key)));
     if (team.id) {
       // With yearly lists, a team leaves this year only; other years keep it. Without them, the whole team goes.
       const yearly = Boolean(teamYears);
-      const term = staffTeamSeasonLabel(team.season, team.season_year);
       const removeLabel = yearly ? 'Remove from ' + term : 'Remove team';
       const remove = button(removeLabel, 'secondary', () => {
         if (remove.disabled) return;
@@ -374,7 +384,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const misses = unmatched(team);
     if (misses.length) {
       const games = node('ul', undefined, 'game-list staff-attention team-games');
-      games.append(...misses.map(game => gameRow(game, links().get(game.id).reason)));
+      games.append(...misses.map(game => gameRow(game, links().get(game.id).reason, seasonUnposted)));
       parts.push(section('Not matched with the other school',
         node('p', 'These aren’t on the conference calendar yet. Fix the detail shown, or ask the other school to fix theirs.', 'staff-hint'), games));
     }
@@ -382,7 +392,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const schedule = node('ul', undefined, 'game-list staff-attention team-games');
     // Earliest game first, by date and then start time (a game with no time yet sorts first that day).
     const byDate = [...team.games].sort((a, b) => (a.game_date + (a.start_time ?? '')).localeCompare(b.game_date + (b.start_time ?? '')));
-    schedule.append(...(byDate.length ? byDate.map(game => gameRow(game))
+    schedule.append(...(byDate.length ? byDate.map(game => gameRow(game, undefined, seasonUnposted))
       : [node('li', 'No games yet.', 'staff-empty')]));
     parts.push(section('Schedule', schedule));
 
