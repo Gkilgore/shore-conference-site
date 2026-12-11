@@ -21,7 +21,7 @@ A tri-meet, a quad wrestling match or a tri-scrimmage is one game with more than
 
 ## Showing
 
-- **Wording:** at home, "vs. Holmdel, Marlboro & Wall"; away, the host first, "@ Holmdel (with Marlboro & Wall)".
+- **Wording:** at home, "vs. Holmdel, Marlboro & Wall"; away, the host first, "@ Holmdel (with Marlboro & Wall)". On list rows, the pop-up, team pages and the staff schedule list, an away meet shows the host on the matchup line and a small "with Marlboro & Wall" line under it (`splitWithTeams` in `js/calendar.js`, class `game-with`).
 - **Staff:** the schedule list and calendar, team pages, Reports, the bus sheet and their PDFs, the editor heading and transportation emails. The helpers are `extraOpponentNames`, `joinTeamNames` and `matchupOpponents` in `js/staff-opponent-search.js`.
 - **Public calendar service:** event titles name every team, and `event.schools` includes them. The conference calendar lists a meet once, under the host. It pairs with any visiting school's entry, and every visitor's entry for it is folded in.
 - **Website:** list rows, month squares and the pop-up use those titles.

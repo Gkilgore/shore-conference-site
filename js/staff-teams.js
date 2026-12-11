@@ -298,7 +298,11 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     // "vs." for a home game and "@" for an away game, before the opponent, beside the Home/Away tag.
     const title = node('strong', undefined, 'team-game-opponent');
     if (['Home', 'Away'].includes(game.home_away)) title.append(node('span', game.home_away === 'Home' ? 'vs.' : '@', 'team-game-at'), ' ');
-    title.append(allOpponents(game));
+    // An away meet with more teams: the host here, the others on a small line below ("with Marlboro & Wall").
+    const others = typeof extraOpponentNames === 'function' ? extraOpponentNames(game, schoolName) : [];
+    if (game.home_away === 'Away' && others.length) {
+      title.append(opponentName(game), node('small', 'with ' + joinTeamNames(others), 'game-with'));
+    } else title.append(allOpponents(game));
     if (game.game_type === 'Scrimmage') title.append(' ', node('span', 'Scrimmage', 'scrimmage-tag'));
     const state = states().map.get(game.id);
     if (state && !seasonUnposted) title.append(' ', node('span', state === 'Draft' ? 'New' : 'Changed', 'staff-tag is-pending'));

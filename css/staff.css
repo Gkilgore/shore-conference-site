@@ -341,6 +341,11 @@
 .opponent-inline-add[hidden], #game-opponent-results[hidden], .extra-opponent [role="listbox"][hidden] { display: none; }
 /* Opponent, any added teams (a tri-meet, a quad) and "+ Add another team", stacked beside Venue. */
 .opponent-stack { display: grid; flex: 1 1 16rem; align-content: start; gap: 0.4rem; min-width: 0; }
+/* Venue lines up with Opponent at the top, not with the last added team. */
+#game-form .filters:has(> .opponent-stack) { align-items: start; }
+/* With teams added, Opponent ends where their boxes end (before the ×), so the right edges line up. */
+.opponent-stack > .opponent-combobox { min-width: 0; }
+.opponent-stack:has(.extra-opponent) > .opponent-combobox { margin-right: calc(2.75rem + 0.4rem); }
 .opponent-stack > p:empty { display: none; }
 .extra-opponents { display: grid; gap: 0.4rem; }
 .extra-opponents[hidden] { display: none; }
@@ -940,7 +945,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
    Columns: date, day and time, Home/Away, opponent, venue, Edit; a match problem gets its own line underneath. */
 .staff-section .game-list.team-games { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 1px; background: var(--steel); }
 .game-list.team-games li {
-  grid-template-columns: 4.75rem 5.5rem 4.25rem minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  /* The matchup gets the most room: a tri-meet names two or three teams. */
+  grid-template-columns: 4.75rem 5.5rem 4.25rem minmax(0, 1.7fr) minmax(0, 1fr) auto;
   gap: 0 1rem; align-items: center; padding-right: 0.85rem;
 }
 .game-list.team-games li > time { grid-row: auto; align-self: stretch; }

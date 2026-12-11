@@ -894,8 +894,15 @@ function startStaffSchedule(client, invite) {
         badge.className = 'home-away-badge is-' + game.home_away.toLowerCase();
         badge.textContent = game.home_away;
         const opponent = document.createElement('span');
-        opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') + matchupOpponents(game,
-          schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent', schoolNameOf);
+        const firstName = schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent';
+        const others = extraOpponentNames(game, schoolNameOf);
+        // An away meet with more teams: the host on this line, the others on a small line below.
+        if (game.home_away === 'Away' && others.length) {
+          const line = document.createElement('small');
+          line.className = 'game-with';
+          line.textContent = 'with ' + joinTeamNames(others);
+          opponent.append('at ' + firstName, line);
+        } else opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') + matchupOpponents(game, firstName, schoolNameOf);
         headline.append(team, badge, opponent);
         if (isScrimmage(game)) headline.append(createScrimmageTag());
         const pending = unpublished.get(game.id);
