@@ -27,7 +27,9 @@
   <script defer src="data/njcom-mappings.js"></script>
   <script defer src="js/njcom-links.js"></script>
   <script defer src="js/njcom-public.js"></script>
+  <script defer src="js/school-info.js"></script>
   <script defer src="js/school.js"></script>
+  <script defer src="js/school-tabs.js"></script>
   <script defer src="js/social-links.js"></script>
   <script defer src="js/social.js"></script>
   <script defer src="js/document-links.js"></script>
@@ -66,52 +68,69 @@
         </div>
       </div>
     </section>
-    <div id="school-content" class="wrap wrap-wide section">
-      <details id="school-sports" class="archive-year school-sports" hidden>
-        <summary>School sports</summary>
-        <div class="school-sports-body">
-          <div class="filters"><label>School year<select id="school-sports-year"></select></label></div>
-          <div id="school-sports-list"></div>
+    <div id="school-content" class="wrap wrap-wide section side-layout">
+      <nav class="side-tabs" id="school-tabs" aria-label="School sections">
+        <a class="side-tab" href="#info" data-tab="info">School info</a>
+        <a class="side-tab" href="#teams" data-tab="teams" data-needs="school-sports" hidden>Teams</a>
+        <a class="side-tab" href="#schedule" data-tab="schedule">Schedule</a>
+        <a class="side-tab" href="#social" data-tab="social" data-needs="social" hidden>Social media</a>
+      </nav>
+      <div class="side-panels school-panels">
+        <div class="school-panel" id="info" data-panel="info">
+          <!-- The school's photo, address and athletic director. Shown once the school has saved any of them. -->
+          <section id="school-info" class="school-info" aria-label="About the school" hidden></section>
+          <section class="school-upcoming" aria-labelledby="upcoming-title">
+            <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
+            <ul class="game-list" id="upcoming"></ul>
+          </section>
+          <!-- Shown only when the school has schedule changes; closed until a visitor opens it. -->
+          <details id="recent-updates" class="schedule-changes" hidden>
+            <summary><h2 id="school-updates-title">Schedule changes</h2> <span id="school-updates-count"></span></summary>
+            <ul id="school-updates" class="public-update-list" aria-live="polite"></ul>
+          </details>
         </div>
-      </details>
-      <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
-        <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
-        <h2 id="calendar-title">Full schedule</h2>
-      <form id="calendar-filters" class="filters" role="search" aria-label="Filter games">
-        <label>Sport<select name="sport"><option value="">All sports</option></select></label>
-        <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
-        <label>Level<select name="level"><option value="">All levels</option></select></label>
-        <label>Search<input name="search" type="search" placeholder="Team or venue"></label>
-        <button type="reset" class="button secondary">Clear filters</button>
-      </form>
-      <div id="team-info" class="team-info" hidden></div>
-      <div id="njcom-team" class="team-info" hidden></div>
-      <p id="filter-count" class="visually-hidden" role="status"></p>
-      <div id="calendar" aria-label="School schedule"></div>
-      <div class="calendar-footer">
-        <ul class="status-key" aria-label="Game status colors">
-          <li class="is-home">Home</li><li class="is-away">Away</li><li class="is-off">Postponed or canceled</li><li class="is-moved">Moved</li><li class="is-note">* New date for a moved game</li>
-        </ul>
+        <div class="school-panel" id="teams" data-panel="teams" hidden>
+          <section id="school-sports" class="school-sports" aria-labelledby="school-sports-title" hidden>
+            <div class="section-heading">
+              <div><p class="eyebrow">School year</p><h2 id="school-sports-title">Teams</h2></div>
+              <div class="filters"><label>School year<select id="school-sports-year"></select></label></div>
+            </div>
+            <div id="school-sports-list" class="school-teams"></div>
+          </section>
+        </div>
+        <div class="school-panel" id="schedule" data-panel="schedule" hidden>
+          <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
+            <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
+            <h2 id="calendar-title">Full schedule</h2>
+            <form id="calendar-filters" class="filters" role="search" aria-label="Filter games">
+              <label>Sport<select name="sport"><option value="">All sports</option></select></label>
+              <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
+              <label>Level<select name="level"><option value="">All levels</option></select></label>
+              <label>Search<input name="search" type="search" placeholder="Team or venue"></label>
+              <button type="reset" class="button secondary">Clear filters</button>
+            </form>
+            <div id="team-info" class="team-info" hidden></div>
+            <div id="njcom-team" class="team-info" hidden></div>
+            <p id="filter-count" class="visually-hidden" role="status"></p>
+            <div id="calendar" aria-label="School schedule"></div>
+            <div class="calendar-footer">
+              <ul class="status-key" aria-label="Game status colors">
+                <li class="is-home">Home</li><li class="is-away">Away</li><li class="is-off">Postponed or canceled</li><li class="is-moved">Moved</li><li class="is-note">* New date for a moved game</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+        <!-- Shown only when the school has saved a social media account. Posts load from the platform. -->
+        <div class="school-panel" id="social-panel" data-panel="social" hidden>
+          <section id="social" class="social-section" aria-labelledby="social-title" hidden>
+            <div class="section-heading"><div><p class="eyebrow">From the school’s accounts</p><h2 id="social-title">Social media</h2></div></div>
+            <div id="social-links"></div>
+            <div id="social-accounts" class="social-accounts"></div>
+            <div id="social-instagram-controls" class="social-scroll-controls" hidden></div>
+          </section>
+        </div>
       </div>
-      </section>
-      <section class="school-upcoming" aria-labelledby="upcoming-title">
-        <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
-        <ul class="game-list" id="upcoming"></ul>
-      </section>
-      <!-- Shown only when the school has saved a social media account. Posts load from the platform. -->
-      <section id="social" class="social-section" aria-labelledby="social-title" hidden>
-        <div class="section-heading"><div><p class="eyebrow">From the school’s accounts</p><h2 id="social-title">Social media</h2></div></div>
-        <div id="social-links"></div>
-        <div id="social-accounts" class="social-accounts"></div>
-        <div id="social-instagram-controls" class="social-scroll-controls" hidden></div>
-      </section>
-      <!-- Shown only when the school has schedule changes; closed until a visitor opens it. -->
-      <details id="recent-updates" class="schedule-changes" hidden>
-        <summary><h2 id="school-updates-title">Schedule changes</h2> <span id="school-updates-count"></span></summary>
-        <ul id="school-updates" class="public-update-list" aria-live="polite"></ul>
-      </details>
     </div>
-    <div class="wrap wrap-wide section"><a id="school-divisions-link" href="divisions.html">Browse division lists</a></div>
   </main>
   <footer class="site-footer"><div class="wrap wrap-wide">The Shore Conference <span>New Jersey Athletics · <a href="admin.html">Staff sign-in</a></span></div></footer>
 </body>

@@ -1018,6 +1018,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .stream-form input { min-width: 0; }
 .stream-form input[aria-invalid] { border-color: var(--red); outline: 1px solid var(--red); }
 .stream-form .actions { margin: 0; }
+.stream-form textarea { min-width: 0; }
+.info-photo-preview { display: block; width: 100%; max-width: 24rem; aspect-ratio: 16 / 10; object-fit: cover; border: var(--frame); }
+.info-photo-preview[hidden] { display: none; }
 
 /* Schedule tab: a team picker beside Add game and Import, then that team's games as a table. */
 .games-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }

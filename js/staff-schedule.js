@@ -33,6 +33,9 @@ function startStaffSchedule(client, invite) {
   const documentsTab = document.getElementById('staff-documents-tab');
   const documentsPanel = document.getElementById('staff-documents-panel');
   const documents = startStaffDocuments(client);
+  const committeeTab = document.getElementById('staff-committee-tab');
+  const committeePanel = document.getElementById('staff-committee-panel');
+  const committeeFrame = document.getElementById('staff-committee-frame');
   // Website updates: the conference admin view edits the public Information page, like Documents.
   const websiteTab = document.getElementById('staff-website-tab');
   const websitePanel = document.getElementById('staff-website-panel');
@@ -78,6 +81,8 @@ function startStaffSchedule(client, invite) {
   const social = startStaffSocial(client, { currentSchool: () => currentSchool() });
   // The live stream link sits beside it, with the same access.
   const liveStream = startStaffLiveStream(client, { currentSchool: () => currentSchool() });
+  // School info (photo, address, athletic director) has the same access.
+  const schoolInfo = startStaffSchoolInfo(client, { currentSchool: () => currentSchool() });
   const filterForm = document.getElementById('staff-filters');
   const filterFields = filterForm.elements;
   const filterCount = document.getElementById('staff-filter-count');
@@ -266,7 +271,7 @@ function startStaffSchedule(client, invite) {
   // "games" was the old Schedule table; its address now opens the Schedule tab.
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: opponentsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
-    documents: documentsTab, website: websiteTab, access: accessTab };
+    documents: documentsTab, committee: committeeTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
   const addressName = () => {
@@ -367,10 +372,11 @@ function startStaffSchedule(client, invite) {
     // Website updates. Their panels and scripts stay, so a tab can be brought back by showing it here again.
     tournamentsTab.hidden = true;
     documentsTab.hidden = true;
+    committeeTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
-      (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
+      (committeeTab.hidden && !committeePanel.hidden) || (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
@@ -505,6 +511,7 @@ function startStaffSchedule(client, invite) {
     opponents.reset();
     social.reset();
     liveStream.reset();
+    schoolInfo.reset();
     overview.reset();
     importer.reset();
     allGames = [];
@@ -1107,7 +1114,7 @@ function startStaffSchedule(client, invite) {
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
-      [documentsPanel, documentsTab], [websitePanel, websiteTab]]) {
+      [documentsPanel, documentsTab], [committeePanel, committeeTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
     }
@@ -1225,7 +1232,7 @@ function startStaffSchedule(client, invite) {
   }
 
   // School settings tabs: Logo and colors, Venues, Social media, Live Stream Link, one section shown at a time.
-  const settingsSections = ['branding', 'venues', 'social', 'stream'];
+  const settingsSections = ['branding', 'venues', 'social', 'stream', 'info'];
   function showSettingsSection(name) {
     for (const section of settingsSections) {
       const tab = document.getElementById('settings-tab-' + section);
@@ -1266,6 +1273,7 @@ function startStaffSchedule(client, invite) {
     }
     social.load();
     liveStream.load();
+    schoolInfo.load();
     if (focus) settingsTitle.focus();
   }
 
@@ -1309,6 +1317,18 @@ function startStaffSchedule(client, invite) {
     document.getElementById('documents-title').focus();
   }
   documentsTab.onclick = openDocuments;
+
+  committeeTab.onclick = () => {
+    if (committeeTab.hidden || !conferenceView()) return;
+    hidePanels();
+    committeePanel.hidden = false;
+    committeeTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true;
+    addGame.hidden = true;
+    publicLink.hidden = true;
+    if (!committeeFrame.src) committeeFrame.src = 'committee-builder.html';
+    document.getElementById('staff-committee-title').focus();
+  };
 
   function openWebsite() {
     hidePanels();
@@ -1592,6 +1612,11 @@ function startStaffSchedule(client, invite) {
     tournamentEditor.stop();
     social.stop();
     liveStream.stop();
+    schoolInfo.stop();
+    committeeTab.onclick = null;
+    committeeTab.hidden = true;
+    committeePanel.hidden = true;
+    committeeFrame.removeAttribute('src');
     documentsTab.onclick = null;
     websiteTab.onclick = null;
     websiteDocumentsTab.onclick = null;

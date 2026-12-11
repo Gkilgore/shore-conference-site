@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/staff.css">
+  <link rel="stylesheet" href="css/committee-builder.css">
   <link rel="stylesheet" href="css/tournament-public.css">
   <link rel="stylesheet" href="css/tournaments.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
@@ -47,6 +48,7 @@
   <script defer src="js/staff-social.js"></script>
   <script defer src="js/live-stream-links.js"></script>
   <script defer src="js/staff-live-stream.js"></script>
+  <script defer src="js/staff-school-info.js"></script>
   <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-bus-sheet.js"></script>
@@ -132,6 +134,7 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
+            <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Committee</button>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -428,6 +431,7 @@
               <button id="settings-tab-venues" class="settings-tab" type="button" role="tab" aria-controls="settings-venues" aria-selected="false" tabindex="-1">Venues</button>
               <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
               <button id="settings-tab-stream" class="settings-tab" type="button" role="tab" aria-controls="settings-stream" aria-selected="false" tabindex="-1">Live Stream Link</button>
+              <button id="settings-tab-info" class="settings-tab" type="button" role="tab" aria-controls="settings-info" aria-selected="false" tabindex="-1">School info</button>
             </div>
             <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
             <h4 class="visually-hidden">Logo and colors</h4>
@@ -511,6 +515,23 @@
                 </div>
               </form>
             </section>
+            <section id="settings-info" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-info" hidden>
+              <h4 class="visually-hidden">School info</h4>
+              <p class="staff-hint">Shown on your school page's School info tab as soon as you save: a photo with a caption, your school's address, and the athletic director's name and contact details. Everything here is public. Leave a box empty to leave it off.</p>
+              <p id="info-status" class="venue-status" role="status" aria-live="polite"></p>
+              <form id="info-form" class="stream-form">
+                <label>School photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <img id="info-photo-preview" class="info-photo-preview" alt="Preview of the school photo" hidden>
+                <button id="info-photo-remove" class="button secondary" type="button" hidden>Remove photo</button>
+                <label>Photo caption <input name="caption" type="text" maxlength="200" placeholder="Home of the Mustangs since 1971" autocomplete="off"></label>
+                <label>Address <textarea name="address" rows="2" maxlength="200" placeholder="1 School Road&#10;Marlboro, NJ 07746" autocomplete="off"></textarea></label>
+                <label>School office phone <input name="school_phone" type="tel" maxlength="30" autocomplete="off"></label>
+                <label>Athletic director <input name="ad_name" type="text" maxlength="100" autocomplete="off"></label>
+                <label>Email <input name="ad_email" type="email" maxlength="120" autocomplete="off"></label>
+                <label>Phone <input name="ad_phone" type="tel" maxlength="30" autocomplete="off"></label>
+                <div class="actions"><button class="button primary" type="submit">Save school info</button></div>
+              </form>
+            </section>
           </section>
 <!-- Tournament draft editor and school-owned published-game transportation. -->
           <section id="staff-tournaments-panel" class="staff-panel" aria-labelledby="tournaments-title" hidden>
@@ -586,6 +607,11 @@
                 <p id="tournament-bus-status" role="status"></p><button class="button primary" type="submit">Save my school’s bus details</button>
               </form>
             </section>
+          </section>
+          <section id="staff-committee-panel" class="staff-panel" aria-labelledby="staff-committee-title" hidden>
+            <h3 id="staff-committee-title" tabindex="-1">Schedule Committee</h3>
+            <p class="staff-hint">Preview with fictional games. Changes stay in this browser tab.</p>
+            <iframe id="staff-committee-frame" title="Schedule Committee builder preview"></iframe>
           </section>
           <!-- Website updates: the Information page as visitors see it, edited in place. Edits are a private draft
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
