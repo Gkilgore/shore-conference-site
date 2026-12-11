@@ -114,7 +114,22 @@ function calendarTournamentTest(fields) {
   return game => !request || calendarGameInTournament(game, request);
 }
 
-function renderCalendar(events, { schoolSlug = null } = {}) {
+// Open a directory link on the team's next game in the chosen school year, or its last game that year.
+function schoolCalendarOpening(events, selection, today) {
+  if (!selection) return undefined;
+  const july = selection.year + '-07-01', end = (selection.year + 1) + '-07-01';
+  if (selection.sport) {
+    const dates = events.filter(game => sportKey(game.sport) === sportKey(selection.sport) &&
+      game.gender === selection.gender).map(game => game.start.slice(0, 10)).filter(date => date >= july && date < end).sort();
+    if (dates.length) return dates.find(date => date >= today) ?? dates.at(-1);
+    if (selection.season === 'Spring') return (selection.year + 1) + '-03-01';
+    if (selection.season === 'Winter') return selection.year + '-12-01';
+    if (selection.season === 'Fall') return selection.year + '-09-01';
+  }
+  return today >= july && today < end ? today : july;
+}
+
+function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
   if (!window.FullCalendar || !target || !filters) {
@@ -212,10 +227,18 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
   for (const level of levels) fields.level.add(new Option(level, level));
   // No season filter on public calendars: the month view covers it, and sports are grouped by season.
   fillSportOptions(null, fields.sport, events);
+  // Directory teams can have coverage before they post their first game.
+  if (schoolSelection?.sport) {
+    if (![...fields.sport.options].some(option => option.value === schoolSelection.sport)) {
+      fields.sport.add(new Option(schoolSelection.sport, schoolSelection.sport));
+    }
+    fields.sport.value = schoolSelection.sport;
+    fields.gender.value = schoolSelection.gender;
+  }
   // A sport page's Game schedule button turns on the Tournament filter, set to that tournament (Clear filters turns it
   // off), and the calendar opens on the tournament's next game, or its last one once it is over.
   const requested = fields.tournament ? calendarTournamentRequest(location.search) : null;
-  let initialDate;
+  let initialDate = schoolCalendarOpening(events, schoolSelection, new Date().toLocaleDateString('en-CA'));
   if (requested) {
     fields.tournament.add(new Option(requested.label, requested.label));
     fields.tournament.value = requested.label;
@@ -371,7 +394,8 @@ function renderCalendar(events, { schoolSlug = null } = {}) {
       const inTournament = calendarTournamentTest(fields);
       const matches = events.filter(game => inTournament(game) &&
         (!fields.school?.value || (game.schools ?? []).includes(fields.school?.value)) &&
-        (!fields.sport?.value || game.sport === fields.sport?.value) &&
+        (!fields.sport?.value || game.sport === fields.sport.value ||
+          (schoolSelection?.sport === fields.sport.value && sportKey(game.sport) === sportKey(fields.sport.value))) &&
         (!fields.gender?.value || game.gender === fields.gender?.value) &&
         (!fields.level?.value || game.level === fields.level?.value) &&
         (game.title + ' ' + game.location).toLowerCase().includes(query));

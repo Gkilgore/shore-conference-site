@@ -61,6 +61,8 @@
   <script defer src="data/sport-pages.js"></script>
   <script defer src="js/sport-edits.js"></script>
   <script defer src="js/staff-tournament-editor.js"></script>
+  <script defer src="js/njcom-links.js"></script>
+  <script defer src="js/staff-njcom.js"></script>
   <script defer src="js/staff-roles.js"></script>
   <script defer src="js/admin.js"></script>
   <script defer src="js/outside-links.js"></script>
@@ -597,9 +599,43 @@
                 <button id="website-tab-divisions" class="side-tab" type="button">Divisions</button>
                 <button id="website-tab-tournaments" class="side-tab" type="button">Tournaments</button>
                 <button id="website-tab-documents" class="side-tab" type="button">Documents</button>
+                <button id="website-tab-njcom" class="side-tab" type="button" hidden>NJ.com coverage</button>
                 <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
               </nav>
               <div class="side-panels">
+                <section id="website-njcom-editor" class="website-editor panel" aria-labelledby="njcom-title" hidden>
+                  <h2 id="njcom-title" tabindex="-1">NJ.com coverage</h2>
+                  <p id="njcom-status" class="website-status" role="status" aria-live="polite"></p>
+                  <div id="njcom-controls" hidden>
+                    <div class="filters">
+                      <label>Search schools<input id="njcom-search" type="search" autocomplete="off"></label>
+                      <label>School<select id="njcom-school"></select></label>
+                      <label>Edit<select id="njcom-kind"><option value="school">School homepage</option><option value="offering">School sport</option><option value="sport">Conference sport mapping</option></select></label>
+                      <label id="njcom-sport-picker" hidden>Sport<select id="njcom-sport"></select></label>
+                      <label id="njcom-year-picker" hidden>School year starts in<input id="njcom-year" type="number" min="2000" max="2200" placeholder="All years"></label>
+                    </div>
+                    <p id="njcom-summary" class="staff-hint"></p>
+                    <div id="njcom-years" class="actions"></div>
+                    <form id="njcom-form" class="staff-section">
+                      <div id="njcom-new-sport" class="filters" hidden>
+                        <label>Sport name<input id="njcom-sport-name" list="njcom-sport-names" maxlength="60"><datalist id="njcom-sport-names"></datalist></label>
+                        <label>Team<select id="njcom-gender"><option>Boys</option><option>Girls</option><option>Coed</option></select></label>
+                        <label>Season<select id="njcom-season"><option>Fall</option><option>Winter</option><option>Spring</option></select></label>
+                      </div>
+                      <div class="filters">
+                        <label id="njcom-slug-field">NJ.com identifier<input id="njcom-slug" autocomplete="off" maxlength="120"></label>
+                        <label id="njcom-override-field">Override URL (optional)<input id="njcom-override" type="url" maxlength="400"></label>
+                        <label>Verification<select id="njcom-state"><option value="missing">Missing</option><option value="candidate">Needs checking</option><option value="verified">Verified</option></select></label>
+                      </div>
+                      <label id="njcom-offered-field" class="staff-check" hidden><input type="checkbox" id="njcom-offered"> School offers this sport</label>
+                      <label class="staff-check"><input type="checkbox" id="njcom-enabled"> Enable coverage link</label>
+                      <div class="actions">
+                        <a id="njcom-preview" class="button secondary" hidden>Check on NJ.com</a>
+                        <button id="njcom-save" type="submit" class="button primary">Save mapping</button>
+                      </div>
+                    </form>
+                  </div>
+                </section>
                 <div id="website-about-editor" class="website-editor">
                   <p class="staff-hint">This is the About section exactly as visitors see it. Choose Edit this page to change it.</p>
                   <div id="website-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>

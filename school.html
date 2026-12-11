@@ -24,6 +24,9 @@
   <script defer src="js/division-edits.js"></script>
   <script defer src="js/team-info.js"></script>
   <script defer src="js/live-stream-links.js"></script>
+  <script defer src="data/njcom-mappings.js"></script>
+  <script defer src="js/njcom-links.js"></script>
+  <script defer src="js/njcom-public.js"></script>
   <script defer src="js/school.js"></script>
   <script defer src="js/social-links.js"></script>
   <script defer src="js/social.js"></script>
@@ -58,11 +61,19 @@
           <a id="subscribe-calendar" class="button primary" href="subscribe.html">Subscribe</a>
           <a id="school-site-link" class="button secondary" target="_blank" rel="noopener" hidden>Athletics site<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="school-stream-link" class="button secondary" target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
+          <a id="njcom-home" class="button secondary" hidden>NJ.com sports</a>
           <a id="all-schools-link" class="button secondary" href="schools.html" hidden>All schools</a>
         </div>
       </div>
     </section>
     <div id="school-content" class="wrap wrap-wide section">
+      <details id="school-sports" class="archive-year school-sports" hidden>
+        <summary>School sports</summary>
+        <div class="school-sports-body">
+          <div class="filters"><label>School year<select id="school-sports-year"></select></label></div>
+          <div id="school-sports-list"></div>
+        </div>
+      </details>
       <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
         <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
         <h2 id="calendar-title">Full schedule</h2>
@@ -74,6 +85,7 @@
         <button type="reset" class="button secondary">Clear filters</button>
       </form>
       <div id="team-info" class="team-info" hidden></div>
+      <div id="njcom-team" class="team-info" hidden></div>
       <p id="filter-count" class="visually-hidden" role="status"></p>
       <div id="calendar" aria-label="School schedule"></div>
       <div class="calendar-footer">

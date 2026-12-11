@@ -65,6 +65,8 @@ if (school) {
   // The school's live stream page, when its AD has saved one (School settings → Live Stream Link). The button stays
   // hidden if nothing is saved or the link can't load; the saved link is checked again before it is shown.
   showLiveStream(schoolSlug);
+  const coverage = typeof startSchoolCoverage === 'function'
+    ? startSchoolCoverage(schoolSlug, { sample }).catch(() => null) : null;
   // The division line follows the calendar's team, and redraws if the conference office's changes arrive later.
   let teamView = null;
   const showTeamInfo = () => teamView && renderTeamInfo(document.getElementById('team-info'), { school: schoolSlug, ...teamView }, { quietWhenAll: true });
@@ -110,7 +112,9 @@ if (school) {
       other.className = '';
       noUpcoming.append(' ', other);
     }
-    renderCalendar(games, { schoolSlug });
+    const params = new URLSearchParams(location.search);
+    const schoolSelection = params.has('year') || params.has('team') ? await coverage : null;
+    renderCalendar(games, { schoolSlug, schoolSelection });
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
     status.textContent = '';
