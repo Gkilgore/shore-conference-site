@@ -1,12 +1,16 @@
 // Provides the game editor's keyboard-accessible opponent search and add flow.
-function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSelect }) {
-  const input = document.getElementById('game-opponent-search');
-  const list = document.getElementById('game-opponent-results');
-  const inline = document.getElementById('game-opponent-add');
-  const newName = document.getElementById('game-opponent-new-name');
-  const newAddress = document.getElementById('game-opponent-new-address');
-  const addButton = document.getElementById('game-opponent-add-save');
-  const status = document.getElementById('game-opponent-status');
+// `parts` gives a second set of fields for each extra team in a multi-team event; without it, the editor's first
+// Opponent field is used. `prefix` keeps each search's option ids distinct.
+function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSelect, parts = null, prefix = 'opponent-option-' }) {
+  const get = id => document.getElementById(id);
+  const input = parts?.input ?? get('game-opponent-search');
+  const list = parts?.list ?? get('game-opponent-results');
+  const inline = parts?.inline ?? get('game-opponent-add');
+  const newName = parts?.newName ?? get('game-opponent-new-name');
+  const newAddress = parts?.newAddress ?? get('game-opponent-new-address');
+  const addButton = parts?.addButton ?? get('game-opponent-add-save');
+  const cancelButton = parts?.cancel ?? get('game-opponent-add-cancel');
+  const status = parts?.status ?? get('game-opponent-status');
   let chosen = null, options = [], index = -1;
 
   function close() {
@@ -45,7 +49,7 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
       nodes.push(heading);
       for (const item of group.items) {
         const row = document.createElement('li');
-        row.id = 'opponent-option-' + options.length;
+        row.id = prefix + options.length;
         row.className = 'opponent-result';
         row.setAttribute('role', 'option');
         row.setAttribute('aria-selected', 'false');
@@ -64,7 +68,7 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
       }
     }
     const add = document.createElement('li');
-    add.id = 'opponent-option-' + options.length;
+    add.id = prefix + options.length;
     add.className = 'opponent-result';
     add.setAttribute('role', 'option');
     add.setAttribute('aria-selected', 'false');
@@ -97,6 +101,8 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
   };
   input.onkeydown = event => {
     if (event.key === 'Escape') {
+      // With the results open, Escape closes just them, not the whole game editor.
+      if (!list.hidden) event.preventDefault();
       close();
       return;
     }
@@ -120,7 +126,7 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
     if (saved) set(saved);
     else status.textContent = 'Check the school name and try again.';
   };
-  document.getElementById('game-opponent-add-cancel').onclick = () => {
+  cancelButton.onclick = () => {
     inline.hidden = true;
     input.focus();
   };

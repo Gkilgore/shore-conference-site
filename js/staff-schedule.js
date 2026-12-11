@@ -21,6 +21,8 @@ function startStaffSchedule(client, invite) {
   const accessPanel = document.getElementById('staff-access-workspace');
   let opponents;
   let opponentPicker;
+  // The other teams in a multi-team event (+ Add another team in the editor).
+  let extraOpponents;
   const access = startStaffAccess(client, invite, () => schools,
     () => (opponents?.directory() ?? []).filter(item => item.source !== 'custom'));
   const tournamentsTab = document.getElementById('staff-tournaments-tab');
@@ -191,7 +193,7 @@ function startStaffSchedule(client, invite) {
   const saveAnother = document.getElementById('save-add-another');
   const venues = startStaffVenues(client, { currentSchool, schools: () => schools, fields });
   opponents = startStaffOpponents(client, {
-    currentSchool, onChanged: () => opponentPicker?.refresh(),
+    currentSchool, onChanged: () => { opponentPicker?.refresh(); extraOpponents?.refresh(); },
   });
   opponentPicker = startStaffOpponentPicker({
     currentSchool, directory: () => opponents.directory(),
@@ -206,6 +208,12 @@ function startStaffSchedule(client, invite) {
         venues.sync(fields.location.value);
       }
     },
+  });
+  extraOpponents = startStaffExtraOpponents({
+    currentSchool, directory: () => opponents.directory(),
+    saveSchool: (name, address) => opponents.saveSchool(name, address),
+    resolve: savedOpponentItem,
+    onChange: () => { dirty = true; },
   });
   let canEdit = invite.role !== 'conference_office';
   const options = (schools) => schools.map(school => new Option(school.name, school.slug));
@@ -398,16 +406,20 @@ function startStaffSchedule(client, invite) {
     else status.textContent = 'No school is assigned to this account.';
   }
 
-  function syncOpponentOptions(game = activeGame) {
-    const savedSlug = game?.opponent_directory_slug || game?.opponent_school_id;
-    const item = savedSlug
+  // A saved opponent (the game's first, or one of its extra teams) as the school search shows it.
+  function savedOpponentItem(saved) {
+    const savedSlug = saved?.opponent_directory_slug || saved?.opponent_school_id;
+    return savedSlug
       ? opponents.entry(savedSlug) ?? (schools.find(school => school.slug === savedSlug
         && school.is_conference_member)
         ? { ...schools.find(school => school.slug === savedSlug), source: 'conference' }
-        : null) ?? (game?.opponent_name
-        ? { slug: savedSlug, name: game.opponent_name, source: 'custom' } : null)
-      : game?.opponent_name ? { name: game.opponent_name } : null;
-    opponentPicker.set(item);
+        : null) ?? (saved?.opponent_name
+        ? { slug: savedSlug, name: saved.opponent_name, source: 'custom' } : null)
+      : saved?.opponent_name ? { name: saved.opponent_name } : null;
+  }
+  function syncOpponentOptions(game = activeGame) {
+    opponentPicker.set(savedOpponentItem(game));
+    extraOpponents.set(game?.game_opponents ?? []);
   }
 
   function edit(game) {
@@ -548,9 +560,12 @@ function startStaffSchedule(client, invite) {
     const request = ++loadNumber;
     const school = selector.value;
     status.textContent = 'Loading schedule…';
-    const { data, error } = await client.from('games')
-      .select('*,teams(sport,gender,level,season)' + (canEdit ? ',transportation(*)' : ''))
+    // Each game's extra teams (multi-team events) come along; until that table exists, games load without them.
+    const query = extras => client.from('games')
+      .select('*,teams(sport,gender,level,season)' + (canEdit ? ',transportation(*)' : '') + (extras ? ',game_opponents(*)' : ''))
       .eq('school_id', school).order('game_date').order('start_time').order('id');
+    let { data, error } = await query(true);
+    if (error && /game_opponents/.test(error.message ?? '')) ({ data, error } = await query(false));
     if (stopped || request !== loadNumber) return;
     if (error) {
       list.replaceChildren();
@@ -886,8 +901,15 @@ function startStaffSchedule(client, invite) {
         badge.className = 'home-away-badge is-' + game.home_away.toLowerCase();
         badge.textContent = game.home_away;
         const opponent = document.createElement('span');
-        opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') +
-          (schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent');
+        const firstName = schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name ?? 'Opponent';
+        const others = extraOpponentNames(game, schoolNameOf);
+        // An away meet with more teams: the host on this line, the others on a small line below.
+        if (game.home_away === 'Away' && others.length) {
+          const line = document.createElement('small');
+          line.className = 'game-with';
+          line.textContent = 'with ' + joinTeamNames(others);
+          opponent.append('at ' + firstName, line);
+        } else opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') + matchupOpponents(game, firstName, schoolNameOf);
         headline.append(team, badge, opponent);
         if (isScrimmage(game)) headline.append(createScrimmageTag());
         const pending = unpublished.get(game.id);
@@ -1099,10 +1121,14 @@ function startStaffSchedule(client, invite) {
       '-' + String(date.getDate()).padStart(2, '0');
   }
 
+  // Every team in the game: "vs. Holmdel, Marlboro & Wall" at home, "at Holmdel (with Marlboro & Wall)" away.
   function gameTitle(game) {
     const opponent = schools.find(item => item.slug === game.opponent_school_id)?.name ?? game.opponent_name;
     return [game.teams.gender, game.teams.level, staffSport(game.teams),
-      game.home_away === 'Home' ? 'vs.' : 'at', opponent].join(' ');
+      game.home_away === 'Home' ? 'vs.' : 'at', matchupOpponents(game, opponent, schoolNameOf)].join(' ');
+  }
+  function schoolNameOf(slug) {
+    return slug ? schools.find(item => item.slug === slug)?.name ?? opponents?.entry(slug)?.name ?? '' : '';
   }
   // The same, with "(Scrimmage)" for a scrimmage: for words that stand alone (the editor heading, transportation
   // emails). Calendar entries show a Scrimmage tag instead.
@@ -1507,6 +1533,13 @@ function startStaffSchedule(client, invite) {
       return;
     }
     Object.assign(input, opponentSelection(chosenOpponent));
+    const extraProblem = extraOpponents.problem();
+    if (extraProblem) {
+      formStatus.textContent = extraProblem;
+      return;
+    }
+    // Every save from the editor sends the extra teams, so removing the last one clears them.
+    input.extra_opponents = extraOpponents.values();
     input.start_time = startTimeTbd.checked ? null : fields.start_time.value || null;
     // Hidden bus fields still submit; a home game that doesn't need a bus saves none.
     if (input.home_away === 'Home' && !homeNeedsBus.checked) {
@@ -1631,6 +1664,7 @@ function startStaffSchedule(client, invite) {
     importer.stop();
     coachList.stop();
     venues.stop();
+    extraOpponents.stop();
     coachImport.stop();
     coachesTab.onclick = null;
     teamsTab.onclick = null;

@@ -145,6 +145,8 @@ const teamSeasonRows = listedTeams.map(team => ({team_id:team.id, season_year:te
 if (showTeams) teamSeasonRows.push({team_id:'dddddddd-0000-4000-8000-000000000001', season_year:sampleDate.getFullYear() + 1});
 const seasonStarts = new Set();
 const saveCalls = [];
+// What each save sent, for scripts that drive the editor in a browser.
+window.previewSaveCalls = saveCalls;
 let uploadCount = 0;
 const transportationEmails = [];
 // Website updates preview store: draft, published copy and versions, in memory only.

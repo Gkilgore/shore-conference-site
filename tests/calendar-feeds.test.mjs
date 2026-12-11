@@ -298,3 +298,28 @@ test('a matched game is a scrimmage when either school marked it one', () => {
     assert.equal(event.game_type, expected, homeType + '/' + awayType);
   }
 });
+
+test('a multi-team event names every team on a school calendar', () => {
+  const quad = { ...home, extra_opponents: [{ opponent_school_id: 'shore-regional' }, { opponent_name: 'Holy Spirit' }] };
+  const event = project([quad]).events[0];
+  assert.match(event.title, /Soccer vs\. Colts Neck, Shore Regional & Holy Spirit$/);
+  assert.deepEqual(event.schools, ['marlboro', 'colts-neck', 'shore-regional']);
+  const awayQuad = { ...away, extra_opponents: [{ opponent_school_id: 'shore-regional' }] };
+  assert.match(project([awayQuad], { scope: 'school', school: 'colts-neck' }).events[0].title, /at Marlboro \(with Shore Regional\)$/);
+  // One opponent reads as it always has.
+  assert.match(project([home]).events[0].title, /Soccer vs\. Colts Neck$/);
+});
+
+test('a tri-meet shows once on the conference calendar, under the host, whoever entered it', () => {
+  const directory = schools.map(school => ({ ...school, schedule_published: true }));
+  const host = { ...home, extra_opponents: [{ opponent_school_id: 'shore-regional' }] };
+  const visitorOne = { ...away, id: 'cn-entry' };
+  const visitorTwo = { ...away, id: 'sr-entry', school_id: 'shore-regional' };
+  const events = publicSchedule(directory, [host, visitorOne, visitorTwo], { scope: 'conference' }).events;
+  assert.equal(events.length, 1);
+  assert.match(events[0].title, /· Colts Neck & Shore Regional at Marlboro$/);
+  // Only the second visitor entered it: still one listing, paired through the extra team.
+  const onlySecond = publicSchedule(directory, [host, visitorTwo], { scope: 'conference' }).events;
+  assert.equal(onlySecond.length, 1);
+  assert.equal(onlySecond[0].matched, true);
+});

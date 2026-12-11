@@ -4,6 +4,15 @@
 function isScrimmage(game) {
   return (game?.game_type ?? game?.extendedProps?.game_type ?? game?.extendedProps?.game?.game_type) === 'Scrimmage';
 }
+// "@ Holmdel (with Marlboro & Wall)" becomes "@ Holmdel" and a small "with Marlboro & Wall" line below it.
+function splitWithTeams(element) {
+  const found = element.textContent.match(/^(.*\S) \(with (.+)\)$/);
+  if (!found) return;
+  const line = document.createElement('small');
+  line.className = 'game-with';
+  line.textContent = 'with ' + found[2];
+  element.replaceChildren(found[1], line);
+}
 function createScrimmageTag() {
   const tag = document.createElement('span');
   tag.className = 'scrimmage-tag';
@@ -447,6 +456,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       }
       // School pages: the block on the left holds the time and Home or Away (see eventDidMount); the bus and venue
       // are on the details line below.
+      // An away meet with more teams ("@ Holmdel (with Marlboro & Wall)"): the host on the matchup line, then a small
+      // "with Marlboro & Wall" line, instead of one long line that wraps mid-name.
+      if (inList) splitWithTeams(title);
       if (listParts?.team) title.prepend(cardTeamLine(listParts.team));
       // Conference List rows: a quiet line on where the game came from, the same words as the pop-up.
       if (inList && (event.extendedProps.listed_by || event.extendedProps.matched)) {
@@ -726,6 +738,7 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     const heading = dialog.querySelector('h2');
     const formatted = matchupParts(rest || event.title);
     heading.textContent = formatted.matchup;
+    splitWithTeams(heading);
     const teamLine = dialog.querySelector('.game-card-team');
     teamLine.textContent = rest ? cardTeam({ gender, level, sport }) : '';
     if (status !== 'Scheduled') {

@@ -331,3 +331,18 @@ test('PDF schedules mark SCRIMMAGE rows as scrimmages', () => {
     'WEDNESDAY, DEC 09, 2026', '6:00pm', 'A', 'vs. Colts Neck / Colts Neck High School', 'SCRIMMAGE'].join('\n'));
   assert.deepEqual(JSON.parse(JSON.stringify(games.map(game => game.type))), ['Game', 'Scrimmage']);
 });
+
+test('multi-team wording: every team at home, the host first when away', () => {
+  const c = vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../js/staff-opponent-search.js', import.meta.url), 'utf8'), c);
+  const names = { 'colts-neck': 'Colts Neck', wall: 'Wall' };
+  const nameOf = slug => names[slug] ?? '';
+  const game = side => ({ home_away: side, game_opponents: [{ position: 2, opponent_name: 'Holy Spirit' }, { position: 1, opponent_school_id: 'wall' }] });
+  assert.equal(c.joinTeamNames(['A']), 'A');
+  assert.equal(c.joinTeamNames(['A', 'B']), 'A & B');
+  assert.equal(c.matchupOpponents(game('Home'), 'Colts Neck', nameOf), 'Colts Neck, Wall & Holy Spirit');
+  assert.equal(c.matchupOpponents(game('Away'), 'Colts Neck', nameOf), 'Colts Neck (with Wall & Holy Spirit)');
+  assert.equal(c.matchupOpponents({ home_away: 'Home' }, 'Colts Neck', nameOf), 'Colts Neck');
+  // A posted game's public copy uses extra_opponents.
+  assert.equal(c.matchupOpponents({ home_away: 'Home', extra_opponents: [{ opponent_school_id: 'colts-neck' }] }, 'Wall', nameOf), 'Wall & Colts Neck');
+});

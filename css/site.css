@@ -461,6 +461,8 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   white-space: nowrap;
 }
 .fc-daygrid .scrimmage-tag { padding: 0 0.3rem; font-size: 0.6rem; border-color: var(--ink); }
+/* The other teams at an away meet, on their own small line under the host. */
+.game-with { display: block; margin-top: 0.1rem; font-size: 0.82em; font-weight: 500; color: inherit; opacity: 0.85; }
 .fc-daygrid .is-scrimmage-square { outline: 2px dashed currentColor; outline-offset: -4px; }
 #calendar .fc-daygrid-event .home-away-badge.is-home {
   background: white;
