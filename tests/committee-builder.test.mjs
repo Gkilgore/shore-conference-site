@@ -217,3 +217,12 @@ test('three or more meetings split each pair\'s hosts as evenly as possible', ()
   assert.match(model.review(schedule).issues.join(' '), /hosts 3 of 3/);
   assert.throws(() => model.generate(schedule), /more than 2 of the 3 meetings/);
 });
+
+test('a boys and girls schedule is a valid setup', () => {
+  const model = loadModel(), schedule = prepared(model);
+  model.configure(schedule, { ...schedule.setup, sport: 'Swimming', gender: 'Boys and Girls', season: 'Winter',
+    dates: ['2027-12-08', '2027-12-09', '2027-12-10'] });
+  assert.equal(schedule.setup.gender, 'Boys and Girls');
+  assert.equal(schedule.setup.sport, 'Swimming');
+  assert.equal(model.generate(schedule), 3);
+});

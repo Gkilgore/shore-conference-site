@@ -61,3 +61,13 @@ test('published office changes supply the dropdown names', () => {
   apply(copied, { lists: [{ key:key(tennis),divisions:[{name:'Revised North',entries:[]}]}] });
   assert.deepEqual(Array.from(choices(copied, selection).names), ['Revised North']);
 });
+
+test('boys and girls swimming draws its division names from both lists and stays selected', () => {
+  const both = choices(lists, { sport: 'Swimming', gender: 'Boys and Girls', season: 'Winter', year: 2027, level: 'Varsity' });
+  const boys = choices(lists, { sport: 'Swimming', gender: 'Boys', season: 'Winter', year: 2027, level: 'Varsity' });
+  const girls = choices(lists, { sport: 'Swimming', gender: 'Girls', season: 'Winter', year: 2027, level: 'Varsity' });
+  assert.deepEqual(Array.from(both.names).sort(), [...new Set([...boys.names, ...girls.names])].sort());
+  assert.deepEqual({ ...defaults(lists, { sport: 'Swimming', gender: 'Boys and Girls', season: 'Fall' }) }, { gender: 'Boys and Girls', season: 'Winter' });
+  // A sport with only a boys' list moves to Boys.
+  assert.equal(defaults(lists, { sport: 'Football', gender: 'Boys and Girls', season: 'Fall' }).gender, 'Boys');
+});

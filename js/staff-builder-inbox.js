@@ -20,19 +20,24 @@ function startStaffBuilderInbox(client, { currentSchool, canEdit, openAssignment
       clear();
       if (!school || !canEdit()) return;
       const { data, error } = await client.from('schedule_assignments')
-        .select('id,revision,school_id,document,game_id,posted_at').eq('school_id', school).order('created_at');
+        .select('id,revision,school_id,document,game_id,posted_at,build_id,match_id,team_gender').eq('school_id', school).order('created_at');
       if (stopped || request !== requestNumber || school !== currentSchool()?.slug || !canEdit()) return;
       // Missing installation must not break the existing school schedule.
       if (error) return;
       records = data;
+      // A Boys and Girls schedule gives a school two assignments per matchup; the AD finishes them together.
+      for (const row of data) row.partner = data.find(other => other !== row && other.build_id === row.build_id && other.match_id === row.match_id) ?? null;
       const waiting = data.filter(row => !row.posted_at).length;
       for (const { panel, list, status } of views) {
         panel.hidden = !data.length;
         status.textContent = waiting + (waiting === 1 ? ' game NOT POSTED' : ' games NOT POSTED') + ' — waiting for school approval.';
         for (const assignment of data) {
+          // One row for a pair that is still waiting; the boys' assignment opens it.
+          const pair = assignment.partner && !assignment.posted_at && !assignment.partner.posted_at;
+          if (pair && assignment.team_gender !== 'Boys') continue;
           const item = document.createElement('li'), name = document.createElement('strong');
           const doc = assignment.document;
-          name.textContent = [doc.game_date, doc.sport, doc.gender, doc.level, doc.home_away,
+          name.textContent = [doc.game_date, doc.sport, pair ? 'Boys & Girls' : doc.gender, doc.level, doc.home_away,
             doc.display_opponent || doc.opponent_name || doc.opponent_school_id].filter(Boolean).join(' · ');
           const state = document.createElement('span');
           state.textContent = assignment.posted_at ? 'Added to school schedule' : 'NOT POSTED';
@@ -51,7 +56,7 @@ function startStaffBuilderInbox(client, { currentSchool, canEdit, openAssignment
       const { data, error } = await client.rpc('save_schedule_assignment', {
         p_id: assignment.id, p_revision: assignment.revision, p_document: input, p_post: post,
       });
-      return { data: data?.game_id ?? null, error };
+      return { data: data?.game_id ?? null, partner: data?.partner?.game_id ?? null, error };
     },
     pending: () => records.filter(row => !row.posted_at),
     stop() { stopped = true; requestNumber++; clear(); },

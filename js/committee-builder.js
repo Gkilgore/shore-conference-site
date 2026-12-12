@@ -45,7 +45,7 @@ const committeeBuilder = (() => {
       }
       setup[key] = input[key].trim();
     }
-    for (const [key, choices] of Object.entries({ gender: ['Girls', 'Boys', 'Coed'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'] })) {
+    for (const [key, choices] of Object.entries({ gender: ['Girls', 'Boys', 'Coed', 'Boys and Girls'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'] })) {
       if (!choices.includes(input[key])) throw new Error(`Choose a valid ${key}.`);
       setup[key] = input[key];
     }

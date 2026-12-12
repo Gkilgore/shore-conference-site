@@ -147,3 +147,23 @@ test('a real opponent listing takes precedence over the default and duplicate de
   assert.equal(project({ scope: 'conference' }, [], directory, [fallback, { ...fallback, id: 'another-copy' }]).events.length, 1);
   assert.equal(project({ scope: 'conference', gender: 'Boys' }).events.length, 0);
 });
+
+test('a waiting boys and girls pair shows as one row that opens the boys assignment', async () => {
+  const pair = gender => ({ ...assignment, id: 'pair-' + gender, build_id: 'b1', match_id: 1, team_gender: gender,
+    document: { ...assignment.document, sport: 'Swimming', gender } });
+  const [boys, girls] = [pair('Boys'), pair('Girls')];
+  const f = inbox({ records: [girls, boys] });
+  await f.controller.load();
+  const rows = f.element('builder-inbox-games').children;
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].children[0].textContent, /Swimming · Boys & Girls · Varsity/);
+  assert.match(f.element('builder-inbox-status').textContent, /2 games NOT POSTED/);
+  action(f, 'builder-inbox').onclick();
+  assert.equal(f.opened[0], boys);
+  assert.equal(f.opened[0].partner, girls);
+  // Once both are posted, each team's game is listed on its own.
+  const posted = record => ({ ...record, posted_at: '2027-11-01T12:00:00Z', game_id: record.id + '-game' });
+  const after = inbox({ records: [posted(girls), posted(boys)] });
+  await after.controller.load();
+  assert.equal(after.element('builder-inbox-games').children.length, 2);
+});

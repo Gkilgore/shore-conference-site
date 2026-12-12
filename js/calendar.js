@@ -47,7 +47,9 @@ function followPreferredView(calendar) {
 
 // Squares and the game pop-up are narrow, so levels and genders are shortened: "(B) F Football", "(G) JV Soccer".
 const shortLevel = level => ({ Varsity: 'V', Freshman: 'F' })[level] ?? level;
-const shortGender = gender => ({ Boys: '(B)', Girls: '(G)', Coed: '(C)' })[gender] ?? gender;
+const shortGender = gender => ({ Boys: '(B)', Girls: '(G)', Coed: '(C)', 'Boys & Girls': '(B/G)' })[gender] ?? gender;
+// A combined "Boys & Girls" entry belongs to both teams, so a Boys or a Girls filter keeps it.
+const calendarGenderMatches = (game, gender) => !gender || game.gender === gender || Boolean(game.genders?.includes(gender));
 // List rows, Next games and the pop-up name the team on one line ("Girls Frsh Soccer") and the matchup
 // ("@ Colts Neck") on the next. Levels read Varsity, JV and Frsh.
 const displaySport = ({ gender, sport } = {}) =>
@@ -187,7 +189,7 @@ function schoolCalendarOpening(events, selection, today) {
   const july = selection.year + '-07-01', end = (selection.year + 1) + '-07-01';
   if (selection.sport) {
     const dates = events.filter(game => sportKey(game.sport) === sportKey(selection.sport) &&
-      game.gender === selection.gender).map(game => game.start.slice(0, 10)).filter(date => date >= july && date < end).sort();
+      calendarGenderMatches(game, selection.gender)).map(game => game.start.slice(0, 10)).filter(date => date >= july && date < end).sort();
     if (dates.length) return dates.find(date => date >= today) ?? dates.at(-1);
     if (selection.season === 'Spring') return (selection.year + 1) + '-03-01';
     if (selection.season === 'Winter') return selection.year + '-12-01';
@@ -524,7 +526,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
         (!fields.school?.value || (game.schools ?? []).includes(fields.school?.value)) &&
         (!fields.sport?.value || game.sport === fields.sport.value ||
           (schoolSelection?.sport === fields.sport.value && sportKey(game.sport) === sportKey(fields.sport.value))) &&
-        (!fields.gender?.value || game.gender === fields.gender?.value) &&
+        calendarGenderMatches(game, fields.gender?.value) &&
         (!fields.level?.value || game.level === fields.level?.value) &&
         (game.title + ' ' + game.location).toLowerCase().includes(query));
       const results = matches.filter(game =>
