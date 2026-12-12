@@ -516,6 +516,7 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 #calendar .game-list-bus { color: var(--ink); font-weight: 800; }
 #calendar .school-colored + .fc-list-day .fc-list-day-cushion, #calendar .fc-list-day .fc-list-day-cushion { padding: 0.5rem 1.1rem; }
 /* Next games: the date block takes the calendar colors (see renderUpcoming). */
+.game-list li.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
 .game-list li.is-away time { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--school-color); }
 .game-list li:is(.is-home, .is-away):is(.is-postponed, .is-canceled) time { background: var(--steel); color: var(--ink); }
 .game-list li.is-postponed:not(.is-home, .is-away) time { background: var(--yellow); color: var(--ink); }
@@ -728,6 +729,8 @@ textarea { display: block; resize: vertical; }
    carries the color and the block stays apart from the steel date rows. */
 #calendar .fc-list-event:is(.is-home, .is-away):is(.is-postponed, .is-canceled) td.fc-list-event-time { background: white; color: var(--ink); }
 #calendar .fc-list-event.is-moved td.fc-list-event-time { background: white; color: var(--muted); }
+/* School pages: a home game's row carries a pale wash of the school color, as in the staff list. Hover still shows. */
+#calendar .fc-list-event.school-colored.is-home:not(:hover) td.fc-list-event-title { background: color-mix(in srgb, var(--school-color) 12%, white); }
 /* School pages: a square is filled with the school's color, so a status shows as a label on it. */
 #calendar :is(.fc-daygrid-event, .fc-timegrid-event).school-colored { padding: 0; border: 0; background: none; }
 #calendar .school-colored .game.has-school-color { padding: 0.2rem 0.3rem; }
