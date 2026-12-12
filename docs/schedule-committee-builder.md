@@ -26,6 +26,25 @@ Shared saving uses checked revisions so an older tab cannot overwrite a newer ma
 
 The generator does not implement venue availability, school-specific blackouts (blackouts apply to the whole division), rest rules, multi-school meets or sport-specific exceptions. The current checks are intentionally strict. Confirm additional sport rules before broader rollout. Co-ops and unresolved PDF codes still need scheduling identities; do not invent school mappings.
 
+## Boys and Girls schedules
+
+**December 12 (Greg).** For sports such as swimming, track and cross country, choose **Boys and Girls** as the gender. One schedule then covers both teams. **Coed** is still for a school whose team is a single coed team. Division names come from the sport's boys' and girls' lists together.
+
+- **Sending** gives each school a Boys assignment and a Girls assignment for every matchup. The send checks both teams for existing games and for overlapping sent schedules.
+- **The AD** sees the pair as one NOT POSTED row. Saving or posting either assignment fills in both teams' games with the same details (date, time, place, opponents, bus, notes) in one step; each keeps its own team. If either team already has a game that day, neither is posted. After posting, each game can be edited on its own. Each posted game with a bus sends its own transportation email.
+- **Calendars and feeds** show a boys' and a girls' entry once, as "Boys & Girls", when date, time, location, opponents, home/away, level, status and game type match. Notes and bus times may differ: the entry lists each team's. Any other difference shows both entries. A calendar filtered to Boys or Girls shows that team's entry alone. The conference's own default for a non-platform school follows the same rule.
+
+Migration [`20261212211249_boys_and_girls_schedules.sql`](../supabase/migrations/20261212211249_boys_and_girls_schedules.sql) adds `team_gender` to `schedule_assignments` (existing rows keep the gender they were sent with) and makes the unique key school, matchup and team. It updates `send_schedule_build` and `save_schedule_assignment`. The calendar rule is in `supabase/functions/public-calendar/calendar.mjs`.
+
+- **Local:** [`tests/boys-and-girls-database.sql`](../tests/boys-and-girls-database.sql) passed in an isolated PostgreSQL database after the earlier builder rehearsals. It checks both assignments per school, the shared private save, posting both, a conflict blocking both, overlap refusal, unchanged single-team masters and the new key. All Node tests pass, including `tests/calendar-boys-girls.test.mjs`.
+- **ShoreConfNJ-Test, December 12:** the migration was applied with the Supabase CLI from a scratch folder linked only to that project; the dry run listed only this file. `public-calendar` was deployed there (`--use-api --no-verify-jwt`). [`tests/boys-and-girls-hosted.sql`](../tests/boys-and-girls-hosted.sql) passed 5 of 5 as the fictional QA office and Marlboro AD, then rolled back. The deployed function answered the conference, school and feed requests.
+- **Production:** pending Greg's approval. Production runs `public-calendar` v16, built from main's last change to the function (divisional games), so this deploy adds only the Boys & Girls rule.
+
+Rollback:
+- Redeploy `public-calendar` from main before this branch.
+- Restore `save_schedule_assignment` from `20261212162940_divisional_games.sql` and `send_schedule_build` from `20261212202531_builder_send_rules.sql`.
+- The old one-per-school-and-matchup key can return only if no Boys and Girls master has been sent. Keep `team_gender`.
+
 ## AD workflow
 
 ### Divisional games
