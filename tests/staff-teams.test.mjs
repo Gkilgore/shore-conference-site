@@ -29,7 +29,7 @@ function descendants(element) {
 
 // years: the yearly team lists ({ team_id, season_year } rows). Leave it out for a database without them.
 // starts: seasons already started, as "Fall|2026"; by default every season and year in years.
-function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map() } = {}) {
+function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map(), assignments = [] } = {}) {
   const started = new Set(starts ?? (years ?? []).map(row => records.find(team => team.id === row.team_id)?.season + '|' + row.season_year));
   const elements = new Map();
   const document = {
@@ -42,7 +42,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
   const form = document.getElementById('team-form');
   form.id = 'team-form';
   form.elements = {
-    sport: { value: 'Soccer' },
+    sport: Object.assign(new Element('select'), { value: 'Soccer' }),
     gender: { value: 'Girls' },
     season: { value: 'Fall' },
   };
@@ -54,6 +54,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
 
   const writes = [];
   const addedGames = [];
+  const openedAssignments = [];
   const seasonPosts = [];
   let seasonOffered = 1;
   const rpcs = [];
@@ -128,10 +129,13 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     return query;
   }
   const context = vm.createContext({ document });
+  vm.runInContext(readFileSync(new URL('../data/team-sports.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/publication-review.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-teams.js', import.meta.url), 'utf8'), context);
   const controller = context.startStaffTeams(client, {
     currentSchool: () => ({ slug: 'marlboro' }),
+    assignments: () => assignments,
+    openAssignment: row => openedAssignments.push(row),
     games: () => games,
     groups: () => groups,
     states: () => ({ map: pending }),
@@ -142,7 +146,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     openGame() {}, addGame(team) { addedGames.push(team); }, reviewTeam() {}, unpublishTeam() {}, editCoach() {}, addCoach() {},
     async postSeason(...args) { seasonPosts.push(args); return seasonOffered; },
   });
-  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames, seasonPosts,
+  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames, seasonPosts, openedAssignments,
     offer: count => { seasonOffered = count; },
     status: document.getElementById('teams-status') };
 }
@@ -368,7 +372,7 @@ test('a team with games that year cannot leave that year', async () => {
   showSeason(app, 'Fall');
   openRow(app, 'Boys Freshman Soccer');
   assert.equal(findButton(teamPage(app), 'Remove from Fall ' + schoolYear).disabled, true);
-  assert.ok(descendants(teamPage(app)).some(item => /games or a posted schedule in Fall \d{4}\. Remove those first/.test(item.textContent ?? '')));
+  assert.ok(descendants(teamPage(app)).some(item => /games, conference assignments or a posted schedule in Fall \d{4}/.test(item.textContent ?? '')));
 });
 
 test('adding a team the school already has puts it back on that year, without a new team record', async () => {
@@ -382,7 +386,7 @@ test('adding a team the school already has puts it back on that year, without a 
   assert.deepEqual(shownRows(app), ['Boys Varsity Soccer 0']);
   assert.equal(app.rpcs.length, 1);
   assert.equal(app.status.textContent, '', 'a season already started is not copied again, so the freshman team stays off');
-  Object.assign(app.form.elements, { sport: { value: 'soccer' }, gender: { value: 'Boys' }, season: { value: 'Fall' } });
+  Object.assign(app.form.elements, { sport: { value: 'Soccer' }, gender: { value: 'Boys' }, season: { value: 'Fall' } });
   app.form.levels[2].checked = true;
   await app.form.onsubmit({ preventDefault() {} });
   assert.deepEqual(app.writes.map(write => write.type), ['add-year']);
@@ -527,4 +531,52 @@ test('team page games read vs. before a home opponent and @ before an away one, 
   const names = descendants(teamPage(app)).filter(item => item.className === 'team-game-opponent')
     .map(item => item.children.map(child => typeof child === 'string' ? child : child.textContent).join(''));
   assert.deepEqual(plain(names), ['@ Colts Neck', 'vs. Opponent 1', '@ Opponent 2']);
+});
+// A sent schedule is part of the real team's private work, never part of a bulk publication group.
+test('conference assignments belong to their team and year, remain unposted and cannot be removed with the team', async () => {
+  const { schoolYear } = yearlySchool();
+  const record = { id: 'tennis', school_id: 'marlboro', sport: 'Girls Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  const assignment = { id: 'a1', posted_at: null, document: { team_id: 'tennis', sport: 'Girls Tennis',
+    gender: 'Girls', level: 'Varsity', season: 'Fall', game_date: schoolYear + '-09-10', home_away: 'Home',
+    opponent_name: 'Colts Neck', status: 'Scheduled' } };
+  const assignments = [assignment, { ...assignment, id: 'a2', document: { ...assignment.document, game_date: schoolYear + '-09-12' } },
+    { ...assignment, id: 'a3', document: { ...assignment.document, game_date: schoolYear + '-09-11' } }];
+  const app = mount({ records: [record], years: [{ team_id: 'tennis', season_year: schoolYear }], assignments });
+  await app.controller.load(); showSeason(app, 'Fall');
+  assert.deepEqual(shownRows(app), ['Girls Varsity Tennis 3']);
+  assert.ok(descendants(app.document.getElementById('team-list')).some(el => el.textContent === 'NOT POSTED'));
+  openRow(app, 'Girls Varsity Tennis');
+  assert.equal(findButton(teamPage(app), 'Remove from Fall ' + schoolYear).disabled, true);
+  assert.equal(findButton(teamPage(app), 'Post schedule'), undefined);
+  findButton(teamPage(app), 'Finish assignment').onclick();
+  assert.equal(app.openedAssignments[0], assignment);
+  assert.equal(app.writes.length, 0);
+  assignments.forEach(row => { row.posted_at = '2026-12-12'; }); app.controller.render();
+  assert.equal(findButton(teamPage(app), 'Finish assignment'), undefined);
+});
+
+test('legacy assignments attach only to the matching sport, gender, level, season and year', async () => {
+  const { schoolYear } = yearlySchool();
+  const record = { id: 'soccer', school_id: 'marlboro', sport: 'Girls Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  const doc = { sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall', game_date: schoolYear + '-09-10',
+    home_away: 'Away', opponent_name: 'Shore Regional', status: 'Scheduled' };
+  const assignments = [{ document: doc }, ...[{ gender: 'Boys' }, { level: 'JV' }, { season: 'Spring' },
+    { sport: 'Tennis' }, { game_date: (schoolYear + 1) + '-09-10' }].map(change => ({ document: { ...doc, ...change } }))];
+  const app = mount({ records: [record], years: [], assignments });
+  await app.controller.load(); showSeason(app, 'Fall');
+  assert.deepEqual(shownRows(app), ['Girls Varsity Soccer 1']);
+});
+
+test('the controlled sport dropdown rejects typed variants and reuses legacy team names', async () => {
+  const app = mount({ records: [{ id: 's1', school_id: 'marlboro', sport: 'Girls Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' }] });
+  await app.controller.load();
+  assert.ok(app.form.elements.sport.children.some(el => el.value === 'Soccer'));
+  assert.ok(!app.form.elements.sport.children.some(el => el.value === 'Girls Soccer'));
+  app.form.elements.sport.value = 'Soccer'; app.form.levels[0].checked = true;
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.match(app.status.textContent, /already on the team list/i);
+  app.form.elements.sport.value = 'Socccer';
+  await app.form.onsubmit({ preventDefault() {} });
+  assert.match(app.status.textContent, /conference list/);
+  assert.equal(app.writes.length, 0);
 });

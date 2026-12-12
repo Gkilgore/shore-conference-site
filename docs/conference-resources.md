@@ -48,19 +48,23 @@ How each list was checked on November 13:
 - Gymnastics, track, softball and both basketball lists have uneven column layouts, so their pages were read by eye as well.
 - Baseball, both golf lists, both lacrosse lists, boys' tennis, boys' volleyball and flag football were checked against their PDFs' text in page layout.
 
-## Division changes from Website updates (December 1, 2026)
+## Division alignments workspace (December 12, 2026)
 
-Conference admins and site admins can change any sport's divisions in the staff **Website updates** tab, **Divisions**: add, rename, reorder or remove divisions, and move, add or remove schools. Changes save as a private draft and go public only with **Publish changes**; each publish keeps a version to restore.
+Conference admins and site admins maintain the site's alignments in the dedicated **Divisions** tab on the main staff sidebar (`admin.html#divisions`), outside Website updates. They can add, rename, reorder or remove divisions, and move, add or remove schools. Changes save as a private draft and go public only with **Publish changes**; each publish keeps a version to restore. ADs do not have this editing tab. Existing database permissions are unchanged.
 
 - Only changed lists are stored, as the `divisions` site page (`site_pages`, migration `20261205162544_division_pages.sql`), keyed like `resources.html?team=` (`divisionListKey`). A sport nobody changed keeps showing its official list from `data/conference-resources.js`.
-- `js/division-edits.js` applies the published changes on the Information page and school pages. A changed list's pop-up says "Updated by the conference office on …" and its button reads **Original saved list**.
+- `js/division-edits.js` supplies the shared published alignments to the public Divisions page and pop-ups, school calendar division lines and sport tiles, staff schedule division lines, sport/tournament pages and Schedule Builder. A changed list's pop-up says "Updated by the conference office on …" and its button reads **Original saved list**. Original documents remain saved sources; active displays use the published alignment.
+- Schedule Builder's Division dropdown uses the same published list and loader as the public Divisions page. Publish changes in the staff Divisions workspace, then return to Schedule Builder or refresh it to load them. It does not keep a separate list of division names; existing saved schedule names remain labeled as saved work if an office edit removes them. Previously created schedule masters retain their own saved choices.
+- After publishing, the staff workspace refreshes its division displays. Returning to the already-open builder refreshes its copy too. Open public pages load the published list on page load; an open division pop-up redraws if the shared load finishes after it opens. Restoring a sport's original list also clears any former published override from displays that reload it. The editor always keeps a separate copy of the saved baseline for its restore action.
 - `tests/division-breakdowns.test.mjs` still checks the official lists against the transcriptions; office changes are not part of that check.
+
+December 12 verification: all 514 Node tests passed, including independent editor publication/failed-publication checks and a shared-alignment check across public breakdowns, school lines/tiles and builder choices. The local fixture at `tests/admin-workspace-preview.html?divisions=1` passed 9/9 navigation/access checks at desktop and 390px widths, including conference-admin access, AD exclusion, the `#divisions` address, and Website updates → About after Tournaments. Both the sport picker and populated alignment editor were checked visually. These checks use fictional in-memory records and do not change live alignments or database permissions.
 
 ## Where each fact lives
 
 | Fact | Where | Who can change it |
 | --- | --- | --- |
-| Division lists and a team's division | The official lists in `data/conference-resources.js`, `divisionLists`; changes made in the staff Website updates tab, Divisions | Official lists: Greg, by pull request. Changes: conference admins and site admins, private until published |
+| Division lists and a team's division | The saved baseline in `data/conference-resources.js`, `divisionLists`, with published alignments from the staff Divisions workspace applied by `js/division-edits.js` | Baseline: Greg, by pull request. Alignments: conference admins and site admins, private until published |
 | School athletics website links | `data/conference-resources.js`, `schoolSites` | Greg, by pull request |
 | What the conference has posted for a tournament | `data/conference-resources.js`, `tournamentSources` | Greg, by pull request |
 | A tournament's rules link, director and key dates | The tournament itself, "Rules and dates" on the staff Tournaments tab | Conference admins and site admins. Once published, the public tournament page shows the director and confirmed dates, not the rules link. |

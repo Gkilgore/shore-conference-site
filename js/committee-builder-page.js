@@ -8,10 +8,12 @@
   const cancelEdit = byId('committee-cancel-edit');
   const releaseButton = byId('committee-release');
   const status = byId('committee-status');
-  const storageKey = 'shore-schedule-builder-v3';
+  let storageKey = builderStorageKey();
   let store, remote = null, busy = false;
+  let browserSnapshot = null;
   const sent = () => remote?.state === 'sent';
   const setupForm = byId('committee-setup-form');
+  fillTeamSports(setupForm.elements.sport);
   const confirmation = byId('committee-confirm');
   let pendingChange;
   let setupDirty = false;
@@ -21,6 +23,8 @@
   let reviewCount = 0;
 
   function loadSchedule() {
+    // A staff frame waits for its signed-in account before reading any browser draft.
+    if (window.frameElement?.id === 'staff-committee-frame') return model.create();
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (saved) {
@@ -65,6 +69,8 @@
 
   function fillSetup() {
     for (const key of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings']) setupForm.elements[key].value = schedule.setup[key];
+    setupForm.elements.sport.value = teamSportName(schedule.setup.sport, schedule.setup.gender);
+    refreshDivisions(schedule.setup.division, true);
     setupForm.elements.dates.value = schedule.setup.dates.join('\n');
     for (const check of roster.querySelectorAll('input')) check.checked = schedule.setup.roster.includes(check.value);
     setupForm.querySelectorAll('input, select, textarea, button').forEach(control => { control.disabled = sent(); });
@@ -76,6 +82,19 @@
     }
     if (form.elements.away.options[1]) form.elements.away.options[1].defaultSelected = true;
     setupDirty = false;
+  }
+
+  function refreshDivisions(selected = setupForm.elements.division.value, keepSaved = false) {
+    const fields = setupForm.elements;
+    const choices = builderDivisionChoices(shoreConferenceResources.divisionLists, {
+      sport: fields.sport.value, gender: fields.gender.value, season: fields.season.value,
+      year: fields.year.value, level: fields.level.value,
+    });
+    const options = [new Option('Choose a division', ''), ...choices.names.map(name => new Option(name, name))];
+    if (keepSaved && selected && !choices.names.includes(selected)) options.push(new Option(selected + ' (saved schedule)', selected));
+    fields.division.replaceChildren(...options);
+    fields.division.value = choices.names.includes(selected) || keepSaved ? selected : '';
+    byId('builder-division-hint').textContent = choices.note;
   }
 
   function readSetup() {
@@ -139,6 +158,15 @@
     byId('committee-confirm-message').textContent = message;
     byId('committee-confirm-apply').textContent = label;
     confirmation.showModal();
+    // The staff iframe can be taller than the browser. Center the prompt within its visible portion.
+    const host = window.frameElement;
+    if (host?.id === 'staff-committee-frame') {
+      const bounds = host.getBoundingClientRect();
+      const visibleTop = Math.max(0, -bounds.top);
+      const visibleBottom = Math.min(innerHeight, window.parent.innerHeight - bounds.top);
+      const top = visibleTop + Math.max(16, (visibleBottom - visibleTop - confirmation.getBoundingClientRect().height) / 2);
+      confirmation.style.top = top + 'px'; confirmation.style.bottom = 'auto'; confirmation.style.margin = '0 auto';
+    }
     byId('committee-confirm-cancel').focus();
   }
 
@@ -150,18 +178,27 @@
   };
   confirmation.addEventListener('close', () => { pendingChange = undefined; });
 
-  function save(message) {
+  function persistBrowserSave() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(schedule));
-      byId('committee-storage').textContent = 'Saved on this browser. Save a backup file to continue on another computer.';
+      if (sent()) {
+        removeBuilderBrowserSave(store?.identity, remote.id, browserSnapshot);
+        byId('committee-storage').textContent = 'Finished work removed from unfinished saves. The sent delivery record is retained.';
+      } else {
+        browserSnapshot = JSON.parse(JSON.stringify({ ...schedule, shared: remote ? { id:remote.id, revision:remote.revision } : null }));
+        localStorage.setItem(storageKey, JSON.stringify(browserSnapshot));
+        byId('committee-storage').textContent = 'Saved on this browser' + (store?.identity ? ' for your account' : '') + '. Save a backup to continue on another computer.';
+      }
     } catch {
       byId('committee-storage').textContent = 'Browser storage is unavailable. Save a backup file before leaving.';
     }
-    render();
+  }
+  function save(message) {
+    persistBrowserSave(); render();
     status.textContent = message;
   }
 
   function setupChanged(event) {
+    if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) refreshDivisions();
     setupDirty = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
     updateGuide();
@@ -428,11 +465,11 @@
   async function sharedSave() {
     if (!store || sent() || setupDirty || editId !== undefined) throw new Error('Save or cancel your edits before saving shared work.');
     const result = await store.save(remote, schedule);
-    remote = result; await refreshSaved(); return result;
+    remote = result; persistBrowserSave(); await refreshSaved(); return result;
   }
   async function refreshSaved() {
     const records = await store.list();
-    byId('builder-saved').replaceChildren(new Option('Choose a saved schedule', ''), ...records.map(record =>
+    byId('builder-saved').replaceChildren(new Option('Choose an unfinished schedule', ''), ...records.filter(record => record.state === 'draft').map(record =>
       new Option(`${record.document.setup.year} ${record.document.setup.gender} ${record.document.setup.sport} \u00b7 ${record.document.setup.division || 'Unnamed division'} \u00b7 ${record.state}`, record.id)));
     if (remote) byId('builder-saved').value = remote.id;
   }
@@ -445,13 +482,21 @@
     finally { busy = false; byId('committee-preview').inert = false; byId('builder-open').disabled = false; byId('builder-save-shared').disabled = sent(); render(); }
   }
   byId('builder-save-shared').onclick = () => runShared(async () => { await sharedSave(); save('Saved to the shared workspace.'); });
-  byId('builder-open').onclick = () => {
-    const id = byId('builder-saved').value; if (!id || busy) return;
+  window.openScheduleBuilderSave = id => {
+    if (busy || !store) return;
     confirmChange('Open shared schedule', 'Replace the work on this screen with the saved shared schedule? Back up local changes you need to keep first.', 'Open schedule', () => runShared(async () => {
-      const record = await store.get(id);
+      const local = id === null ? readBuilderBrowserSave(store.identity) : null;
+      if (id === null && (!local || local.shared?.id)) throw new Error('This browser draft changed. Refresh Saved schedules before opening it.');
+      const record = id === null ? { document:local } : await store.get(id);
       const candidate = model.restore(record.document);
-      schedule = candidate; remote = record; endDraftEdit(); fillSetup(); save('Shared schedule opened.');
+      schedule = candidate; remote = id === null ? null : record; endDraftEdit(); fillSetup(); save('Saved schedule opened.');
     }));
+  };
+  byId('builder-open').onclick = () => { const id = byId('builder-saved').value; if (id) window.openScheduleBuilderSave(id); };
+  byId('builder-manage-saved').onclick = () => store?.manage?.();
+  window.discardScheduleBuilderSave = id => {
+    if (busy || (remote?.id ?? null) !== id) return false;
+    schedule = model.create(); remote = null; endDraftEdit(); fillSetup(); save('Deleted save cleared. Start a new schedule when ready.'); return true;
   };
   releaseButton.addEventListener('click', () => {
     if (releaseButton.disabled) return;
@@ -460,7 +505,8 @@
       model.ready(schedule);
       await sharedSave();
       remote = await store.send(remote);
-      fillSetup(); save('Assignments sent to ADs. School calendars have not been posted.');
+      fillSetup(); save('Assignments sent to ADs. Finished work removed from unfinished saves. School calendars have not been posted.');
+      try { await refreshSaved(); } catch { status.textContent += ' Reopen Saved schedules to refresh its list.'; }
     }));
   });
   // The signed-in parent supplies only these scoped operations, never a token or a second login.
@@ -468,9 +514,27 @@
     try {
       await connection.list();
       store = connection;
+      let notice = '';
+      if (connection.identity) {
+        storageKey = builderStorageKey(connection.identity);
+        const local = readBuilderBrowserSave(connection.identity);
+        browserSnapshot = local;
+        schedule = local ? model.restore(local) : model.create(); remote = null;
+        if (local?.shared?.id) {
+          remote = { ...local.shared, state:'draft' };
+          try {
+            const checked = await store.get(local.shared.id);
+            if (checked.state === 'sent') { remote = checked; schedule = model.restore(checked.document); persistBrowserSave(); }
+            else if (checked.revision === local.shared.revision) remote = checked;
+            else notice = 'The shared copy changed. Back up your browser work and reopen the latest shared save before saving.';
+          } catch { notice = 'The linked shared save was deleted or is unavailable. Your browser copy is kept for backup; it will not create another shared save.'; }
+        }
+        endDraftEdit(); fillSetup();
+      }
       byId('builder-shared').hidden = false;
+      byId('builder-manage-saved').hidden = !connection.manage;
       byId('builder-connection').textContent = 'Shared workspace connected \u00b7 Sending assignments leaves school calendars private.';
-      await refreshSaved(); render();
+      await refreshSaved(); render(); if (notice) status.textContent = notice;
     } catch {
       byId('builder-connection').textContent = 'Development mode \u00b7 Shared delivery is not connected. Work stays in this browser.';
     }
@@ -486,4 +550,8 @@
 
   fillSetup();
   render();
+  window.addEventListener('shore:divisions-updated', () => refreshDivisions(setupForm.elements.division.value, true));
+  // The staff workspace calls this when returning from the conference alignment editor.
+  window.refreshScheduleBuilderDivisions = () => startPublicDivisionEdits();
+  startPublicDivisionEdits();
 })();

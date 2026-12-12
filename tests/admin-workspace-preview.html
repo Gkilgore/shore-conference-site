@@ -158,10 +158,23 @@ const pageStore = slug => sitePages[slug] ??= {draft:null, published:null, publi
 const sitePage = pageStore('about');
 window.previewSitePage = sitePage;
 window.previewSitePages = sitePages;
+const savedDocument = {nextId:2,setup:{sport:'Tennis',gender:'Girls',level:'Varsity',season:'Fall',year:2027,division:'A North',meetings:1,roster:['marlboro','colts-neck'],dates:['2027-09-08']},games:[{id:1,date:'2027-09-08',home:'marlboro',away:'colts-neck'}]};
+let savedBuilds = [
+  {id:'saved-own',revision:2,state:'draft',created_by_email:'admin@example.org',updated_at:'2026-12-12T12:00:00Z',document:savedDocument},
+  {id:'saved-office',revision:1,state:'draft',created_by_email:'office@example.org',updated_at:'2026-12-11T12:00:00Z',document:{...savedDocument,setup:{...savedDocument.setup,sport:'Soccer',division:'B North'}}},
+  {id:'saved-legacy',revision:1,state:'draft',created_by_email:null,updated_at:'2026-12-10T12:00:00Z',document:{...savedDocument,setup:{...savedDocument.setup,sport:'Basketball',division:'A South'}}},
+  {id:'sent-master',revision:1,state:'sent',created_by_email:'office@example.org',updated_at:'2026-12-09T12:00:00Z',document:savedDocument},
+];
 const client = {
   storage: {from: () => ({upload: async () => ({}), remove: async () => ({})})},
   functions: {invoke: async (name, options) => { transportationEmails.push({name,options}); return {data:{sent:true}}; }},
   from(table) {
+    if (table === 'schedule_builds') {
+      const filters={}; let single=false;
+      const query={select:()=>query,order:()=>query,eq:(field,value)=>{filters[field]=value;return query;},single:()=>{single=true;return query;},
+        then:callback=>{const rows=savedBuilds.filter(row=>Object.entries(filters).every(([field,value])=>row[field]===value));return Promise.resolve({data:single?rows[0]:rows}).then(callback);}};
+      return query;
+    }
     if (table === 'school_social_accounts') return socialTable();
     if (table === 'school_live_streams') return streamTable();
     if (table === 'team_seasons') {
@@ -190,6 +203,12 @@ const client = {
     return query;
   },
   async rpc(name, args) {
+    if(name==='delete_schedule_build'){
+      const row=savedBuilds.find(item=>item.id===args.p_id);
+      if(!row||row.revision!==args.p_revision)return {error:{code:'40001'}};
+      if(row.state!=='draft')return {error:{code:'22023',message:'Sent schedules are kept as delivery records.'}};
+      savedBuilds=savedBuilds.filter(item=>item.id!==row.id);return {data:row.id};
+    }
     if (name === 'save_custom_opponent') {
       const item = {slug:'preview-' + opponentDirectory.length,name:args.p_name,address:args.p_address,
         source:'custom',added_by_school:args.p_school};
@@ -239,6 +258,64 @@ const client = {
 };
 startStaffSchedule(client, {role:'site_admin', email:'admin@example.org'});
 await new Promise(resolve => setTimeout(resolve, 500));
+const divisionPreview = new URLSearchParams(location.search);
+if (divisionPreview.has('divisions')) {
+  const checked = [];
+  const assertPreview = (name, pass) => checked.push({name,pass:Boolean(pass)});
+  const settlePreview = () => new Promise(resolve => setTimeout(resolve, 160));
+  assertPreview('site admin has a Divisions tab', !get('staff-divisions-tab').hidden);
+  get('view-as').value = 'ad:marlboro'; get('view-as').dispatchEvent(new Event('change'));
+  await settlePreview();
+  assertPreview('AD has no division editing tab', get('staff-divisions-tab').hidden);
+  get('staff-divisions-tab').click();
+  assertPreview('hidden tab cannot open the editor for an AD', get('staff-divisions-panel').hidden);
+  get('view-as').value = 'office'; get('view-as').dispatchEvent(new Event('change'));
+  await settlePreview();
+  get('staff-divisions-tab').click(); await settlePreview();
+  assertPreview('conference admin opens the independent Divisions workspace', !get('staff-divisions-panel').hidden && get('staff-website-panel').hidden);
+  assertPreview('division editor is outside Website updates', get('staff-divisions-panel').contains(get('divisions-editor')) && !get('website-tab-divisions'));
+  assertPreview('workspace address is divisions', location.hash === '#divisions');
+  assertPreview('school picker is hidden for conference alignments', get('schedule-school').parentElement.hidden);
+  get('staff-website-tab').click(); await settlePreview();
+  get('website-tab-tournaments').click(); await settlePreview();
+  get('website-tab-about').click();
+  assertPreview('Website About still opens after Tournaments', !get('website-about-editor').hidden && get('website-tournaments-editor').hidden);
+  get('staff-divisions-tab').click(); await settlePreview();
+  if (divisionPreview.get('team')) [...get('divisions-picker').querySelectorAll('button')].find(button => button.textContent === 'Girls Tennis')?.click();
+  assertPreview('no script errors', errors.length === 0);
+  const result = document.createElement('p'); result.id='division-qa-results'; result.className='staff-hint';
+  result.textContent=checked.filter(check=>check.pass).length+'/'+checked.length+' division workspace checks passed'+(errors.length?' ? '+errors.join('; '):'');
+  get('staff-divisions-panel').prepend(result);
+  window.divisionPreviewChecks={checks:checked,errors};
+  get('staff-divisions-panel').scrollIntoView({block:'start'});
+} else if (divisionPreview.has('saved')) {
+  const checked=[], checkSaved=(name,pass)=>checked.push({name,pass:Boolean(pass)});
+  const settleSaved=()=>new Promise(resolve=>setTimeout(resolve,160));
+  get('staff-saved-schedules-tab').click();await settleSaved();
+  checkSaved('site admin sees every unfinished shared save',get('saved-schedules-list').children.length===3);
+  checkSaved('sent work is absent from unfinished saves',!get('saved-schedules-list').textContent.includes('Sent.'));
+  get('view-as').value='ad:marlboro';get('view-as').dispatchEvent(new Event('change'));await settleSaved();
+  get('staff-saved-schedules-tab').click();await settleSaved();
+  checkSaved('AD sees only their own save',get('saved-schedules-list').children.length===1&&get('saved-schedules-list').textContent.includes('admin@example.org'));
+  checkSaved('AD builder stays unavailable',get('staff-committee-tab').hidden&&!get('saved-schedules-list').textContent.includes('Continue'));
+  get('view-as').value='office';get('view-as').dispatchEvent(new Event('change'));await settleSaved();
+  get('staff-saved-schedules-tab').click();await settleSaved();
+  checkSaved('conference admin sees all unfinished saves',get('saved-schedules-list').children.length===3);
+  get('saved-schedules-state').value='sent';get('saved-schedules-state').dispatchEvent(new Event('change'));
+  checkSaved('completed history offers View without Delete',get('saved-schedules-list').textContent.includes('Sent.')&&![...get('saved-schedules-list').querySelectorAll('button')].some(button=>button.textContent==='Delete'));
+  get('saved-schedules-state').value='draft';get('saved-schedules-state').dispatchEvent(new Event('change'));
+  get('saved-schedules-list').querySelectorAll('button')[2].click();
+  const deletion=[...document.querySelectorAll('dialog')].find(dialog=>dialog.open&&dialog.textContent.includes('Delete this unfinished save'));
+  checkSaved('deletion asks before removing saved work',Boolean(deletion)&&savedBuilds.length===4);
+  [...deletion.querySelectorAll('button')].find(button=>button.textContent==='Keep save').click();
+  checkSaved('canceling preserves the save',savedBuilds.length===4);
+  if(divisionPreview.has('empty')){get('saved-schedules-search').value='No matching draft';get('saved-schedules-search').dispatchEvent(new Event('input'));}
+  checkSaved('no script errors',errors.length===0);
+  const result=document.createElement('p');result.className='staff-hint';result.id='saved-qa-results';
+  result.textContent=checked.filter(item=>item.pass).length+'/'+checked.length+' saved schedule checks passed'+(errors.length?' ? '+errors.join('; '):'');
+  get('staff-saved-schedules-panel').prepend(result);window.savedPreviewChecks={checks:checked,errors};
+  get('staff-saved-schedules-panel').scrollIntoView({block:'start'});
+} else {
 const checks = [];
 const check = (name, condition) => checks.push({name, pass: Boolean(condition)});
 const beside = panel => {
@@ -585,8 +662,8 @@ const later = () => new Promise(resolve => setTimeout(resolve, 700));
 get('website-tab-tournaments').click();
 await wait();
 const tournamentsBody = get('tournaments-editor-body');
-check('Tournaments opens beside About and Divisions with every sport to pick', !get('website-tournaments-editor').hidden &&
-  get('website-about-editor').hidden && get('website-divisions-editor').hidden &&
+check('Tournaments opens beside About with every sport to pick', !get('website-tournaments-editor').hidden &&
+  get('website-about-editor').hidden && get('staff-divisions-panel').hidden &&
   tournamentsBody.querySelectorAll('.division-teams .button').length === 24);
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
@@ -801,4 +878,5 @@ if (new URLSearchParams(location.search).get('show') === 'settings') {
 check('no script errors', errors.length === 0);
 const result = document.createElement('pre'); result.id = 'qa-results'; result.hidden = true;
 result.textContent = JSON.stringify({width:innerWidth, checks, errors}); document.body.append(result);
+}
 </script></body></html>

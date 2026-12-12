@@ -12,29 +12,36 @@ class Element {
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
 }
-function inbox({ records = [], failure = false, canEdit = true } = {}) {
-  const elements = new Map(), calls = [], opened = [];
+function inbox({ records = [], failure = false, canEdit = true, games = [], response } = {}) {
+  const elements = new Map(), calls = [], opened = [], openedGames = [];
   const document = { getElementById(id) { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); },
     createElement: () => new Element() };
   const api = { from(table) {
     const query = { select: () => query, eq: (field, value) => { calls.push({ table, field, value }); return query; },
-      order: async () => failure ? { error: { code: '42P01' } } : { data: records } };
+      order: async () => response ? response() : failure ? { error: { code: '42P01' } } : { data: records } };
     return query;
   }, rpc: async (name, args) => { calls.push({ name, args: plain(args) }); return { data: { game_id: args.p_post ? 'game-1' : null } }; } };
   const start = vm.runInNewContext(source('staff-builder-inbox.js') + '\nstartStaffBuilderInbox', { document });
-  const controller = start(api, { currentSchool: () => ({ slug: 'marlboro' }), canEdit: () => canEdit, games: () => [],
-    openAssignment: record => opened.push(record), openGame() { throw new Error('Must not open missing game'); } });
-  return { controller, calls, opened, element: id => document.getElementById(id) };
+  const controller = start(api, { currentSchool: () => ({ slug: 'marlboro' }), canEdit: () => canEdit, games: () => games,
+    openAssignment: record => opened.push(record), openGame: game => openedGames.push(game) });
+  return { controller, calls, opened, openedGames, element: id => document.getElementById(id) };
 }
+const views = ['builder-inbox', 'teams-builder-inbox'];
+const action = (f, id) => f.element(id + '-games').children[0].children[2].children[0];
 const assignment = { id: 'a1', revision: 3, school_id: 'marlboro', game_id: null, posted_at: null,
   document: { game_date: '2027-09-08', sport: 'Tennis', gender: 'Girls', level: 'Varsity', display_opponent: 'Colts Neck' } };
 
 test('receiving and opening school assignments makes no save or publication request', async () => {
   const f = inbox({ records: [assignment] });
   await f.controller.load();
-  assert.equal(f.element('builder-inbox').hidden, false);
-  f.element('builder-inbox-games').children[0].children[2].onclick();
+  for (const id of views) {
+    assert.equal(f.element(id).hidden, false);
+    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'NOT POSTED');
+    assert.match(f.element(id + '-status').textContent, /1 game NOT POSTED/);
+    action(f, id).onclick();
+  }
   assert.equal(f.opened[0], assignment);
+  assert.equal(f.opened[1], assignment);
   assert.deepEqual(f.calls, [{ table: 'schedule_assignments', field: 'school_id', value: 'marlboro' }]);
 });
 
@@ -47,12 +54,53 @@ test('assignment private save and explicit posting stay separate and send the re
 });
 
 test('a missing installation, office view, or removed posted game cannot offer a misleading assignment action', async () => {
-  const missing = inbox({ failure: true }); await missing.controller.load(); assert.equal(missing.element('builder-inbox').hidden, true);
+  const missing = inbox({ failure: true }); await missing.controller.load();
   const office = inbox({ canEdit: false }); await office.controller.load(); assert.equal(office.calls.length, 0);
   const posted = inbox({ records: [{ ...assignment, game_id: null, posted_at: '2027-08-01' }] });
   await posted.controller.load();
-  assert.equal(posted.element('builder-inbox-games').children[0].children[2].disabled, true);
-  posted.controller.reset(); assert.equal(posted.element('builder-inbox').hidden, true);
+  for (const id of views) {
+    assert.equal(missing.element(id).hidden, true);
+    assert.equal(office.element(id).hidden, true);
+    assert.equal(action(posted, id).disabled, true);
+  }
+  posted.controller.reset();
+  for (const id of views) assert.equal(posted.element(id).hidden, true);
+});
+
+test('private edits stay NOT POSTED in both tabs; approved assignments open the normal school game', async () => {
+  const record = structuredClone(assignment), game = { id: 'game-1' };
+  const f = inbox({ records: [record], games: [game] });
+  await f.controller.save(record, { ...record.document, game_date: '2027-09-09' }, false);
+  record.document.game_date = '2027-09-09'; record.revision++;
+  await f.controller.load();
+  for (const id of views) {
+    assert.match(f.element(id + '-games').children[0].children[0].textContent, /2027-09-09/);
+    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'NOT POSTED');
+  }
+  await f.controller.save(record, record.document, true);
+  record.game_id = game.id; record.posted_at = '2027-08-01';
+  await f.controller.load();
+  for (const id of views) {
+    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'Added to school schedule');
+    assert.equal(action(f, id).textContent, 'Open game');
+    action(f, id).onclick();
+  }
+  assert.deepEqual(f.openedGames, [game, game]);
+});
+
+test('clearing or stopping the school inbox discards pending replies in both tabs', async () => {
+  for (const method of ['reset', 'stop']) {
+    let reply;
+    const f = inbox({ response: () => new Promise(resolve => { reply = resolve; }) });
+    const loading = f.controller.load();
+    f.controller[method]();
+    reply({ data: [assignment] });
+    await loading;
+    for (const id of views) {
+      assert.equal(f.element(id).hidden, true);
+      assert.equal(f.element(id + '-games').children.length, 0);
+    }
+  }
 });
 
 test('shared save uses a checked revision and reports send failures without manufacturing a receipt', async () => {

@@ -1,13 +1,9 @@
-// Website updates, Divisions: conference admins change a sport's divisions and their schools.
+// Divisions workspace: conference admins maintain the alignments used throughout the website.
 // Only changed lists are saved, as the "divisions" site page ({ lists: [{ key, divisions, notes, edited_at }] }).
 // Changes save as a private draft; Publish changes makes them public; Undo steps back; versions can be restored.
-// Also switches the Website updates side tabs between About and Divisions.
-function startStaffDivisions(client) {
+function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   const slug = 'divisions';
-  const editor = document.getElementById('website-divisions-editor');
-  const aboutEditor = document.getElementById('website-about-editor');
-  const aboutTab = document.getElementById('website-tab-about');
-  const divisionsTab = document.getElementById('website-tab-divisions');
+  const editor = document.getElementById('divisions-editor');
   const picker = document.getElementById('divisions-picker');
   const listBox = document.getElementById('divisions-list');
   const status = document.getElementById('divisions-status');
@@ -17,14 +13,14 @@ function startStaffDivisions(client) {
   const discardButton = document.getElementById('divisions-discard');
   const versions = document.getElementById('divisions-versions');
   const versionList = document.getElementById('divisions-version-list');
-  if (!editor || typeof shoreConferenceResources === 'undefined') return { load() {}, stop() {} };
+  if (!editor || typeof shoreConferenceResources === 'undefined') return { open() {}, load() {}, stop() {} };
 
   const missingSetup = 'Division changes need a database update before they can be saved. Ask the site admin to apply it.';
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const copy = value => JSON.parse(JSON.stringify(value));
   const schools = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
   // The official lists, untouched: what every unchanged sport shows, and what "Go back to the official list" restores.
-  const official = copy(shoreConferenceResources.divisionLists);
+  const official = originalDivisionLists(shoreConferenceResources.divisionLists);
   let edits = [];            // Changed lists only.
   let page = null;
   let ready = false;
@@ -48,21 +44,6 @@ function startStaffDivisions(client) {
     element.onclick = onClick;
     return element;
   };
-
-  // ----- Side tabs: About or Divisions -----
-  function showSection(name) {
-    const divisions = name === 'divisions';
-    aboutEditor.hidden = divisions;
-    editor.hidden = !divisions;
-    aboutTab.toggleAttribute('aria-current', !divisions);
-    divisionsTab.toggleAttribute('aria-current', divisions);
-    // The Tournaments side tab (js/staff-tournament-editor.js) closes when another one opens.
-    document.getElementById('website-tournaments-editor')?.setAttribute('hidden', '');
-    document.getElementById('website-tab-tournaments')?.removeAttribute('aria-current');
-    if (divisions && !loaded) load();
-  }
-  aboutTab.onclick = () => showSection('about');
-  divisionsTab.onclick = () => showSection('divisions');
 
   // ----- Loading and what each list holds now -----
   async function load() {
@@ -133,7 +114,7 @@ function startStaffDivisions(client) {
       buttons.append(...group.teams.map(team => {
         const changed = edits.some(item => item.key === divisionListKey(team.list));
         const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
-          document.getElementById('website-divisions-title').focus(); });
+          document.getElementById('division-editor-title').focus(); });
         if (changed) pick.append(node('small', 'Changed', 'divisions-changed'));
         return pick;
       }));
@@ -477,7 +458,8 @@ function startStaffDivisions(client) {
     if (!active) return;
     if (error) return say('The changes could not be published. ' + (error.message ?? 'Try again.'));
     await load();
-    say('Published. Visitors now see these divisions on the Information page and school pages.');
+    await onPublished();
+    say('Published. These alignments now govern the Divisions page, school division displays and Schedule Builder.');
   });
   undoButton.onclick = () => {
     if (!undoStack.length) return;
@@ -518,6 +500,8 @@ function startStaffDivisions(client) {
   }
 
   return {
+    // Returning to this tab keeps work that is still waiting for its draft-save timer.
+    open() { if (!loaded) return load(); render(); },
     load,
     stop() {
       active = false;

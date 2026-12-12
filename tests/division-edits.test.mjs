@@ -54,3 +54,53 @@ test('every official list has a unique key, so a change can only land on one lis
   const keys = lists.map(divisionListKey);
   assert.equal(new Set(keys).size, keys.length);
 });
+
+function publishedView() {
+  let published = null;
+  const requests = [], events = [];
+  const context = vm.createContext({ URL, AbortSignal,
+    shoreSupabase: { url: 'https://division-fixture.invalid', publishableKey: 'fixture-public-key' },
+    fetch: async (url, options) => {
+      requests.push({ path: url.pathname, body: JSON.parse(options.body) });
+      return { ok: true, json: async () => published };
+    },
+    CustomEvent: class { constructor(type) { this.type = type; } },
+    window: { dispatchEvent: event => events.push(event.type) },
+  });
+  for (const file of ['data/team-sports.js','data/school-directory.js','data/conference-resources.js',
+    'js/resource-lists.js','js/division-edits.js','js/team-info.js','js/builder-divisions.js','js/njcom-public.js']) {
+    vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context);
+  }
+  const api = vm.runInContext('({ startPublicDivisionEdits,originalDivisionLists,lists:shoreConferenceResources.divisionLists,divisionBreakdown,teamDivision,builderDivisionChoices,schoolTeamDivision,schools:shoreSchools })', context);
+  return { ...api, requests, events, publish: content => { published = content; } };
+}
+
+test('one published alignment governs the public breakdown, school lines, school sport tiles and builder choices', async () => {
+  const f = publishedView();
+  const original = f.lists.find(list => list.sports[0] === 'Soccer' && list.genders[0] === 'Boys');
+  f.publish({ lists:[{ key:'boys-soccer-fall-2026',divisions:[{name:'Office West',entries:['marlboro','colts-neck']}],edited_at:'2026-12-12T12:00:00Z' }] });
+  await f.startPublicDivisionEdits();
+  assert.equal(f.lists.find(list => list === original), original, 'open displays keep the same list reference');
+  assert.equal(f.divisionBreakdown(original, f.schools).divisions[0].name, 'Office West');
+  assert.equal(f.teamDivision({school:'marlboro',sport:'Soccer',gender:'Boys',level:'Varsity',date:'2026-09-10'}).division,'Office West');
+  assert.equal(f.schoolTeamDivision({school_id:'marlboro'},{sport:'Soccer',gender:'Boys'},2026).name,'Office West');
+  assert.deepEqual(Array.from(f.builderDivisionChoices(f.lists,{sport:'Soccer',gender:'Boys',level:'Varsity',season:'Fall',year:2026}).names),['Office West']);
+  assert.deepEqual(f.requests,[{path:'/rest/v1/rpc/read_site_page',body:{p_slug:'divisions'}}]);
+  assert.deepEqual(f.events,['shore:divisions-updated']);
+  const saved = f.originalDivisionLists(f.lists).find(list => list.sports[0] === 'Soccer' && list.genders[0] === 'Boys');
+  assert.ok(saved.divisions['A North'], 'the editor keeps the saved baseline for its restore action');
+  assert.equal(saved.editedAt, undefined);
+});
+
+test('publishing a return to the saved list clears the former override in every display', async () => {
+  const f = publishedView();
+  f.publish({ lists:[{key:'boys-soccer-fall-2026',divisions:[{name:'Former Override',entries:['marlboro']}]}] });
+  await f.startPublicDivisionEdits();
+  f.publish({ lists:[] });
+  await f.startPublicDivisionEdits();
+  assert.equal(f.teamDivision({school:'marlboro',sport:'Soccer',gender:'Boys',level:'Varsity',date:'2026-09-10'}).division,'A North');
+  const choices = f.builderDivisionChoices(f.lists,{sport:'Soccer',gender:'Boys',level:'Varsity',season:'Fall',year:2026}).names;
+  assert.ok(choices.includes('A North'));
+  assert.ok(!choices.includes('Former Override'));
+  assert.equal(f.events.length,2);
+});
