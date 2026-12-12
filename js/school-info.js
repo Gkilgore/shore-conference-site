@@ -29,6 +29,9 @@ function schoolHero(info, photoUrl) {
     mark.alt = '';
     stage.replaceChildren(...(logo?.src ? [mark] : []));
     caption.hidden = !info.caption;
+    // The top bar's faint repeating logos behind the big one, for depth (js/site.js; styles in css/site.css).
+    const header = document.querySelector('.school-hero .logo-wall');
+    if (logo?.src && typeof buildLogoWall === 'function') buildLogoWall(stage, logo.src, 5, 30, header?.dataset.logoBackground ?? 'transparent');
   };
   if (photoUrl) {
     const image = document.createElement('img');
