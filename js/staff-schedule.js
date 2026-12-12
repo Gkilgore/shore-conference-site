@@ -874,7 +874,7 @@ function startStaffSchedule(client, invite) {
       rows.className = 'schedule-agenda-games';
       for (const game of dayGames) {
         const row = document.createElement('li');
-        row.className = 'schedule-agenda-game staff-game-' + game.status.toLowerCase();
+        row.className = 'schedule-agenda-game staff-game-' + game.status.toLowerCase() + (game.home_away === 'Home' ? ' is-home' : '');
         const start = document.createElement('span');
         start.className = 'schedule-agenda-time';
         renderQuickTime(start, game, 'start_time');
