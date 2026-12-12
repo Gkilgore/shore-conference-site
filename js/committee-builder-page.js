@@ -419,11 +419,9 @@
     references.render(schedule, sharedRecords);
     byId('committee-generate').textContent = schedule.games.length ? 'Regenerate unlocked matchups' : 'Generate matchups';
     byId('builder-unlock').hidden = sent() || !schedule.games.some(game => game.locked && !game.pinned);
-    const unsupportedHandoff = setup.meetings > 2;
-    releaseButton.disabled = busy || !store || sent() || setupDirty || editId !== undefined || !schedule.games.length || Boolean(reviewCount) || unsupportedHandoff;
+    releaseButton.disabled = busy || !store || sent() || setupDirty || editId !== undefined || !schedule.games.length || Boolean(reviewCount);
     releaseButton.textContent = sent() ? 'Sent to ADs' : 'Send to ADs';
-    byId('builder-send-help').textContent = unsupportedHandoff ? 'This schedule can be saved and reviewed. The current shared sender supports at most two games per opponent; nothing has been sent.'
-      : !store ? 'Shared delivery is not connected. Work can be saved here and backed up; nothing has been sent.'
+    byId('builder-send-help').textContent = !store ? 'Shared delivery is not connected. Work can be saved here and backed up; nothing has been sent.'
       : sent() ? 'School assignments were created. School calendars have not been posted.'
       : reviewCount ? 'Resolve the schedule checks before sending. Checks cover this division only; school conflicts are checked when ADs finish their assignments.'
       : 'Sending creates one private assignment per school per game. It does not post school calendars.';

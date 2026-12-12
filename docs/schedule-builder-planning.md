@@ -4,15 +4,15 @@ This work is confined to the Schedule Builder branch. No hosted changes, migrati
 
 ## Status, December 12
 
-Built on the `agents/i-m-working-on-the-shore-conference-website` branch; not merged, pushed or deployed. Saving already accepts the new setup and game fields. One database change updates the send checks (below); it is on ShoreConfNJ-Test and **waiting for Greg's go-ahead in production**. Until then the page never offers a send the production server would reject.
+Built on the `agents/i-m-working-on-the-shore-conference-website` branch; not merged, pushed or deployed. Saving already accepts the new setup and game fields. One database change updates the send checks (below); it is live on ShoreConfNJ-Test and in production (Greg approved, December 12). Production accepted the earlier builder's masters before this change and still does.
 
 - **Generator** (`js/builder-generator.js`): keeps pinned, locked and edited games with their IDs; enforces blackouts, the streak limit and games per opponent; splits each pair's hosts as evenly as its meetings allow; prefers alternating home and away and rotating last season's host. If no complete schedule fits, it names the reason and leaves the draft unchanged.
 - **Date picker** (`js/playing-dates.js`, `css/builder-dates.css`): holiday reminders are computed for each year and never block play; only explicit blackouts (with notes) remove a date, and they survive saves and backups.
 - **Review**: one date or one school at a time, with the grid, totals and matchup list kept in step; grid Flip, Lock/Unlock and Unlock all but pinned; conflicts listed separately from preference notes; the confirmation stays centered in the visible area, including the tall staff frame.
 - **References** (`js/builder-references.js`): prior hosts come from earlier **sent** masters in `schedule_builds` (or a backup loaded for the session). Nothing records where games were actually played, so this is planned-host history only. Masters sent before this season do not exist, so expect "missing" for every pairing in the first year. A later source: `games` stores each posted school game's `home_away` and `opponent_school_id`, so a read-only lookup of last season's posted divisional games could fill the gap. The office already has read-only access to school schedules; the builder would need that query added to its shared connection. That is not built. JV/Freshman see same-year Varsity master games and possible shared-facility dates; times and venues are not in a master, so no conflict or availability is assumed.
-- **Games per opponent**: any number can be built and saved. Production's `send_schedule_build` still accepts only 1 or 2, so Send stays off above 2 with a note. Once the migration below is live in production, remove that guard (`unsupportedHandoff` in `js/committee-builder-page.js`) and its page test.
+- **Games per opponent**: 1 to 180 can be built, saved and sent (3,000 games at most). The page's earlier block on sending more than two was removed once the server accepted them.
 
-Verification: `node --test tests/*.test.mjs` passed 551 tests, including page tests for pin-then-generate, last-season host rotation through shared records and the more-than-two send block. Headless Chrome with fictional schools (Colts Neck, Marlboro, Shore Regional, Holmdel): a Thanksgiving pin hosted by Shore Regional was kept, a Rosh Hashanah blackout was skipped, the confirmation was centered at 390px and 1280px and inside a scrolled tall staff frame, and the by-school view filtered correctly with no page errors. Signed-in staff screens were not checked.
+Verification: `node --test tests/*.test.mjs` passed 551 tests, including page tests for pin-then-generate, last-season host rotation through shared records and sending three games per opponent. Headless Chrome with fictional schools (Colts Neck, Marlboro, Shore Regional, Holmdel): a Thanksgiving pin hosted by Shore Regional was kept, a Rosh Hashanah blackout was skipped, the confirmation was centered at 390px and 1280px and inside a scrolled tall staff frame, and the by-school view filtered correctly with no page errors. Signed-in staff screens were not checked.
 
 Not done: a pin always fixes the host (no "either school may host" pin); blackouts apply to the whole division, not one school; history from games actually played needs result data the site does not hold.
 
@@ -32,7 +32,11 @@ A master without the new settings has no blackouts and no limit, so the current 
   - 48 schools at three meetings hits the 3,000-game limit.
   - Three-, two- and one-meeting masters send (36 assignments).
 - **ShoreConfNJ-Test, December 12:** applied with Supabase CLI 3.6.0 `db push --remote` from a scratch folder linked only to that project. The dry run listed only this file. History recorded `20261212202531`, and the installed body matches the file. [`tests/builder-send-rules-hosted.sql`](../tests/builder-send-rules-hosted.sql) passed 10 of 10 as the fictional QA office, then rolled back; no QA records remained.
-- **Production:** not applied. The dry run against ShoreConfNJSite listed only this file, but the push was stopped by the agent session's permission check. It needs Greg's go-ahead, or Greg can run the same push. Production was rechecked afterwards and is unchanged.
+- **Production, December 12 (Greg approved):** the first push was stopped by the agent session's permission check, and production was left unchanged. After Greg approved this migration for ShoreConfNJSite, it was applied the same way; the dry run again listed only this file.
+  - History records `20261212202531` (52 migrations), and the installed body matches the file and ShoreConfNJ-Test.
+  - Security definer, empty search path and grants are unchanged. Anonymous users cannot run either send function, and RLS stays on for both builder tables.
+  - Counts were the same before and after: 0 masters, 0 assignments, 103 teams, 204 games. Nothing in the security advisor's list involves this function.
+  - No test records, sends or other changes were made in production.
 
 Rollback: re-create the function from `20261212131825_builder_school_teams.sql` (`create or replace` with that body). No records need cleanup.
 

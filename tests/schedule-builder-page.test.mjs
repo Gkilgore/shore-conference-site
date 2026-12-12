@@ -225,17 +225,20 @@ test('a sent master from last season rotates the host when the generator has a c
   assert.equal((await generate([lastYear])).home, first.away);
 });
 
-test('more than two games per opponent can be built and saved but is never offered to the current sender', async () => {
+// The server accepts these since 20261212202531_builder_send_rules; it repeats the host-split, blackout and streak checks.
+test('three games per opponent send like any other master once the review is clear', async () => {
   const games = [['2027-09-01', 'marlboro', 'colts-neck'], ['2027-09-02', 'colts-neck', 'marlboro'], ['2027-09-03', 'marlboro', 'colts-neck']]
     .map(([date, home, away], i) => ({ id: i + 1, date, home, away, locked: false, pinned: false }));
   const f = mount({ ...draw, nextId: 4, games, setup: { ...draw.setup, meetings: 3, roster: ['marlboro', 'colts-neck'] } });
-  let sends = 0;
-  await f.window.connectScheduleBuilder({ list: async () => [], save: async (_, document) => ({ id: 'x', revision: 1, state: 'draft', document }),
-    send: async () => { sends++; } });
+  const calls = [];
+  await f.window.connectScheduleBuilder({ list: async () => [],
+    save: async (_, document) => { calls.push('save'); return { id: 'x', revision: 1, state: 'draft', document }; },
+    send: async record => { calls.push('send'); return { ...record, state: 'sent' }; } });
   assert.match(f.get('committee-review-title').textContent, /0 conflicts/);
-  assert.equal(f.get('committee-release').disabled, true);
-  assert.match(f.get('builder-send-help').textContent, /at most two games per opponent/);
+  assert.equal(f.get('committee-release').disabled, false);
   f.get('committee-release').click();
-  assert.notEqual(f.get('committee-confirm').open, true);
-  assert.equal(sends, 0);
+  assert.equal(f.get('committee-confirm').open, true);
+  f.get('committee-confirm-apply').click(); await f.settle();
+  assert.deepEqual(calls, ['save', 'send']);
+  assert.match(f.get('committee-status').textContent, /Assignments sent/);
 });
