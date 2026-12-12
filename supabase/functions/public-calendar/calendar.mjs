@@ -79,6 +79,34 @@ function tournamentEvents(games, options) {
   });
 }
 
+// Conference meets (Greg, December 12): championships and other multi-school events the conference office posts.
+// Each day is its own entry on the conference calendar and on every participating school's calendar. Moving a day
+// keeps its identity, so subscribed calendars update it in place.
+function meetEvents(meets, options, directory) {
+  return meets.flatMap(meet => {
+    const doc = meet?.document ?? {};
+    const schools = (Array.isArray(doc.schools) ? doc.schools : []).filter(slug => directory.has(slug));
+    if (!schools.length || (options.school && !schools.includes(options.school))) return [];
+    const days = (Array.isArray(doc.days) ? doc.days : []).filter(day => day?.id && /^\d{4}-\d{2}-\d{2}$/.test(day.date ?? ''))
+      .sort((a, b) => (a.date + (a.start_time ?? '')).localeCompare(b.date + (b.start_time ?? '')) || a.id.localeCompare(b.id));
+    const both = doc.gender === 'Boys and Girls';
+    const gender = both ? BOTH_GENDERS : doc.gender;
+    return days.map((day, index) => {
+      const status = day.status ?? 'Scheduled';
+      return {
+        id: 'meet-' + meet.id + '-' + day.id, revision: meet.revision, updated_at: meet.updated_at,
+        title: [gender, doc.level, doc.sport].join(' ') + ' · ' + doc.title +
+          (days.length > 1 ? ' · Day ' + (index + 1) + ' of ' + days.length : '') + (status === 'Scheduled' ? '' : ' · ' + status),
+        start: day.start_time ? day.date + 'T' + day.start_time.slice(0, 5) : day.date, location: day.location ?? '',
+        status, notes: [doc.notes, day.notes].filter(Boolean).join('\n'),
+        school: options.scope === 'school' ? options.school : schools[0], schools,
+        sport: doc.sport, gender, ...(both ? { genders: ['Boys', 'Girls'] } : {}), level: doc.level, season: doc.season,
+        game_type: 'Game', meet: { id: meet.id, title: doc.title, day: index + 1, days: days.length },
+      };
+    });
+  });
+}
+
 // "Nov 20, 3:30 PM" from a stored date and time, for the moved-game notes.
 function slotText(date, time) {
   const day = new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -141,7 +169,7 @@ function combineGenders(events, combinedSports) {
 
 // moves: games that were Postponed and then posted at a new date or time ({ game_id, from_date, from_time }).
 export function publicSchedule(schools, games, options, tournamentGames = [], moves = [], builderGames = [],
-  combinedSports = DEFAULT_COMBINED_SPORTS) {
+  combinedSports = DEFAULT_COMBINED_SPORTS, meets = []) {
   const movedFrom = new Map(moves.filter(move => move?.game_id && move.from_date).map(move => [move.game_id, move]));
   const directory = new Map(schools.map(school => [school.slug, school]));
   const school = directory.get(options.school);
@@ -151,6 +179,7 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   // brackets (the tournaments list) are not affected.
   const isConference = options.scope === 'conference';
   const tournaments = tournamentEvents(tournamentGames, options);
+  const meetDays = meetEvents(meets, options, directory);
   const publicGames = games.filter(game => directory.get(game.school_id)?.schedule_published === true && game.teams);
   let selected;
   if (isConference) {
@@ -284,17 +313,19 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     };
     return [event, note];
   // The conference calendar shows varsity unless a level is asked for (level=All for every level), and never scrimmages.
-  }).concat(tournaments, defaults).filter(event => (!isConference || ((options.level || event.level === 'Varsity') &&
+  }).concat(tournaments, defaults, meetDays).filter(event => (!isConference || ((options.level || event.level === 'Varsity') &&
     event.game_type !== 'Scrimmage')) &&
     (!options.school || event.schools.includes(options.school)) &&
     (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
-    ['gender', 'level', 'season'].every(key => !options[key] || options[key] === 'All' || event[key] === options[key]) &&
+    // A Boys and Girls meet belongs on both a boys' and a girls' calendar.
+    (!options.gender || options.gender === 'All' || event.gender === options.gender || Boolean(event.genders?.includes(options.gender))) &&
+    ['level', 'season'].every(key => !options[key] || options[key] === 'All' || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   return {
     scope: options.scope, name: [isConference ? 'Shore Conference' : school.name,
       options.gender, options.level === 'All' ? 'All levels' : options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
-    published: isConference || school.schedule_published === true || tournaments.length > 0,
+    published: isConference || school.schedule_published === true || tournaments.length > 0 || meetDays.length > 0,
     // A calendar for one gender has nothing to combine.
     events: options.gender ? events : combineGenders(events, combinedSports),
   };
