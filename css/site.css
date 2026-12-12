@@ -775,6 +775,20 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-list-day-cushion a:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); outline: 0.2rem solid var(--hover); }
 #calendar .fc-list-event-time { font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
 #calendar .fc-list-event-time .game-status { display: block; width: max-content; margin: 0.3rem auto 0; padding: 0 0.3rem; border: 1px solid currentColor; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
+/* Conference List rows: the home school's initials in the top left, the visitor's in the bottom right, split by a
+   diagonal line in the block's text color (see showFaceoff in js/calendar.js). The time moves into the row. */
+#calendar td.fc-list-event-time.has-faceoff { position: relative; width: 6rem; height: 5rem; padding: 0; }
+#calendar .faceoff { position: absolute; inset: 0; overflow: hidden;
+  font-size: 1.25rem; font-weight: 800; line-height: 1; letter-spacing: 0.04em; }
+#calendar .faceoff::before { content: ''; position: absolute; inset: 0; opacity: 0.55;
+  background: linear-gradient(to bottom right, transparent calc(50% - 1px), currentColor calc(50% - 1px),
+    currentColor calc(50% + 1px), transparent calc(50% + 1px)); }
+/* Each set of initials is centered in its triangle by placeFaceoff (js/calendar.js); these are the starting spots. */
+#calendar :is(.faceoff-home, .faceoff-away) { position: absolute; white-space: nowrap; }
+#calendar .faceoff-home { top: 0.6rem; left: 0.6rem; }
+#calendar .faceoff-away { right: 0.6rem; bottom: 0.6rem; }
+#calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;
+  text-transform: none; font-variant-numeric: tabular-nums; }
 #calendar .fc-list-event-graphic { display: none; }
 /* List view of this month: earlier games wait behind this button above the list. */
 #calendar .list-earlier, .staff-schedule-agenda .list-earlier { display: block; width: 100%; margin: 0 0 0.5rem; }
@@ -791,6 +805,8 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-filtersToggle-button[aria-expanded="true"] { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
+  #calendar td.fc-list-event-time.has-faceoff { width: 4.75rem; }
+  #calendar .faceoff { font-size: 1rem; }
   .game-directions-part { display: none; }
   /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. School
      list rows still show the details line (bus time first), since families plan around it. */

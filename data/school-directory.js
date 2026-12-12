@@ -50,3 +50,20 @@ const shoreSchools = Object.fromEntries([
   ["wall-township","Wall Township","#c22127","#ffffff","assets/logos/wall-township.png"],
 ].map(([slug, name, color, accent, logo, logoBackground = "transparent"]) =>
   [slug, { name, color, accent, logo, logoBackground }]));
+
+// Short initials for the conference List view's face-off block (home top left, away bottom right). Two to four
+// letters, each one different, so schools with the same initials (Shore Regional and Saint Rose, the two Point
+// Pleasant schools, Matawan and Monmouth Regional) still read apart. Change any of these freely.
+const shoreSchoolInitials = {
+  'asbury-park': 'AP', barnegat: 'BAR', 'brick-memorial': 'BM', 'brick-township': 'BT', 'central-regional': 'CR',
+  'christian-brothers-academy': 'CBA', 'colts-neck': 'CN', 'donovan-catholic': 'DC', 'freehold-boro': 'FB',
+  'freehold-township': 'FT', 'henry-hudson-regional': 'HH', holmdel: 'HOL', howell: 'HOW', 'jackson-township': 'JT',
+  keansburg: 'KBG', keyport: 'KEY', 'lacey-township': 'LT', lakewood: 'LKW', 'long-branch': 'LB', manalapan: 'MAN',
+  manasquan: 'MSQ', 'manchester-township': 'MT', marlboro: 'MAR', 'matawan-regional': 'MAT', 'middletown-north': 'MN',
+  'middletown-south': 'MS', 'monmouth-regional': 'MR', neptune: 'NEP', 'new-egypt': 'NE', 'ocean-academy': 'OA',
+  'ocean-township': 'OT', 'pinelands-regional': 'PR', 'point-pleasant-beach': 'PPB', 'point-pleasant-borough': 'PPBO',
+  'ranney-school': 'RAN', raritan: 'RAR', 'red-bank-catholic': 'RBC', 'red-bank-regional': 'RBR',
+  'rumson-fair-haven-regional': 'RFH', 'saint-john-vianney': 'SJV', 'saint-rose': 'STR', 'shore-regional': 'SR',
+  'southern-regional': 'SOU', 'toms-river-east': 'TRE', 'toms-river-north': 'TRN', 'toms-river-south': 'TRS',
+  'trinity-hall': 'TH', 'wall-township': 'WALL',
+};
