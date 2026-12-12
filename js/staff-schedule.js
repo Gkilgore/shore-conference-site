@@ -276,8 +276,9 @@ function startStaffSchedule(client, invite) {
   // Each tab has its own address (admin.html#teams), so the browser's Back and Forward buttons move
   // between tabs instead of leaving the dashboard, and a refresh reopens the same tab.
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
-  // "games" was the old Schedule table; its address now opens the Schedule tab.
-  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: opponentsTab,
+  // "games" was the old Schedule table; its address now opens the Schedule tab. So does "opponents": the Saved schools
+  // tab is hidden (December 2026), since ADs add a school while entering a game.
+  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: scheduleTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
     documents: documentsTab, committee: committeeTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
@@ -388,7 +389,8 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    opponentsTab.hidden = !canEdit;
+    // Saved schools is hidden: ADs add a school from the game editor's search instead (Alexa, December 12).
+    opponentsTab.hidden = true;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -543,7 +545,7 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    opponentsTab.hidden = !canEdit;
+    opponentsTab.hidden = true;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);
