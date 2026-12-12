@@ -12,6 +12,13 @@
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/committee-builder.css">
   <script defer src="data/school-directory.js"></script>
+  <script defer src="data/team-sports.js"></script>
+  <script defer src="data/conference-resources.js"></script>
+  <script defer src="js/resource-lists.js"></script>
+  <script defer src="js/division-edits.js"></script>
+  <script defer src="js/supabase-config.js"></script>
+  <script defer src="js/builder-divisions.js"></script>
+  <script defer src="js/builder-storage.js"></script>
   <script defer src="js/committee-builder.js"></script>
   <script defer src="js/playing-dates.js"></script>
   <script defer src="js/committee-builder-page.js"></script>
@@ -36,6 +43,7 @@
       <div class="builder-shared" id="builder-shared" hidden>
         <label for="builder-saved">Shared schedules</label><select id="builder-saved"><option value="">Choose a saved schedule</option></select>
         <button class="button secondary" type="button" id="builder-open">Open</button><button class="button secondary" type="button" id="builder-save-shared">Save to shared workspace</button>
+        <button class="button secondary" type="button" id="builder-manage-saved" hidden>Manage saved schedules</button>
       </div>
       <section aria-labelledby="setup-title" id="committee-setup" class="builder-setup">
         <div class="builder-overview">
@@ -54,14 +62,15 @@
             <header class="builder-card-heading"><p class="eyebrow">Step 01 · Team and division</p><h3 id="builder-basics-title">Set up the schedule</h3><p>Choose the team, year and schools that will play each other.</p></header>
             <div class="builder-card-body">
           <div class="filters builder-options">
-            <label>Sport <input name="sport" value="Tennis" maxlength="60" required></label>
+            <label>Sport <select name="sport" required><option value="">Choose a sport</option></select></label>
             <label>Gender <select name="gender"><option>Girls</option><option>Boys</option><option>Coed</option></select></label>
             <label>Level <select name="level"><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
             <label>Season <select name="season"><option>Fall</option><option>Winter</option><option>Spring</option></select></label>
             <label>Schedule year <input name="year" type="number" min="2000" max="2100" value="2027" required></label>
-            <label>Division <input name="division" maxlength="80" placeholder="Division name" required></label>
+            <label>Division <select name="division" required aria-describedby="builder-division-hint"><option value="">Choose a division</option></select></label>
             <label>Games per opponent <select name="meetings"><option value="1">1</option><option value="2">2 (home and away)</option></select></label>
           </div>
+          <p id="builder-division-hint" class="committee-game-meta"></p>
           <fieldset><legend>Participating schools</legend>
             <div class="builder-roster-toolbar">
             <div class="actions builder-roster-actions"><button class="button secondary" type="button" id="builder-schools-all">Select all</button><button class="button secondary" type="button" id="builder-schools-clear">Clear selection</button></div>

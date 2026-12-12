@@ -51,12 +51,30 @@ async function loadPublishedDivisionEdits() {
   }
 }
 
-// For public pages: apply what is published, then tell the page to redraw anything it already drew.
-function startPublicDivisionEdits() {
-  if (typeof shoreConferenceResources === 'undefined') return;
-  loadPublishedDivisionEdits().then(content => {
-    if (content && applyDivisionEdits(shoreConferenceResources.divisionLists, content)) {
-      window.dispatchEvent(new CustomEvent('shore:divisions-updated'));
-    }
+// Keep the saved originals separate from the current published alignments, including after an override is removed.
+const divisionOriginals = new WeakMap();
+let divisionRefreshNumber = 0;
+function originalDivisionLists(lists) {
+  if (!divisionOriginals.has(lists)) divisionOriginals.set(lists, JSON.parse(JSON.stringify(lists)));
+  return JSON.parse(JSON.stringify(divisionOriginals.get(lists)));
+}
+if (typeof shoreConferenceResources !== 'undefined') originalDivisionLists(shoreConferenceResources.divisionLists);
+
+// All active displays share this published projection. Private drafts never enter it.
+async function startPublicDivisionEdits() {
+  if (typeof shoreConferenceResources === 'undefined') return 0;
+  const request = ++divisionRefreshNumber;
+  const lists = shoreConferenceResources.divisionLists;
+  const fresh = originalDivisionLists(lists);
+  const content = await loadPublishedDivisionEdits();
+  if (!content || request !== divisionRefreshNumber) return 0;
+  const changed = applyDivisionEdits(fresh, content);
+  const before = JSON.stringify(lists);
+  // Retain each list's object identity: open pop-ups and school lines may already hold it.
+  lists.forEach((list, index) => {
+    for (const key of Object.keys(list)) delete list[key];
+    Object.assign(list, fresh[index]);
   });
+  if (before !== JSON.stringify(lists)) window.dispatchEvent(new CustomEvent('shore:divisions-updated'));
+  return changed;
 }

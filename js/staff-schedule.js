@@ -38,13 +38,25 @@ function startStaffSchedule(client, invite) {
   const committeeTab = document.getElementById('staff-committee-tab');
   const committeePanel = document.getElementById('staff-committee-panel');
   const committeeFrame = document.getElementById('staff-committee-frame');
+  const savedSchedulesTab = document.getElementById('staff-saved-schedules-tab');
+  const savedSchedulesPanel = document.getElementById('staff-saved-schedules-panel');
+  const builderOwner = invite.email.trim().toLowerCase();
+  const builderStore = startScheduleBuilderStore(client, { owner: builderOwner, onManage: () => savedSchedulesTab.click() });
+  let queuedSavedBuild;
+  const savedSchedules = startStaffSavedSchedules(builderStore, {
+    owner: () => builderOwner, canManageAll: () => conferenceView(), canBuild: () => conferenceView(),
+    openBuild: id => { queuedSavedBuild = id; committeeTab.click(); },
+    onDeleted: id => committeeFrame.contentWindow?.discardScheduleBuilderSave?.(id),
+  });
   // Website updates: the conference admin view edits the public Information page, like Documents.
   const websiteTab = document.getElementById('staff-website-tab');
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
   const njcom = startStaffNjcom(client, () => schools);
-  // Its Divisions side tab: change a sport's divisions and schools.
-  const divisionsEditor = startStaffDivisions(client);
+  // Conference-wide alignments live in their own sidebar workspace.
+  const divisionsTab = document.getElementById('staff-divisions-tab');
+  const divisionsPanel = document.getElementById('staff-divisions-panel');
+  const divisionsEditor = startStaffDivisions(client, { onPublished: () => startPublicDivisionEdits() });
   // Its Tournaments side tab: each sport's season, regulations, bracket and past champions.
   const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client) : { stop() {} };
   const status = document.getElementById('schedule-status');
@@ -130,6 +142,7 @@ function startStaffSchedule(client, invite) {
   });
   const teams = startStaffTeams(client, {
     currentSchool,
+    assignments: () => builderInbox.pending(), openAssignment,
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
     links: () => overview.links(), coaches: () => null,
     schoolName: slug => schools.find(school => school.slug === slug)?.name,
@@ -233,9 +246,10 @@ function startStaffSchedule(client, invite) {
   const postAssignment = document.getElementById('post-assignment');
   const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit,
     games: () => allGames, openGame: game => openEditor(game), openAssignment });
-  committeeFrame.onload = () => {
+  committeeFrame.onload = async () => {
     if (stopped || !conferenceView()) return;
-    committeeFrame.contentWindow?.connectScheduleBuilder?.(startScheduleBuilderStore(client));
+    await committeeFrame.contentWindow?.connectScheduleBuilder?.(builderStore);
+    if (!stopped && conferenceView()) openQueuedSavedBuild();
   };
   let loadNumber = 0;
   let stopped = false;
@@ -288,7 +302,7 @@ function startStaffSchedule(client, invite) {
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
-    documents: documentsTab, committee: committeeTab, website: websiteTab, access: accessTab };
+    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
   const addressName = () => {
@@ -317,6 +331,8 @@ function startStaffSchedule(client, invite) {
     tab.click();
   }
   page?.addEventListener('popstate', openFromAddress);
+  page?.addEventListener('shore:divisions-updated', showTeamInfo);
+  if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
   // Leaving the page with buses typed but not saved asks first.
   const warnUnsavedBuses = event => { if (busSheet.dirty()) { event.preventDefault(); event.returnValue = ''; } };
   page?.addEventListener('beforeunload', warnUnsavedBuses);
@@ -384,6 +400,7 @@ function startStaffSchedule(client, invite) {
   startTimeTbd.onchange = syncStartTime;
 
   function selectView() {
+    savedSchedules.reset();
     const choice = isSiteAdmin ? preview.value : '';
     const schoolId = choice.startsWith('ad:') ? choice.slice(3) : invite.school_id;
     const role = viewRole = choice === 'office' ? 'conference_office' : choice.startsWith('ad:') ? 'ad' : invite.role;
@@ -394,10 +411,13 @@ function startStaffSchedule(client, invite) {
     tournamentsTab.hidden = true;
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
+    savedSchedulesTab.hidden = false;
+    divisionsTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
-      (committeeTab.hidden && !committeePanel.hidden) || (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
+      (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) ||
+      (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
@@ -594,7 +614,8 @@ function startStaffSchedule(client, invite) {
       return;
     }
     allGames = data;
-    builderInbox.load();
+    await builderInbox.load();
+    if (stopped || request !== loadNumber) return;
     fillTeamFilters();
     status.textContent = data.length
       ? data.length + (data.length === 1 ? ' saved game.' : ' saved games.') + (canEdit ? ' Select a game to edit it.' : '')
@@ -697,6 +718,7 @@ function startStaffSchedule(client, invite) {
 
   // The division for the team picked in the filters, for the school year in progress.
   function showTeamInfo() {
+    if (stopped) return;
     const today = new Date();
     const team = filterTeam();
     renderTeamInfo(document.getElementById('staff-team-info'), {
@@ -1161,7 +1183,7 @@ function startStaffSchedule(client, invite) {
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
-      [documentsPanel, documentsTab], [committeePanel, committeeTab], [websitePanel, websiteTab]]) {
+      [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
     }
@@ -1187,6 +1209,7 @@ function startStaffSchedule(client, invite) {
     scheduleTab.setAttribute('aria-current', 'true');
     filterForm.hidden = false;
     calendar?.updateSize();
+    if (focus) refreshAssignments();
     if (focus) scheduleTitle.focus();
   }
 
@@ -1201,7 +1224,15 @@ function startStaffSchedule(client, invite) {
     // A school with no teams yet starts with Add a team open.
     if (teams.loadState() === 'ready' && !teams.listedTeams().length) showTeamForm(true);
     teams.render();
+    refreshAssignments();
     if (focus) (document.getElementById('team-title') ?? document.getElementById('teams-title')).focus();
+  }
+  async function refreshAssignments() {
+    const school = selector.value;
+    await builderInbox.load();
+    if (stopped || school !== selector.value || !canEdit) return;
+    await teams.load();
+    if (!stopped && school === selector.value) fillTeamFilters();
   }
   // Import lives on each team's page in My Teams, for that team (files with no team columns use it).
   function showImport(open) {
@@ -1279,7 +1310,7 @@ function startStaffSchedule(client, invite) {
     openEditor(game);
     activeGame = null; activeAssignment = assignment;
     document.getElementById('game-form-title').textContent = 'Finish conference assignment';
-    document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 Private until you choose Post game to school calendar';
+    document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 NOT POSTED — choose Post game to school calendar when ready';
     document.getElementById('delete-game').hidden = true;
     saveAnother.hidden = true;
     saveButton.textContent = 'Save assignment privately';
@@ -1403,7 +1434,38 @@ function startStaffSchedule(client, invite) {
     addGame.hidden = true;
     publicLink.hidden = true;
     if (!committeeFrame.src) committeeFrame.src = 'committee-builder.html';
+    else committeeFrame.contentWindow?.refreshScheduleBuilderDivisions?.();
     document.getElementById('staff-committee-title').focus();
+    openQueuedSavedBuild();
+  };
+
+  function openQueuedSavedBuild() {
+    if (queuedSavedBuild === undefined || !committeeFrame.contentWindow?.openScheduleBuilderSave) return;
+    const id = queuedSavedBuild; queuedSavedBuild = undefined;
+    committeeFrame.contentWindow.openScheduleBuilderSave(id);
+  }
+  savedSchedulesTab.onclick = () => {
+    if (savedSchedulesTab.hidden) return;
+    hidePanels();
+    savedSchedulesPanel.hidden = false; savedSchedulesTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true; addGame.hidden = true; publicLink.hidden = true;
+    savedSchedules.load();
+    document.getElementById('staff-saved-schedules-title').focus();
+  };
+
+  divisionsTab.onclick = () => {
+    if (divisionsTab.hidden || !conferenceView()) return;
+    hidePanels();
+    divisionsPanel.hidden = false;
+    divisionsTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true;
+    addGame.hidden = true;
+    publicLink.hidden = true;
+    title.textContent = 'Shore Conference';
+    applySchoolTheme(client, null);
+    conferenceTheme = true;
+    divisionsEditor.open();
+    document.getElementById('staff-divisions-title').focus();
   };
 
   function openWebsite() {
@@ -1424,8 +1486,13 @@ function startStaffSchedule(client, invite) {
   // Choosing it hides the other sections; choosing any other section hides it again.
   const websiteDocumentsTab = document.getElementById('website-tab-documents');
   const websiteDocuments = document.getElementById('website-documents-editor');
-  const otherWebsiteSections = [['website-tab-about', 'website-about-editor'], ['website-tab-divisions', 'website-divisions-editor'],
-    ['website-tab-tournaments', 'website-tournaments-editor']];
+  const otherWebsiteSections = [['website-tab-about', 'website-about-editor'], ['website-tab-tournaments', 'website-tournaments-editor']];
+  document.getElementById('website-tab-about').onclick = () => {
+    for (const [tab, editor] of otherWebsiteSections) {
+      document.getElementById(editor).hidden = tab !== 'website-tab-about';
+      document.getElementById(tab).toggleAttribute('aria-current', tab === 'website-tab-about');
+    }
+  };
   websiteDocumentsTab.onclick = () => {
     for (const [tab, editor] of otherWebsiteSections) {
       document.getElementById(tab).removeAttribute('aria-current');
@@ -1653,6 +1720,7 @@ function startStaffSchedule(client, invite) {
     if (assignment && !postingAssignment) {
       feedback('Assignment saved privately. It is not on a public calendar.');
       await builderInbox.load();
+      await teams.load();
       return;
     }
     const { posted, transportationEmail } = completion;
@@ -1690,6 +1758,7 @@ function startStaffSchedule(client, invite) {
     stopped = true;
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);
+    page?.removeEventListener('shore:divisions-updated', showTeamInfo);
     page?.removeEventListener('beforeunload', warnUnsavedBuses);
     transportation.stop();
     settings.stop();
@@ -1701,6 +1770,9 @@ function startStaffSchedule(client, invite) {
     website.stop();
     njcom.stop();
     divisionsEditor.stop();
+    divisionsTab.onclick = null;
+    divisionsTab.hidden = true;
+    divisionsPanel.hidden = true;
     tournamentEditor.stop();
     social.stop();
     liveStream.stop();
@@ -1710,6 +1782,8 @@ function startStaffSchedule(client, invite) {
     committeePanel.hidden = true;
     committeeFrame.onload = null;
     builderInbox.stop();
+    savedSchedules.stop();
+    savedSchedulesTab.onclick = null; savedSchedulesTab.hidden = true; savedSchedulesPanel.hidden = true;
     committeeFrame.removeAttribute('src');
     documentsTab.onclick = null;
     websiteTab.onclick = null;

@@ -46,6 +46,8 @@ const committeeBuilder = (() => {
       if (!choices.includes(input[key])) throw new Error(`Choose a valid ${key}.`);
       setup[key] = input[key];
     }
+    setup.sport = teamSportName(setup.sport, setup.gender);
+    if (!setup.sport) throw new Error('Choose a sport from the conference list.');
     setup.year = Number(input.year);
     setup.meetings = Number(input.meetings);
     if (!Number.isInteger(setup.year) || setup.year < 2000 || setup.year > 2100) throw new Error('Enter a schedule year from 2000 to 2100.');

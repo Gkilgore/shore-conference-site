@@ -472,7 +472,7 @@ function mountStaffSchedule(role) {
   });
   for(const file of ['staff-import.js','tournament-engine.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL('../js/tournament-public.js',import.meta.url),'utf8').split('(async () => {')[0],context);
-  for(const name of ['startStaffAccess','startStaffOverview','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
+  for(const name of ['startStaffSavedSchedules','startStaffAccess','startStaffOverview','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
   context.startStaffOpponentPicker=()=>({set(){},selected(){return null;},refresh(){}});
   context.startStaffExtraOpponents=()=>({set(){},values(){return [];},problem(){return '';},reset(){},refresh(){},stop(){}});
   context.startStaffNjcom=()=>({setAccess(){},stop(){}});
@@ -480,7 +480,7 @@ function mountStaffSchedule(role) {
   let tournamentStarts=0;
   const realTournamentController=context.startStaffTournaments;
   context.startStaffTournaments=(...args)=>{tournamentStarts++;return realTournamentController(...args);};
-  const stop=context.startStaffSchedule(client,{role,school_id:role==='ad'?'marlboro':null});
+  const stop=context.startStaffSchedule(client,{role,email:'staff@example.test',school_id:role==='ad'?'marlboro':null});
   return {el,stop,calls,starts:()=>tournamentStarts,settle:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 

@@ -1120,6 +1120,8 @@ function startSportPage() {
   }
   // Changes the conference office published replace the built-in history once they load.
   addEventListener('shore:sports-updated', () => window.drawResourceLists());
+  addEventListener('shore:divisions-updated', () => window.drawResourceLists());
+  if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
   if (typeof startPublicSportEdits === 'function') startPublicSportEdits();
 }
 

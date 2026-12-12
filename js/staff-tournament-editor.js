@@ -95,10 +95,10 @@ function startStaffTournamentEditor(client) {
     return schools[value]?.name ?? value;
   };
 
-  // ----- Side tabs: this editor's tab hides About and Divisions -----
+  // ----- Website sections: this editor's tab hides About -----
   tab.onclick = () => {
-    for (const id of ['website-about-editor', 'website-divisions-editor']) get(id).hidden = true;
-    for (const id of ['website-tab-about', 'website-tab-divisions']) get(id).removeAttribute('aria-current');
+    get('website-about-editor').hidden = true;
+    get('website-tab-about').removeAttribute('aria-current');
     editor.hidden = false;
     tab.setAttribute('aria-current', 'true');
     if (!loaded) load();

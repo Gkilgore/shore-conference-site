@@ -25,9 +25,11 @@ function startDivisionDialog() {
     <div class="actions"><a class="button dark">Saved list</a><form method="dialog"><button class="button secondary" autofocus>Close</button></form></div>`;
   document.body.append(dialog);
   let opener = null;
+  let selection = null;
 
   // Opens one sport's alignment. With a division name, that division is highlighted and scrolled into view.
   function open(team, season, button = null, divisionName = '') {
+    selection = { team, season, button, divisionName };
     const breakdown = divisionBreakdown(team.list, shoreSchools);
     dialog.querySelector('.eyebrow').textContent = season + ' · ' + team.list.level;
     dialog.querySelector('h2').textContent = team.label;
@@ -63,7 +65,7 @@ function startDivisionDialog() {
     dialog.querySelector('.actions a').textContent = edited ? 'Original saved list' : 'Saved list';
     dialog.querySelector('.actions a').href = team.list.url;
     opener = button;
-    dialog.showModal();
+    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     const section = divisionName && [...dialog.querySelectorAll('.division-groups section')]
       .find(item => item.getAttribute('aria-label') === divisionName);
@@ -88,6 +90,9 @@ function startDivisionDialog() {
   }
 
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); opener = null; });
+  dialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); opener = selection = null; });
+  window.addEventListener('shore:divisions-updated', () => {
+    if (dialog.open && selection) open(selection.team, selection.season, selection.button, selection.divisionName);
+  });
   return { open, openByKey, dialog };
 }

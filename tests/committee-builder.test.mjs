@@ -4,7 +4,8 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const loadModel = () => {
-  const source = readFileSync(new URL('../js/committee-builder.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../data/team-sports.js', import.meta.url), 'utf8') + '\n' +
+    readFileSync(new URL('../js/committee-builder.js', import.meta.url), 'utf8');
   return runInNewContext(`${source}\ncommitteeBuilder`);
 };
 
@@ -15,6 +16,7 @@ const other = 'shore-regional';
 
 const directoryModel = () => runInNewContext(
   readFileSync(new URL('../data/school-directory.js', import.meta.url), 'utf8') + '\n' +
+  readFileSync(new URL('../data/team-sports.js', import.meta.url), 'utf8') + '\n' +
   readFileSync(new URL('../js/committee-builder.js', import.meta.url), 'utf8') + '\ncommitteeBuilder');
 
 function prepared(model) {
@@ -124,4 +126,12 @@ test('the committee can correct a draft without losing it on a failed change', (
   model.remove(schedule, first.id);
   model.remove(schedule, second.id);
   assert.equal(schedule.games.length, 0);
+});
+
+test('builder standardizes legacy sport names and rejects unknown names', () => {
+  const model = loadModel(), schedule = prepared(model);
+  model.configure(schedule, { ...schedule.setup, sport: '  Girls   tennis ' });
+  assert.equal(schedule.setup.sport, 'Tennis');
+  assert.throws(() => model.configure(schedule, { ...schedule.setup, sport: 'Tenis' }), /conference list/);
+  assert.equal(schedule.setup.sport, 'Tennis');
 });

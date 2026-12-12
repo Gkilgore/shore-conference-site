@@ -38,6 +38,7 @@
   <script defer src="js/tournament-public.js"></script>
   <script defer src="js/staff-tournaments.js"></script>
   <script defer src="js/staff-coaches.js"></script>
+  <script defer src="data/team-sports.js"></script>
   <script defer src="js/staff-teams.js"></script>
   <script defer src="js/staff-copy-schedule.js"></script>
   <script defer src="js/staff-venues.js"></script>
@@ -54,6 +55,8 @@
   <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-bus-sheet.js"></script>
   <script defer src="js/schedule-builder-store.js"></script>
+  <script defer src="js/builder-storage.js"></script>
+  <script defer src="js/staff-saved-schedules.js"></script>
   <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
@@ -137,7 +140,9 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
+            <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
             <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
+            <button id="staff-saved-schedules-tab" class="staff-tab" type="button" hidden>Saved schedules</button>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -165,6 +170,12 @@
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>
+            <section id="teams-builder-inbox" class="staff-section builder-inbox" hidden aria-labelledby="teams-builder-inbox-title">
+              <h4 id="teams-builder-inbox-title">Schedules from the conference</h4>
+              <p class="staff-hint">These games are NOT POSTED. Finish each assignment, then choose Post game to school calendar. Saving privately keeps it here for later.</p>
+              <p id="teams-builder-inbox-status" role="status"></p>
+              <ul id="teams-builder-inbox-games" class="committee-games"></ul>
+            </section>
             <p class="staff-hint teams-intro">Pick a season to see its teams. Each new year starts with last year’s teams: remove any that aren’t running, or add new ones. Choose a team to add games, import its schedule or post it.</p>
             <div class="team-season-bar">
               <div class="team-year" role="group" aria-label="School year">
@@ -211,9 +222,9 @@
             </section>
             <form id="team-form" class="staff-section team-form" hidden>
               <h4>Add a team</h4>
-              <p class="staff-hint">Choose a sport, gender and season, then select every level the school offers.</p>
+              <p class="staff-hint">Choose a sport from the conference list, gender and season, then select every level the school offers.</p>
               <div class="filters">
-                <label>Sport <input name="sport" maxlength="60" required autocomplete="off" placeholder="e.g. Soccer"></label>
+                <label>Sport <select name="sport" required><option value="">Choose a sport</option></select></label>
                 <label>Gender
                   <select name="gender" required>
                     <option value="Boys">Boys</option><option value="Girls">Girls</option><option value="Coed">Coed</option>
@@ -239,7 +250,12 @@
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
             <h3 id="schedule-title" class="visually-hidden" tabindex="-1">School calendar</h3>
             <p id="schedule-feedback" role="status"></p>
-            <section id="builder-inbox" class="staff-section" hidden aria-labelledby="builder-inbox-title"><h4 id="builder-inbox-title">Assignments from the conference</h4><p>Finish these games before posting. Saved assignments stay private.</p><p id="builder-inbox-status" role="status"></p><ul id="builder-inbox-games" class="committee-games"></ul></section>
+            <section id="builder-inbox" class="staff-section builder-inbox" hidden aria-labelledby="builder-inbox-title">
+              <h4 id="builder-inbox-title">Schedules from the conference</h4>
+              <p class="staff-hint">These games are NOT POSTED. Finish each assignment, then choose Post game to school calendar. Saving privately keeps it here for later.</p>
+              <p id="builder-inbox-status" role="status"></p>
+              <ul id="builder-inbox-games" class="committee-games"></ul>
+            </section>
             <div id="unpublished-bar" class="staff-unpublished" hidden>
               <p id="unpublished-text"></p>
               <button id="unpublished-review" class="button primary" type="button">Open My Teams</button>
@@ -621,6 +637,48 @@
             <p class="staff-hint">Build, check and send private assignments to school ADs.</p>
             <iframe id="staff-committee-frame" title="Schedule Builder"></iframe>
           </section>
+          <section id="staff-saved-schedules-panel" class="staff-panel" aria-labelledby="staff-saved-schedules-title" hidden>
+            <h3 id="staff-saved-schedules-title" tabindex="-1">Saved schedules</h3>
+            <p id="saved-schedules-scope" class="staff-hint"></p>
+            <p class="staff-hint">Delete unfinished work you no longer need. Finished schedules leave this list when sent to ADs.</p>
+            <div class="filters">
+              <label>Show<select id="saved-schedules-state"><option value="draft">Unfinished</option><option value="sent">Sent to ADs</option></select></label>
+              <label>Search<input id="saved-schedules-search" type="search" placeholder="Sport, division, year or creator"></label>
+              <button id="saved-schedules-refresh" class="button secondary" type="button">Refresh</button>
+            </div>
+            <p id="saved-schedules-status" role="status"></p>
+            <ul id="saved-schedules-list" class="saved-schedules-list"></ul>
+          </section>
+          <section id="staff-divisions-panel" class="staff-panel" aria-labelledby="staff-divisions-title" hidden>
+            <h3 id="staff-divisions-title" tabindex="-1">Divisions</h3>
+            <p class="staff-hint">Manage the conference alignments used throughout the website.</p>
+            <!-- Divisions: pick a sport, then add, rename, reorder or remove divisions and move, add or remove schools.
+                 Changes are a private draft until Publish changes; sports nobody changed keep the official lists. -->
+            <div id="divisions-editor" class="website-editor">
+              <div id="divisions-banner" class="website-banner" role="region" aria-label="Editing divisions">
+                <p class="website-banner-title" tabindex="-1">Editing divisions</p>
+                <p>Publish changes to update division information throughout the site. Until then, your changes stay private.</p>
+                <div class="actions">
+                  <button id="divisions-publish" class="button primary" type="button">Publish changes</button>
+                  <button id="divisions-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                  <button id="divisions-discard" class="button secondary" type="button">Discard all changes</button>
+                  <a class="button secondary" href="divisions.html" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                </div>
+                <div id="divisions-confirm" class="website-confirm" hidden></div>
+              </div>
+              <p id="divisions-status" class="website-status" role="status" aria-live="polite"></p>
+              <section class="panel" aria-labelledby="division-editor-title">
+                <h2 id="division-editor-title" tabindex="-1">Division alignments</h2>
+                <div id="divisions-picker" class="divisions-picker"></div>
+                <div id="divisions-list" class="divisions-list" hidden></div>
+              </section>
+              <details id="divisions-versions" class="website-versions" hidden>
+                <summary>Past published versions</summary>
+                <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                <ul id="divisions-version-list"></ul>
+              </details>
+            </div>
+          </section>
           <!-- Website updates: the Information page as visitors see it, edited in place. Edits are a private draft
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
           <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
@@ -630,7 +688,6 @@
               <nav class="side-tabs" aria-label="Information page sections">
                 <button id="website-tab-about" class="side-tab" type="button" aria-current="true">About</button>
                 <span class="side-tab is-soon">History <small>Coming soon</small></span>
-                <button id="website-tab-divisions" class="side-tab" type="button">Divisions</button>
                 <button id="website-tab-tournaments" class="side-tab" type="button">Tournaments</button>
                 <button id="website-tab-documents" class="side-tab" type="button">Documents</button>
                 <button id="website-tab-njcom" class="side-tab" type="button" hidden>NJ.com coverage</button>
@@ -697,32 +754,6 @@
                     <summary>Past published versions</summary>
                     <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
                     <ul id="website-version-list"></ul>
-                  </details>
-                </div>
-                <!-- Divisions: pick a sport, then add, rename, reorder or remove divisions and move, add or remove schools.
-                     Changes are a private draft until Publish changes; sports nobody changed keep the official lists. -->
-                <div id="website-divisions-editor" class="website-editor" hidden>
-                  <div id="divisions-banner" class="website-banner" role="region" aria-label="Editing divisions">
-                    <p class="website-banner-title" tabindex="-1">Editing divisions</p>
-                    <p>Your changes save as a private draft. Visitors keep seeing the current lists until you press Publish changes.</p>
-                    <div class="actions">
-                      <button id="divisions-publish" class="button primary" type="button">Publish changes</button>
-                      <button id="divisions-undo" class="button secondary" type="button" disabled>Undo last change</button>
-                      <button id="divisions-discard" class="button secondary" type="button">Discard all changes</button>
-                      <a class="button secondary" href="divisions.html" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
-                    </div>
-                    <div id="divisions-confirm" class="website-confirm" hidden></div>
-                  </div>
-                  <p id="divisions-status" class="website-status" role="status" aria-live="polite"></p>
-                  <section class="panel" aria-labelledby="website-divisions-title">
-                    <h2 id="website-divisions-title" tabindex="-1">Divisions</h2>
-                    <div id="divisions-picker" class="divisions-picker"></div>
-                    <div id="divisions-list" class="divisions-list" hidden></div>
-                  </section>
-                  <details id="divisions-versions" class="website-versions" hidden>
-                    <summary>Past published versions</summary>
-                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
-                    <ul id="divisions-version-list"></ul>
                   </details>
                 </div>
                 <!-- Tournaments: pick a sport, then set this season (dates, site, regulations, bracket), add a result, or fix

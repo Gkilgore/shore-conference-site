@@ -1,0 +1,62 @@
+-- Runs only in a NEW isolated local database; no real users, calendars or Supabase connection.
+\set ON_ERROR_STOP on
+\ir schedule-builder-database.sql
+insert into public.schedule_builds(document) values('{"setup":{"sport":"Tennis"},"games":[]}');
+select set_config('test.legacy',(select id::text from public.schedule_builds limit 1),false);
+\ir ../supabase/migrations/20261212135116_saved_schedule_management.sql
+select public.test_assert((select created_by_email is null from public.schedule_builds where id=current_setting('test.legacy')::uuid),'legacy creator is not guessed or backfilled');
+begin;
+insert into public.users values('former-office@example.test','conference_office',null),('other-former@example.test','conference_office',null),('admin@example.test','site_admin',null);
+set local role authenticated;
+select set_config('test.email','office@example.test',true);
+select set_config('test.office',public.save_schedule_build(null,null,'{"setup":{"sport":"Tennis"},"games":[],"created_by_email":"forged@example.test"}')->>'id',true);
+select public.test_assert((select created_by_email='office@example.test' from public.schedule_builds where id=current_setting('test.office')::uuid),'new ownership comes from verified staff identity, not browser JSON');
+select public.test_error('delete from public.schedule_builds','42501');
+select public.test_error('update public.schedule_builds set created_by_email=''forged@example.test''','42501');
+select set_config('test.email','former-office@example.test',true);
+select set_config('test.own',public.save_schedule_build(null,null,'{"setup":{},"games":[]}')->>'id',true);
+select set_config('test.email','other-former@example.test',true);
+select set_config('test.other',public.save_schedule_build(null,null,'{"setup":{},"games":[]}')->>'id',true);
+reset role;
+update public.users set role='ad',school_id='marlboro' where email='former-office@example.test';
+update public.users set role='ad',school_id='colts-neck' where email='other-former@example.test';
+set local role authenticated;
+select set_config('test.email','former-office@example.test',true);
+select public.test_assert((select count(*)=1 from public.schedule_builds),'AD reads only personally created saves, not another AD or creator-unknown saves');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.other')),'42501');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.office')),'42501');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.legacy')),'42501');
+select public.test_error('select public.save_schedule_build(null,null,''{"setup":{},"games":[]}''::jsonb)','42501');
+select public.test_error(format('select public.delete_schedule_build(%L,99)',current_setting('test.own')),'40001');
+select public.test_error(format('select public.delete_schedule_build(%L,null)',current_setting('test.own')),'40001');
+select public.delete_schedule_build(current_setting('test.own')::uuid,1);
+select public.test_assert((select count(*)=0 from public.schedule_builds),'AD can delete a reviewed unfinished save they created');
+select public.test_error(format('select public.save_schedule_build(%L,1,''{"setup":{},"games":[]}''::jsonb)',current_setting('test.own')),'42501');
+select set_config('test.email','office@example.test',true);
+select public.test_assert((select count(*)=3 from public.schedule_builds),'conference admin sees all saves including legacy and other creators');
+select public.delete_schedule_build(current_setting('test.other')::uuid,1);
+select public.test_error(format('select public.save_schedule_build(%L,1,''{"setup":{},"games":[]}''::jsonb)',current_setting('test.other')),'40001');
+select set_config('test.email','admin@example.test',true);
+select public.test_assert((select count(*)=2 from public.schedule_builds),'site admin sees the entire remaining list');
+select public.delete_schedule_build(current_setting('test.legacy')::uuid,1);
+-- A sent master is automatically absent from the unfinished list, but cannot be destroyed while delivery data needs it.
+select set_config('test.sent',public.save_schedule_build(null,null,'{"nextId":2,"setup":{"sport":"Tennis","gender":"Girls","level":"Varsity","season":"Fall","year":2027,"division":"A North","meetings":1,"roster":["marlboro","shore-regional"],"dates":["2027-09-09"]},"games":[{"id":1,"date":"2027-09-09","home":"marlboro","away":"shore-regional"}]}')->>'id',true);
+select public.send_schedule_build(current_setting('test.sent')::uuid,1);
+select public.test_assert(not exists(select 1 from public.schedule_builds where id=current_setting('test.sent')::uuid and state='draft'),'completed delivery leaves unfinished saves');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.sent')),'22023');
+reset role;
+select public.test_assert((select count(*)=2 from public.schedule_assignments),'sent assignments survive attempted cleanup');
+select public.test_assert(jsonb_array_length(public.read_schedule_builder_defaults())=1,'conference fallback survives attempted cleanup');
+select public.test_assert((select count(*)=0 from public.games) and (select count(*)=0 from public.published_games),'save management creates no school/public game');
+delete from public.users where email='office@example.test';
+set local role authenticated;
+select set_config('test.email','office@example.test',true);
+select public.test_assert((select count(*)=0 from public.schedule_builds),'removed invitation loses all saved-schedule access');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.office')),'42501');
+reset role;
+set local role anon;
+select public.test_error('select * from public.schedule_builds','42501');
+select public.test_error(format('select public.delete_schedule_build(%L,1)',current_setting('test.office')),'42501');
+reset role;
+rollback;
+select 'Saved schedule ownership and deletion checks passed' as result;

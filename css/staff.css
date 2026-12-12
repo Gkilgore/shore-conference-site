@@ -1,5 +1,9 @@
 /* Staff sign-in and dashboard: same flat frames, full-color hovers, and color-as-status as the public site. */
 .staff-main { display: grid; align-content: start; gap: 1rem; }
+.saved-schedules-list { display: grid; gap: 1px; list-style: none; margin: 0; padding: 1px; background: var(--steel); }
+.saved-schedules-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem; background: white; }
+.saved-schedules-list > li > div:first-child { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+.saved-schedules-list .actions { flex: 0 1 auto; }
 
 /* Sign-in: one framed card. Once signed in, the same area becomes a slim account bar. */
 .staff-auth {
@@ -906,7 +910,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 
 .team-list, .team-coaches { margin: 0.75rem 0 0; padding: 0; list-style: none; border: var(--frame); background: white; }
 .team-list > li + li, .team-coaches > li + li { border-top: 1px solid var(--rule); }
-.team-row, .team-columns { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 6rem 5.5rem 4rem; align-items: center; gap: 0.25rem 1rem; width: 100%; min-height: 3rem; padding: 0.6rem 0.85rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.team-row, .team-columns { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 6rem 5.5rem 6.5rem; align-items: center; gap: 0.25rem 1rem; width: 100%; min-height: 3rem; padding: 0.6rem 0.85rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .team-row:is(:hover, :focus-visible) { background: var(--school-accent); color: var(--accent-ink); }
 .team-row:focus-visible { outline-offset: -4px; }
 .team-meta { color: var(--muted); font-size: 0.92rem; }
@@ -922,6 +926,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .team-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; }
 .team-tag { display: inline-block; padding: 0.1rem 0.45rem; border: 1px solid var(--steel-dark); background: white; color: var(--ink); font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
 .team-tag.is-draft { background: var(--yellow); border-color: var(--yellow); }
+.builder-inbox .team-tag { justify-self: start; }
+.builder-inbox .committee-games strong { overflow-wrap: anywhere; }
 .team-tag.is-problem { background: var(--red); border-color: var(--red); color: white; }
 .team-tag.is-public { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
 .team-list .staff-empty, .team-coaches .staff-empty { padding: 0.85rem; color: var(--muted); }
@@ -986,6 +992,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .team-games .team-game-side { grid-column: 3; grid-row: 1; align-self: end; justify-self: end; }
   .team-games .team-game-opponent { grid-column: 2; grid-row: 2; padding: 0; }
   .team-games .team-game-venue { grid-column: 2; grid-row: 3; padding: 0 0 0.55rem; }
+  .game-list.team-games li.is-assignment .team-game-opponent { grid-column: 2 / -1; }
+  .game-list.team-games li.is-assignment > .button { grid-column: 2 / -1; grid-row: 4; justify-self: start; margin-bottom: 0.55rem; }
   .game-list.team-games li > .button { grid-column: 3; grid-row: 2 / span 2; align-self: center; }
   .game-list.team-games li > .staff-reason { grid-column: 2 / -1; grid-row: 4; }
 }
@@ -1202,7 +1210,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .divisions-changed { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 .divisions-list { display: grid; gap: 0.9rem; }
 .divisions-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-#staff-website-panel .divisions-head h3 { margin: 0 auto 0 0; font-size: 1.3rem; font-weight: 800; letter-spacing: normal; }
+#staff-divisions-panel .divisions-head h3 { margin: 0 auto 0 0; font-size: 1.3rem; font-weight: 800; letter-spacing: normal; }
 .divisions-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
 .divisions-card { display: grid; align-content: start; gap: 0.5rem; padding: 0 0.75rem 0.75rem; border: 2px solid var(--school-color); background: white; min-width: 0; }
 .divisions-card.is-drop-target { border-color: var(--ink); background: var(--paper); }
