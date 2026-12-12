@@ -11,7 +11,7 @@ function mount(saved, { published = null } = {}) {
   class Element {
     constructor(tag = 'div') {
       this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.listeners = {}; this.attributes = {};
-      this.classList = { add() {}, toggle() {} };
+      this.classList = { add() {}, toggle() {} }; this.style = { setProperty() {} };
     }
     append(...items) { for (const item of items) { if (item instanceof Element) item.parentElement = this; this.children.push(item); } }
     replaceChildren(...items) { this.children = []; this.append(...items); if (this.tag === 'select') this.value = items[0]?.value ?? ''; }
@@ -36,7 +36,7 @@ function mount(saved, { published = null } = {}) {
   for (const id of ids) registry.set(id, new Element());
   const get = id => { assert.ok(ids.has(id), 'Page must provide #' + id); return registry.get(id); };
   const setup = get('committee-setup-form'); setup.elements = {};
-  for (const name of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings', 'dates']) {
+  for (const name of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings', 'maxStreak', 'dates']) {
     const field = new Element('input'); field.name = name; setup.elements[name] = field; setup.append(field);
   }
   setup.append(get('committee-roster'));
@@ -50,9 +50,11 @@ function mount(saved, { published = null } = {}) {
   const document = { getElementById: get, createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelectorAll: () => links, body: new Element() };
   const requests = [];
-  const window = { listeners: {}, addEventListener(name, fn) { this.listeners[name] = fn; },
-    dispatchEvent(event) { this.listeners[event.type]?.(event); } };
-  const context = vm.createContext({ document, window, console, setTimeout, Intl, Date, URL, AbortSignal,
+  const window = { listeners: {}, innerWidth: 390, innerHeight: 800, addEventListener(name, fn) { this.listeners[name] = fn; },
+    removeEventListener() {}, dispatchEvent(event) { this.listeners[event.type]?.(event); } };
+  // Reads a fake form the way the browser's FormData does for these named fields.
+  function FormData(target) { return Object.entries(target.elements).map(([name, field]) => [name, field.value]); }
+  const context = vm.createContext({ document, window, console, setTimeout, Intl, Date, URL, AbortSignal, FormData,
     CustomEvent: class { constructor(type) { this.type = type; } },
     shoreSupabase: { url: 'https://division-fixture.invalid', publishableKey: 'fixture-public-key' },
     fetch: async (url, options) => {
@@ -61,13 +63,15 @@ function mount(saved, { published = null } = {}) {
     },
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem:key=>storage.delete(key) },
     Option: function (label, value) { const el = new Element('select'); el.textContent = label; el.value = value; return el; },
-    playingDates: { mount: () => ({ refresh() {} }), read: value => ({ dates: value.split('\n').filter(Boolean) }) },
+    playingDates: { mount: () => ({ refresh() {}, getBlackouts: () => [] }), read: value => ({ dates: value.split('\n').filter(Boolean) }) },
   });
-  vm.runInContext(read('data/school-directory.js') + '\n' + read('data/team-sports.js') + '\n' +
-    read('data/conference-resources.js') + '\n' + read('js/resource-lists.js') + '\n' + read('js/division-edits.js') + '\n' +
-    read('js/builder-divisions.js') + '\n' + read('js/builder-storage.js') + '\n' +
-    read('js/committee-builder.js') + '\n' + read('js/committee-builder-page.js'), context);
-  return { get, window, setup, storage, requests, settle: () => new Promise(resolve => setImmediate(resolve)) };
+  // Same order as the page's script tags.
+  vm.runInContext(['data/school-directory.js', 'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js',
+    'js/division-edits.js', 'js/builder-divisions.js', 'js/builder-storage.js', 'js/builder-generator.js',
+    'js/committee-builder.js', 'js/builder-references.js', 'js/builder-dialog.js', 'js/committee-builder-page.js'].map(read).join('\n'), context);
+  const stored = () => JSON.parse(storage.get('shore-schedule-builder-v3'));
+  const submit = target => target.listeners.submit[0]({ preventDefault() {} });
+  return { get, window, setup, form, storage, requests, stored, submit, settle: () => new Promise(resolve => setImmediate(resolve)) };
 }
 
 const prepared = { nextId: 2, games: [{ id: 1, date: '2027-09-08', home: 'marlboro', away: 'colts-neck' }],
@@ -183,4 +187,55 @@ test('a stale browser tab keeps a deleted shared identity, so saving cannot quie
   f.get('builder-save-shared').click(); await f.settle();
   assert.equal(attempted.id,'deleted'); assert.equal(attempted.revision,2);
   assert.ok(f.storage.has(ownerKey)); assert.match(f.get('committee-status').textContent,/deleted/);
+});
+
+const fall = days => Array.from({ length: days }, (_, i) => `2027-09-${String(i + 1).padStart(2, '0')}`);
+const draw = { nextId: 1, games: [], setup: { sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall', year: 2027,
+  division: 'A North', meetings: 1, maxStreak: 3, roster: ['marlboro', 'colts-neck', 'shore-regional'], dates: fall(6), blackouts: [] } };
+
+test('a pin made before generation keeps its date and host; regeneration builds only the rest', () => {
+  const f = mount(draw), pin = f.form.elements;
+  Object.assign(pin.date, { value: '2027-11-25' }); pin.home.value = 'shore-regional'; pin.away.value = 'marlboro';
+  f.submit(f.form);
+  assert.match(f.get('builder-pin-status').textContent, /Add 2027-11-25 to the playing dates/);
+  pin.date.value = '2027-09-05';
+  f.submit(f.form);
+  assert.match(f.get('builder-pin-status').textContent, /Pinned: Marlboro at Shore Regional on 2027-09-05/);
+  f.get('committee-generate').click();
+  assert.equal(f.get('committee-confirm').open, true);
+  assert.match(f.get('committee-confirm-message').textContent, /Keep 1 pinned or locked matchup and build 2 more/);
+  f.get('committee-confirm-apply').click();
+  const games = f.stored().games;
+  assert.equal(games.length, 3);
+  assert.ok(games.some(g => g.pinned && g.date === '2027-09-05' && g.home === 'shore-regional' && g.away === 'marlboro'));
+  assert.equal(games.filter(g => !g.locked && !g.pinned).length, 2);
+});
+
+test('a sent master from last season rotates the host when the generator has a choice', async () => {
+  const two = { ...draw, setup: { ...draw.setup, roster: ['marlboro', 'colts-neck'] } };
+  async function generate(records) {
+    const f = mount(two);
+    await f.window.connectScheduleBuilder({ list: async () => records });
+    f.get('committee-generate').click(); f.get('committee-confirm-apply').click();
+    return f.stored().games[0];
+  }
+  const first = await generate([]);
+  const lastYear = { id: 'old', state: 'sent', document: { nextId: 2, games: [{ id: 1, date: '2026-09-09', home: first.home, away: first.away }],
+    setup: { ...two.setup, year: 2026, dates: ['2026-09-09'] } } };
+  assert.equal((await generate([lastYear])).home, first.away);
+});
+
+test('more than two games per opponent can be built and saved but is never offered to the current sender', async () => {
+  const games = [['2027-09-01', 'marlboro', 'colts-neck'], ['2027-09-02', 'colts-neck', 'marlboro'], ['2027-09-03', 'marlboro', 'colts-neck']]
+    .map(([date, home, away], i) => ({ id: i + 1, date, home, away, locked: false, pinned: false }));
+  const f = mount({ ...draw, nextId: 4, games, setup: { ...draw.setup, meetings: 3, roster: ['marlboro', 'colts-neck'] } });
+  let sends = 0;
+  await f.window.connectScheduleBuilder({ list: async () => [], save: async (_, document) => ({ id: 'x', revision: 1, state: 'draft', document }),
+    send: async () => { sends++; } });
+  assert.match(f.get('committee-review-title').textContent, /0 conflicts/);
+  assert.equal(f.get('committee-release').disabled, true);
+  assert.match(f.get('builder-send-help').textContent, /at most two games per opponent/);
+  f.get('committee-release').click();
+  assert.notEqual(f.get('committee-confirm').open, true);
+  assert.equal(sends, 0);
 });

@@ -112,7 +112,23 @@
 .committee-workspace summary { cursor: pointer; padding: 0.6rem; border: var(--control-frame); }
 .committee-workspace summary:hover { background: var(--hover); }
 .committee-workspace details ul { margin-block: 0.75rem; padding-left: 1.5rem; }
-.committee-details { max-width: min(36rem, calc(100vw - 2rem)); }
+.committee-details {
+  position: fixed;
+  inset: var(--dialog-y, 50%) auto auto var(--dialog-x, 50%);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-width: var(--dialog-width, calc(100vw - 1rem));
+  max-height: var(--dialog-height, calc(100dvh - 1rem));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.builder-review-filters { align-items: end; }
+.builder-review-filters p { align-self: center; }
+#builder-build-error { grid-column: 1 / -1; }
+#builder-manual, #builder-references { min-width: 0; background: white; }
+#builder-manual form, #builder-manual p:not(:empty) { padding-inline: 0.75rem; }
+.builder-grid-game { flex-wrap: wrap; }
+.builder-grid-game .button { padding: 0.25rem 0.45rem; min-height: 2rem; }
 
 .committee-games {
   list-style: none;

@@ -1,0 +1,18 @@
+/* Calendar reminders and blackout controls for the Schedule Builder. */
+.playing-date-legend, .playing-blackouts { flex: 1 0 100%; min-width: 0; }
+.playing-date-legend, .playing-holidays { font-size: 0.875rem; line-height: 1.45; }
+.playing-month .playing-holidays { margin-top: 0.5rem; }
+.playing-day { line-height: 1.1; }
+.playing-day::after { content: attr(data-marks); display: block; min-height: 0.8rem; font-size: 0.7rem; font-weight: 700; }
+.playing-day[data-holiday][aria-pressed="false"] { background: var(--paper); }
+.playing-day[data-unavailable="true"][aria-pressed="false"] { background: var(--yellow); }
+.playing-day[data-holiday]:hover:not(:disabled)[aria-pressed="false"],
+.playing-day[data-unavailable="true"]:hover:not(:disabled)[aria-pressed="false"] { background: var(--hover); }
+.playing-blackouts { display: grid; gap: 0.4rem; }
+.playing-blackouts h4 { margin: 0; }
+.playing-blackout-fields.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.65rem; }
+.playing-blackout-fields label { flex: 1 1 10rem; min-width: 0; }
+.playing-blackout-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.playing-blackout-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; padding: 0.35rem 0.5rem; border: var(--frame); }
+.playing-blackout-list span { min-width: 0; overflow-wrap: anywhere; }
+.playing-blackout-list .button { min-height: 2.25rem; padding: 0.25rem 0.6rem; }

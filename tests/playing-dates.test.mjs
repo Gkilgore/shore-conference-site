@@ -14,6 +14,8 @@ function fixture() {
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
     setAttribute(key, value) { this.attributes[key] = value; }
+    setCustomValidity(value) { this.error = value; }
+    reportValidity() { return !this.error && (!this.min || this.value >= this.min) && (!this.max || this.value <= this.max); }
     addEventListener(type, callback) { (this.listeners[type] ||= []).push(callback); }
     dispatchEvent(event) { for (const handler of this.listeners[event.type] || []) handler(event); }
     closest() { return this.dataset.date ? this : null; }
@@ -29,13 +31,15 @@ function fixture() {
   input.addEventListener('input', () => { changes++; });
   const picker = model.mount(root, input);
   picker.refresh('Fall', 2027, false);
-  const [controls, count, message, calendar] = root.children;
+  const [controls, count, message, legend, calendar, blackouts] = root.children;
   const [previous, range, next, months] = calendar.children;
   const clear = controls.children[0];
   const buttons = () => months.children.flatMap(month => month.children[1].children).filter(button => button.dataset.date);
   const day = date => buttons().find(button => button.dataset.date === date);
   const fire = (type, date, options = {}) => months.dispatchEvent({ type, target: day(date), detail: 0, preventDefault() {}, ...options });
-  return { model, picker, input, months, controls, count, message, previous, next, clear, range, buttons, day, fire, document,
+  const [dateField, noteField, add] = blackouts.children[2].children;
+  return { model, picker, input, months, controls, count, message, legend, previous, next, clear, range, buttons, day, fire, document,
+    blackoutDate: dateField.children[0], blackoutNote: noteField.children[0], add, blackoutList: blackouts.children[3],
     focused: () => focused, changes: () => changes, endDrag: () => {
       document.dispatchEvent({ type: 'pointerup' });
       while (timers.length) timers.shift()();
@@ -194,4 +198,61 @@ test('a selected range cannot exceed 180 dates', () => {
   f.fire('click', '2027-11-30', { shiftKey: true });
   assert.equal(f.input.value, before);
   assert.match(f.message.textContent, /180/);
+});
+
+test('religious and civil holiday labels follow the year; none blocks play by default', () => {
+  const f = fixture();
+  assert.match(f.legend.textContent, /Holiday reminder.*still playable/);
+  for (const [year, eve, first, second] of [
+    [2026, '2026-09-11', '2026-09-12', '2026-09-13'],
+    [2027, '2027-10-01', '2027-10-02', '2027-10-03'],
+  ]) {
+    f.picker.refresh('Fall', year, false);
+    assert.match(f.day(eve).dataset.holiday, /Rosh Hashanah begins at sundown/);
+    for (const date of [first, second]) assert.equal(f.day(date).dataset.holiday, 'Rosh Hashanah');
+    f.fire('click', first);
+    assert.equal(f.day(first).dataset.marks, '✓★');
+    assert.deepEqual(plain(f.picker.getBlackouts()), []);
+  }
+  assert.equal(f.day('2027-11-25').dataset.holiday, 'Thanksgiving');
+  assert.match(f.day('2027-10-11').dataset.holiday, /Columbus Day.*Yom Kippur/);
+  f.picker.refresh('Spring', 2028, false);
+  assert.equal(f.day('2028-04-14').dataset.holiday, 'Good Friday');
+  assert.equal(f.day('2028-04-16').dataset.holiday, 'Easter');
+});
+
+test('blackouts coexist with selections from a range or pasted list and survive navigation', () => {
+  const f = fixture();
+  f.blackoutDate.value = '2027-10-02';
+  f.blackoutNote.value = '  Field closed  ';
+  f.add.dispatchEvent({ type: 'click' });
+  assert.equal(f.changes(), 1);
+  assert.deepEqual(plain(f.picker.getBlackouts()), [{ date: '2027-10-02', note: 'Field closed' }]);
+  f.fire('click', '2027-10-01');
+  f.fire('click', '2027-10-03', { shiftKey: true });
+  assert.equal(f.day('2027-10-02').dataset.marks, '✓★×');
+  assert.match(f.day('2027-10-02').attributes['aria-label'], /Rosh Hashanah.*unavailable.*Field closed/);
+  assert.match(f.count.textContent, /1 unavailable · 5 usable/);
+  f.input.value = '2027-10-02';
+  f.input.dispatchEvent(new Event('input'));
+  f.picker.refresh('Spring', 2027, false);
+  f.picker.refresh('Fall', 2027, false);
+  assert.match(f.count.textContent, /1 unavailable · 0 usable/);
+  f.blackoutList.children[0].children[1].dispatchEvent({ type: 'click' });
+  assert.deepEqual(plain(f.picker.getBlackouts()), []);
+  assert.equal(f.day('2027-10-02').attributes['aria-pressed'], 'true');
+});
+
+test('restoring replaces blackout dates, supports older empty setups and locks sent schedules', () => {
+  const f = fixture();
+  const blocked = [{ date: '2028-01-01', note: 'Facilities closed' }];
+  f.picker.refresh('Winter', 2027, true, blocked);
+  assert.ok(f.blackoutDate.disabled && f.blackoutNote.disabled && f.add.disabled);
+  assert.equal(f.blackoutList.children[0].children.length, 1);
+  assert.match(f.day('2028-01-01').title, /Facilities closed/);
+  f.blackoutDate.value = '2028-01-02'; f.add.dispatchEvent({ type: 'click' });
+  assert.deepEqual(plain(f.picker.getBlackouts()), blocked);
+  f.picker.refresh('Winter', 2027, false, []);
+  assert.deepEqual(plain(f.picker.getBlackouts()), []);
+  assert.equal(f.blackoutDate.value, '');
 });

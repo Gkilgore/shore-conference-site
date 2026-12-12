@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/committee-builder.css">
+  <link rel="stylesheet" href="css/builder-dates.css">
   <script defer src="data/school-directory.js"></script>
   <script defer src="data/team-sports.js"></script>
   <script defer src="data/conference-resources.js"></script>
@@ -19,7 +20,10 @@
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/builder-divisions.js"></script>
   <script defer src="js/builder-storage.js"></script>
+  <script defer src="js/builder-generator.js"></script>
   <script defer src="js/committee-builder.js"></script>
+  <script defer src="js/builder-references.js"></script>
+  <script defer src="js/builder-dialog.js"></script>
   <script defer src="js/playing-dates.js"></script>
   <script defer src="js/committee-builder-page.js"></script>
   <script defer src="js/outside-links.js"></script>
@@ -68,7 +72,7 @@
             <label>Season <select name="season"><option>Fall</option><option>Winter</option><option>Spring</option></select></label>
             <label>Schedule year <input name="year" type="number" min="2000" max="2100" value="2027" required></label>
             <label>Division <select name="division" required aria-describedby="builder-division-hint"><option value="">Choose a division</option></select></label>
-            <label>Games per opponent <select name="meetings"><option value="1">1</option><option value="2">2 (home and away)</option></select></label>
+            <label>Games per opponent <input name="meetings" type="number" min="1" max="180" value="1" required></label>
           </div>
           <p id="builder-division-hint" class="committee-game-meta"></p>
           <fieldset><legend>Participating schools</legend>
@@ -95,12 +99,27 @@
           <section class="builder-card" id="builder-build" data-builder-step="build" aria-labelledby="builder-build-title">
             <header class="builder-card-heading"><p class="eyebrow">Step 03 · Create</p><h3 id="builder-build-title">Build matchups</h3></header>
             <div class="builder-card-body">
+              <label>Longest home or away streak <input name="maxStreak" type="number" min="0" max="180" value="3" required aria-describedby="builder-streak-help"></label>
+              <p id="builder-streak-help" class="committee-game-meta">Use 0 for no limit. The builder still tries to alternate home and away.</p>
               <p class="builder-build-plan"><strong id="builder-planned-games"></strong><span id="builder-planned-dates"></span></p>
-              <div class="actions"><button class="button primary" type="button" id="committee-generate">Generate matchups</button><button class="button secondary" type="submit">Save setup</button></div>
-              <p class="committee-game-meta builder-build-hint">Generate reviews draft replacement. Save setup keeps your choices.</p>
+              <div class="actions"><button class="button primary" type="button" id="committee-generate">Generate matchups</button><button class="button secondary" type="submit">Save setup</button><button class="button secondary" type="button" id="builder-unlock" hidden>Unlock all but pinned</button></div>
+              <p class="committee-game-meta builder-build-hint">Pinned, locked and edited matchups stay put when you regenerate.</p>
+              <p id="builder-build-error" class="committee-notice" role="alert" hidden></p>
             </div>
           </section>
         </form>
+        <details id="builder-manual"><summary>Pin or edit a matchup</summary>
+        <p class="committee-game-meta">Save setup first, then pick a playing date and the home school.</p>
+        <form id="committee-game-form" class="filters">
+          <label>Date <input name="date" type="date" required></label>
+          <div class="committee-field"><label for="committee-home">Home school</label><select id="committee-home" name="home" required></select></div>
+          <div class="committee-field"><label for="committee-away">Away school</label><select id="committee-away" name="away" required></select></div>
+          <button class="button secondary" type="submit" id="committee-add">Pin matchup</button>
+          <button class="button secondary" type="button" id="committee-cancel-edit" hidden>Cancel edit</button>
+        </form>
+        <p id="builder-pin-status" role="status"></p>
+        </details>
+        <section id="builder-references" aria-label="Season references"></section>
       </section>
       <section class="builder-card" id="committee-panel" aria-labelledby="committee-title">
         <header class="builder-card-heading"><p class="eyebrow">Step 04 · Final check</p><h2 id="committee-title" tabindex="-1">Review and send</h2><p>Check opponents, dates, home/away and game counts before sending assignments to ADs.</p></header>
@@ -108,6 +127,11 @@
         <div class="builder-review-overview">
         <p id="committee-summary" class="builder-schedule-summary"></p>
         <details id="builder-review"><summary id="committee-review-title">Schedule review</summary><ul id="committee-review"></ul></details>
+        </div>
+        <div class="filters builder-review-filters">
+          <label>Review by <select id="builder-view"><option value="date">Date</option><option value="school">School</option></select></label>
+          <label><span id="builder-filter-label">Date</span> <select id="builder-filter"></select></label>
+          <p id="builder-filter-count" role="status"></p>
         </div>
         <div class="builder-review-layout" id="builder-review-layout">
         <section class="builder-grid-panel" aria-labelledby="builder-grid-title">
@@ -117,15 +141,6 @@
         <section class="builder-matchups" aria-labelledby="builder-matchups-title">
         <h3 id="builder-matchups-title">Matchups by date</h3>
         <ul class="committee-games" id="committee-games" aria-label="Required divisional games"></ul>
-        <details id="builder-manual"><summary>Add or adjust an individual matchup</summary>
-        <form id="committee-game-form" class="filters">
-          <label>Date <input name="date" type="date" required></label>
-          <div class="committee-field"><label for="committee-home">Home school</label><select id="committee-home" name="home" required></select></div>
-          <div class="committee-field"><label for="committee-away">Away school</label><select id="committee-away" name="away" required></select></div>
-          <button class="button secondary" type="submit" id="committee-add">Add game</button>
-          <button class="button secondary" type="button" id="committee-cancel-edit" hidden>Cancel edit</button>
-        </form>
-        </details>
         </section>
         </div>
         <div class="committee-table-wrap"><table class="committee-grid" id="builder-totals" aria-label="Game counts by school"></table></div>
@@ -146,9 +161,9 @@
       <p id="committee-storage" class="committee-game-meta"></p>
       <p id="committee-status" role="status"></p>
     </div>
-    <dialog class="game-details committee-details" id="committee-confirm" aria-labelledby="committee-confirm-title">
+    <dialog class="game-details committee-details" id="committee-confirm" aria-labelledby="committee-confirm-title" aria-describedby="committee-confirm-message">
       <h2 id="committee-confirm-title">Review change</h2><p id="committee-confirm-message"></p>
-      <div class="actions"><button class="button primary" type="button" id="committee-confirm-apply">Apply change</button><button class="button secondary" type="button" id="committee-confirm-cancel">Cancel</button></div>
+      <div class="actions"><button class="button primary" type="button" id="committee-confirm-apply">Apply change</button><button class="button secondary" type="button" id="committee-confirm-cancel" autofocus>Cancel</button></div>
     </dialog>
   </main>
   <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics</span></div></footer>

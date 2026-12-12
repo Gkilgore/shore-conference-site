@@ -11,6 +11,7 @@
   let storageKey = builderStorageKey();
   let store, remote = null, busy = false;
   let browserSnapshot = null;
+  let sharedRecords = [];
   const sent = () => remote?.state === 'sent';
   const setupForm = byId('committee-setup-form');
   fillTeamSports(setupForm.elements.sport);
@@ -18,6 +19,7 @@
   let pendingChange;
   let setupDirty = false;
   const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const counted = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
   let editId;
   let guideStep = 'setup';
   let reviewCount = 0;
@@ -50,10 +52,11 @@
   }
 
   let schedule = loadSchedule();
+  const references = builderReferences.mount(byId('builder-references'), () => render());
   const datePicker = playingDates.mount(byId('playing-date-picker'), setupForm.elements.dates);
-  function refreshDates() {
+  function refreshDates(restore = false) {
     datePicker.refresh(setupForm.elements.season.value, Number(setupForm.elements.year.value),
-      sent());
+      sent(), restore === true ? schedule.setup.blackouts : undefined);
   }
   setupForm.elements.season.addEventListener('change', refreshDates);
   setupForm.elements.year.addEventListener('input', refreshDates);
@@ -68,13 +71,14 @@
   }
 
   function fillSetup() {
-    for (const key of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings']) setupForm.elements[key].value = schedule.setup[key];
+    for (const key of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings', 'maxStreak']) setupForm.elements[key].value = schedule.setup[key];
     setupForm.elements.sport.value = teamSportName(schedule.setup.sport, schedule.setup.gender);
     refreshDivisions(schedule.setup.division, true);
     setupForm.elements.dates.value = schedule.setup.dates.join('\n');
     for (const check of roster.querySelectorAll('input')) check.checked = schedule.setup.roster.includes(check.value);
     setupForm.querySelectorAll('input, select, textarea, button').forEach(control => { control.disabled = sent(); });
-    refreshDates();
+    refreshDates(true);
+    form.querySelectorAll('input, select, button').forEach(control => { control.disabled = sent(); });
     for (const select of [form.elements.home, form.elements.away]) {
       const previous = select.value;
       select.replaceChildren(...schedule.setup.roster.map(id => new Option(model.schools[id], id)));
@@ -101,20 +105,22 @@
     const values = Object.fromEntries(new FormData(setupForm));
     values.roster = [...roster.querySelectorAll('input:checked')].map(input => input.value);
     values.dates = values.dates.split(/\r?\n/).map(date => date.trim()).filter(Boolean);
+    values.blackouts = datePicker.getBlackouts();
     return values;
   }
 
   function updateGuide() {
     const selected = [...roster.querySelectorAll('input:checked')].map(input => model.schools[input.value]);
     const dateSelection = playingDates.read(setupForm.elements.dates.value);
-    const dateCount = dateSelection.dates.length;
+    const unavailable = new Set(datePicker.getBlackouts().map(day => day.date));
+    const dateCount = dateSelection.dates.filter(day => !unavailable.has(day)).length;
     const meetings = Number(setupForm.elements.meetings.value);
     const rounds = selected.length > 1 ? (selected.length % 2 ? selected.length : selected.length - 1) * meetings : 0;
     const plannedGames = selected.length * (selected.length - 1) / 2 * meetings;
     byId('builder-planned-games').textContent = selected.length > 1 ? `${plannedGames} matchups · ${rounds} rounds` : 'Choose at least two schools';
     byId('builder-planned-dates').textContent = dateSelection.error ? 'Check the playing date list.' : dateCount < rounds
       ? `${dateCount} dates selected · add ${rounds - dateCount} more`
-      : `${dateCount} dates selected${rounds && dateCount > rounds ? ` · ${dateCount - rounds} left open` : ''}`;
+      : `${dateCount} available dates${rounds && dateCount > rounds ? ` · ${dateCount - rounds} beyond minimum` : ''}`;
     byId('builder-planned-games').parentElement.classList.toggle('needs-attention', Boolean(dateSelection.error) || dateCount < rounds);
     const drafts = schedule.games.length;
     const released = sent();
@@ -157,17 +163,9 @@
     byId('committee-confirm-title').textContent = title;
     byId('committee-confirm-message').textContent = message;
     byId('committee-confirm-apply').textContent = label;
+    positionBuilderDialog(confirmation);
     confirmation.showModal();
-    // The staff iframe can be taller than the browser. Center the prompt within its visible portion.
-    const host = window.frameElement;
-    if (host?.id === 'staff-committee-frame') {
-      const bounds = host.getBoundingClientRect();
-      const visibleTop = Math.max(0, -bounds.top);
-      const visibleBottom = Math.min(innerHeight, window.parent.innerHeight - bounds.top);
-      const top = visibleTop + Math.max(16, (visibleBottom - visibleTop - confirmation.getBoundingClientRect().height) / 2);
-      confirmation.style.top = top + 'px'; confirmation.style.bottom = 'auto'; confirmation.style.margin = '0 auto';
-    }
-    byId('committee-confirm-cancel').focus();
+    byId('committee-confirm-cancel').focus({ preventScroll: true });
   }
 
   byId('committee-confirm-cancel').onclick = () => confirmation.close();
@@ -198,6 +196,7 @@
   }
 
   function setupChanged(event) {
+    byId('builder-build-error').hidden = true;
     if (['sport', 'gender'].includes(event.target.name)) {
       const fields = setupForm.elements;
       const next = builderTeamDefaults(shoreConferenceResources.divisionLists,
@@ -207,6 +206,7 @@
     }
     if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) refreshDivisions();
     setupDirty = true;
+    releaseButton.disabled = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
     updateGuide();
   }
@@ -226,22 +226,34 @@
       model.configure(schedule, readSetup());
       fillSetup();
       save('Schedule setup saved. Review the games against the new choices.');
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { buildError(error); }
   });
+  function buildError(error) {
+    const warning = byId('builder-build-error');
+    warning.hidden = false;
+    warning.textContent = error.message;
+  }
   byId('committee-generate').onclick = () => {
     if (!setupForm.reportValidity()) return;
     try {
       if (editId !== undefined) throw new Error('Save or cancel the game edit first.');
       if (sent()) throw new Error('This schedule has already been sent. Start another schedule for a new handoff.');
-      const candidate = model.create();
+      const candidate = model.restore(schedule);
+      candidate.games = candidate.games.filter(game => game.locked || game.pinned);
+      const kept = candidate.games.length, replaced = schedule.games.length - kept;
       model.configure(candidate, readSetup());
-      model.generate(candidate);
-      confirmChange('Generate matchups', `Replace ${schedule.games.length} draft games with ${candidate.games.length} games for ${candidate.setup.roster.length} schools? Each opponent pairing uses your games-per-opponent choice. Review dates and home/away before sending.`, 'Use generated matchups', () => {
+      model.generate(candidate, references.history(candidate, sharedRecords));
+      byId('builder-build-error').hidden = true;
+      const built = candidate.games.length - kept, schools = candidate.setup.roster.length;
+      const message = kept ? `Keep ${counted(kept, 'pinned or locked matchup')} and build ${built} more for ${schools} schools?`
+        : replaced ? `Replace ${counted(replaced, 'draft matchup')} with ${built} new ones for ${schools} schools?`
+          : `Build ${counted(built, 'matchup')} for ${schools} schools?`;
+      confirmChange('Use generated matchups?', message, 'Use generated matchups', () => {
         schedule = candidate;
         endDraftEdit(); fillSetup(); save('Matchups generated. Review the grid and checks below.');
         byId('committee-title').focus();
       });
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { buildError(error); }
   };
 
   byId('committee-backup').onclick = () => {
@@ -318,7 +330,7 @@
   function endDraftEdit() {
     editId = undefined;
     form.reset();
-    addButton.textContent = 'Add game';
+    addButton.textContent = 'Pin matchup';
     cancelEdit.hidden = true;
     updateGuide();
   }
@@ -329,8 +341,61 @@
     addButton.textContent = 'Save game change';
     cancelEdit.hidden = false;
     byId('builder-manual').open = true;
+    releaseButton.disabled = true;
     updateGuide();
     form.elements.date.focus();
+  }
+
+  const reviewView = byId('builder-view'), reviewFilter = byId('builder-filter');
+  const selections = { date: '', school: '' };
+  reviewView.onchange = () => render();
+  reviewFilter.onchange = () => {
+    selections[reviewView.value] = reviewFilter.value;
+    render();
+  };
+
+  function filteredReview() {
+    const bySchool = reviewView.value === 'school';
+    const allDates = [...new Set([...schedule.setup.dates, ...schedule.games.map(game => game.date)])].sort();
+    const choices = bySchool ? schedule.setup.roster : allDates;
+    const options = choices.map(value => new Option(bySchool ? model.schools[value] : dates.format(new Date(value)), value));
+    if (!bySchool) options.unshift(new Option('All dates', ''));
+    reviewFilter.replaceChildren(...options);
+    const wanted = selections[bySchool ? 'school' : 'date'];
+    reviewFilter.value = choices.includes(wanted) ? wanted : bySchool ? (choices[0] || '') : '';
+    const school = bySchool ? reviewFilter.value : '';
+    const date = bySchool ? '' : reviewFilter.value;
+    const games = schedule.games.filter(game => (!school || game.home === school || game.away === school) && (!date || game.date === date))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    byId('builder-filter-label').textContent = bySchool ? 'School' : 'Date';
+    byId('builder-matchups-title').textContent = school ? model.schools[school] + ' matchups' : 'Matchups by date';
+    byId('builder-filter-count').textContent = `${games.length} ${games.length === 1 ? 'matchup' : 'matchups'} shown.`;
+    return { school, dates: date ? [date] : allDates, games };
+  }
+
+  function gameAction(action) {
+    if (sent() || busy) return;
+    if (setupDirty || editId !== undefined) {
+      byId('builder-filter-count').textContent = 'Save setup or finish your matchup edit first.';
+      return;
+    }
+    action();
+  }
+
+  // Older drafts and backups reopen fully locked; this frees them in one step.
+  byId('builder-unlock').onclick = () => gameAction(() => {
+    const locked = schedule.games.filter(game => game.locked && !game.pinned);
+    for (const game of locked) model.setProtection(schedule, game.id, { locked: false });
+    save(`${locked.length} ${locked.length === 1 ? 'matchup' : 'matchups'} unlocked. Pinned matchups stay.`);
+    byId('committee-generate').focus();
+  });
+
+  function flipGame(game, controlId) {
+    gameAction(() => {
+      model.update(schedule, game.id, { date: game.date, home: game.away, away: game.home });
+      save('Home and away flipped. This change is protected during regeneration.');
+      byId(controlId)?.focus({ preventScroll: true });
+    });
   }
 
   function render() {
@@ -338,20 +403,27 @@
     if (report.issues.length && !reviewCount) byId('builder-review').open = true;
     reviewCount = report.issues.length;
     byId('builder-review').classList.toggle('needs-attention', Boolean(reviewCount));
-    if (!reviewCount) byId('builder-review').open = false;
+    if (!reviewCount && !report.preferences.length) byId('builder-review').open = false;
     updateGuide();
     const { setup } = schedule;
-    const gridDateCount = new Set([...setup.dates, ...schedule.games.map(game => game.date)]).size;
-    byId('builder-review-layout').classList.toggle('has-wide-grid', gridDateCount > 4);
+    const view = filteredReview();
+    byId('builder-review-layout').classList.toggle('has-wide-grid', view.dates.length > 4);
     byId('committee-summary').textContent = `${setup.year} ${setup.gender} ${setup.level} ${setup.sport} · ${setup.division} · ${setup.roster.length} schools · ${schedule.games.length} games`;
-    byId('committee-review-title').textContent = `Schedule review · ${report.issues.length} ${report.issues.length === 1 ? 'item' : 'items'} to check`;
-    byId('committee-review').replaceChildren(...(report.issues.length ? report.issues : ['All selected opponent pairings are filled. No same-day overlaps or home/away imbalances found.']).map(text => {
+    byId('committee-review-title').textContent = `Schedule review · ${counted(reviewCount, 'conflict')} · ${counted(report.preferences.length, 'preference note')}`;
+    const checks = [...report.issues, ...report.preferences.map(note => 'Preference: ' + note)];
+    if (!checks.length) checks.push(schedule.games.length ? 'No conflicts in this master schedule.' : 'No matchups to review yet.');
+    byId('committee-review').replaceChildren(...checks.map(text => {
       const item = document.createElement('li'); item.textContent = text; return item;
     }));
-    renderGrid(report);
-    releaseButton.disabled = busy || !store || sent() || setupDirty || editId !== undefined || !schedule.games.length || Boolean(reviewCount);
+    renderGrid(report, view);
+    references.render(schedule, sharedRecords);
+    byId('committee-generate').textContent = schedule.games.length ? 'Regenerate unlocked matchups' : 'Generate matchups';
+    byId('builder-unlock').hidden = sent() || !schedule.games.some(game => game.locked && !game.pinned);
+    const unsupportedHandoff = setup.meetings > 2;
+    releaseButton.disabled = busy || !store || sent() || setupDirty || editId !== undefined || !schedule.games.length || Boolean(reviewCount) || unsupportedHandoff;
     releaseButton.textContent = sent() ? 'Sent to ADs' : 'Send to ADs';
-    byId('builder-send-help').textContent = !store ? 'Shared delivery is not connected. Work can be saved here and backed up; nothing has been sent.'
+    byId('builder-send-help').textContent = unsupportedHandoff ? 'This schedule can be saved and reviewed. The current shared sender supports at most two games per opponent; nothing has been sent.'
+      : !store ? 'Shared delivery is not connected. Work can be saved here and backed up; nothing has been sent.'
       : sent() ? 'School assignments were created. School calendars have not been posted.'
       : reviewCount ? 'Resolve the schedule checks before sending. Checks cover this division only; school conflicts are checked when ADs finish their assignments.'
       : 'Sending creates one private assignment per school per game. It does not post school calendars.';
@@ -360,7 +432,7 @@
     for (const label of ['School', 'Games', 'Required', 'Home', 'Away']) { const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; tallyRow.append(th); }
     tallyHead.append(tallyRow);
     const tallyBody = document.createElement('tbody');
-    for (const total of report.totals) {
+    for (const total of report.totals.filter(total => !view.school || total.school === view.school)) {
       const tr = document.createElement('tr');
       for (const [i, value] of [model.schools[total.school], total.home + total.away, (setup.roster.length - 1) * setup.meetings, total.home, total.away].entries()) {
         const cell = document.createElement(i ? 'td' : 'th'); if (!i) cell.scope = 'row'; cell.textContent = value; tr.append(cell);
@@ -368,20 +440,30 @@
       tallyBody.append(tr);
     }
     tally.replaceChildren(tallyHead, tallyBody); tally.parentElement.hidden = !report.totals.length;
-    committeeGames.replaceChildren(...[...schedule.games].sort((a, b) => a.date.localeCompare(b.date)).map(game => {
-      const info = sent() ? 'Sent to ADs' : 'Working matchup';
+    committeeGames.replaceChildren(...view.games.map(game => {
+      const info = sent() ? 'Sent to ADs' : game.pinned ? 'Pinned' : game.locked ? 'Locked' : 'Unlocked';
+      const protectedGame = game.pinned || game.locked;
+      const lockButton = button(protectedGame ? 'Unlock' : 'Lock', () => gameAction(() => {
+        model.setProtection(schedule, game.id, { pinned: false, locked: !protectedGame });
+        save(protectedGame ? 'Matchup unlocked for regeneration.' : 'Matchup locked.');
+        byId('lock-game-' + game.id)?.focus({ preventScroll: true });
+      }));
+      lockButton.id = 'lock-game-' + game.id;
       const actions = sent() ? [] : [
-        button('Edit', () => startDraftEdit(game)),
-        button('Remove', () => {
+        button('Edit', () => gameAction(() => startDraftEdit(game))),
+        lockButton,
+        button('Remove', () => gameAction(() => confirmChange('Remove matchup?', `Remove ${model.schools[game.away]} at ${model.schools[game.home]} on ${game.date} from this draft?`, 'Remove matchup', () => {
           model.remove(schedule, game.id);
-          if (editId === game.id) endDraftEdit();
           save('Draft game removed.');
-          addButton.focus();
-        }),
+          reviewFilter.focus();
+        }))),
       ];
+      for (const control of actions) {
+        control.setAttribute('aria-label', `${control.textContent}: ${model.schools[game.away]} at ${model.schools[game.home]}, ${game.date}`);
+      }
       return row(`${model.schools[game.away]} at ${model.schools[game.home]}`, game.date, info, false, actions);
     }));
-    committeeGames.hidden = !schedule.games.length;
+    committeeGames.hidden = !view.games.length;
 
   }
 
@@ -408,7 +490,7 @@
     return badge;
   }
 
-  function renderGrid(report) {
+  function renderGrid(report, view) {
     const table = byId('committee-grid');
     const caption = document.createElement('caption');
     const legend = document.createElement('div');
@@ -417,29 +499,44 @@
     const note = document.createElement('span'); note.textContent = 'Open = no game assigned, not a bye.';
     legend.append(title, note);
     caption.append(legend);
-    const datesInGrid = [...new Set([...schedule.setup.dates, ...schedule.games.map(game => game.date)])].sort();
+    const datesInGrid = view.dates;
+    const appearances = new Map();
+    for (const game of view.games) for (const school of [game.home, game.away]) {
+      const key = school + '|' + game.date;
+      if (!appearances.has(key)) appearances.set(key, []);
+      appearances.get(key).push(game);
+    }
+    const blocked = new Set(schedule.setup.blackouts.map(day => day.date));
     const head = document.createElement('thead');
     const header = document.createElement('tr');
-    for (const label of ['School', ...datesInGrid.map(date => dates.format(new Date(date))), 'Home / Away']) {
+    for (const label of ['School', ...datesInGrid.map(date => dates.format(new Date(date))), 'Season home / away']) {
       const cell = document.createElement('th'); cell.scope = 'col'; cell.textContent = label; header.append(cell);
     }
     head.append(header);
     const body = document.createElement('tbody');
     for (const total of report.totals) {
+      if (view.school && total.school !== view.school) continue;
       const row = document.createElement('tr');
       const name = document.createElement('th'); name.scope = 'row'; name.textContent = model.schools[total.school]; row.append(name);
       for (const date of datesInGrid) {
         const cell = document.createElement('td');
-        const games = schedule.games.filter(game => game.date === date && [game.home, game.away].includes(total.school));
+        const games = appearances.get(total.school + '|' + date) || [];
         for (const game of games) {
           const home = game.home === total.school;
           const entry = document.createElement('div'); entry.className = 'builder-grid-game';
           const opponent = document.createElement('span'); opponent.className = 'builder-grid-opponent';
           opponent.textContent = model.schools[home ? game.away : game.home];
           entry.append(siteBadge(home), opponent);
+          if (!sent()) {
+            const id = 'flip-' + game.id + '-' + total.school;
+            const flip = button('Flip', () => flipGame(game, id));
+            flip.id = id;
+            flip.setAttribute('aria-label', `Flip home and away: ${model.schools[game.away]} at ${model.schools[game.home]}, ${date}`);
+            entry.append(flip);
+          }
           cell.append(entry);
         }
-        if (!games.length) { cell.textContent = 'Open'; cell.classList.add('is-open'); }
+        if (!games.length) { cell.textContent = blocked.has(date) ? 'Unavailable' : 'Open'; cell.classList.add('is-open'); }
         cell.classList.toggle('committee-notice', games.length > 1);
         row.append(cell);
       }
@@ -452,19 +549,27 @@
     table.replaceChildren(caption, head, body);
   }
 
+  // New entries are pins: generation keeps their date and host. Edits keep the game's pin and lock it.
   form.addEventListener('submit', event => {
     event.preventDefault();
     const entry = Object.fromEntries(new FormData(form));
+    const pinStatus = byId('builder-pin-status');
     try {
       if (sent()) throw new Error('This schedule has already been sent.');
-      if (setupDirty) throw new Error('Save setup before changing games.');
-      if (editId === undefined) model.add(schedule, entry);
+      if (setupDirty) throw new Error('Save setup before pinning or changing a matchup.');
+      const adding = editId === undefined;
+      if (adding && entry.date && !schedule.setup.dates.includes(entry.date)) {
+        throw new Error(`Add ${entry.date} to the playing dates and save setup before pinning a game on it.`);
+      }
+      if (adding) model.add(schedule, { ...entry, pinned: true });
       else model.update(schedule, editId, entry);
-      const message = editId === undefined ? 'Draft game added.' : 'Draft game updated.';
+      const message = adding ? `Pinned: ${model.schools[entry.away]} at ${model.schools[entry.home]} on ${entry.date}.`
+        : 'Matchup updated and locked.';
       endDraftEdit();
       save(message);
+      pinStatus.textContent = message;
     } catch (error) {
-      status.textContent = error.message;
+      status.textContent = pinStatus.textContent = error.message;
     }
   });
 
@@ -476,6 +581,8 @@
   }
   async function refreshSaved() {
     const records = await store.list();
+    // Sent masters supply prior hosts; same-year Varsity work supplies JV/Freshman references.
+    sharedRecords = records;
     byId('builder-saved').replaceChildren(new Option('Choose an unfinished schedule', ''), ...records.filter(record => record.state === 'draft').map(record =>
       new Option(`${record.document.setup.year} ${record.document.setup.gender} ${record.document.setup.sport} \u00b7 ${record.document.setup.division || 'Unnamed division'} \u00b7 ${record.state}`, record.id)));
     if (remote) byId('builder-saved').value = remote.id;
@@ -523,6 +630,7 @@
       store = connection;
       let notice = '';
       if (connection.identity) {
+        references.clear();
         storageKey = builderStorageKey(connection.identity);
         const local = readBuilderBrowserSave(connection.identity);
         browserSnapshot = local;
