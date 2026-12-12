@@ -97,6 +97,54 @@ function calendarTournamentRequest(search) {
     label: [team, names[0]].filter(Boolean).join(' · '), sentence: [team, names[0]].filter(Boolean).join(' ') };
 }
 
+// The sport page a Game schedule button came from (calendar.html?…&from=sport.html%3Fsport%3Dboys-soccer), for the
+// hero's Back button. Only a sport page address is used, so the link can never lead off the site.
+function calendarBackAddress(search) {
+  const from = new URLSearchParams(search).get('from') ?? '';
+  return /^sport\.html\?[\w%=&+.-]{1,200}$/.test(from) ? from : null;
+}
+
+// The hero's status line for a tournament: its next game, its last one once it is over, or none posted yet.
+function calendarTournamentStatus(events, request, today) {
+  const days = events.filter(game => calendarGameInTournament(game, request)).map(game => game.start.slice(0, 10)).sort();
+  if (!days.length) return 'No games are posted yet.';
+  const day = text => new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+    .format(new Date(text + 'T12:00'));
+  const next = days.find(date => date >= today);
+  return next ? 'Next game: ' + day(next) + '.' : 'Last game: ' + day(days.at(-1)) + '.';
+}
+
+// Opened from a sport page, the calendar's hero is the tournament's: the team over the tournament's name, its status
+// line, and a Back button to the sport page first among the buttons.
+function showTournamentHero(events, request) {
+  const hero = document.querySelector('.intro .wrap');
+  if (!hero) return;
+  const team = request.label.includes(' · ') ? request.label.split(' · ')[0] : '';
+  const title = hero.querySelector('h1');
+  title.textContent = request.names[0];
+  if (team) {
+    const eyebrow = document.createElement('p');
+    eyebrow.className = 'eyebrow intro-eyebrow';
+    eyebrow.textContent = team + ' · Game schedule';
+    title.before(eyebrow);
+  }
+  document.title = [team, request.names[0], 'Game schedule'].filter(Boolean).join(' ') + ' | The Shore Conference';
+  const status = document.createElement('p');
+  status.className = 'intro-status';
+  status.textContent = calendarTournamentStatus(events, request, new Date().toLocaleDateString('en-CA'));
+  title.after(status);
+  const backAddress = calendarBackAddress(location.search);
+  const actions = hero.querySelector('.actions');
+  if (backAddress && actions) {
+    const back = document.createElement('a');
+    back.className = 'button secondary';
+    back.id = 'calendar-back';
+    back.href = backAddress;
+    back.textContent = team ? 'Back to ' + team : 'Back to tournament';
+    actions.prepend(back);
+  }
+}
+
 // A game is in that tournament when it is a bracket game (it has a tournament_name) for the same sport and team, and
 // its bracket's name holds the tournament's name or short name as whole words: "Boys Soccer SCT" is in the SCT.
 function calendarGameInTournament(game, request) {
@@ -254,6 +302,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     fields.tournament.closest('label').hidden = false;
     initialDate = calendarTournamentStart(events, requested, new Date().toLocaleDateString('en-CA'));
   }
+  if (requested) showTournamentHero(events, requested);
 
   // Shown between the filters and the calendar when nothing matches: says why and offers the way out.
   const empty = document.createElement('div');
@@ -275,6 +324,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     const filtered = others || Boolean(fields.tournament?.value);
     // Only the Tournament filter is on: that tournament's games are not on the calendar yet.
     const tournamentOnly = Boolean(requested && fields.tournament?.value) && !others;
+    // The hero already says that tournament has no games posted.
+    if (tournamentOnly && !matches.length) { empty.hidden = true; return; }
     const next = matches.map(game => game.start).filter(start => start.slice(0, 10) >= afterLastDay).sort()[0];
     if (next) {
       const day = monthDay.format(new Date(next.slice(0, 10) + 'T12:00'));
@@ -283,9 +334,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       emptyAction.onclick = () => calendar.gotoDate(next.slice(0, 10));
     } else {
       emptyText.textContent = matches.length ? 'No games in this view.'
-        : tournamentOnly ? 'No ' + requested.sentence + ' games are posted yet.'
-          : filtered ? 'No games match these filters.' : 'No games are posted yet.';
-      emptyAction.textContent = tournamentOnly && !matches.length ? 'Show all games' : 'Clear filters';
+        : filtered ? 'No games match these filters.' : 'No games are posted yet.';
+      emptyAction.textContent = 'Clear filters';
       emptyAction.onclick = () => filters.reset();
     }
     emptyAction.hidden = !next && !filtered;
