@@ -1356,3 +1356,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .game-type-field { display: grid; gap: 0.3rem; flex: 0 0 auto; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .game-type-field .copy-toggle label { display: block; flex: none; font-size: 0.95rem; text-transform: none; letter-spacing: normal; }
 .game-type-field .copy-toggle span { min-width: 5.5rem; }
+
+/* School settings: School info sits under the logo and colors in one section, framed and labeled like their boxes. */
+.settings-info-part { display: grid; gap: 0.75rem; margin-top: 1.75rem; padding: 1rem; border: var(--frame); background: white; }
+.settings-info-part > * { margin: 0; }
+#settings-info .settings-part-title { justify-self: start; margin-top: calc(-1rem - 0.75em) !important; padding: 0.3rem 0.6rem; background: var(--school-color, var(--ink)); color: var(--school-ink, white);
+  font-size: 0.76rem; font-weight: 700; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.14em; }

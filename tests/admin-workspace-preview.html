@@ -559,9 +559,13 @@ check('the live stream link follows the school picker', get('stream-form').eleme
 get('view-as').value = 'office';
 get('view-as').dispatchEvent(new Event('change'));
 await wait();
-check('conference admin sees only social media in school settings, for every school', !get('staff-settings-tab').hidden && get('schedule-school').options.length === 3 &&
-  get('settings-branding').hidden && get('settings-venues').hidden && !get('settings-social').hidden && socialItems().length === 0 &&
-  get('settings-tab-branding').hidden && get('settings-tab-venues').hidden && !get('settings-tab-social').hidden && !get('settings-tab-stream').hidden);
+check('conference admin sees only school info, social media and live stream in school settings, for every school',
+  !get('staff-settings-tab').hidden && get('schedule-school').options.length === 3 &&
+  !get('settings-branding').hidden && get('branding-part').hidden && !get('settings-info').hidden && get('settings-venues').hidden &&
+  !get('settings-tab-branding').hidden && get('settings-tab-venues').hidden && get('settings-tab-opponents').hidden &&
+  !get('settings-tab-social').hidden && !get('settings-tab-stream').hidden);
+get('settings-tab-social').click();
+check('conference admin can open social media in school settings', !get('settings-social').hidden && socialItems().length === 0);
 check('conference admin sees Website updates', !get('staff-website-tab').hidden);
 check('conference admin has no Tournaments or Documents tab; those changes are made in Website updates',
   get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
@@ -748,11 +752,15 @@ check('Save changes saves the bus with the rest of the game unchanged, and sends
   saveCalls.at(-1)?.return_time === '19:15' && saveCalls.at(-1)?.bus_departure === '15:00' && saveCalls.at(-1)?.location === 'Marlboro High School' &&
   transportationEmails.length === busEmailsBefore + 1 && /1 game saved/.test(get('bus-status').textContent) && get('bus-save').disabled);
 check('Transportation no page overflow', document.documentElement.scrollWidth <= innerWidth);
-check('an AD gets logo, venues and social media tabs for one school, opening on logo and colors', !get('staff-settings-tab').hidden &&
+check('an AD gets five school settings tabs for one school, opening on logo, colors and school info together', !get('staff-settings-tab').hidden &&
   get('schedule-school').options.length === 1 &&
-  ['branding', 'venues', 'social', 'stream'].every(name => !get('settings-tab-' + name).hidden) &&
-  get('settings-tab-branding').getAttribute('aria-selected') === 'true' &&
+  ['branding', 'venues', 'opponents', 'social', 'stream'].every(name => !get('settings-tab-' + name).hidden) &&
+  !document.getElementById('settings-tab-info') && get('settings-tab-branding').textContent === 'Logo, colors and info' &&
+  get('settings-tab-branding').getAttribute('aria-selected') === 'true' && !get('branding-part').hidden && !get('settings-info').hidden &&
   !get('settings-branding').hidden && get('settings-venues').hidden && get('settings-social').hidden);
+get('settings-tab-opponents').click();
+check('Saved schools sits in School settings: add form and list, no tab of its own', !get('settings-opponents').hidden &&
+  !get('opponent-add-form').hidden && get('settings-opponents').contains(get('opponent-list')) && get('staff-opponents-tab').hidden);
 get('settings-tab-venues').click();
 check('the venues tab shows only venues', get('settings-branding').hidden && !get('settings-venues').hidden && get('settings-social').hidden &&
   get('settings-tab-venues').getAttribute('aria-selected') === 'true');
