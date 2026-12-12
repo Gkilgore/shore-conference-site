@@ -6,7 +6,9 @@ returns text language plpgsql immutable set search_path = '' as $$
 declare name text := lower(regexp_replace(btrim(p_sport), '\s+', ' ', 'g')); result text;
 begin
   if starts_with(name, lower(p_gender) || ' ') then name := substr(name, length(p_gender) + 2); end if;
-  if name in ('spring track','winter track','indoor track','outdoor track','track and field','track & field') then name := 'track'; end if;
+  if name in ('spring track','winter track','indoor track','outdoor track','track and field','track & field',
+    'spring track and field','spring track & field','winter track and field','winter track & field',
+    'indoor track and field','indoor track & field','outdoor track and field','outdoor track & field') then name := 'track'; end if;
   if name = 'cheer' then name := 'cheerleading'; end if;
   select sport into result from unnest(array[
     'Baseball','Basketball','Bowling','Cheerleading','Cross Country','Fencing','Field Hockey',
