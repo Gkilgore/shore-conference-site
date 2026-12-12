@@ -44,6 +44,29 @@ function loadInstagramEmbeds() {
 const socialPreviewBatch = 6;
 let stopSocialEmbeds = [];
 
+// The space a preview card holds before Instagram's frame arrives is the card's width plus Instagram's header and
+// footer. That extra height is measured from the first preview that loads, used for the cards still loading, and
+// remembered in this browser so later visits start at the right size.
+const instagramHeightKey = 'shore-instagram-extra';
+function useInstagramHeight(extra) {
+  if (!(extra > 40 && extra < 400)) return false;
+  document.documentElement?.style?.setProperty('--instagram-extra', Math.round(extra) + 'px');
+  return true;
+}
+try { useInstagramHeight(Number(localStorage.getItem(instagramHeightKey))); } catch { /* storage off: use the estimate */ }
+function learnInstagramHeight(embed) {
+  if (!embed?.getBoundingClientRect || typeof ResizeObserver !== 'function') return;
+  // Instagram sets the frame's height a moment after it loads, so watch it settle for a few seconds.
+  const sizes = new ResizeObserver(() => {
+    const { width, height } = embed.getBoundingClientRect();
+    if (width && useInstagramHeight(height - width)) {
+      try { localStorage.setItem(instagramHeightKey, String(Math.round(height - width))); } catch { /* not saved */ }
+    }
+  });
+  sizes.observe(embed);
+  setTimeout(() => sizes.disconnect(), 5000);
+}
+
 function renderSocialAccounts(host, accounts) {
   stopSocialEmbeds.forEach(stop => stop());
   stopSocialEmbeds = [];
@@ -129,6 +152,7 @@ function renderSocialAccounts(host, accounts) {
         } else {
           status.hidden = true;
           frame.classList.add('is-loaded');
+          learnInstagramHeight(embed);
         }
       };
       const watcher = new MutationObserver(() => {

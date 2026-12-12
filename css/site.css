@@ -1094,8 +1094,11 @@ textarea { display: block; resize: vertical; }
 .social-embed { --embed-color: var(--school-color, var(--navy)); display: grid; align-content: start; min-width: 0; padding: clamp(0.75rem, 2.5vw, 1.1rem); background: white; border: var(--frame); border-top: 0.35rem solid var(--embed-color); }
 .social-embed[hidden] { display: none; }
 .social-embed-slot { position: relative; container-type: inline-size; }
-/* The reserved height follows the card's width, measured on the slot's own box. */
-.social-embed-slot::before { content: ''; display: block; float: left; height: calc(min(100cqi, 540px) + 9rem); }
+/* The reserved height follows the card's width, measured on the slot's own box, plus Instagram's header and footer
+   (measured from real previews by learnInstagramHeight in js/social.js). */
+.social-embed-slot::before { content: ''; display: block; float: left; height: calc(min(100cqi, 540px) + var(--instagram-extra, 7.5rem)); }
+/* Once Instagram's frame is in, the card fits it exactly. */
+.social-embed.is-loaded .social-embed-slot::before { display: none; }
 .social-embed-slot::after { content: ''; display: table; clear: both; }
 /* While Instagram loads: a soft wash of the school's color with a slow shimmer. It stays, with a link, if loading fails. */
 .social-embed-placeholder { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; text-align: center;

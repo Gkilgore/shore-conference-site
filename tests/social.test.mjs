@@ -472,3 +472,22 @@ test('the staff tab says so when the table is missing or the database refuses a 
   assert.match(refused.el('social-status').textContent, /could not be added/);
   assert.equal(refused.rows().length, 0);
 });
+
+test('the space held for an Instagram preview is learned from a real one and remembered', () => {
+  const root = { style: { values: {}, setProperty(name, value) { this.values[name] = value; } } };
+  const saved = new Map([['shore-instagram-extra', '150']]);
+  const localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  let watch;
+  class ResizeObserver { constructor(callback) { watch = callback; } observe() {} disconnect() {} }
+  const page = vm.createContext({ document: { documentElement: root, getElementById: () => null }, localStorage, ResizeObserver, setTimeout: () => 1 });
+  vm.runInContext(read('js/social.js') + ';globalThis.learn = learnInstagramHeight;', page);
+  assert.equal(root.style.values['--instagram-extra'], '150px', 'a remembered size is used straight away');
+  const embed = { getBoundingClientRect: () => ({ width: 360, height: 488 }) };
+  page.learn(embed);
+  watch();
+  assert.equal(root.style.values['--instagram-extra'], '128px');
+  assert.equal(saved.get('shore-instagram-extra'), '128');
+  page.learn({ getBoundingClientRect: () => ({ width: 360, height: 362 }) });
+  watch();
+  assert.equal(root.style.values['--instagram-extra'], '128px', 'a frame still settling is ignored');
+});
