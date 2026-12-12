@@ -1181,6 +1181,8 @@ textarea { display: block; resize: vertical; }
 @media (min-width: 840px) { .school-calendar #calendar { max-width: 62rem; } }
 
 /* School page, Social tab: accounts as framed tiles, posts in a two-column grid. */
+/* School info opens with the Teams tab's banner, joined to the fact card beneath it so they read as one piece. */
+#info #school-info-hero:not([hidden]) + #school-info { margin-top: -2rem; border-top: 0; }
 #info .social-section { margin: 0; display: grid; gap: 1.25rem; }
 #info .social-section > * { margin: 0; min-width: 0; }
 /* One group of profile buttons per platform; the groups sit side by side with a gap, then the Instagram embeds. */

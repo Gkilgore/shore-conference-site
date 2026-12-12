@@ -43,12 +43,14 @@ function schoolHero(info, photoUrl) {
   figure.append(stage, caption);
   return figure;
 }
-// Puts the hero at the top of the Teams tab.
+// Puts the hero at the top of the Teams tab, and the same banner at the top of the School info tab.
 function showSchoolHero(row, photoUrl) {
   const hero = document.getElementById('school-hero');
   if (!hero) return null;
-  hero.replaceChildren(schoolHero(schoolInfoParts(row), photoUrl));
-  hero.hidden = false;
+  for (const place of [hero, document.getElementById('school-info-hero')].filter(Boolean)) {
+    place.replaceChildren(schoolHero(schoolInfoParts(row), photoUrl));
+    place.hidden = false;
+  }
   return hero;
 }
 
