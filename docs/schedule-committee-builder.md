@@ -1,45 +1,56 @@
-# Schedule Committee builder
+﻿# Schedule Builder
 
-December 11, 2026 · Planning draft for Greg and the Schedule Committee
+December 11, 2026 - Greg's office-to-AD workflow
 
-The committee sets dates, opponents and home/away for required divisional games. Releasing the master schedule puts those games directly on the participating ADs’ calendars and the public school calendars. The public calendar shows **Time and location TBD** until each AD opens their school’s game and adds those details. The committee can use CSV as its own working format if useful. The school handoff happens on the site.
+The conference office builds a divisional master, checks opponents, home/away, game counts and conflicts, then sends private assignments to ADs. ADs can change dates, opponents and other details, add times and transportation, and approve posting to their own school calendars. Sending never posts a school calendar. The old Committee schedule, AD calendar and Public school calendar preview buttons are removed.
 
-## Local preview
+## Current implementation and activation
 
-Sign in as a conference admin or site admin and open **Schedule Committee** in [Staff](../admin.html#committee). The [standalone preview](../committee-builder.html) is also available. Both start with three fictional Girls Varsity Tennis games between Colts Neck, Marlboro and Shore Regional.
+The branch contains the builder, authenticated shared-workspace adapter, school assignment inbox, private-save/explicit-post editor actions, database migration and conference-default calendar projection. **Activated in production December 11, 2026 with Greg's approval:** migration `20261212011552_schedule_builder` (recorded under that version) and `public-calendar` v12 (production's v11 plus only the conference-default change). Later that day `team_seasons` and `multi_team_games` were applied too (after the same test-first rehearsal) and `public-calendar` v13, identical to the repository's function, was deployed; production history now matches `supabase/migrations/`. The staff pages using it go live when this branch is merged. The standalone page saves only in this browser; Send stays disabled until the authenticated staff workspace can read the installed shared tables. The banner reports this accurately. No success message claims delivery without a server receipt.
 
-1. In **Committee schedule**, add or edit a draft matchup. Select **Release 3 games to school calendars** to try the original sample.
-2. In **AD calendar** or **Public school calendar**, switch between the participating schools. Each game shows up automatically as home for one and away for the other. In the public view it starts as **Time and location TBD**.
-3. In **AD calendar**, choose **Add time and location**, enter the details and save. The prototype keeps each AD’s entry separate. The public view shows the details for that school, and the committee sees how many schools have added details.
+Open **Schedule Builder** in [Staff](../admin.html#committee), or use the [standalone workspace](../committee-builder.html) for local work. New schedules have no schools, dates, matchups or division name filled in. All conference schools are available for selection. No sample games are inserted. The old stock browser preview stays in its original storage key and is not loaded. Other saved browser work is restored as an unsent draft, preserving the old copy. Opening a backup also restores an unsent master; old simulated release flags cannot count as real delivery.
 
-The preview uses one browser tab with sample data. Released matchups in the preview are fixed. The live feature needs a way to propose revisions and update an assigned game in place.
+The Girls Tennis master PDF containing dates and opponent codes is still needed. Division PDFs do not establish those dates. No PDF schedule has been imported or represented as official data.
 
-## Committee workflow
+## Office workflow
 
-The current schedules are emailed as PDFs, with a grid per division. In the Girls Tennis example, dates run across the top, schools run down the left, and game cells carry an opponent code with `-H` or `-A`. Keep that grid available for committee review in a later version. In the site, one matchup supplies both schools’ cells. `BYE` can stay visible in the grid without creating a game assignment.
+1. **Set up:** choose sport, gender, level, season, year, division and participating schools. Select all and Clear selection act on the roster. The roster does not edit published divisions.
+2. **Choose dates:** click, drag or Shift-click dates in the calendar. Fall and spring show four months; winter shows five. Side arrows slide the window one month. Clear all dates clears dates outside the visible window too. Pasted ISO dates stay synchronized. The calendar windows are navigation defaults, not official season restrictions.
+3. **Build:** generate one or two games per opponent, or enter individual matchups. Replacement requires confirmation. Round-robin generation balances hosts, uses one round per chosen date and leaves extra dates open. An open date is not a bye assignment.
+4. **Review and send:** inspect the grid, matchups and per-school Games/Required/Home/Away counts. A house means home and a bus means away, with accessible names and no repeated visible label. Missing or extra pairings, same-day overlaps, unselected dates, repeated hosts in a two-game pairing and home/away differences over one block sending. The server also checks existing school games and previously sent masters before creating assignments.
 
-| Step | What the committee does | What the builder shows |
-| --- | --- | --- |
-| Set up | Pick the sport, gender, level, division and schedule year. Confirm schools and available dates. | The published alignment for that year, unresolved school names and any co-ops that need a scheduling identity. |
-| Build | Set each matchup’s date and host. | The division grid or a list by date, with each school’s opponents and home/away totals. |
-| Review | Resolve schedule problems and confirm any permitted exception. | Missing required games, repeated pairings, unavailable dates and home/away totals. Confirm with the committee which rules block release. |
-| Release | Send the reviewed schedule to the participating schools. | One game on each participating school’s AD calendar and public school calendar, with the time and location still to be entered. |
+Shared saving uses checked revisions so an older tab cannot overwrite a newer master. Sending creates both schools' assignments in one transaction. Repeating a confirmed send returns its original receipt. The sent master stays fixed; starting another schedule creates a separate master. Revisions to already-sent masters, withdrawals and notices remain future work; creating a duplicate overlapping master is blocked.
 
-Keep the confirmed roster with the master schedule. Later alignment edits should require a review before they change a released matchup. Fall and winter use the year they start, and spring uses the year it is played. [Teams and yearly schedules](teams-and-seasons.md) · [Conference resources](conference-resources.md)
+The generator does not implement venue availability, school-specific blackouts, rest rules or sport-specific exceptions. The current checks are intentionally strict. Confirm additional sport rules before broader rollout. Co-ops and unresolved PDF codes still need scheduling identities; do not invent school mappings.
 
-## School calendars and posting
+## AD workflow
 
-For production, keep committee assignments linked to the released matchup in Supabase. School staff should be able to read the assignments for their school and save only their school’s game details. Committee access should allow release and revision of divisional assignments. Show an untimed placeholder on the public school calendar as soon as the committee releases the assignment. The public placeholder uses the released date, opponent and home/away, and becomes the completed game when the school posts its details. The current database rules give each AD control of their school’s game records. [Rebuild plan](rebuild-plan.md) · [Staff access](staff-access-ui.md)
+School staff see **Assignments from the conference** on Schedule. **Finish assignment** opens the full school game editor, filled from their own private assignment. They can change its team, date, opponent, home/away, time, venue, status, notes and transportation.
 
-Use the normal AD game save once the time and location are complete so each school’s public copy goes through the usual posting rules. Keep the assignment linked to that school’s game, so a repeated save or revised schedule updates the existing record. The existing conference calendar logic still needs both AD entries to name each other as opponents, show opposite home/away and agree on sport, gender, level, date, start time and location. The existing one-school listing rule applies if the opponent has no AD account. Transportation stays with the school. [Posting on save](posting-on-save.md) · [Schedule tools](schedule-tools.md)
+- **Save assignment privately** stores only the assignment. It creates no school game, public copy or transportation email.
+- **Post game to school calendar** explicitly calls the existing game saver after checking for a same-team/date conflict. It creates one normal school game and records that game's identity on the assignment. Retries and stale tabs cannot create a second game. Normal school save/post/email behavior applies from that point.
+- **Open game** returns to the normal editor after posting. Other school calendars are untouched. No office tool edits an AD's saved details.
 
-For a moved or postponed matchup, show the new date on both staff calendars and keep the link to each school’s game. Give ADs the change so they can check time and location again before updating their public entry. Preserve the requirement to play the matchup while it waits for a new date.
+The ordinary Save game and CSV-import workflow is unchanged. This private assignment stage precedes normal entry; it does not silently convert every existing site save to a private draft.
 
-Use the existing invited staff sign-in for a live version. Test committee release, repeat saves, revisions and cross-school access in a separate test environment. A release should create both assignments together, and retrying it should leave one assignment per school. Follow the project’s authorization procedure before any production database change. [Supabase workflow](supabase-agent-workflow.md)
+## Schools without AD access
 
-## Decisions to confirm
+The conference calendar prefers a posted listing from an active opponent under the existing one-school listing rules. If neither school's approved game supersedes the assignment and at least one school has no AD access, the sent master can supply a conference-only default. It carries the master date, opponent and host, with time/location to be confirmed. Untimed feed events use a date-only entry. No default appears on a public school calendar, and no assignment edit or bus information enters this projection. Once both schools have AD access, ordinary two-school matching applies.
 
-1. Should the home AD propose the agreed time and location for the away AD to review, or should each school enter its own values?
-2. Should subscribed school calendars include the untimed placeholders?
-3. Which committee members can edit or release schedules, and who handles revisions after release?
-4. Which sport and division should go first, and which scheduling rules or exceptions should the builder check?
+## Storage and access
+
+`schedule_builds` holds the master JSON, revision and sent receipt. `schedule_assignments` holds one private document per master matchup/school, its revision and its eventual posted game ID. Every new table has RLS. Only conference office/site admins read and save masters or send them. ADs read and change only their own assignments. Office users cannot read private assignment details. Direct browser writes to either table are denied; checked functions perform mutations. Each call checks the current verified invitation, including after access is removed.
+
+Browser backups remain useful for recovery and moving local work. Shared saving is separate and explicitly labeled. New schedule and Open backup ask before replacing work. Backups open in a new tab, with download only if blocked.
+
+## Verification and production review
+
+Migration: [`20261212011552_schedule_builder.sql`](../supabase/migrations/20261212011552_schedule_builder.sql), generated with Supabase CLI 3.6.0. It adds the two RLS tables, indexes, checked save/send/assignment functions, and a read-only public default projection. It does not update existing school games, replace the game saver, change users, modify login settings or backfill data.
+
+Rehearsal: [`tests/schedule-builder-database.sql`](../tests/schedule-builder-database.sql) runs only against a new empty local PostgreSQL database with separate fixtures. It mirrors production's role grants (no anonymous `shore_private` access; `service_role` inherits nothing) and checks office/AD/anonymous access, the calendar function's `service_role` read of defaults, foreign-school denial, removed invitations, stale revisions, atomic send/retries, failed-send rollback, duplicate-master rejection, private saving and explicit posting. The existing normal game saver is doubled in that test; this is not a complete hosted Supabase/Auth integration test. Run `node --test tests/*.test.mjs` for model, calendar, inbox, shared-operation and existing site regressions.
+
+Production target is `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`), not a dev database. After applying, RLS and grants were confirmed and the live conference and school calendars and conference feed were byte-for-byte unchanged (no master has been sent). Rollback: redeploy the previous `public-calendar` (v12 for the multi-team change, v11 for the builder change: the pre-multi-team `calendar.mjs` and the `handler.mjs` committed before this branch), then revoke or drop the four public builder functions. December 11 inspection (read-only): production history matches the repository except `team_seasons` and `multi_team_games`, which are not applied and which this migration does not need; the deployed `public-calendar` (v11) predates the multi-team calendar change. The inspection found that `service_role` had no grant on the defaults reader, which would have made the conference calendar fail; the migration now grants it. Production `save_staff_game` is security-invoker, and its `can_manage_schedule` check relies on `users` RLS, so it passes when called through the security-definer assignment function; the builder's own check (`builder_access`, forced owner school, stripped game ID) is the effective guard there. Follow [the database workflow](supabase-agent-workflow.md), including recording the actual migration version after application. Roll back application code and calendar function first if needed; retain the new private tables to preserve any received work. Remove new objects only after a separate data-retention review; do not drop school games that ADs chose to post.
+
+Hosted rehearsal, December 11, on ShoreConfNJ-Test (production's 42 migrations plus this one; schema matched production apart from formatting): 26 checks passed with the real game saver. Office: no direct table writes, stale send rejected, retried send returns the original receipt with exactly 6 assignments, office cannot read assignments, sent master fixed, overlapping duplicate rejected, sending creates no games. AD: own assignments only, no master access, foreign and direct writes denied, private save creates no game/public copy/transportation, stale save rejected, explicit post creates one game for the assignment's school (forged school and game ID ignored) and posts it, re-post rejected, same-date conflict blocks posting. Anonymous access denied. The calendar function (`service_role`) reads defaults; a posted listing supersedes its default; defaults appear only on the conference calendar and feed (date-only), never on school calendars. The removed-invitation check ran only in the local rehearsal.
+
+The standalone builder's first screen was checked with headless Edge at desktop width and inside a 390px frame. Signed-in staff screens (AD inbox, posting editor) still need a visual check. Previous calendar/layout checks do not count as verification of this new workflow.

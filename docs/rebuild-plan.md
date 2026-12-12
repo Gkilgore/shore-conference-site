@@ -4,6 +4,8 @@ November 5, 2026 · Greg Kilgore and Alexa
 
 **Environment correction, December 5, 2026:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Development requires a separate local/test environment; none is established by this document. Historical results retain their dates and scope. Production changes need Greg's explicit authorization.
 
+**Schedule Builder decision, December 11, 2026 (Greg):** The office builds and checks a divisional master, then sends private school assignments. ADs can change dates, opponents and other details, add times and transportation, save privately, and explicitly post a finished game to their own calendar. Sending does not publish school calendars. For a conference member without AD access, use an active opponent's posted listing, or the sent master default on the conference calendar while no posted listing supersedes it. This replaces the former committee-release/public-placeholder proposal. Ordinary school game entry and CSV imports keep their existing save-and-post behavior; the private assignment stage happens before that boundary. Implementation is on the Schedule Builder branch; its database migration and calendar function were activated in production on December 11 after hosted tests on ShoreConfNJ-Test. See [Schedule Builder](schedule-committee-builder.md).
+
 ## 1. How it works
 
 - **One database of games.** Every calendar is built from it: each school's page, the conference calendar, and the subscribe links parents add to their phones. Nobody edits a calendar file by hand.

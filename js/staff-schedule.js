@@ -229,6 +229,14 @@ function startStaffSchedule(client, invite) {
   let allGames = [];
   let showEarlier = false;
   let activeGame = null;
+  let activeAssignment = null;
+  const postAssignment = document.getElementById('post-assignment');
+  const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit,
+    games: () => allGames, openGame: game => openEditor(game), openAssignment });
+  committeeFrame.onload = () => {
+    if (stopped || !conferenceView()) return;
+    committeeFrame.contentWindow?.connectScheduleBuilder?.(startScheduleBuilderStore(client));
+  };
   let loadNumber = 0;
   let stopped = false;
 
@@ -326,7 +334,7 @@ function startStaffSchedule(client, invite) {
         : sports.length ? 'Choose a sport' : 'Add a team on the Teams tab first';
     fields.sport.replaceChildren(new Option(prompt, ''), ...sports.map(sport => new Option(sport, sport)));
     fields.sport.value = preferredTeam.sport && sports.includes(preferredTeam.sport) ? preferredTeam.sport : '';
-    fields.sport.disabled = state !== 'ready' || !teams.sports().length;
+    fields.sport.disabled = state !== 'ready' || !sports.length;
 
     // A team known only from its games or posting records may be missing from the list; keep it choosable.
     const preferredListed = preferredTeam.sport === fields.sport.value && preferredTeam.gender && preferredTeam.level;
@@ -352,7 +360,7 @@ function startStaffSchedule(client, invite) {
       seasons.find(team => team.season === conventionalSeason) ?? seasons[0];
     fields.season.value = selectedTeam?.season ?? '';
 
-    gameSportHint.hidden = state === 'ready' && teams.sports().length > 0;
+    gameSportHint.hidden = state === 'ready' && sports.length > 0;
     gameSportHint.textContent = state === 'error' ? 'Your team list could not load. Refresh before adding a game.'
       : state === 'loading' ? 'Loading sports from your team list…'
         : 'Add a team on the Teams tab before adding a game.';
@@ -423,6 +431,10 @@ function startStaffSchedule(client, invite) {
   }
 
   function edit(game) {
+    activeAssignment = null;
+    postAssignment.hidden = true;
+    saveButton.textContent = 'Save game';
+    saveButton.formNoValidate = false;
     activeGame = game;
     form.reset();
     formStatus.textContent = '';
@@ -559,6 +571,7 @@ function startStaffSchedule(client, invite) {
   async function loadGames(focusDate, newSchool = false, savedId) {
     const request = ++loadNumber;
     const school = selector.value;
+    builderInbox.reset();
     status.textContent = 'Loading schedule…';
     // Each game's extra teams (multi-team events) come along; until that table exists, games load without them.
     const query = extras => client.from('games')
@@ -574,6 +587,7 @@ function startStaffSchedule(client, invite) {
       return;
     }
     allGames = data;
+    builderInbox.load();
     fillTeamFilters();
     status.textContent = data.length
       ? data.length + (data.length === 1 ? ' saved game.' : ' saved games.') + (canEdit ? ' Select a game to edit it.' : '')
@@ -1248,6 +1262,24 @@ function startStaffSchedule(client, invite) {
     (game ? fields.game_date : fields.sport).focus();
   }
 
+  function openAssignment(assignment) {
+    if (!canEdit || assignment.school_id !== selector.value || saveButton.disabled) return;
+    const doc = assignment.document;
+    const game = { ...doc, teams: doc, transportation: {
+      bus_departure: doc.bus_departure, pickup_location: doc.pickup_location,
+      early_dismissal_time: doc.early_dismissal_time, return_time: doc.return_time, notes: doc.transport_notes,
+    } };
+    openEditor(game);
+    activeGame = null; activeAssignment = assignment;
+    document.getElementById('game-form-title').textContent = 'Finish conference assignment';
+    document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 Private until you choose Post game to school calendar';
+    document.getElementById('delete-game').hidden = true;
+    saveAnother.hidden = true;
+    saveButton.textContent = 'Save assignment privately';
+    saveButton.formNoValidate = true;
+    postAssignment.hidden = false;
+  }
+
   function openCoaches(focus = true) {
     if (!canEdit || !selector.value) return;
     hidePanels();
@@ -1513,7 +1545,9 @@ function startStaffSchedule(client, invite) {
   form.onsubmit = async event => {
     event.preventDefault();
     // Save and add another keeps the team and opens a blank game for it once this one is saved.
-    const another = event.submitter === saveAnother && !activeGame;
+    const another = event.submitter === saveAnother && !activeGame && !activeAssignment;
+    const assignment = activeAssignment;
+    const postingAssignment = Boolean(assignment && event.submitter === postAssignment);
     if (teams.loadState() !== 'ready' || !fields.sport.value) {
       formStatus.textContent = gameSportHint.textContent || 'Choose a sport from the Teams list.';
       return;
@@ -1548,7 +1582,7 @@ function startStaffSchedule(client, invite) {
     input.school_id = selector.value;
     input.id = activeGame?.id ?? null;
     input.revision = activeGame?.revision ?? null;
-    saveButton.disabled = saveAnother.disabled = true;
+    saveButton.disabled = saveAnother.disabled = postAssignment.disabled = true;
     const fieldsets = form.querySelectorAll('fieldset');
     fieldsets.forEach(fieldset => fieldset.disabled = true);
     closeEditor.disabled = true;
@@ -1564,16 +1598,18 @@ function startStaffSchedule(client, invite) {
     selector.disabled = true;
     list.querySelectorAll('button').forEach(button => button.disabled = true);
     formStatus.textContent = 'Saving game…';
-    const { data: savedId, error } = await client.rpc('save_staff_game', { input });
+    const { data: savedId, error } = assignment
+      ? await builderInbox.save(assignment, input, postingAssignment)
+      : await client.rpc('save_staff_game', { input });
     if (stopped) return;
     // Saving is only half of it: copy the saved game to the public schedule before reporting anything.
     let completion = null;
-    if (!error) {
+    if (!error && (!assignment || postingAssignment)) {
       formStatus.textContent = 'Posting…';
       completion = await finishGameSave(savedId, input, () => { formStatus.textContent = 'Sending transportation email…'; });
       if (!completion || stopped) return;
     }
-    saveButton.disabled = saveAnother.disabled = false;
+    saveButton.disabled = saveAnother.disabled = postAssignment.disabled = false;
     fieldsets.forEach(fieldset => fieldset.disabled = false);
     closeEditor.disabled = false;
     scheduleTab.disabled = false;
@@ -1596,6 +1632,11 @@ function startStaffSchedule(client, invite) {
     }
     edit(null);
     leaveEditor();
+    if (assignment && !postingAssignment) {
+      feedback('Assignment saved privately. It is not on a public calendar.');
+      await builderInbox.load();
+      return;
+    }
     const { posted, transportationEmail } = completion;
     const savedMessage = !posted.ok ? 'Game saved, but it didn’t post. Open My Teams and choose Post schedule for its team.'
       : posted.held.length ? 'Game saved, but not posted. ' + posted.held[0] + ' has other games that aren’t public. Open My Teams and choose Post schedule to post them together.'
@@ -1649,6 +1690,8 @@ function startStaffSchedule(client, invite) {
     committeeTab.onclick = null;
     committeeTab.hidden = true;
     committeePanel.hidden = true;
+    committeeFrame.onload = null;
+    builderInbox.stop();
     committeeFrame.removeAttribute('src');
     documentsTab.onclick = null;
     websiteTab.onclick = null;

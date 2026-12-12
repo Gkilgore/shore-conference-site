@@ -1,5 +1,7 @@
 # Posting on save
 
+**December 11, 2026: Schedule Builder assignments are an exception before normal game entry.** Receiving or saving an assignment does not call the game saver or posting tools. The AD chooses **Post game to school calendar** to create and post a normal school game. Later edits to that game use the existing rules below. The new assignment workflow is prepared but is not activated in production. See [Schedule Builder](schedule-committee-builder.md).
+
 Greg's November 12 decision: for school schedules, saving a game or completing an import posts it to the public schedule. There is no Publish tab and no draft step. This replaces "Review before publishing" in the rebuild plan for AD-managed games. Tournament games keep their own review and publish steps.
 
 Status: live on `main` since November 12 (dashboard side). The delete and posting-on-save migrations were applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`) on November 12, 2026. This is the production database backing the live site, not test or staging. The database rollback test passed. The earlier claim that production was untouched was incorrect; future fixtures require a separate local/test environment, and production changes require Greg's explicit authorization.

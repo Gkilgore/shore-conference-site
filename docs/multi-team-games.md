@@ -1,6 +1,6 @@
 # Multi-team games
 
-A tri-meet, a quad wrestling match or a tri-scrimmage is one game with more than one opponent. Migration `20261211120000_multi_team_games` adds this.
+A tri-meet, a quad wrestling match or a tri-scrimmage is one game with more than one opponent. Migration `20261211120000_multi_team_games` adds this; it and the matching `public-calendar` function are live in production since December 11, 2026.
 
 ## Entering
 
@@ -16,7 +16,7 @@ A tri-meet, a quad wrestling match or a tri-scrimmage is one game with more than
 - **The other teams:** `public.game_opponents (game_id, position, opponent_school_id | opponent_directory_slug | opponent_name)`, deleted with the game.
 - **Access:** RLS allows reading by `can_manage_schedule(school, true)`, and adding or removing by `can_manage_schedule(school)`.
 - **Public copy:** `public_game_payload` adds `extra_opponents` only when a game has some.
-- **The same migration** also names `game_type` only for a scrimmage. It removes `"game_type":"Game"` from posted copies, so the games posted before the scrimmage update stop showing as unposted changes (39 games when this was written). The public update history ignores both fields, so no notices are posted.
+- **The same migration** also names `game_type` only for a scrimmage. It removes `"game_type":"Game"` from posted copies, so the games posted before the scrimmage update stop showing as unposted changes (39 games when this was written). The history trigger compares raw payloads, so the migration pauses it for that one statement; otherwise each cleaned copy would post an empty "Game updated" notice (caught on ShoreConfNJ-Test). Applied to production December 11, 2026: 193 posted copies cleaned, no notices added.
 - **Matching:** `game_link_status` matches a game with another school's entry that lists this school as one of its extra teams.
 
 ## Showing

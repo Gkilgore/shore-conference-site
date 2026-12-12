@@ -53,6 +53,8 @@
   <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-bus-sheet.js"></script>
+  <script defer src="js/schedule-builder-store.js"></script>
+  <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -135,7 +137,7 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
-            <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Committee</button>
+            <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -241,6 +243,7 @@
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
             <h3 id="schedule-title" class="visually-hidden" tabindex="-1">School calendar</h3>
             <p id="schedule-feedback" role="status"></p>
+            <section id="builder-inbox" class="staff-section" hidden aria-labelledby="builder-inbox-title"><h4 id="builder-inbox-title">Assignments from the conference</h4><p>Finish these games before posting. Saved assignments stay private.</p><p id="builder-inbox-status" role="status"></p><ul id="builder-inbox-games" class="committee-games"></ul></section>
             <div id="unpublished-bar" class="staff-unpublished" hidden>
               <p id="unpublished-text"></p>
               <button id="unpublished-review" class="button primary" type="button">Open My Teams</button>
@@ -610,9 +613,9 @@
             </section>
           </section>
           <section id="staff-committee-panel" class="staff-panel" aria-labelledby="staff-committee-title" hidden>
-            <h3 id="staff-committee-title" tabindex="-1">Schedule Committee</h3>
-            <p class="staff-hint">Preview with fictional games. Changes stay in this browser tab.</p>
-            <iframe id="staff-committee-frame" title="Schedule Committee builder preview"></iframe>
+            <h3 id="staff-committee-title" tabindex="-1">Schedule Builder</h3>
+            <p class="staff-hint">Build, check and send private assignments to school ADs.</p>
+            <iframe id="staff-committee-frame" title="Schedule Builder"></iframe>
           </section>
           <!-- Website updates: the Information page as visitors see it, edited in place. Edits are a private draft
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
@@ -884,6 +887,7 @@
             <p id="game-form-status" role="status"></p>
             <div class="actions">
               <button id="save-draft" class="button primary" type="submit">Save game</button>
+              <button id="post-assignment" class="button primary" type="submit" hidden>Post game to school calendar</button>
               <button id="save-add-another" class="button secondary" type="submit" hidden>Save and add another</button>
               <button class="button secondary" id="close-game-editor" type="button">Cancel</button>
               <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
