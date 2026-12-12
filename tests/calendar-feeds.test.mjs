@@ -351,3 +351,17 @@ test('the conference calendar shows varsity by default, other levels on request,
   assert.deepEqual(project([home, jvHome, freshman]).events.map(event => event.level).sort(), ['Freshman', 'JV', 'Varsity']);
   assert.equal(project([home, scrimmageHome]).events.filter(event => event.game_type === 'Scrimmage').length, 1);
 });
+
+test('divisional games are marked on school and conference calendars and in feeds; others are not', () => {
+  const divisional = { ...home, divisional: true };
+  const schoolEvent = project([divisional]).events[0];
+  assert.equal(schoolEvent.divisional, true);
+  assert.match(buildCalendar(project([divisional])), /DESCRIPTION:[^\r\n]*Divisional game\./);
+  // A matched conference game is divisional when either school's posted entry came from the conference schedule.
+  assert.equal(project([home, { ...away, divisional: true }], { scope: 'conference' }).events[0].divisional, true);
+  assert.equal(project([home]).events[0].divisional, undefined);
+  assert.equal(project([home, away], { scope: 'conference' }).events[0].divisional, undefined);
+  assert.doesNotMatch(buildCalendar(project([home])), /Divisional/);
+  // The title is unchanged so subscribed calendars are not cluttered.
+  assert.equal(schoolEvent.title, project([home]).events[0].title);
+});

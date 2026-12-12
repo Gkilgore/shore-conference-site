@@ -19,6 +19,16 @@ function createScrimmageTag() {
   tag.textContent = 'Scrimmage';
   return tag;
 }
+// The Divisional tag: a game posted from the conference's divisional schedule, in lists and the game pop-up.
+function isDivisional(game) {
+  return Boolean(game?.divisional ?? game?.extendedProps?.divisional ?? game?.extendedProps?.game?.divisional);
+}
+function createDivisionalTag() {
+  const tag = document.createElement('span');
+  tag.className = 'divisional-tag';
+  tag.textContent = 'Divisional';
+  return tag;
+}
 
 
 // Phones (including landscape and "desktop site" mode) and small tablets start in the list view.
@@ -663,6 +673,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
         // Month squares can cut the tag off, so a scrimmage's square also gets a dashed inner border.
         content.classList.add('is-scrimmage-square');
       }
+      if (inList && isDivisional(event)) title.append(' ', createDivisionalTag());
       content.append(title);
       if (movedTo && !inList) {
         const line = document.createElement('span');
@@ -799,7 +810,8 @@ function createDirectionsLink(location, schools) {
 // canceled game's band is grey everywhere, with its yellow or red label. Below it: when, where (the venue's
 // saved address and directions), the original slot of a moved game, bus, early dismissal and notes.
 // Staff pages pass onEdit to add an Edit game button, and canEdit to hide it from read-only viewers.
-function createGameDetails(calendar, { schoolColors = false, onEdit = null, canEdit = () => true } = {}) {
+function createGameDetails(calendar, { schoolColors = false, onEdit = null, canEdit = () => true,
+  onDelete = null, canDelete = () => false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'game-details game-card';
   dialog.setAttribute('aria-labelledby', 'game-details-title');
@@ -815,6 +827,7 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
         <a class="button secondary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
         <a class="button secondary" data-tournament-bracket hidden>View tournament bracket</a>
         <button class="button primary" type="button" data-edit hidden>Edit game</button>
+        <button class="button secondary" type="button" data-delete hidden>Delete game</button>
         <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
       </div>
     </div>
@@ -833,6 +846,13 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     editButton.onclick = () => {
       dialog.close();
       onEdit(event);
+    };
+    // Staff pages only: the conference office can remove a divisional game it can't otherwise edit.
+    const deleteButton = dialog.querySelector('[data-delete]');
+    deleteButton.hidden = !onDelete || !canDelete(event);
+    deleteButton.onclick = () => {
+      dialog.close();
+      onDelete(event);
     };
     const details = event.extendedProps;
     const game = details.game ?? {};
@@ -857,6 +877,7 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
       teamLine.append(label);
     }
     if (isScrimmage(event)) teamLine.append(' ', createScrimmageTag());
+    if (isDivisional(event)) teamLine.append(' ', createDivisionalTag());
     dialog.className = 'game-details game-card is-' + status.toLowerCase() +
       (schoolColors ? ' uses-school-colors is-' + (homeAway === 'Away' ? 'away' : 'home') : '');
 
