@@ -93,6 +93,9 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   const directory = new Map(schools.map(school => [school.slug, school]));
   const school = directory.get(options.school);
   if (options.school && !school) throw new Error('School not found.');
+  // The conference-wide calendar (website, home page and its subscription feed) is varsity games only: no JV or
+  // freshman games and no scrimmages. A school's own calendar keeps every level and its scrimmages. Tournament
+  // brackets (the tournaments list) are not affected.
   const isConference = options.scope === 'conference';
   const tournaments = tournamentEvents(tournamentGames, options);
   const publicGames = games.filter(game => directory.get(game.school_id)?.schedule_published === true && game.teams);
@@ -200,7 +203,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       moved_to: { start: event.start, text: slotText(game.game_date, game.start_time) },
     };
     return [event, note];
-  }).concat(tournaments).filter(event => (!options.school || event.schools.includes(options.school)) &&
+  }).concat(tournaments).filter(event => (!isConference || (event.level === 'Varsity' && event.game_type !== 'Scrimmage')) &&
+    (!options.school || event.schools.includes(options.school)) &&
     (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
     ['gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))

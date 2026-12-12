@@ -291,11 +291,12 @@ test('a scrimmage is labeled in the event and its title; older games without a t
   assert.match(project([{ ...scrimmage, status: 'Postponed' }]).events[0].title, / · Scrimmage · Postponed$/);
 });
 
-test('a matched game is a scrimmage when either school marked it one', () => {
-  for (const [homeType, awayType, expected] of [['Scrimmage', 'Game', 'Scrimmage'], ['Game', 'Scrimmage', 'Scrimmage'],
-    ['Game', 'Game', 'Game'], [undefined, undefined, 'Game']]) {
-    const event = project([{ ...home, game_type: homeType }, { ...away, game_type: awayType }], { scope: 'conference' }).events[0];
-    assert.equal(event.game_type, expected, homeType + '/' + awayType);
+test('a matched game is a scrimmage when either school marked it one, and then stays off the conference calendar', () => {
+  for (const [homeType, awayType, listed] of [['Scrimmage', 'Game', false], ['Game', 'Scrimmage', false],
+    ['Game', 'Game', true], [undefined, undefined, true]]) {
+    const events = project([{ ...home, game_type: homeType }, { ...away, game_type: awayType }], { scope: 'conference' }).events;
+    assert.equal(events.length, listed ? 1 : 0, homeType + '/' + awayType);
+    if (listed) assert.equal(events[0].game_type, 'Game');
   }
 });
 
@@ -322,4 +323,26 @@ test('a tri-meet shows once on the conference calendar, under the host, whoever 
   const onlySecond = publicSchedule(directory, [host, visitorTwo], { scope: 'conference' }).events;
   assert.equal(onlySecond.length, 1);
   assert.equal(onlySecond[0].matched, true);
+});
+
+test('the conference-wide calendar is varsity games only, while a school calendar keeps every level and scrimmages', () => {
+  const jv = team => ({ ...team, teams: { ...team.teams, level: 'JV' } });
+  const jvHome = { ...jv(home), id: 'jv-one' };
+  const jvAway = { ...jv(away), id: 'jv-two' };
+  const freshman = { ...home, id: 'fr-one', teams: { ...home.teams, level: 'Freshman' } };
+  const conference = project([home, away, jvHome, jvAway, freshman], { scope: 'conference' });
+  assert.deepEqual(conference.events.map(event => event.level), ['Varsity']);
+  // Asking the conference feed for JV still returns nothing.
+  assert.equal(project([home, away, jvHome, jvAway], { scope: 'conference', level: 'JV' }).events.length, 0);
+  // A one-school listing (opponent not on the platform) follows the same rule.
+  const offPlatform = schools.map(school => ({ ...school, on_platform: school.slug !== 'colts-neck' }));
+  assert.deepEqual(project([home, jvHome], { scope: 'conference' }, offPlatform).events.map(event => event.level), ['Varsity']);
+  // A scrimmage, marked by either school, stays off the conference calendar.
+  const scrimmageHome = { ...home, id: 'scrim-one', game_date: '2026-11-12', game_type: 'Scrimmage' };
+  const scrimmageAway = { ...away, id: 'scrim-two', game_date: '2026-11-12' };
+  assert.deepEqual(project([home, away, scrimmageHome, scrimmageAway], { scope: 'conference' }).events.map(event => event.start),
+    ['2026-11-09T15:45:00']);
+  // The school's own calendar is untouched.
+  assert.deepEqual(project([home, jvHome, freshman]).events.map(event => event.level).sort(), ['Freshman', 'JV', 'Varsity']);
+  assert.equal(project([home, scrimmageHome]).events.filter(event => event.game_type === 'Scrimmage').length, 1);
 });

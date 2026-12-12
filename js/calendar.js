@@ -335,7 +335,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     }
   }
   const levels = [...new Set(events.map(game => game.level))].sort();
-  for (const level of levels) fields.level.add(new Option(level, level));
+  if (fields.level) for (const level of levels) fields.level.add(new Option(level, level));
   // No season filter on public calendars: the month view covers it, and sports are grouped by season.
   fillSportOptions(null, fields.sport, events);
   // Directory teams can have coverage before they post their first game.
