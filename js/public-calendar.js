@@ -30,14 +30,17 @@ function publicCalendarEvents(schedule) {
   // The calendar function deployed before November 16 sends its middle-dot separators re-encoded as
   // "Â·". Repair them here; the fixed function source no longer produces them once redeployed.
   const repair = text => typeof text === 'string' ? text.replaceAll('\u00c2\u00b7', '\u00b7') : text;
+  // A combined Boys & Girls entry whose teams travel separately names each team's time: "Boys 2:30 PM · Girls 2:45 PM".
+  const teamTimes = (game, field) => (game.teams ?? []).filter(team => team.transportation?.[field])
+    .map(team => team.gender + ' ' + formatTime(team.transportation[field])).join(' \u00b7 ');
   // The calendar function puts "· Scrimmage" in the title for subscribed calendars; the website shows a tag instead.
   return schedule.events.map(game => ({ ...game, title: repair(game.title)?.replace(' \u00b7 Scrimmage', ''),
     classNames: [...(game.status === 'Scheduled' ? [] : ['is-' + game.status.toLowerCase()]),
       ...(game.game_type === 'Scrimmage' ? ['is-scrimmage'] : [])],
-    bus: game.transportation?.bus_departure
-      ? 'Bus ' + formatTime(game.transportation.bus_departure) : '',
+    bus: game.transportation?.bus_departure ? 'Bus ' + formatTime(game.transportation.bus_departure)
+      : teamTimes(game, 'bus_departure') && 'Bus ' + teamTimes(game, 'bus_departure'),
     earlyDismissal: game.transportation?.early_dismissal_time
-      ? formatTime(game.transportation.early_dismissal_time) : '',
+      ? formatTime(game.transportation.early_dismissal_time) : teamTimes(game, 'early_dismissal_time'),
   }));
 }
 

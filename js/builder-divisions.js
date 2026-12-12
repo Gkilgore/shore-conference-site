@@ -13,9 +13,12 @@ function builderEdition(lists, year, allowLater = false) {
   return pool.filter(list => list.year === edition);
 }
 
+// A Boys and Girls schedule draws on the boys' and the girls' lists together.
+const builderListGenders = gender => gender === 'Boys and Girls' ? ['Boys', 'Girls'] : [gender];
+
 function builderDivisionChoices(lists, { sport, gender, season, year, level }) {
   const forSport = builderSportLists(lists, sport);
-  const forGender = forSport.filter(list => list.genders.includes(gender));
+  const forGender = forSport.filter(list => builderListGenders(gender).some(item => list.genders.includes(item)));
   const exact = builderEdition(forGender.filter(list => list.season === season), year);
   const current = exact.length ? exact
     : [forGender, forSport].map(group => builderEdition(group, year)).find(group => group.length) ?? builderEdition(forSport, year, true);
@@ -39,7 +42,10 @@ function builderTeamDefaults(lists, { sport, gender, season }) {
   const forSport = builderSportLists(lists, sport);
   if (!forSport.length) return { gender, season };
   const genders = [...new Set(forSport.flatMap(list => list.genders))];
+  // Boys and Girls suits any sport with both a boys' and a girls' list.
+  if (genders.includes('Boys') && genders.includes('Girls')) genders.push('Boys and Girls');
   const nextGender = genders.includes(gender) ? gender : genders[0];
-  const seasons = [...new Set(forSport.filter(list => list.genders.includes(nextGender)).map(list => list.season))];
+  const seasons = [...new Set(forSport.filter(list => builderListGenders(nextGender).some(item => list.genders.includes(item)))
+    .map(list => list.season))];
   return { gender: nextGender, season: seasons.includes(season) ? season : seasons[0] };
 }

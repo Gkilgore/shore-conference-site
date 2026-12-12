@@ -14,11 +14,13 @@ export function createHandler(load) {
     try { options = parseOptions(new URL(request.url)); }
     catch (error) { return new Response(error.message, { status: 400, headers: cors }); }
     try {
-      const { schools, games, seasons = [], updates = [], tournament_games = [], tournaments = [], moves = [], builder_games = [] } = await load(options);
+      const { schools, games, seasons = [], updates = [], tournament_games = [], tournaments = [], moves = [], builder_games = [],
+        combined_sports } = await load(options);
       if (options.school && !schools.some(school => school.slug === options.school)) {
         return new Response('School not found.', { status: 404, headers: cors });
       }
-      const schedule = { ...publicSchedule(schools, games, options, tournament_games, moves, builder_games), seasons, updates, tournaments };
+      const schedule = { ...publicSchedule(schools, games, options, tournament_games, moves, builder_games, combined_sports),
+        seasons, updates, tournaments };
       const json = options.format === 'json';
       const body = json ? JSON.stringify(schedule) : buildCalendar(schedule);
       return new Response(request.method === 'HEAD' ? null : body, {
@@ -51,6 +53,11 @@ export function databaseLoader(base, key) {
       if (defaults.ok) data.builder_games = await defaults.json();
       else if (defaults.status !== 404) throw new Error('Conference assignments unavailable.');
     }
+    // Sports whose matching boys' and girls' entries show as one. Without the table the built-in list applies.
+    const combined = await fetch(new URL('/rest/v1/calendar_combined_sports?select=sport', base), {
+      headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000),
+    }).catch(() => null);
+    if (combined?.ok) data.combined_sports = (await combined.json()).map(row => row.sport);
     return data;
   };
 }

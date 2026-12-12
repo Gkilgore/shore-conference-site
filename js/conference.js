@@ -97,7 +97,7 @@ async function loadSchoolColors() {
         // The Tournament filter, set by a sport page's Game schedule button (js/calendar.js).
         const inTournament = calendarTournamentTest(filters.elements);
         renderUpcoming(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
-          (!sport.value || game.sport === sport.value) && (!gender.value || game.gender === gender.value) &&
+          (!sport.value || game.sport === sport.value) && calendarGenderMatches(game, gender.value) &&
           (!level?.value || game.level === level.value) &&
           (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 5 });
       };

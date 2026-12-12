@@ -1165,14 +1165,20 @@ function startStaffSchedule(client, invite) {
     };
   }
 
-  async function finishGameSave(savedId, input, onEmailStart = () => {}) {
-    const posted = await publication.post([savedId]);
+  // partnerId: the other team's game when a Boys and Girls assignment posted both. Each game keeps its own email.
+  async function finishGameSave(savedId, input, onEmailStart = () => {}, partnerId = null) {
+    const ids = [savedId, partnerId].filter(Boolean);
+    const posted = await publication.post(ids);
     if (stopped) return null;
     let transportationEmail = null;
     if (input.status === 'Scheduled' && input.bus_departure) {
       onEmailStart();
-      transportationEmail = await transportation.sendForSavedGame(savedId);
-      if (stopped) return null;
+      for (const id of ids) {
+        const result = await transportation.sendForSavedGame(id);
+        if (stopped) return null;
+        // Report the first email that failed, if any.
+        if (!transportationEmail || transportationEmail.ok) transportationEmail = result;
+      }
     }
     return { posted, transportationEmail };
   }
@@ -1328,7 +1334,8 @@ function startStaffSchedule(client, invite) {
     openEditor(game);
     activeGame = null; activeAssignment = assignment;
     document.getElementById('game-form-title').textContent = 'Finish conference assignment';
-    document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 NOT POSTED — choose Post game to school calendar when ready';
+    document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 NOT POSTED — ' +
+      (assignment.partner && !assignment.partner.posted_at ? 'this fills in both the boys\' and girls\' games. ' : '') + 'Choose Post game to school calendar when ready.';
     document.getElementById('delete-game').hidden = true;
     saveAnother.hidden = true;
     saveButton.textContent = 'Save assignment privately';
@@ -1456,8 +1463,10 @@ function startStaffSchedule(client, invite) {
   }
   documentsTab.onclick = openDocuments;
 
+  const combinedSports = startCombinedSports(client);
   committeeTab.onclick = () => {
     if (committeeTab.hidden || !conferenceView()) return;
+    combinedSports.load();
     hidePanels();
     committeePanel.hidden = false;
     committeeTab.setAttribute('aria-current', 'true');
@@ -1727,7 +1736,7 @@ function startStaffSchedule(client, invite) {
     selector.disabled = true;
     list.querySelectorAll('button').forEach(button => button.disabled = true);
     formStatus.textContent = 'Saving game…';
-    const { data: savedId, error } = assignment
+    const { data: savedId, partner: partnerId, error } = assignment
       ? await builderInbox.save(assignment, input, postingAssignment)
       : await client.rpc('save_staff_game', { input });
     if (stopped) return;
@@ -1735,7 +1744,7 @@ function startStaffSchedule(client, invite) {
     let completion = null;
     if (!error && (!assignment || postingAssignment)) {
       formStatus.textContent = 'Posting…';
-      completion = await finishGameSave(savedId, input, () => { formStatus.textContent = 'Sending transportation email…'; });
+      completion = await finishGameSave(savedId, input, () => { formStatus.textContent = 'Sending transportation email…'; }, partnerId);
       if (!completion || stopped) return;
     }
     saveButton.disabled = saveAnother.disabled = postAssignment.disabled = false;
