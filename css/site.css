@@ -1160,13 +1160,15 @@ textarea { display: block; resize: vertical; }
 @media (min-width: 840px) { .school-calendar #calendar { max-width: 62rem; } }
 
 /* School page, Social tab: accounts as framed tiles, posts in a two-column grid. */
-#social-panel .social-section { margin: 0; display: grid; gap: 1.25rem; }
-#social-panel .social-section > * { margin: 0; min-width: 0; }
-#social-panel .social-links:not(.social-scroll) { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; margin: 0; }
-#social-panel .social-links .button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 4rem; padding: 0.7rem 1.1rem; font-size: 1.05rem; text-align: left; }
-#social-panel .social-accounts:not(.social-scroll) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
-#social-panel .social-embed { display: grid; justify-items: center; align-content: start; }
-#social-panel .social-card-title { justify-self: stretch; padding-bottom: 0.6rem; border-bottom: var(--frame); }
+#info .social-section { margin: 0; display: grid; gap: 1.25rem; }
+#info .social-section > * { margin: 0; min-width: 0; }
+/* One group of profile buttons per platform; the groups sit side by side with a gap, then the Instagram embeds. */
+#info #social-links:has(.social-links) { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; }
+#info .social-links:not(.social-scroll) { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; margin: 0; }
+#info .social-links .button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 4rem; padding: 0.7rem 1.1rem; font-size: 1.05rem; text-align: left; }
+#info .social-accounts:not(.social-scroll) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
+#info .social-embed { display: grid; justify-items: center; align-content: start; }
+#info .social-card-title { justify-self: stretch; padding-bottom: 0.6rem; border-bottom: var(--frame); }
 
 /* Teams, rebuilt: seasons stack full width, each team is a card with a school-color icon block, its division
    in a tint of the school color, and the NJ.com button along the bottom. Cards fill each season evenly. */

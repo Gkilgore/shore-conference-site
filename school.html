@@ -73,7 +73,6 @@
       <nav class="side-tabs" id="school-tabs" aria-label="School sections">
         <a class="side-tab" href="#teams" data-tab="teams">Teams</a>
         <a class="side-tab" href="#schedule" data-tab="schedule">Schedule</a>
-        <a class="side-tab" href="#social" data-tab="social" data-needs="social" hidden>Social media</a>
         <a class="side-tab" href="#info" data-tab="info">School info</a>
       </nav>
       <div class="side-panels school-panels">
@@ -91,6 +90,13 @@
         <div class="school-panel" id="info" data-panel="info" hidden>
           <!-- The school's address, main office and athletic director. Shown once the school has saved any of them. -->
           <section id="school-info" class="school-info" aria-label="About the school" hidden></section>
+          <!-- Shown only when the school has saved a social media account. Posts load from the platform. -->
+          <section id="social" class="social-section" aria-labelledby="social-title" hidden>
+            <div class="section-heading"><div><p class="eyebrow">From the school’s accounts</p><h2 id="social-title">Social media</h2></div></div>
+            <div id="social-links"></div>
+            <div id="social-accounts" class="social-accounts"></div>
+            <div id="social-instagram-controls" class="social-scroll-controls" hidden></div>
+          </section>
           <section class="school-upcoming" aria-labelledby="upcoming-title">
             <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
             <ul class="game-list" id="upcoming"></ul>
@@ -121,15 +127,6 @@
                 <li class="is-home">Home</li><li class="is-away">Away</li><li class="is-off">Postponed or canceled</li><li class="is-moved">Moved</li><li class="is-note">* New date for a moved game</li>
               </ul>
             </div>
-          </section>
-        </div>
-        <!-- Shown only when the school has saved a social media account. Posts load from the platform. -->
-        <div class="school-panel" id="social-panel" data-panel="social" hidden>
-          <section id="social" class="social-section" aria-labelledby="social-title" hidden>
-            <div class="section-heading"><div><p class="eyebrow">From the school’s accounts</p><h2 id="social-title">Social media</h2></div></div>
-            <div id="social-links"></div>
-            <div id="social-accounts" class="social-accounts"></div>
-            <div id="social-instagram-controls" class="social-scroll-controls" hidden></div>
           </section>
         </div>
       </div>
