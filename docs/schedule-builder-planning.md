@@ -70,6 +70,11 @@ Saving posts the meet; Remove takes it off every calendar after a confirmation. 
 
 **Verified:** [`tests/conference-meets-database.sql`](../tests/conference-meets-database.sql) passed in an isolated local database. All Node tests pass, including `tests/calendar-meets.test.mjs`. The Meets tab was checked in the staff preview at desktop and phone widths.
 
+**ShoreConfNJ-Test, December 12:**
+- The migration was applied with the Supabase CLI from a scratch folder linked only to Test; the dry run listed only this file. `public-calendar` was redeployed there.
+- A fictional "QA Championship" (May 2031; Marlboro and Colts Neck; day 2 Postponed) appeared through the deployed function on the conference calendar and Marlboro's calendar, with Day 1 of 2 and Day 2 of 2. It did not appear on Shore Regional's. Marlboro's feed carried day 2 as postponed under its own identity.
+- Deleting that QA record was declined by the agent session, so it remains on Test only (id `b7516124-a635-4d5b-b67a-8f8e134b4cb3`); remove it in the Test SQL editor.
+
 **Not built yet:**
 - bus times for meets;
 - conflict checks between a meet and a school's games;
