@@ -134,6 +134,7 @@
             <button id="staff-schedule-tab" class="staff-tab" type="button" aria-current="true">Schedule</button>
             <button id="staff-teams-tab" class="staff-tab" type="button" hidden>My Teams</button>
             <button id="staff-opponents-tab" class="staff-tab" type="button" hidden>Saved schools</button>
+            <button id="staff-venues-tab" class="staff-tab" type="button" hidden>Venues</button>
             <button id="staff-transportation-tab" class="staff-tab" type="button" hidden>Transportation</button>
             <button id="staff-reports-tab" class="staff-tab" type="button" hidden>Reports</button>
             <button id="staff-coaches-tab" class="staff-tab" type="button" hidden>Coaches</button>
@@ -159,7 +160,7 @@
             <button type="reset" class="button secondary">Reset</button>
             <p id="staff-filter-count" role="status"></p>
           </form>
-          <!-- Site admins' master list of the shared saved schools. ADs see their own in School settings. -->
+          <!-- The conference office's and site admins' master list of the shared saved schools. ADs see their own in School settings. -->
           <section id="staff-opponents-panel" class="staff-panel" aria-labelledby="opponents-title" hidden>
             <h3 id="opponents-title" tabindex="-1">Saved schools</h3>
             <p id="opponents-status" role="status" aria-live="polite"></p>
@@ -167,6 +168,16 @@
               <p class="staff-hint">Schools ADs saved while entering games. Every AD can pick them. Changes apply to new picks only.</p>
               <ul id="opponent-list" class="opponent-list"></ul>
             </section>
+          </section>
+          <!-- The conference office's and site admins' list of every school's venues. ADs edit their own in School settings. -->
+          <section id="staff-venues-panel" class="staff-panel" aria-labelledby="venues-all-title" hidden>
+            <h3 id="venues-all-title" tabindex="-1">Venues</h3>
+            <p class="staff-hint">Every school's fields, gyms and courts. Changes apply to new picks only. Games keep the venue name they were saved with.</p>
+            <div class="filters">
+              <label>Search<input id="venue-all-search" type="search" placeholder="School, venue or address" autocomplete="off"></label>
+            </div>
+            <p id="venue-all-status" class="venue-status" role="status" aria-live="polite"></p>
+            <ul id="venue-all-list" class="venue-groups"></ul>
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>

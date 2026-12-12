@@ -49,9 +49,10 @@ set local role authenticated;
 do $$
 declare affected integer;
 begin
+  -- Since 20261212192324_admin_list_cleanup the conference office may edit any school's venues.
   update public.school_venues set name='Office edit fixture' where id=current_setting('shore.venue_other')::uuid;
   get diagnostics affected = row_count;
-  if affected <> 0 then raise exception 'Conference office edited venue'; end if;
+  if affected <> 1 then raise exception 'Conference office could not edit a venue'; end if;
 end;
 $$;
 reset role;
@@ -68,5 +69,5 @@ begin
 end;
 $$;
 reset role;
-select 'PASS: own-school venue add/edit/delete; duplicate rejection; cross-school insert/update/delete/reassignment blocked; office read-only; public read with no anonymous write' as verification;
+select 'PASS: own-school venue add/edit/delete; duplicate rejection; cross-school insert/update/delete/reassignment blocked; office can edit any school; public read with no anonymous write' as verification;
 rollback;

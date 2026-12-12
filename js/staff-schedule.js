@@ -17,6 +17,8 @@ function startStaffSchedule(client, invite) {
   const signedInAccount = account.textContent;
   const isSiteAdmin = invite.role === 'site_admin';
   const mayManageAccess = isSiteAdmin || invite.role === 'conference_office';
+  // The conference office and site admins clean up the shared lists: saved schools and every school's venues.
+  const listAdmin = mayManageAccess;
   const accessTab = document.getElementById('staff-access-tab');
   const accessPanel = document.getElementById('staff-access-workspace');
   let opponents;
@@ -67,6 +69,8 @@ function startStaffSchedule(client, invite) {
   const scheduleTab = document.getElementById('staff-schedule-tab');
   const opponentsTab = document.getElementById('staff-opponents-tab');
   const opponentsPanel = document.getElementById('staff-opponents-panel');
+  const venuesTab = document.getElementById('staff-venues-tab');
+  const venuesPanel = document.getElementById('staff-venues-panel');
   const gamesFeedback = document.getElementById('games-feedback');
   const importSection = document.getElementById('import-section');
   const importTitle = document.getElementById('import-title');
@@ -204,7 +208,7 @@ function startStaffSchedule(client, invite) {
   const homeNeedsBus = document.getElementById('home-needs-bus');
   const saveButton = form.querySelector('#save-draft');
   const saveAnother = document.getElementById('save-add-another');
-  const venues = startStaffVenues(client, { currentSchool, schools: () => schools, fields });
+  const venues = startStaffVenues(client, { currentSchool, schools: () => schools, fields, listAdmin });
   opponents = startStaffOpponents(client, {
     currentSchool, onChanged: () => { opponentPicker?.refresh(); extraOpponents?.refresh(); },
   });
@@ -302,11 +306,12 @@ function startStaffSchedule(client, invite) {
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
-    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, website: websiteTab, access: accessTab };
+    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, website: websiteTab, access: accessTab,
+    venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
   const addressName = () => {
-    const name = location.hash.slice(1) === 'opponents' && !isSiteAdmin ? 'settings' : location.hash.slice(1);
+    const name = location.hash.slice(1) === 'opponents' && !listAdmin ? 'settings' : location.hash.slice(1);
     return name in addressTabs ? name : location.hash ? null : 'schedule';
   };
   const currentTabName = () => Object.keys(addressTabs).find(name => addressTabs[name].getAttribute?.('aria-current'));
@@ -324,7 +329,7 @@ function startStaffSchedule(client, invite) {
     const name = addressName();
     const tab = name && addressTabs[name];
     if (!tab || tab.hidden || tab.disabled || name === currentTabName()) return;
-    if (location.hash === '#opponents' && canEdit) {
+    if (location.hash === '#opponents' && (canEdit || listAdmin)) {
       openOpponents();
       return;
     }
@@ -421,8 +426,8 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    // Saved schools are one shared list: site admins see its master list here; ADs see their own in School settings.
-    opponentsTab.hidden = !isSiteAdmin;
+    // Saved schools are one shared list: list admins see its master list here; ADs see their own in School settings.
+    opponentsTab.hidden = venuesTab.hidden = !listAdmin;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -549,7 +554,8 @@ function startStaffSchedule(client, invite) {
   function selectSchool() {
     const showContact = canEdit && !transportationPanel.hidden;
     const showSettings = !settingsPanel.hidden;
-    const showOpponents = canEdit && !opponentsPanel.hidden;
+    const showOpponents = (canEdit || listAdmin) && !opponentsPanel.hidden;
+    const showVenues = listAdmin && !venuesPanel.hidden;
     const showTournaments = !tournamentsPanel.hidden;
     const showCoaches = canEdit && !coachesPanel.hidden;
     const showTeams = canEdit && !teamsPanel.hidden;
@@ -585,8 +591,8 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    // Saved schools are one shared list: site admins see its master list here; ADs see their own in School settings.
-    opponentsTab.hidden = !isSiteAdmin;
+    // Saved schools are one shared list: list admins see its master list here; ADs see their own in School settings.
+    opponentsTab.hidden = venuesTab.hidden = !listAdmin;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);
@@ -595,6 +601,7 @@ function startStaffSchedule(client, invite) {
     else if (!canEdit && !teamsPanel.hidden) showSchedule();
     if (showSettings) openSettings(false);
     if (showOpponents) openOpponents(false);
+    if (showVenues) openVenues(false);
     if (showTournaments) openTournaments(false);
     loadGames(null, true);
   }
@@ -1193,7 +1200,7 @@ function startStaffSchedule(client, invite) {
   // Hides every panel and clears the selected tab; each opener then shows its own panel.
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
-      [opponentsPanel, opponentsTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
+      [opponentsPanel, opponentsTab], [venuesPanel, venuesTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
       [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
@@ -1389,10 +1396,10 @@ function startStaffSchedule(client, invite) {
   }
 
   // Saved schools now lives in School settings; an older link or call opens that section there.
-  // Site admins get the master list of every school's saved schools; an AD's own are a School settings section.
+  // List admins get the master list of every school's saved schools; an AD's own are a School settings section.
   function openOpponents(focus = true) {
-    if (!canEdit || !selector.value) return;
-    if (!isSiteAdmin) {
+    if (!listAdmin) {
+      if (!canEdit || !selector.value) return;
       openSettings(false, 'opponents');
       if (focus) document.getElementById('settings-tab-opponents').focus();
       return;
@@ -1405,6 +1412,19 @@ function startStaffSchedule(client, invite) {
     if (focus) document.getElementById('opponents-title').focus();
   }
   opponentsTab.onclick = () => openOpponents();
+
+  // Every school's venues, for the conference office and site admins. Each school edits its own in School settings.
+  function openVenues(focus = true) {
+    if (!listAdmin) return;
+    hidePanels();
+    venuesPanel.hidden = false;
+    venuesTab.setAttribute('aria-current', 'true');
+    filterForm.hidden = true;
+    selector.parentElement.hidden = true;
+    venues.showAll();
+    if (focus) document.getElementById('venues-all-title').focus();
+  }
+  venuesTab.onclick = () => openVenues();
 
   function openTournaments(focus = true) {
     hidePanels();
@@ -1818,6 +1838,7 @@ function startStaffSchedule(client, invite) {
     accessTab.disabled = false;
     opponentsTab.onclick = null;
     opponentsTab.disabled = false;
+    venuesTab.onclick = null;
     overview.stop();
     teams.stop();
     importer.stop();

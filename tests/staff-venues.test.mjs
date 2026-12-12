@@ -20,7 +20,7 @@ class Element {
   focus() {}
 }
 
-function mount(result, insertResult = () => ({ error: null })) {
+function mount(result, insertResult = () => ({ error: null }), options = {}, written = { data: [{ id: 'saved' }], error: null }) {
   const elements = new Map();
   const document = {
     getElementById(id) {
@@ -43,6 +43,8 @@ function mount(result, insertResult = () => ({ error: null })) {
   const client = { from: () => ({
     select: async columns => typeof result === 'function' ? result(columns) : result,
     insert: async row => { inserts.push(row); return insertResult(row); },
+    update: () => ({ eq: () => ({ select: async () => written }) }),
+    delete: () => ({ eq: () => ({ select: async () => written }) }),
   }) };
   const context = vm.createContext({ document, Option: class {}, });
   vm.runInContext(readFileSync(new URL('../js/staff-venues.js', import.meta.url), 'utf8'), context);
@@ -50,6 +52,7 @@ function mount(result, insertResult = () => ({ error: null })) {
     currentSchool: () => ({ slug: 'marlboro', name: 'Marlboro' }),
     schools: () => [],
     fields,
+    ...options,
   });
   return { controller, document, addForm, inserts };
 }
@@ -142,4 +145,62 @@ test('a venue marked off-site makes home games there need a bus', async () => {
   assert.equal(controller.needsBus('Main Gym'), false);
   assert.equal(controller.needsBus('Other Pool'), false);
   assert.equal(controller.needsBus(''), false);
+});
+
+const everyVenue = {
+  data: [
+    { id: 'v1', school_id: 'marlboro', name: 'Main Gym', address: '1 School Rd', needs_bus: false },
+    { id: 'v2', school_id: 'colts-neck', name: 'Turf Field', address: null, needs_bus: false },
+    { id: 'v3', school_id: 'marlboro', name: 'Aquatic Center', address: 'Route 9', needs_bus: true },
+  ],
+  error: null,
+};
+const twoSchools = () => [{ slug: 'marlboro', name: 'Marlboro' }, { slug: 'colts-neck', name: 'Colts Neck' }];
+
+test('the Venues tab lists every school, grouped and searchable, for list admins', async () => {
+  const { controller, document } = mount(everyVenue, undefined, { listAdmin: true, schools: twoSchools });
+  await controller.showAll();
+  const groups = document.getElementById('venue-all-list').children;
+  assert.deepEqual(groups.map(group => group.children[0].textContent), ['Colts Neck', 'Marlboro']);
+  const marlboro = groups[1].children[1].children;
+  assert.deepEqual(marlboro.map(row => row.children[0].value), ['Aquatic Center', 'Main Gym']);
+  // Labels name the school, since every school's list is on one page.
+  assert.equal(marlboro[1].children[5]['aria-label'], 'Delete Main Gym at Marlboro');
+  assert.equal(marlboro[1].children[5].hidden, false);
+
+  document.getElementById('venue-all-search').value = 'route 9';
+  document.getElementById('venue-all-search').oninput();
+  const found = document.getElementById('venue-all-list').children;
+  assert.deepEqual(found.map(group => group.children[0].textContent), ['Marlboro']);
+  document.getElementById('venue-all-search').value = 'nothing like this';
+  document.getElementById('venue-all-search').oninput();
+  assert.match(document.getElementById('venue-all-list').children[0].textContent, /No venues match/);
+});
+
+test('ADs never get the every-school list', async () => {
+  const { controller, document } = mount(everyVenue, undefined, { schools: twoSchools });
+  await controller.load();
+  assert.equal(document.getElementById('venue-all-list').children.length, 0);
+});
+
+test('a venue change the database refuses says so instead of "Venue saved"', async () => {
+  const refused = { data: [], error: null };
+  const { controller, document } = mount(everyVenue, undefined, { listAdmin: true, schools: twoSchools }, refused);
+  await controller.showAll();
+  const row = () => document.getElementById('venue-all-list').children[1].children[1].children[1];
+  await row().children[4].onclick();
+  assert.match(document.getElementById('venue-all-status').textContent, /not changed/);
+  const remove = row().children[5];
+  await remove.onclick();
+  await remove.onclick();
+  assert.match(document.getElementById('venue-all-status').textContent, /could not be deleted/);
+});
+
+test('an allowed venue change reports the school it belongs to', async () => {
+  const { controller, document } = mount(everyVenue, undefined, { listAdmin: true, schools: twoSchools });
+  await controller.showAll();
+  const remove = document.getElementById('venue-all-list').children[1].children[1].children[1].children[5];
+  await remove.onclick();
+  await remove.onclick();
+  assert.match(document.getElementById('venue-all-status').textContent, /Main Gym at Marlboro was removed/);
 });
