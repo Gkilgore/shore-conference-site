@@ -39,79 +39,14 @@ function loadInstagramEmbeds() {
   return instagramScript.then(() => window.instgrm?.Embeds?.process());
 }
 
-let stopSocialScrolling = [];
-function autoScrollSocial(list, controls, ready = () => true) {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const label = list.getAttribute('aria-label');
-  const makeButton = (text, description) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'button secondary social-scroll-button';
-    button.textContent = text;
-    button.setAttribute('aria-label', description);
-    return button;
-  };
-  const previous = makeButton('‹', 'Previous ' + label);
-  const button = makeButton('', '');
-  const next = makeButton('›', 'Next ' + label);
-  controls.replaceChildren(previous, button, next);
-  let paused = reducedMotion.matches;
-  let hovering = false;
-  let focused = false;
-  let autoDirection = 1;
-  const updateButton = () => {
-    button.textContent = paused ? 'Play' : 'Pause';
-    button.setAttribute('aria-label', button.textContent + ' ' + label + ' scrolling');
-  };
-  const onClick = () => { paused = !paused; updateButton(); };
-  const move = direction => {
-    const max = list.scrollWidth - list.clientWidth;
-    if (max <= 0) return;
-    const step = list.children[1]?.offsetLeft - list.children[0]?.offsetLeft || list.clientWidth;
-    const target = direction > 0
-      ? (list.scrollLeft >= max - 1 ? 0 : Math.min(list.scrollLeft + step, max))
-      : (list.scrollLeft <= 1 ? max : Math.max(list.scrollLeft - step, 0));
-    list.scrollTo({ left: target, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-  };
-  const onPrevious = () => { paused = true; updateButton(); move(-1); };
-  const onNext = () => { paused = true; updateButton(); move(1); };
-  const onEnter = () => { hovering = true; };
-  const onLeave = () => { hovering = false; };
-  const onFocus = () => { focused = true; };
-  const onBlur = event => { if (!list.contains(event.relatedTarget)) focused = false; };
-  const onMotionChange = event => { if (event.matches) { paused = true; updateButton(); } };
-  button.addEventListener('click', onClick);
-  previous.addEventListener('click', onPrevious);
-  next.addEventListener('click', onNext);
-  list.addEventListener('pointerenter', onEnter);
-  list.addEventListener('pointerleave', onLeave);
-  list.addEventListener('focusin', onFocus);
-  list.addEventListener('focusout', onBlur);
-  reducedMotion.addEventListener('change', onMotionChange);
-  updateButton();
-  const timer = setInterval(() => {
-    if (paused || hovering || focused || document.hidden || !list.clientWidth || !ready()) return;
-    const max = list.scrollWidth - list.clientWidth;
-    if (list.scrollLeft >= max - 1) autoDirection = -1;
-    else if (list.scrollLeft <= 1) autoDirection = 1;
-    move(autoDirection);
-  }, 5000);
-  return () => {
-    clearInterval(timer);
-    button.removeEventListener('click', onClick);
-    previous.removeEventListener('click', onPrevious);
-    next.removeEventListener('click', onNext);
-    list.removeEventListener('pointerenter', onEnter);
-    list.removeEventListener('pointerleave', onLeave);
-    list.removeEventListener('focusin', onFocus);
-    list.removeEventListener('focusout', onBlur);
-    reducedMotion.removeEventListener('change', onMotionChange);
-  };
-}
+// How many Instagram previews show at first; "Show more" adds this many again. Each preview is a heavy frame from
+// Instagram, so a page with many accounts (Home, all schools) loads them a few at a time.
+const socialPreviewBatch = 6;
+let stopSocialEmbeds = [];
 
 function renderSocialAccounts(host, accounts) {
-  stopSocialScrolling.forEach(stop => stop());
-  stopSocialScrolling = [];
+  stopSocialEmbeds.forEach(stop => stop());
+  stopSocialEmbeds = [];
   const node = (tag, className, text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -119,17 +54,12 @@ function renderSocialAccounts(host, accounts) {
     return element;
   };
   const accountName = account => (account.schoolName ? account.schoolName + ' · ' : '') + account.name;
+  // Facebook and X are profile buttons, one group per platform, in a plain grid.
   const linkGroups = [];
-  const scrollGroups = [];
   for (const platform of ['facebook', 'x']) {
     const group = accounts.filter(account => account.platform === platform);
     if (!group.length) continue;
     const links = node('ul', 'social-links');
-    if (group.length >= 4) {
-      links.classList.add('social-scroll');
-      links.setAttribute('tabindex', '0');
-      links.setAttribute('aria-label', group[0].label + ' accounts');
-    }
     for (const account of group) {
       const link = node('a', 'button secondary', accountName(account) + ' · ' + account.label + ' ' + account.handle);
       link.href = account.url;
@@ -141,105 +71,112 @@ function renderSocialAccounts(host, accounts) {
       links.append(item);
     }
     linkGroups.push(links);
-    if (group.length >= 4) {
-      const controls = node('div', 'social-scroll-controls');
-      linkGroups.push(controls);
-      scrollGroups.push([links, controls]);
-    }
   }
   document.getElementById('social-links').replaceChildren(...linkGroups);
-  const instagramAccounts = accounts.filter(account => account.platform === 'instagram');
-  const scrollInstagram = instagramAccounts.length >= 4;
-  const instagramControls = document.getElementById('social-instagram-controls');
-  instagramControls.hidden = !scrollInstagram;
-  instagramControls.replaceChildren();
-  host.classList.toggle('social-scroll', scrollInstagram);
-  if (scrollInstagram) {
-    host.setAttribute('tabindex', '0');
-    host.setAttribute('role', 'region');
-    host.setAttribute('aria-label', 'Instagram accounts');
-    scrollGroups.push([host, instagramControls]);
-  } else {
-    host.removeAttribute('tabindex');
-    host.removeAttribute('role');
-    host.removeAttribute('aria-label');
-  }
-  host.scrollLeft = 0;
-  const frames = instagramAccounts.map(instagram => {
+
+  // Instagram previews sit in a grid. Each one gets a fixed-size space up front, filled with a soft wash of the
+  // school's color until Instagram's frame arrives, so the page never jumps as previews load.
+  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
+  const frames = accounts.filter(account => account.platform === 'instagram').map(instagram => {
     const frame = node('div', 'social-embed');
-    const status = node('p', 'social-note', 'Loading Instagram…');
-    status.setAttribute('role', 'status');
+    const color = directory[instagram.school]?.color;
+    if (/^#[0-9a-f]{6}$/i.test(color ?? '')) frame.style?.setProperty('--embed-color', color);
     // One short line: the school (or account) name, then the handle. Instagram's own card shows the rest.
     const title = node('p', 'social-card-title', (instagram.schoolName || instagram.name) + ' ' + instagram.handle);
-    frame.append(title, status);
-    return { frame, status, instagram };
+    const slot = node('div', 'social-embed-slot');
+    const status = node('p', 'social-note social-embed-placeholder', 'Loading Instagram…');
+    status.setAttribute('role', 'status');
+    slot.append(status);
+    frame.append(title, slot);
+    return { frame, slot, status, instagram };
   });
   host.replaceChildren(...frames.map(item => item.frame));
-  let instagramReady = !frames.length;
-  stopSocialScrolling = scrollGroups.map(([list, controls]) =>
-    autoScrollSocial(list, controls, () => list !== host || instagramReady));
+  const more = document.getElementById('social-instagram-controls');
+  more.replaceChildren();
+  more.hidden = true;
+  if (!frames.length) return;
 
-  if (frames.length) {
-    let active = true;
-    let pending = frames.length;
-    const cleanup = [];
-    const show = () => {
-      const failures = frames.map(({ frame, status, instagram }) => {
-        const quote = node('blockquote', 'instagram-media');
-        quote.dataset.instgrmPermalink = instagram.url;
-        quote.dataset.instgrmVersion = '14';
-        const fallback = node('a', '', 'View ' + instagram.handle + ' on Instagram');
-        fallback.href = instagram.url;
-        quote.append(fallback);
-        frame.append(quote);
-        let settled = false;
-        let embed;
-        const onLoad = () => finish(false);
-        const finish = failed => {
-          if (settled || !active) return;
-          settled = true;
-          watcher.disconnect();
-          embed?.removeEventListener('load', onLoad);
-          clearTimeout(timeout);
-          if (failed) {
-            quote.remove();
-            frame.querySelector('iframe')?.remove();
-            const open = node('a', '', 'Open ' + instagram.handle + ' on Instagram');
-            open.href = instagram.url;
-            open.target = '_blank';
-            open.rel = 'noopener';
-            status.replaceChildren('Instagram didn’t load here. ', open);
-          } else {
-            status.hidden = true;
-          }
-          if (--pending === 0) instagramReady = true;
-        };
-        const watcher = new MutationObserver(() => {
-          embed = frame.querySelector('iframe.instagram-media-rendered');
-          if (!embed) return;
-          embed.title = 'Instagram posts from ' + (instagram.schoolName ? instagram.schoolName + ' · ' : '') + instagram.handle;
-          watcher.disconnect();
-          embed.addEventListener('load', onLoad, { once: true });
-        });
-        watcher.observe(frame, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-        const timeout = setTimeout(() => finish(!embed), 12000);
-        cleanup.push(() => { watcher.disconnect(); embed?.removeEventListener('load', onLoad); clearTimeout(timeout); });
-        return () => finish(true);
+  let active = true;
+  const cleanup = [];
+  stopSocialEmbeds.push(() => { active = false; cleanup.forEach(stop => stop()); });
+  const load = batch => {
+    const failures = batch.map(({ frame, slot, status, instagram }) => {
+      const quote = node('blockquote', 'instagram-media');
+      quote.dataset.instgrmPermalink = instagram.url;
+      quote.dataset.instgrmVersion = '14';
+      const fallback = node('a', '', 'View ' + instagram.handle + ' on Instagram');
+      fallback.href = instagram.url;
+      quote.append(fallback);
+      slot.append(quote);
+      let settled = false;
+      let embed;
+      const onLoad = () => finish(false);
+      const finish = failed => {
+        if (settled || !active) return;
+        settled = true;
+        watcher.disconnect();
+        embed?.removeEventListener('load', onLoad);
+        clearTimeout(timeout);
+        if (failed) {
+          quote.remove();
+          slot.querySelector('iframe')?.remove();
+          const open = node('a', '', 'Open ' + instagram.handle + ' on Instagram');
+          open.href = instagram.url;
+          open.target = '_blank';
+          open.rel = 'noopener';
+          status.replaceChildren('Instagram didn’t load here. ', open);
+          frame.classList.add('is-failed');
+        } else {
+          status.hidden = true;
+          frame.classList.add('is-loaded');
+        }
+      };
+      const watcher = new MutationObserver(() => {
+        embed = slot.querySelector('iframe.instagram-media-rendered');
+        if (!embed) return;
+        embed.title = 'Instagram posts from ' + (instagram.schoolName ? instagram.schoolName + ' · ' : '') + instagram.handle;
+        watcher.disconnect();
+        embed.addEventListener('load', onLoad, { once: true });
       });
-      loadInstagramEmbeds().catch(() => failures.forEach(fail => fail()));
-    };
-    if (!('IntersectionObserver' in window)) {
-      show();
-    } else {
-      const near = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        near.disconnect();
-        if (active) show();
-      }, { rootMargin: '300px' });
-      near.observe(host);
-      cleanup.push(() => near.disconnect());
-    }
-    stopSocialScrolling.push(() => { active = false; cleanup.forEach(stop => stop()); });
+      watcher.observe(slot, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      const timeout = setTimeout(() => finish(!embed), 12000);
+      cleanup.push(() => { watcher.disconnect(); embed?.removeEventListener('load', onLoad); clearTimeout(timeout); });
+      return () => finish(true);
+    });
+    loadInstagramEmbeds().catch(() => failures.forEach(fail => fail()));
+  };
+
+  // The first few previews load as the section nears the screen; the rest wait behind "Show more".
+  let shown = Math.min(socialPreviewBatch, frames.length);
+  frames.slice(shown).forEach(({ frame }) => { frame.hidden = true; });
+  const showMore = node('button', 'button secondary', '');
+  showMore.type = 'button';
+  const label = () => {
+    const left = frames.length - shown;
+    showMore.textContent = 'Show ' + Math.min(socialPreviewBatch, left) + ' more Instagram ' +
+      (Math.min(socialPreviewBatch, left) === 1 ? 'account' : 'accounts');
+    more.hidden = left <= 0;
+  };
+  showMore.addEventListener('click', () => {
+    const batch = frames.slice(shown, shown + socialPreviewBatch);
+    batch.forEach(({ frame }) => { frame.hidden = false; });
+    shown += batch.length;
+    label();
+    load(batch);
+  });
+  more.append(showMore);
+  label();
+  const first = frames.slice(0, shown);
+  if (!('IntersectionObserver' in window)) {
+    load(first);
+  } else {
+    const near = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      near.disconnect();
+      if (active) load(first);
+    }, { rootMargin: '300px' });
+    near.observe(host);
+    cleanup.push(() => near.disconnect());
   }
 }
 
