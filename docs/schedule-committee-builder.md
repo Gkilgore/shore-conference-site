@@ -44,7 +44,7 @@ Migration [`20261212211249_boys_and_girls_schedules.sql`](../supabase/migrations
   - Afterwards: history at 53, both installed functions match the file, the new unique key replaced the old one, `team_gender` is required, RLS is on and anonymous users cannot save.
   - Counts were unchanged: 0 masters, 0 assignments, 103 teams, 204 games.
   - Shore Regional's public calendar JSON was identical before and after: 204 entries, its 74 basketball games still separate. Conference and feed requests answered normally.
-  - `calendar_combined_sports` is not yet in production; the function uses the starting list.
+  - `20261212212619_calendar_combined_sports` followed with Greg's approval (dry run listed only it): history at 54, the six starting sports, RLS on with its three policies, anonymous read only. Shore Regional's calendar was still identical afterwards.
 
 Rollback:
 - Redeploy `public-calendar` from main before this branch.
