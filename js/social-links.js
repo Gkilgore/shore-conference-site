@@ -106,7 +106,7 @@ function conferenceSocialAccounts(schools, random = Math.random) {
     }));
     for (let i = 0; groups.some(group => i < group.accounts.length); i++) {
       for (const { school, accounts } of groups) {
-        if (accounts[i]) result.push({ ...accounts[i], schoolName: school.name });
+        if (accounts[i]) result.push({ ...accounts[i], schoolName: school.name, school: school.slug });
       }
     }
   }

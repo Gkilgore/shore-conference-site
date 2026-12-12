@@ -72,6 +72,24 @@ test('the calendar shows the filter, follows it in the list under it, and says w
   const calendar = read('js/calendar.js');
   assert.match(calendar, /const inTournament = calendarTournamentTest\(fields\);\s*const matches = events\.filter\(game => inTournament\(game\) &&/);
   assert.match(calendar, /\.\.\.\(initialDate \? \{ initialDate \} : \{\}\)/, 'it opens on the tournament’s games');
-  assert.match(calendar, /'No ' \+ requested\.sentence \+ ' games are posted yet\.'/);
+  assert.match(calendar, /if \(requested\) showTournamentHero\(events, requested\);/, 'the hero says when nothing is posted');
   assert.match(read('js/conference.js'), /const inTournament = calendarTournamentTest\(filters\.elements\);\s*renderUpcoming\(games\.filter\(game => inTournament\(game\) &&/);
+});
+
+test('a sport page address in from gives the hero a Back button; nothing else does', () => {
+  assert.equal(context.calendarBackAddress(soccer + '&from=sport.html%3Fsport%3Dboys-soccer%23sct'), null, 'no # in the address');
+  assert.equal(context.calendarBackAddress(soccer + '&from=sport.html%3Fsport%3Dboys-soccer'), 'sport.html?sport=boys-soccer');
+  assert.equal(context.calendarBackAddress(soccer + '&from=sport.html%3Fsport%3Dboys-soccer%26tournament%3Dsct'), 'sport.html?sport=boys-soccer&tournament=sct');
+  assert.equal(context.calendarBackAddress(soccer), null, 'no from, no button');
+  assert.equal(context.calendarBackAddress(soccer + '&from=https%3A%2F%2Fexample.com%2Fsport.html%3Fx'), null, 'never off the site');
+  assert.equal(context.calendarBackAddress(soccer + '&from=javascript%3Aalert(1)'), null);
+});
+
+test('the tournament hero says whether games are posted, and when the next or last one is', () => {
+  const asked = context.calendarTournamentRequest(soccer);
+  const game = start => ({ start, tournament_name: 'Boys Soccer SCT', sport: 'Soccer', gender: 'Boys' });
+  const games = [game('2026-11-07T13:00:00'), game('2026-11-10T19:00:00')];
+  assert.equal(context.calendarTournamentStatus([], asked, '2026-11-01'), 'No games are posted yet.');
+  assert.equal(context.calendarTournamentStatus(games, asked, '2026-11-08'), 'Next game: Tue, Nov 10.');
+  assert.equal(context.calendarTournamentStatus(games, asked, '2026-12-01'), 'Last game: Tue, Nov 10.');
 });

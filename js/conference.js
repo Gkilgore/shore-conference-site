@@ -75,7 +75,11 @@ async function loadSchoolColors() {
   try {
     const [schedule, colors] = sample ? [null, {}]
       : await Promise.all([loadPublicCalendar({ scope: 'conference' }), loadSchoolColors()]);
-    const games = sample ? conferenceEvents(sampleGames) : publicCalendarEvents(schedule);
+    // The conference-wide calendar is varsity games only: no JV or freshman games and no scrimmages. The calendar
+    // function sends only those too; this keeps the page right with an older function and in the sample. School
+    // pages keep every level and their scrimmages.
+    const games = (sample ? conferenceEvents(sampleGames) : publicCalendarEvents(schedule))
+      .filter(game => game.level === 'Varsity' && game.game_type !== 'Scrimmage');
     games.forEach(game => { game.homeColor = colors[game.schools?.[0]] ?? null; });
     if (status) status.textContent = sample ? 'Sample schedule' : '';
     if (document.getElementById('calendar')) renderCalendar(games);
@@ -90,7 +94,7 @@ async function loadSchoolColors() {
         const inTournament = calendarTournamentTest(filters.elements);
         renderUpcoming(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
           (!sport.value || game.sport === sport.value) && (!gender.value || game.gender === gender.value) &&
-          (!level.value || game.level === level.value) &&
+          (!level?.value || game.level === level.value) &&
           (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 5 });
       };
       showFiltered();

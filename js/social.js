@@ -40,6 +40,30 @@ function loadInstagramEmbeds() {
 }
 
 let stopSocialScrolling = [];
+
+// The space a preview card holds before Instagram's frame arrives is the card's width plus Instagram's header and
+// footer. That extra height is measured from the first preview that loads, used for the cards still loading, and
+// remembered in this browser so later visits start at the right size.
+const instagramHeightKey = 'shore-instagram-extra';
+function useInstagramHeight(extra) {
+  if (!(extra > 40 && extra < 400)) return false;
+  document.documentElement?.style?.setProperty('--instagram-extra', Math.round(extra) + 'px');
+  return true;
+}
+try { useInstagramHeight(Number(localStorage.getItem(instagramHeightKey))); } catch { /* storage off: use the estimate */ }
+function learnInstagramHeight(embed) {
+  if (!embed?.getBoundingClientRect || typeof ResizeObserver !== 'function') return;
+  // Instagram sets the frame's height a moment after it loads, so watch it settle for a few seconds.
+  const sizes = new ResizeObserver(() => {
+    const { width, height } = embed.getBoundingClientRect();
+    if (width && useInstagramHeight(height - width)) {
+      try { localStorage.setItem(instagramHeightKey, String(Math.round(height - width))); } catch { /* not saved */ }
+    }
+  });
+  sizes.observe(embed);
+  setTimeout(() => sizes.disconnect(), 5000);
+}
+
 function autoScrollSocial(list, controls, ready = () => true) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const label = list.getAttribute('aria-label');
@@ -165,14 +189,21 @@ function renderSocialAccounts(host, accounts) {
     host.removeAttribute('aria-label');
   }
   host.scrollLeft = 0;
+  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
   const frames = instagramAccounts.map(instagram => {
     const frame = node('div', 'social-embed');
-    const status = node('p', 'social-note', 'Loading Instagram…');
-    status.setAttribute('role', 'status');
+    // Each card holds its space before Instagram's frame arrives, filled with a soft wash of the school's color,
+    // so the page doesn't jump as previews load. On a school page the color is the page's; on Home, each school's.
+    const color = directory[instagram.school]?.color;
+    if (/^#[0-9a-f]{6}$/i.test(color ?? '')) frame.style?.setProperty('--embed-color', color);
     // One short line: the school (or account) name, then the handle. Instagram's own card shows the rest.
     const title = node('p', 'social-card-title', (instagram.schoolName || instagram.name) + ' ' + instagram.handle);
-    frame.append(title, status);
-    return { frame, status, instagram };
+    const slot = node('div', 'social-embed-slot');
+    const status = node('p', 'social-note social-embed-placeholder', 'Loading Instagram…');
+    status.setAttribute('role', 'status');
+    slot.append(status);
+    frame.append(title, slot);
+    return { frame, slot, status, instagram };
   });
   host.replaceChildren(...frames.map(item => item.frame));
   let instagramReady = !frames.length;
@@ -184,14 +215,14 @@ function renderSocialAccounts(host, accounts) {
     let pending = frames.length;
     const cleanup = [];
     const show = () => {
-      const failures = frames.map(({ frame, status, instagram }) => {
+      const failures = frames.map(({ frame, slot, status, instagram }) => {
         const quote = node('blockquote', 'instagram-media');
         quote.dataset.instgrmPermalink = instagram.url;
         quote.dataset.instgrmVersion = '14';
         const fallback = node('a', '', 'View ' + instagram.handle + ' on Instagram');
         fallback.href = instagram.url;
         quote.append(fallback);
-        frame.append(quote);
+        slot.append(quote);
         let settled = false;
         let embed;
         const onLoad = () => finish(false);
@@ -203,25 +234,28 @@ function renderSocialAccounts(host, accounts) {
           clearTimeout(timeout);
           if (failed) {
             quote.remove();
-            frame.querySelector('iframe')?.remove();
+            slot.querySelector('iframe')?.remove();
             const open = node('a', '', 'Open ' + instagram.handle + ' on Instagram');
             open.href = instagram.url;
             open.target = '_blank';
             open.rel = 'noopener';
             status.replaceChildren('Instagram didn’t load here. ', open);
+            frame.classList.add('is-failed');
           } else {
             status.hidden = true;
+            frame.classList.add('is-loaded');
+            learnInstagramHeight(embed);
           }
           if (--pending === 0) instagramReady = true;
         };
         const watcher = new MutationObserver(() => {
-          embed = frame.querySelector('iframe.instagram-media-rendered');
+          embed = slot.querySelector('iframe.instagram-media-rendered');
           if (!embed) return;
           embed.title = 'Instagram posts from ' + (instagram.schoolName ? instagram.schoolName + ' · ' : '') + instagram.handle;
           watcher.disconnect();
           embed.addEventListener('load', onLoad, { once: true });
         });
-        watcher.observe(frame, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        watcher.observe(slot, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
         const timeout = setTimeout(() => finish(!embed), 12000);
         cleanup.push(() => { watcher.disconnect(); embed?.removeEventListener('load', onLoad); clearTimeout(timeout); });
         return () => finish(true);

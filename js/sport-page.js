@@ -431,9 +431,11 @@ function buildStageLinks(current, stage, files = []) {
 
 // The tournament's games on the conference calendar, which opens with its Tournament filter set to them:
 // calendar.html?team=Boys+Soccer&tournament=Shore+Conference+Tournament&tournament=SCT (see js/calendar.js).
-function sportCalendarHref(sport, tournament) {
+// from is the sport page's own address, so the calendar can offer a Back button to it.
+function sportCalendarHref(sport, tournament, from = '') {
   const query = new URLSearchParams({ team: sport.name });
   for (const name of new Set([tournament.name, tournament.short].filter(Boolean))) query.append('tournament', name);
+  if (from) query.set('from', from);
   return 'calendar.html?' + query;
 }
 
@@ -466,7 +468,7 @@ function buildHeaderActions(sport, tournament, links, season = null) {
   if (tournament.format !== 'points' && tournament.honors !== 'individuals') {
     const games = sportNode('a', 'Game schedule', 'button secondary');
     games.id = 'sport-game-schedule';
-    games.href = sportCalendarHref(sport, tournament);
+    games.href = sportCalendarHref(sport, tournament, typeof location === 'undefined' ? '' : 'sport.html' + location.search);
     buttons.push(games);
   }
   return buttons;

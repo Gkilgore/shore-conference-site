@@ -152,8 +152,12 @@ test('social account loading reads every page and does not return a partial resu
 test('the social sections sit directly beneath the upcoming games and load no platform script up front', () => {
   for (const page of ['school.html', 'index.html']) {
     const html = read(page);
-    // The school page keeps social media on its own tab; Home puts it right under the upcoming games.
-    if (page === 'school.html') assert.match(html, /data-panel="social" hidden>\s*<section id="social"[^>]*\shidden>/, page);
+    // The school page shows social media in School info, between the address and Next games, with no tab of its
+    // own; Home puts it right under the upcoming games.
+    if (page === 'school.html') {
+      assert.match(html, /<section id="school-info"[^>]*><\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>[\s\S]*?<\/section>\s*<section class="school-upcoming"/, page);
+      assert.doesNotMatch(html, /data-tab="social"|data-panel="social"/, page);
+    }
     else assert.match(html, /id="upcoming"><\/ul>\s*<\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>/, page);
     assert.ok(html.indexOf('js/social-links.js') < html.indexOf('js/social.js'), page);
     assert.doesNotMatch(html, /instagram\.com|facebook\.net|platform\.twitter\.com/, page);
@@ -257,6 +261,8 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
       this.className = '';
       this.events = {};
       this.dataset = {};
+      this.styles = {};
+      this.style = { setProperty: (name, value) => { this.styles[name] = value; } };
       this.classList = {
         add: name => this.classList.toggle(name, true),
         toggle: (name, enabled) => {
@@ -310,7 +316,8 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   const setTimeout = fn => { timeouts.set(++timerId, fn); return timerId; };
   const clearTimeout = id => timeouts.delete(id);
   let processes = 0;
-  const publicPage = vm.createContext({ document, window: { IntersectionObserver, matchMedia,
+  const publicPage = vm.createContext({ document, shoreSchools: { marlboro: { name: 'Marlboro', color: '#1f3a6b' } },
+    window: { IntersectionObserver, matchMedia,
     instgrm: { Embeds: { process() { processes++; } } } },
     IntersectionObserver, MutationObserver, setInterval, clearInterval, setTimeout, clearTimeout });
   vm.runInContext(read('js/social.js') + ';globalThis.render = renderSocialAccounts;', publicPage);
@@ -320,10 +327,12 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
     name: 'Team ' + i, handle: '@team' + i, url: 'https://example.com/team' + i,
   }));
   const instagramAccounts = accounts('instagram', 4);
-  instagramAccounts[0].schoolName = 'Marlboro';
+  Object.assign(instagramAccounts[0], { schoolName: 'Marlboro', school: 'marlboro' });
   publicPage.render(host, [...instagramAccounts, ...accounts('facebook', 4), ...accounts('x', 3)]);
   assert.equal(host.children.length, 4);
   assert.match(host.children[0].children[0].textContent, /^Marlboro @team0$/);
+  assert.equal(host.children[0].styles['--embed-color'], '#1f3a6b', 'the placeholder takes the school color');
+  assert.equal(host.children[1].styles['--embed-color'], undefined, 'without a school it uses the page color');
   assert.equal(host.classList.contains('social-scroll'), true);
   assert.equal(host.attributes.tabindex, '0');
   assert.equal(elements['social-instagram-controls'].hidden, false);
@@ -347,7 +356,10 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   const firstNear = near;
   near.callback([{ isIntersecting: true }]);
   assert.equal(watchers.length, 4);
-  assert.equal(host.children.every(frame => frame.children.length === 3), true);
+  // Each card: the name line, then a slot holding the school-color placeholder and Instagram's quote.
+  assert.equal(host.children.every(frame => frame.children.length === 2 && frame.children[1].children.length === 2), true);
+  assert.equal(host.children[0].children[1].className, 'social-embed-slot');
+  assert.equal(host.children[0].children[1].children[0].className, 'social-note social-embed-placeholder');
   script.onload();
   await Promise.resolve();
   await Promise.resolve();
@@ -431,8 +443,8 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   recentWatchers[0].target.embed = new PublicElement('iframe');
   recentWatchers[0].callback();
   for (const timeout of [...timeouts.values()]) timeout();
-  assert.equal(host.children[0].children[1].hidden, true, 'a rendered iframe is kept if its load event was missed');
-  assert.match(host.children[1].children[1].children[0], /didn’t load/);
+  assert.equal(host.children[0].children[1].children[0].hidden, true, 'a rendered iframe is kept if its load event was missed');
+  assert.match(host.children[1].children[1].children[0].children[0], /didn’t load/);
   host.scrollLeft = 0;
   host.children[0].offsetLeft = 0;
   host.children[1].offsetLeft = 100;
@@ -545,4 +557,23 @@ test('the staff tab says so when the table is missing or the database refuses a 
   await refused.form.onsubmit({ preventDefault() {} });
   assert.match(refused.el('social-status').textContent, /could not be added/);
   assert.equal(refused.rows().length, 0);
+});
+
+test('the space held for an Instagram preview is learned from a real one and remembered', () => {
+  const root = { style: { values: {}, setProperty(name, value) { this.values[name] = value; } } };
+  const saved = new Map([['shore-instagram-extra', '150']]);
+  const localStorage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  let watch;
+  class ResizeObserver { constructor(callback) { watch = callback; } observe() {} disconnect() {} }
+  const page = vm.createContext({ document: { documentElement: root, getElementById: () => null }, localStorage, ResizeObserver, setTimeout: () => 1 });
+  vm.runInContext(read('js/social.js') + ';globalThis.learn = learnInstagramHeight;', page);
+  assert.equal(root.style.values['--instagram-extra'], '150px', 'a remembered size is used straight away');
+  const embed = { getBoundingClientRect: () => ({ width: 360, height: 488 }) };
+  page.learn(embed);
+  watch();
+  assert.equal(root.style.values['--instagram-extra'], '128px');
+  assert.equal(saved.get('shore-instagram-extra'), '128');
+  page.learn({ getBoundingClientRect: () => ({ width: 360, height: 362 }) });
+  watch();
+  assert.equal(root.style.values['--instagram-extra'], '128px', 'a frame still settling is ignored');
 });
