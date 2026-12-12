@@ -783,10 +783,10 @@ textarea { display: block; resize: vertical; }
 #calendar .faceoff::before { content: ''; position: absolute; inset: 0; opacity: 0.55;
   background: linear-gradient(to bottom right, transparent calc(50% - 1px), currentColor calc(50% - 1px),
     currentColor calc(50% + 1px), transparent calc(50% + 1px)); }
-/* Each set of initials sits at the center of its triangle (a third of the way in from its corner). */
-#calendar :is(.faceoff-home, .faceoff-away) { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
-#calendar .faceoff-home { top: 33.3%; left: 33.3%; }
-#calendar .faceoff-away { top: 66.7%; left: 66.7%; }
+/* Each set of initials is centered in its triangle by placeFaceoff (js/calendar.js); these are the starting spots. */
+#calendar :is(.faceoff-home, .faceoff-away) { position: absolute; white-space: nowrap; }
+#calendar .faceoff-home { top: 0.6rem; left: 0.6rem; }
+#calendar .faceoff-away { right: 0.6rem; bottom: 0.6rem; }
 #calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;
   text-transform: none; font-variant-numeric: tabular-nums; }
 #calendar .fc-list-event-graphic { display: none; }

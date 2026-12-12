@@ -235,6 +235,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     }
     timeCell.replaceChildren(block);
     timeCell.classList.add('has-faceoff');
+    centerFaceoff(block);
     const clock = document.createElement('span');
     clock.className = 'list-row-time';
     clock.textContent = event.allDay || !event.start ? 'TBD'
@@ -242,6 +243,28 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     const teamLine = row.querySelector('.fc-list-event-title .game-card-sport');
     if (teamLine) teamLine.prepend(clock);
     else row.querySelector('.fc-list-event-title .game')?.prepend(clock);
+  }
+  // Centers each school's initials in its triangle: the same space between the letters and the two outer edges as
+  // between the letters and the diagonal. The block's size follows the row, so it is measured again when it changes.
+  const faceoffSizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+    for (const entry of entries) placeFaceoff(entry.target);
+  }) : null;
+  function centerFaceoff(block) {
+    if (faceoffSizes) faceoffSizes.observe(block);
+    else requestAnimationFrame(() => placeFaceoff(block));
+  }
+  function placeFaceoff(block) {
+    const width = block.clientWidth, height = block.clientHeight;
+    if (!width || !height || !block.isConnected) return;
+    const diagonal = Math.hypot(width, height);
+    for (const initials of block.children) {
+      // The gap that fits evenly between a w × h box, its corner's two edges and the line from corner to corner.
+      const gap = Math.max(2, (width * height - height * initials.offsetWidth - width * initials.offsetHeight) /
+        (width + height + diagonal));
+      const home = initials.classList.contains('faceoff-home');
+      initials.style.setProperty(home ? 'left' : 'right', gap + 'px');
+      initials.style.setProperty(home ? 'top' : 'bottom', gap + 'px');
+    }
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
   // loaded it, otherwise the site's school list). Postponed, canceled and moved games keep their status colors.
