@@ -314,12 +314,15 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .school-panel { display: grid; gap: 2rem; align-content: start; min-width: 0; }
 .school-panels .school-panel > * { margin: 0; min-width: 0; }
 /* School info: a large photo with its caption bar, then big fact cells, all in one steel-lined frame. */
-.school-info { display: grid; gap: 1px; background: var(--steel); border: var(--frame); }
+.school-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); border: var(--frame); }
 .school-info[hidden] { display: none; }
+/* The school's big logo (or photo) at the top of the Teams tab, with the teams below it. */
+.school-hero-card + .school-sports { margin-top: clamp(1.25rem, 3vw, 2rem); }
 .info-hero { margin: 0; background: white; }
 .info-hero-stage { background: var(--school-color); }
 .info-hero-stage img { display: block; width: 100%; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; object-fit: cover; }
-.info-hero-stage.is-logo { display: grid; place-items: center; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; }
+/* width: 100% keeps the logo box inside a phone screen (its minimum height would otherwise widen it). */
+.info-hero-stage.is-logo { display: grid; place-items: center; width: 100%; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; }
 .info-hero-stage.is-logo img { width: auto; height: 62%; min-height: 0; aspect-ratio: auto; object-fit: contain; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 .info-hero figcaption { padding: 0.9rem 1.25rem; background: var(--school-color); color: var(--school-ink); font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 700; }
 .info-hero figcaption[hidden] { display: none; }

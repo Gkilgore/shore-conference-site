@@ -70,14 +70,25 @@
     </section>
     <div id="school-content" class="wrap wrap-wide section side-layout">
       <nav class="side-tabs" id="school-tabs" aria-label="School sections">
-        <a class="side-tab" href="#info" data-tab="info">School info</a>
-        <a class="side-tab" href="#teams" data-tab="teams" data-needs="school-sports" hidden>Teams</a>
+        <a class="side-tab" href="#teams" data-tab="teams">Teams</a>
         <a class="side-tab" href="#schedule" data-tab="schedule">Schedule</a>
         <a class="side-tab" href="#social" data-tab="social" data-needs="social" hidden>Social media</a>
+        <a class="side-tab" href="#info" data-tab="info">School info</a>
       </nav>
       <div class="side-panels school-panels">
-        <div class="school-panel" id="info" data-panel="info">
-          <!-- The school's photo, address and athletic director. Shown once the school has saved any of them. -->
+        <!-- The opening tab: the school's big logo (or saved photo), then its teams. -->
+        <div class="school-panel" id="teams" data-panel="teams">
+          <section id="school-hero" class="school-info school-hero-card" aria-label="School photo" hidden></section>
+          <section id="school-sports" class="school-sports" aria-labelledby="school-sports-title" hidden>
+            <div class="section-heading">
+              <div><p class="eyebrow">School year</p><h2 id="school-sports-title">Teams</h2></div>
+              <div class="filters"><label>School year<select id="school-sports-year"></select></label></div>
+            </div>
+            <div id="school-sports-list" class="school-teams"></div>
+          </section>
+        </div>
+        <div class="school-panel" id="info" data-panel="info" hidden>
+          <!-- The school's address, main office and athletic director. Shown once the school has saved any of them. -->
           <section id="school-info" class="school-info" aria-label="About the school" hidden></section>
           <section class="school-upcoming" aria-labelledby="upcoming-title">
             <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
@@ -88,15 +99,6 @@
             <summary><h2 id="school-updates-title">Schedule changes</h2> <span id="school-updates-count"></span></summary>
             <ul id="school-updates" class="public-update-list" aria-live="polite"></ul>
           </details>
-        </div>
-        <div class="school-panel" id="teams" data-panel="teams" hidden>
-          <section id="school-sports" class="school-sports" aria-labelledby="school-sports-title" hidden>
-            <div class="section-heading">
-              <div><p class="eyebrow">School year</p><h2 id="school-sports-title">Teams</h2></div>
-              <div class="filters"><label>School year<select id="school-sports-year"></select></label></div>
-            </div>
-            <div id="school-sports-list" class="school-teams"></div>
-          </section>
         </div>
         <div class="school-panel" id="schedule" data-panel="schedule" hidden>
           <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">

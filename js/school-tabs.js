@@ -1,5 +1,5 @@
-// School page tabs: School info, Teams, Schedule, Social media. One panel shows at a time, chosen by the address (#teams).
-// Teams and Social media appear only once their section has something to show (their own scripts reveal them).
+// School page tabs: Teams (the opening tab, with the school's big logo), Schedule, Social media, School info. One panel
+// shows at a time, chosen by the address (#info). Social media appears only once it has something to show.
 (() => {
   const tabs = [...document.querySelectorAll('#school-tabs .side-tab')];
   const panels = [...document.querySelectorAll('.school-panel')];
@@ -11,7 +11,7 @@
     const name = location.hash.slice(1);
     const wanted = aliases[name] ?? name;
     const tab = tabs.find(item => item.dataset.tab === wanted && available(item));
-    return tab ? tab.dataset.tab : 'info';
+    return tab ? tab.dataset.tab : 'teams';
   }
   function show() {
     const name = current();
