@@ -152,18 +152,9 @@
             <button type="reset" class="button secondary">Reset</button>
             <p id="staff-filter-count" role="status"></p>
           </form>
+          <!-- Saved schools moved into School settings (December 2026); this empty panel stays for older links. -->
           <section id="staff-opponents-panel" class="staff-panel" aria-labelledby="opponents-title" hidden>
             <h3 id="opponents-title" tabindex="-1">Saved schools</h3>
-            <p id="opponents-status" role="status" aria-live="polite"></p>
-            <section class="staff-section" aria-labelledby="opponents-title">
-              <p class="staff-hint">Add a school you play to find it when entering games.</p>
-              <form id="opponent-add-form" class="filters opponent-add-form">
-                <label>School name<input id="opponent-name" type="text" maxlength="100" autocomplete="off" required></label>
-                <label>Address (optional)<input id="opponent-address" type="text" maxlength="300" autocomplete="street-address"></label>
-                <button class="button primary" type="submit">Add a school</button>
-              </form>
-              <ul id="opponent-list" class="opponent-list"></ul>
-            </section>
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>
@@ -428,15 +419,16 @@
             <p id="settings-school" class="staff-subhead"></p>
             <!-- One section at a time; School settings always opens on Logo and colors. -->
             <div class="settings-tabs" role="tablist" aria-label="School settings sections">
-              <button id="settings-tab-branding" class="settings-tab" type="button" role="tab" aria-controls="settings-branding" aria-selected="true">Logo and colors</button>
+              <button id="settings-tab-branding" class="settings-tab" type="button" role="tab" aria-controls="settings-branding" aria-selected="true">Logo, colors and info</button>
               <button id="settings-tab-venues" class="settings-tab" type="button" role="tab" aria-controls="settings-venues" aria-selected="false" tabindex="-1">Venues</button>
+              <button id="settings-tab-opponents" class="settings-tab" type="button" role="tab" aria-controls="settings-opponents" aria-selected="false" tabindex="-1">Saved schools</button>
               <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
               <button id="settings-tab-stream" class="settings-tab" type="button" role="tab" aria-controls="settings-stream" aria-selected="false" tabindex="-1">Live Stream Link</button>
-              <button id="settings-tab-info" class="settings-tab" type="button" role="tab" aria-controls="settings-info" aria-selected="false" tabindex="-1">School info</button>
             </div>
             <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
-            <h4 class="visually-hidden">Logo and colors</h4>
-            <div class="branding-layout">
+            <h4 class="visually-hidden">Logo, colors and school info</h4>
+            <!-- Logo and colors: school staff only. Conference admins see just the School info part below. -->
+            <div id="branding-part" class="branding-layout">
               <form id="branding-form" class="branding-form">
                 <fieldset>
                   <legend>Logo</legend>
@@ -475,6 +467,24 @@
                   </ul>
                 </div>
               </div>
+            </div>
+            <!-- School info: the same section, under the logo and colors (merged December 2026). -->
+            <div id="settings-info" class="settings-info-part">
+              <h4 class="settings-part-title">School info</h4>
+              <p class="staff-hint">Shown on your school page's School info tab as soon as you save: a photo with a caption, your school's address, and the athletic director's name and contact details. Everything here is public. Leave a box empty to leave it off.</p>
+              <p id="info-status" class="venue-status" role="status" aria-live="polite"></p>
+              <form id="info-form" class="stream-form">
+                <label>School photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <img id="info-photo-preview" class="info-photo-preview" alt="Preview of the school photo" hidden>
+                <button id="info-photo-remove" class="button secondary" type="button" hidden>Remove photo</button>
+                <label>Photo caption <input name="caption" type="text" maxlength="200" placeholder="Home of the Mustangs since 1971" autocomplete="off"></label>
+                <label>Address <textarea name="address" rows="2" maxlength="200" placeholder="1 School Road&#10;Marlboro, NJ 07746" autocomplete="off"></textarea></label>
+                <label>School office phone <input name="school_phone" type="tel" maxlength="30" autocomplete="off"></label>
+                <label>Athletic director <input name="ad_name" type="text" maxlength="100" autocomplete="off"></label>
+                <label>Email <input name="ad_email" type="email" maxlength="120" autocomplete="off"></label>
+                <label>Phone <input name="ad_phone" type="tel" maxlength="30" autocomplete="off"></label>
+                <div class="actions"><button class="button primary" type="submit">Save school info</button></div>
+              </form>
             </div>
             </section>
             <section id="settings-venues" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-venues" hidden>
@@ -516,22 +526,16 @@
                 </div>
               </form>
             </section>
-            <section id="settings-info" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-info" hidden>
-              <h4 class="visually-hidden">School info</h4>
-              <p class="staff-hint">Shown on your school page's School info tab as soon as you save: a photo with a caption, your school's address, and the athletic director's name and contact details. Everything here is public. Leave a box empty to leave it off.</p>
-              <p id="info-status" class="venue-status" role="status" aria-live="polite"></p>
-              <form id="info-form" class="stream-form">
-                <label>School photo <input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
-                <img id="info-photo-preview" class="info-photo-preview" alt="Preview of the school photo" hidden>
-                <button id="info-photo-remove" class="button secondary" type="button" hidden>Remove photo</button>
-                <label>Photo caption <input name="caption" type="text" maxlength="200" placeholder="Home of the Mustangs since 1971" autocomplete="off"></label>
-                <label>Address <textarea name="address" rows="2" maxlength="200" placeholder="1 School Road&#10;Marlboro, NJ 07746" autocomplete="off"></textarea></label>
-                <label>School office phone <input name="school_phone" type="tel" maxlength="30" autocomplete="off"></label>
-                <label>Athletic director <input name="ad_name" type="text" maxlength="100" autocomplete="off"></label>
-                <label>Email <input name="ad_email" type="email" maxlength="120" autocomplete="off"></label>
-                <label>Phone <input name="ad_phone" type="tel" maxlength="30" autocomplete="off"></label>
-                <div class="actions"><button class="button primary" type="submit">Save school info</button></div>
+            <section id="settings-opponents" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-opponents" hidden>
+              <h4 class="visually-hidden">Saved schools</h4>
+              <p class="staff-hint">Schools you've added that aren't in the conference or NJSIAA lists. Rename one or fix its address here; deleting a school leaves its name on games already saved. To add a school, choose “Add as a new school” while entering a game, or add it below.</p>
+              <p id="opponents-status" class="venue-status" role="status" aria-live="polite"></p>
+              <form id="opponent-add-form" class="filters opponent-add-form">
+                <label>School name<input id="opponent-name" type="text" maxlength="100" autocomplete="off" required></label>
+                <label>Address (optional)<input id="opponent-address" type="text" maxlength="300" autocomplete="street-address"></label>
+                <button class="button primary" type="submit">Add a school</button>
               </form>
+              <ul id="opponent-list" class="opponent-list"></ul>
             </section>
           </section>
 <!-- Tournament draft editor and school-owned published-game transportation. -->

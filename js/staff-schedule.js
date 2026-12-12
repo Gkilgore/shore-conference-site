@@ -276,14 +276,15 @@ function startStaffSchedule(client, invite) {
   // Each tab has its own address (admin.html#teams), so the browser's Back and Forward buttons move
   // between tabs instead of leaving the dashboard, and a refresh reopens the same tab.
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
-  // "games" was the old Schedule table; its address now opens the Schedule tab.
-  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab, opponents: opponentsTab,
+  // "games" was the old Schedule table; its address now opens the Schedule tab. "opponents" was the Saved schools tab:
+  // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
+  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
     documents: documentsTab, committee: committeeTab, website: websiteTab, access: accessTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
   const addressName = () => {
-    const name = location.hash.slice(1);
+    const name = location.hash.slice(1) === 'opponents' ? 'settings' : location.hash.slice(1);
     return name in addressTabs ? name : location.hash ? null : 'schedule';
   };
   const currentTabName = () => Object.keys(addressTabs).find(name => addressTabs[name].getAttribute?.('aria-current'));
@@ -301,6 +302,10 @@ function startStaffSchedule(client, invite) {
     const name = addressName();
     const tab = name && addressTabs[name];
     if (!tab || tab.hidden || tab.disabled || name === currentTabName()) return;
+    if (location.hash === '#opponents' && canEdit) {
+      openOpponents();
+      return;
+    }
     tab.click();
   }
   page?.addEventListener('popstate', openFromAddress);
@@ -388,7 +393,8 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    opponentsTab.hidden = !canEdit;
+    // Saved schools has no tab of its own: it is a section of School settings (Alexa, December 12).
+    opponentsTab.hidden = true;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -543,7 +549,7 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    opponentsTab.hidden = !canEdit;
+    opponentsTab.hidden = true;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);
@@ -1257,8 +1263,9 @@ function startStaffSchedule(client, invite) {
     if (focus) coachesTitle.focus();
   }
 
-  // School settings tabs: Logo and colors, Venues, Social media, Live Stream Link, one section shown at a time.
-  const settingsSections = ['branding', 'venues', 'social', 'stream', 'info'];
+  // School settings tabs: Logo, colors and info (School info sits under the logo and colors), Venues, Saved schools,
+  // Social media, Live Stream Link, one section shown at a time.
+  const settingsSections = ['branding', 'venues', 'opponents', 'social', 'stream'];
   function showSettingsSection(name) {
     for (const section of settingsSections) {
       const tab = document.getElementById('settings-tab-' + section);
@@ -1282,20 +1289,23 @@ function startStaffSchedule(client, invite) {
     };
   }
 
-  function openSettings(focus = true) {
+  function openSettings(focus = true, section = null) {
     if (!selector.value) return;
     hidePanels();
     settingsPanel.hidden = false;
     settingsTab.setAttribute('aria-current', 'true');
-    // Conference admins manage only the social media and live stream links; logo, colors and venues stay with the school.
-    document.getElementById('settings-tab-branding').hidden = !canEdit;
+    // Conference admins manage only school info, social media and live stream links; logo, colors, venues and saved
+    // schools stay with the school. They still get the first section, showing just its School info part.
+    document.getElementById('branding-part').hidden = !canEdit;
     document.getElementById('settings-tab-venues').hidden = !canEdit;
-    // Always opens on the first section this account can use: Logo and colors, or Social media.
-    showSettingsSection(canEdit ? 'branding' : 'social');
+    document.getElementById('settings-tab-opponents').hidden = !canEdit;
+    // Opens on the first section unless asked for another.
+    showSettingsSection(section && canEdit ? section : 'branding');
     document.getElementById('settings-school').textContent = currentSchool()?.name ?? '';
     if (canEdit) {
       settings.load();
       venues.showSettings();
+      opponents.load();
     }
     social.load();
     liveStream.load();
@@ -1303,14 +1313,11 @@ function startStaffSchedule(client, invite) {
     if (focus) settingsTitle.focus();
   }
 
+  // Saved schools now lives in School settings; an older link or call opens that section there.
   function openOpponents(focus = true) {
     if (!canEdit || !selector.value) return;
-    hidePanels();
-    opponentsPanel.hidden = false;
-    opponentsTab.setAttribute('aria-current', 'true');
-    filterForm.hidden = true;
-    opponents.load();
-    if (focus) document.getElementById('opponents-title').focus();
+    openSettings(false, 'opponents');
+    if (focus) document.getElementById('settings-tab-opponents').focus();
   }
   opponentsTab.onclick = () => openOpponents();
 

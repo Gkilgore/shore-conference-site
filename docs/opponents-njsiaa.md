@@ -2,7 +2,7 @@
 
 An athletic director types an opponent's name in the game editor. Results appear in this order: Shore Conference, that school's saved schools, then NJSIAA schools. The school's own name is omitted. Selecting a Shore Conference school keeps its schedule identity for conference matching. Selecting another school saves its name with the game. For an away game, the selected school's address fills an empty Venue field.
 
-The last search option adds a school. The athletic director can enter its name and optional address, then save it to that school's private list. The **Saved schools** tab shows only that list and lets the athletic director rename or delete those schools. Deleting a saved school leaves the name on games already saved. A site admin using **View as** sees the selected school's list.
+The last search option adds a school. The athletic director can enter its name and optional address, then save it to that school's private list. **School settings → Saved schools** shows only that list and lets the athletic director rename or delete those schools (December 2026; it used to be its own dashboard tab). Deleting a saved school leaves the name on games already saved. A site admin using **View as** sees the selected school's list.
 
 The database's `opponent_directory` table holds three kinds of school: `conference`, `njsiaa`, and school-owned `custom`. Anonymous visitors and signed-in users can read the first two. Database access rules allow an AD to read only their school's saved rows, and the save, rename, and delete functions check the signed-in invitation. The old `school_opponents` table remains for history but the app does not use it.
 

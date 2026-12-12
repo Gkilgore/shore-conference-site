@@ -164,3 +164,9 @@ ADs enter a season's games in one sitting after the scheduling meeting. The game
 ## December 7: Team and Level filters on Schedule (Alexa)
 
 Season is gone from the Schedule filters (My Teams already groups by season). **Team** lists each sport for boys or girls ("Girls Basketball", "Boys Soccer"), grouped by season and alphabetical within it. **Level** narrows to Varsity, JV or Freshman, offering only the levels the picked team has.
+
+## December 12: Fewer School settings tabs (Alexa)
+
+- **Saved schools** is no longer its own dashboard tab. ADs add a school while entering a game, and rename, fix the address of, or delete a saved school in **School settings → Saved schools**. The old `admin.html#opponents` address opens that section.
+- **Logo and colors** and **School info** are one School settings section, **Logo, colors and info**: the logo and colors first, then the framed School info form. Conference admins, who can't change a school's logo or colors, see just its School info part.
+- School settings now has five sections: Logo, colors and info; Venues; Saved schools; Social media; Live Stream Link.
