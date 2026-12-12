@@ -67,7 +67,8 @@ Each school keeps a venue list under **School settings**. In the game editor, Ve
 `supabase/migrations/20261113021729_school_venues.sql` was applied to ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`, production) on November 12, 2026:
 
 
-- **Who can read and change lists:** anyone can read every school's list (venue names are already public on the calendars). Only the school's AD and site admins can change it.
+- **Who can read and change lists:** anyone can read every school's list (venue names are already public on the calendars). The school's AD, the conference office and site admins can change it. The office was added on December 12, 2026 (`20261212192324_admin_list_cleanup`).
+- **Every school at once:** the conference office and site admins have a **Venues** tab in the staff sidebar (`admin.html#venues`). It lists every school's venues by school, with a search box, and the same Save and Delete as School settings.
 - **What games store:** games still store the venue name as text, so renaming or deleting a venue doesn't change saved games.
 - **Venue management is enabled:** refresh the AD dashboard and open School settings, then Venues. ADs can add a name and optional address, edit either field and choose Save, or choose Delete and confirm. Eight initial venue entries were installed for the three pilot schools. The earlier claim that production was untouched was incorrect; ShoreConfNJSite backs the live site.
 - **Verification:** `supabase/tests/school-venues.sql` returned PASS for own-school add/edit/delete, duplicate-name rejection, rejection of other-school insert/edit/delete/reassignment, read-only conference-office access, and public reading without anonymous writing. The test rolled back; a separate check confirmed no test accounts or venue fixtures remained. Database access rules are enabled. The authenticated browser journey has not been exercised with a real AD login.
