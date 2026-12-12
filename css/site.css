@@ -316,8 +316,11 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 /* School info: a large photo with its caption bar, then big fact cells, all in one steel-lined frame. */
 .school-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); border: var(--frame); }
 .school-info[hidden] { display: none; }
-/* The school's big logo (or photo) at the top of the Teams tab, with the teams below it. */
-.school-hero-card + .school-sports { margin-top: clamp(1.25rem, 3vw, 2rem); }
+/* The school's big logo (or photo) at the top of the Teams tab, with the teams below it. It is half the height of
+   the School info banner, so the team list starts on the first screen and visitors can see there is more below. */
+.school-hero-card + .school-sports { margin-top: clamp(1rem, 2.5vw, 1.5rem); }
+.school-hero-card .info-hero-stage img, .school-hero-card .info-hero-stage.is-logo { aspect-ratio: 42 / 9; min-height: 7rem; max-height: 15rem; }
+.school-hero-card .info-hero figcaption { padding: 0.6rem 1rem; font-size: clamp(0.95rem, 2vw, 1.1rem); }
 .info-hero { margin: 0; background: white; }
 .info-hero-stage { background: var(--school-color); }
 .info-hero-stage img { display: block; width: 100%; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; object-fit: cover; }
