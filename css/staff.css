@@ -206,6 +206,8 @@
   min-width: 0;
   padding: 0.65rem 0.7rem;
 }
+/* Home games carry a pale wash of the school color; postponed yellow and hover still win. */
+.schedule-agenda-game.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
 .schedule-agenda-game.staff-game-postponed { background: var(--yellow); }
 .schedule-agenda-game.staff-game-canceled .schedule-agenda-matchup > strong,
 .schedule-agenda-game.staff-game-canceled .schedule-agenda-matchup > span:not(.home-away-badge):not(.staff-tag) {
