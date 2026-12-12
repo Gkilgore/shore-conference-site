@@ -40,12 +40,15 @@ function schoolTeamDivision(school, sport, year) {
     const result = teamDivision({ school: school.school_id, sport: sport.sport, gender: sport.gender, level: 'Varsity', date: year + '-09-01' });
     if (result.state !== 'assigned') return null;
     const key = typeof divisionListKey === 'function' ? divisionListKey(result.list) : '';
-    return { name: result.division,
+    return { name: result.division, key,
       href: key ? 'divisions.html?team=' + encodeURIComponent(key) + '&division=' + encodeURIComponent(result.division) : 'divisions.html' };
   } catch {
     return null;
   }
 }
+
+// The division pop-up on a school page, made the first time a Division line is clicked (js/division-dialog.js).
+let schoolDivisionDialog = null;
 
 function renderSchoolSports(directory, teams, school, year, sample) {
   const groups = [];
@@ -89,6 +92,16 @@ function renderSchoolSports(directory, teams, school, year, sample) {
         const label = document.createElement('span');
         label.textContent = 'Division';
         tag.append(label, division.name);
+        // Opens the sport's divisions in a pop-up over the Teams tab, so closing it leaves the visitor here. The link
+        // still goes to the Divisions page for a new tab (Ctrl or middle click) or if the pop-up can't open.
+        if (division.key && typeof startDivisionDialog === 'function') {
+          tag.setAttribute('aria-haspopup', 'dialog');
+          tag.addEventListener('click', event => {
+            if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            schoolDivisionDialog ??= startDivisionDialog();
+            if (schoolDivisionDialog.openByKey(division.key, division.name, tag)) event.preventDefault();
+          });
+        }
         row.append(tag);
       }
       list.append(row);
