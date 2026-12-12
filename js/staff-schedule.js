@@ -396,7 +396,8 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    opponentsTab.hidden = !canEdit;
+    // Saved schools are one shared list; only site admins see its master list (ADs save from the game editor).
+    opponentsTab.hidden = !isSiteAdmin;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -555,7 +556,8 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    opponentsTab.hidden = !canEdit;
+    // Saved schools are one shared list; only site admins see its master list (ADs save from the game editor).
+    opponentsTab.hidden = !isSiteAdmin;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);

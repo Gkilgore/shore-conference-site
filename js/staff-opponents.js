@@ -1,17 +1,19 @@
-// Loads searchable opponents and manages each school's private saved schools.
+// Loads searchable opponents, saves new schools to the shared list, and runs the site admins' master list of saved
+// schools: rename, merge duplicates and remove. Those edits affect new picks only; games keep what they saved.
 function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
   const status = document.getElementById('opponents-status');
-  const addForm = document.getElementById('opponent-add-form');
   const list = document.getElementById('opponent-list');
   const deleteDialog = document.getElementById('delete-opponent-dialog');
   const deleteSummary = document.getElementById('delete-opponent-summary');
   const deleteConfirm = document.getElementById('delete-opponent-confirm');
   let directory = [], state = 'loading', request = 0, active = true, deleting = null;
   const entry = slug => directory.find(item => item.slug === slug) ?? null;
-  const entries = () => directory.filter(item => item.source === 'custom'
-    && item.added_by_school === currentSchool()?.slug).sort((a, b) => a.name.localeCompare(b.name));
+  // Every listed saved school, from every AD. Removed and merged ones stay out of the list and of search.
+  const entries = () => directory.filter(item => item.source === 'custom' && !item.hidden_at)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const schoolName = slug => directory.find(item => item.slug === slug && item.source === 'conference')?.name ?? slug;
   const errorText = (error, fallback) => error?.code === '42501'
-    ? 'You do not have access to change this school.'
+    ? 'Only site admins can change saved schools.'
     : error?.code === '23505' ? 'That school is already saved.'
     : error?.code === '22023' ? error.message : fallback;
 
@@ -24,31 +26,28 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
       const name = document.createElement('strong');
       name.textContent = item.name;
       label.append(name);
-      if (item.address) {
-        const address = document.createElement('small');
-        address.textContent = item.address;
-        label.append(address);
-      }
-      const rename = document.createElement('button');
-      rename.type = 'button';
-      rename.className = 'button secondary';
-      rename.textContent = 'Rename';
-      rename.setAttribute('aria-label', 'Rename ' + item.name);
-      rename.onclick = () => editRow(row, item);
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'button secondary';
-      remove.textContent = 'Delete';
-      remove.setAttribute('aria-label', 'Delete ' + item.name);
-      remove.onclick = () => {
-        deleting = item;
-        deleteSummary.textContent = 'Delete ' + item.name + '? Games already saved keep the school’s name.';
-        deleteDialog.showModal();
+      const details = document.createElement('small');
+      details.textContent = [item.address, item.added_by_school ? 'Added by ' + schoolName(item.added_by_school) : '']
+        .filter(Boolean).join(' · ');
+      if (details.textContent) label.append(details);
+      const button = (text, action) => {
+        const node = document.createElement('button');
+        node.type = 'button';
+        node.className = 'button secondary';
+        node.textContent = text;
+        node.setAttribute('aria-label', text + ' ' + item.name);
+        node.onclick = action;
+        return node;
       };
-      row.append(label, rename, remove);
+      row.append(label, button('Edit', () => editRow(row, item)), button('Merge', () => mergeRow(row, item)),
+        button('Remove', () => {
+          deleting = item;
+          deleteSummary.textContent = 'Remove ' + item.name + ' from the list? Games already saved keep its name.';
+          deleteDialog.showModal();
+        }));
       return row;
     }) : [Object.assign(document.createElement('li'), {
-      className: 'staff-empty', textContent: 'Schools you add while entering games show up here.',
+      className: 'staff-empty', textContent: 'Schools ADs save while entering games show up here.',
     })]));
     onChanged();
   }
@@ -95,13 +94,59 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
     name.focus();
   }
 
+  // Merge a duplicate into the school to keep: any listed school, picked by name.
+  function mergeRow(row, item) {
+    const form = document.createElement('form');
+    form.className = 'filters opponent-rename-form';
+    const keep = document.createElement('input');
+    keep.required = true;
+    keep.setAttribute('aria-label', 'Keep this school instead of ' + item.name);
+    keep.placeholder = 'School to keep';
+    const options = document.createElement('datalist');
+    options.id = 'merge-' + item.slug;
+    keep.setAttribute('list', options.id);
+    const others = directory.filter(other => other.slug !== item.slug && !other.hidden_at);
+    options.replaceChildren(...others.map(other => Object.assign(document.createElement('option'), { value: other.name })));
+    const save = document.createElement('button');
+    save.type = 'submit';
+    save.className = 'button primary';
+    save.textContent = 'Merge';
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'button secondary';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = render;
+    form.append(keep, options, save, cancel);
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const typed = keep.value.trim().toLocaleLowerCase();
+      const order = { conference: 0, njsiaa: 1, custom: 2 };
+      const target = others.filter(other => other.name.toLocaleLowerCase() === typed)
+        .sort((a, b) => (order[a.source] ?? 3) - (order[b.source] ?? 3))[0];
+      if (!target) { status.textContent = 'Pick the school to keep from the list.'; return; }
+      save.disabled = true;
+      const { error } = await client.rpc('merge_custom_opponent', { p_slug: item.slug, p_into: target.slug });
+      if (!active) return;
+      if (error) {
+        status.textContent = errorText(error, 'The schools could not be merged. Try again.');
+        save.disabled = false;
+      } else {
+        await loadDirectory(true);
+        render();
+        status.textContent = item.name + ' was merged into ' + target.name + '. Saved games keep their names.';
+      }
+    };
+    row.replaceChildren(form);
+    keep.focus();
+  }
+
   async function loadDirectory(force = false) {
     if (state === 'ready' && !force) return true;
     const current = ++request;
     state = 'loading';
     try {
       const { data, error } = await client.from('opponent_directory')
-        .select('slug,name,address,source,added_by_school').order('name');
+        .select('slug,name,address,source,added_by_school,hidden_at').order('name');
       if (!active || current !== request) return false;
       if (error) throw error;
       directory = data ?? [];
@@ -155,12 +200,6 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
     }
   }
 
-  addForm.onsubmit = async event => {
-    event.preventDefault();
-    const saved = await saveSchool(document.getElementById('opponent-name').value,
-      document.getElementById('opponent-address').value);
-    if (saved) addForm.reset();
-  };
   deleteConfirm.onclick = async () => {
     if (!deleting) return;
     deleteConfirm.disabled = true;
@@ -169,14 +208,14 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
     deleteConfirm.disabled = false;
     if (!active) return;
     if (error) {
-      status.textContent = errorText(error, 'The school could not be deleted. Try again.');
+      status.textContent = errorText(error, 'The school could not be removed. Try again.');
       return;
     }
     deleting = null;
     deleteDialog.close();
     await loadDirectory(true);
     render();
-    status.textContent = item.name + ' was deleted. Saved games keep its name.';
+    status.textContent = item.name + ' was removed. Saved games keep its name.';
   };
 
   return {
@@ -185,14 +224,13 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
       request++;
       directory = [];
       state = 'loading';
-      addForm.reset();
       list.replaceChildren();
       status.textContent = '';
     },
     stop() {
       active = false;
       request++;
-      addForm.onsubmit = deleteConfirm.onclick = null;
+      deleteConfirm.onclick = null;
       list.replaceChildren();
     },
   };

@@ -19,7 +19,7 @@ function element() {
 function setup() {
   const ids = ['game-opponent-search','game-opponent-results','game-opponent-add',
     'game-opponent-new-name','game-opponent-new-address','game-opponent-add-save',
-    'game-opponent-add-cancel','game-opponent-status'];
+    'game-opponent-add-cancel','game-opponent-add-once','game-opponent-status'];
   const nodes = new Map(ids.map(id => [id, element()]));
   nodes.get('game-opponent-results').hidden = true;
   nodes.get('game-opponent-add').hidden = true;
@@ -80,4 +80,18 @@ test('last option opens inline add and selects the saved school', async () => {
   input.onkeydown({key:'Escape', preventDefault() { kept = true; }});
   assert.equal(input.attrs['aria-expanded'], 'false');
   assert.equal(kept, true);
+});
+
+test('This game only uses the typed name without saving it', () => {
+  const {nodes,picker,selected} = setup();
+  const input = nodes.get('game-opponent-search');
+  input.value = 'Visiting Prep';
+  input.oninput();
+  nodes.get('game-opponent-results').children.at(-1).onclick();
+  nodes.get('game-opponent-add-once').onclick();
+  assert.equal(picker.selected().name, 'Visiting Prep');
+  assert.equal(picker.selected().slug, null);
+  const choice = selected.at(-1);
+  assert.equal(choice.source, 'once');
+  assert.equal(nodes.get('game-opponent-add').hidden, true);
 });

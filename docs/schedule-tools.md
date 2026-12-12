@@ -6,7 +6,7 @@
 
 ## Saved schools
 
-The game editor searches Shore Conference schools, the current school's private saved schools, and NJSIAA schools. ADs can add a school while entering a game, or add, rename, and delete it in **Saved schools**. Another school's AD cannot see that saved school. Games already saved keep its name after deletion. See [opponent search and saved schools](opponents-njsiaa.md).
+The game editor searches Shore Conference schools, the saved schools every AD shares, and NJSIAA schools. An AD adding a school while entering a game chooses **Save for all ADs** or **This game only**. Site admins keep the master list tidy in **Saved schools** (edit, merge duplicates, remove); games already saved keep their names. See [opponent search and saved schools](opponents-njsiaa.md).
 
 Schools outside the conference can use the platform after a site admin assigns their first AD from the directory in **Staff access**. Only schools with an AD invitation can match games. Nonconference matches stay on the participating schools' schedules; only matched member-school games appear on the conference calendar.
 

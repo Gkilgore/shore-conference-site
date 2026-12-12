@@ -10,6 +10,7 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
   const newAddress = parts?.newAddress ?? get('game-opponent-new-address');
   const addButton = parts?.addButton ?? get('game-opponent-add-save');
   const cancelButton = parts?.cancel ?? get('game-opponent-add-cancel');
+  const onceButton = parts?.once ?? get('game-opponent-add-once');
   const status = parts?.status ?? get('game-opponent-status');
   let chosen = null, options = [], index = -1;
 
@@ -125,6 +126,12 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
     addButton.disabled = false;
     if (saved) set(saved);
     else status.textContent = 'Check the school name and try again.';
+  };
+  // A school the AD doesn't want saved: its name goes on this game only, as one-off names always have.
+  if (onceButton) onceButton.onclick = () => {
+    const name = newName.value.trim().replace(/\s+/g, ' ');
+    if (!name) { status.textContent = 'Enter a school name.'; return; }
+    set({ slug: null, name, address: newAddress.value.trim() || null, source: 'once' });
   };
   cancelButton.onclick = () => {
     inline.hidden = true;

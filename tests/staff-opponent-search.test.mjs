@@ -16,18 +16,19 @@ const schools = [
   { slug: 'eastview-a', name: 'Eastview School', source: 'custom', added_by_school: 'marlboro' },
   { slug: 'eastview-b', name: 'Eastview School', source: 'custom', added_by_school: 'colts-neck' },
   { slug: 'north-eastview', name: 'North Eastview High School', source: 'njsiaa', address: 'Newark, NJ' },
+  { slug: 'westview-old', name: 'Westview School', source: 'custom', added_by_school: 'colts-neck', hidden_at: '2026-12-11' },
 ];
 
-test('search groups matching words and keeps only this school’s saved schools', () => {
+test('search groups matching words and shows every AD’s saved schools except removed ones', () => {
   const results = search(schools, 'view', 'marlboro');
-  assert.deepEqual(Array.from(results, group => group.title), ['Your saved schools', 'NJSIAA schools']);
-  assert.deepEqual(Array.from(results[0].items, item => item.slug), ['eastview-a']);
+  assert.deepEqual(Array.from(results, group => group.title), ['Saved schools', 'NJSIAA schools']);
+  assert.deepEqual(Array.from(results[0].items, item => item.slug), ['eastview-a', 'eastview-b']);
   assert.deepEqual(Array.from(results[1].items, item => item.slug), ['north-eastview']);
 });
 
 test('search excludes own school and orders conference, saved, NJSIAA', () => {
   const results = search(schools, '', 'marlboro');
-  assert.deepEqual(Array.from(results, group => group.title), ['Shore Conference', 'Your saved schools', 'NJSIAA schools']);
+  assert.deepEqual(Array.from(results, group => group.title), ['Shore Conference', 'Saved schools', 'NJSIAA schools']);
   assert.deepEqual(Array.from(results[0].items, item => item.slug), ['colts-neck', 'shore-regional']);
 });
 
