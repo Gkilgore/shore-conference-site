@@ -472,9 +472,11 @@ function startStaffSchedule(client, invite) {
       game ? gameName(game) : 'New game',
       game ? weekdayFormat.format(new Date(game.game_date + 'T12:00')) : '',
       !game ? '' : state === 'Draft' ? 'Not posted' : state === 'Changed' ? 'Has a change that isn’t posted' : 'Posted',
+      game?.divisional ? 'Divisional' : '',
     ].filter(Boolean).join(' · ');
     dirty = false;
-    document.getElementById('delete-game').hidden = !game;
+    // Divisional games come from the conference schedule: ADs change any detail but can't delete them.
+    document.getElementById('delete-game').hidden = !game || (game.divisional && !isSiteAdmin);
     // Adding games one after another (a season's schedule from the scheduling meeting): only for new games.
     saveAnother.hidden = Boolean(game);
     if (game) {
@@ -517,7 +519,9 @@ function startStaffSchedule(client, invite) {
   function syncStatusHint() {
     document.getElementById('status-hint').textContent = fields.status.value === 'Postponed'
       ? 'Postponed: leave the original date for now. When the new date is set, change Date and switch Status back to Scheduled.'
-      : fields.status.value === 'Canceled' ? 'Canceled: families see this game marked Canceled. To remove a game entered by mistake, use Delete game.' : '';
+      : fields.status.value === 'Canceled' ? (activeGame?.divisional
+        ? 'Canceled: families see this game marked Canceled. Divisional games stay on the schedule; only the conference office can remove one.'
+        : 'Canceled: families see this game marked Canceled. To remove a game entered by mistake, use Delete game.') : '';
   }
 
   function setHeading() {
@@ -600,12 +604,15 @@ function startStaffSchedule(client, invite) {
     const school = selector.value;
     builderInbox.reset();
     status.textContent = 'Loading schedule…';
-    // Each game's extra teams (multi-team events) come along; until that table exists, games load without them.
-    const query = extras => client.from('games')
-      .select('*,teams(sport,gender,level,season)' + (canEdit ? ',transportation(*)' : '') + (extras ? ',game_opponents(*)' : ''))
+    // Each game's extra teams (multi-team events) and Divisional mark come along; until the database has them,
+    // games load without them.
+    const query = (extras, divisional) => client.from('games')
+      .select('*,teams(sport,gender,level,season)' + (canEdit ? ',transportation(*)' : '') + (extras ? ',game_opponents(*)' : '') +
+        (divisional ? ',divisional' : ''))
       .eq('school_id', school).order('game_date').order('start_time').order('id');
-    let { data, error } = await query(true);
-    if (error && /game_opponents/.test(error.message ?? '')) ({ data, error } = await query(false));
+    let { data, error } = await query(true, true);
+    if (error && /divisional/.test(error.message ?? '')) ({ data, error } = await query(true, false));
+    if (error && /game_opponents/.test(error.message ?? '')) ({ data, error } = await query(false, false));
     if (stopped || request !== loadNumber) return;
     if (error) {
       list.replaceChildren();
@@ -794,7 +801,10 @@ function startStaffSchedule(client, invite) {
     }));
     if (!calendar) {
       showDetails = createGameDetails(calendarTarget, { schoolColors: true,
-        onEdit: event => openEditor(event.extendedProps.game), canEdit: () => canEdit });
+        onEdit: event => openEditor(event.extendedProps.game), canEdit: () => canEdit,
+        // School schedules are read-only for the conference office, except removing a divisional game.
+        onDelete: event => confirmDelete(event.extendedProps.game),
+        canDelete: event => !canEdit && Boolean(event.extendedProps.game?.divisional) });
       calendar = new FullCalendar.Calendar(calendarTarget, {
         // Month on desktops; phones and small tablets open on the list (from today on), as on the public calendar.
         initialView: preferredCalendarView(),
@@ -955,6 +965,7 @@ function startStaffSchedule(client, invite) {
         } else opponent.textContent = (game.home_away === 'Home' ? 'vs. ' : 'at ') + matchupOpponents(game, firstName, schoolNameOf);
         headline.append(team, badge, opponent);
         if (isScrimmage(game)) headline.append(createScrimmageTag());
+        if (game.divisional) headline.append(' ', createDivisionalTag());
         const pending = unpublished.get(game.id);
         if (pending) {
           const tag = document.createElement('span');
@@ -1594,16 +1605,21 @@ function startStaffSchedule(client, invite) {
   const deleteDialog = document.getElementById('delete-game-dialog');
   const deleteStatus = document.getElementById('delete-game-status');
   const deleteConfirm = document.getElementById('delete-game-confirm');
-  document.getElementById('delete-game').onclick = () => {
-    if (!activeGame || !canEdit) return;
-    document.getElementById('delete-game-summary').textContent = gameTitle(activeGame) + ' · ' +
-      dateFormat.format(new Date(activeGame.game_date + 'T12:00'));
+  let deleteTarget = null;
+  function confirmDelete(game) {
+    if (!game) return;
+    deleteTarget = game;
+    document.getElementById('delete-game-summary').textContent = gameTitle(game) + ' · ' +
+      dateFormat.format(new Date(game.game_date + 'T12:00')) + (game.divisional ? ' · Divisional' : '');
     deleteStatus.textContent = '';
     deleteConfirm.disabled = false;
     deleteDialog.showModal();
+  }
+  document.getElementById('delete-game').onclick = () => {
+    if (activeGame && canEdit) confirmDelete(activeGame);
   };
   deleteConfirm.onclick = async () => {
-    const game = activeGame;
+    const game = deleteTarget;
     if (!game) return;
     deleteConfirm.disabled = true;
     deleteStatus.textContent = 'Deleting game…';
@@ -1613,10 +1629,18 @@ function startStaffSchedule(client, invite) {
     if (error) {
       deleteStatus.textContent = error.code === '40001'
         ? 'Someone else changed this game. Close this and open the game again.'
-        : 'The game wasn’t deleted. Try again.';
+        : /^Divisional games/.test(error.message ?? '') ? error.message
+          : 'The game wasn’t deleted. Try again.';
       return;
     }
     deleteDialog.close();
+    deleteTarget = null;
+    // The office's delete removes the public copy in the database; it can't post school schedules.
+    if (!canEdit) {
+      feedback('Game deleted. It’s off the public schedule.');
+      await loadGames(game.game_date);
+      return;
+    }
     edit(null);
     leaveEditor();
     feedback('Game deleted. Taking it off the public schedule…');

@@ -63,3 +63,49 @@ test('List day headings read weekday first, with the day as an ordinal', () => {
   assert.equal(heading(2027, 0, 13), 'Wednesday, January 13th, 2027');
 });
 
+
+test('divisional games get a tag in the pop-up, and only staff pages that allow it show Delete', () => {
+  const slots = new Map();
+  const element = name => {
+    if (!slots.has(name)) slots.set(name, {
+      textContent: '', hidden: false, children: [], setAttribute() {},
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+    });
+    return slots.get(name);
+  };
+  const dialog = element('dialog');
+  dialog.querySelector = element;
+  dialog.showModal = () => {};
+  dialog.close = () => {};
+  const screen = vm.createContext({
+    matchMedia: () => ({ matches: false }),
+    document: { createElement: tag => tag === 'dialog' ? dialog : element(tag + '-' + slots.size) },
+  });
+  vm.runInContext(readFileSync(new URL('../js/calendar.js', import.meta.url), 'utf8'), screen);
+  const divisional = { title: 'vs. Marlboro', extendedProps: { gender: 'Boys', level: 'Varsity', sport: 'Soccer', status: 'Scheduled',
+    game: { divisional: true } } };
+  const regular = { title: 'vs. Marlboro', extendedProps: { gender: 'Boys', level: 'Varsity', sport: 'Soccer', status: 'Scheduled' } };
+
+  // Public pages: tag, never a Delete button.
+  const show = screen.createGameDetails({ after() {} });
+  show(divisional);
+  const tags = () => element('.game-card-team').children.filter(child => child.className === 'divisional-tag');
+  assert.equal(tags().length, 1);
+  assert.equal(tags()[0].textContent, 'Divisional');
+  assert.equal(element('[data-delete]').hidden, true);
+  element('.game-card-team').children = []; // a real page clears these when the pop-up sets the team line's text
+  show(regular);
+  assert.equal(tags().length, 0);
+
+  // Staff page for the conference office: Delete appears only where it allows it, and hands over the game.
+  let removed = null;
+  const office = screen.createGameDetails({ after() {} }, { onDelete: event => { removed = event; },
+    canDelete: event => Boolean(event.extendedProps.game?.divisional) });
+  office(regular);
+  assert.equal(element('[data-delete]').hidden, true);
+  office(divisional);
+  assert.equal(element('[data-delete]').hidden, false);
+  element('[data-delete]').onclick();
+  assert.equal(removed, divisional);
+});

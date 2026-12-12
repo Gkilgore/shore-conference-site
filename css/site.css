@@ -498,6 +498,22 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   white-space: nowrap;
 }
 .fc-daygrid .scrimmage-tag { padding: 0 0.3rem; font-size: 0.6rem; border-color: var(--ink); }
+/* Divisional: a game posted from the conference's divisional schedule. Same tag with a solid frame, in lists and the
+   game pop-up only (month squares stay uncluttered). */
+.divisional-tag {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid currentColor;
+  background: white;
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
 /* The other teams at an away meet, on their own small line under the host. */
 .game-with { display: block; margin-top: 0.1rem; font-size: 0.82em; font-weight: 500; color: inherit; opacity: 0.85; }
 .fc-daygrid .is-scrimmage-square { outline: 2px dashed currentColor; outline-offset: -4px; }

@@ -130,7 +130,9 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
         for (const item of keys) emitted.add(item);
         // A scrimmage on either side is shown as a scrimmage (game_link_status asks the schools to agree).
         const gameType = [home.game_type, away.game_type].includes('Scrimmage') ? 'Scrimmage' : 'Game';
-        return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), game_type: gameType,
+        // Divisional when either school's posted entry came from the conference schedule.
+        const divisional = Boolean(home.divisional || away.divisional);
+        return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), game_type: gameType, divisional,
           feed_id: [home.id, away.id].sort().join('-'),
           revision: home.revision + away.revision,
           updated_at: home.updated_at > away.updated_at ? home.updated_at : away.updated_at }];
@@ -200,6 +202,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       event.listed_by = { school: game.listed_by, name: directory.get(game.listed_by)?.name ?? '' };
     }
     if (isConference && game.matched) event.matched = true;
+    // Posted from the conference's divisional schedule. Shown as a tag; the title stays the same.
+    if (game.divisional) event.divisional = true;
     if (!isConference) {
       const bus = Array.isArray(game.transportation) ? game.transportation[0] : game.transportation;
       if (bus) {
@@ -270,6 +274,7 @@ export function buildCalendar(schedule) {
   for (const game of schedule.events.filter(event => !event.moved_to)) {
     const description = [game.notes];
     if (game.listed_by) description.push('Listed by ' + game.listed_by.name + '.');
+    if (game.divisional) description.push('Divisional game.');
     if (game.moved_from) description.push('Originally ' + game.moved_from.text + '.');
     if (schedule.scope === 'school' && game.transportation) {
       const bus = game.transportation;
