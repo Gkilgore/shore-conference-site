@@ -172,3 +172,18 @@ test('a posted-season link opens that season\'s month and leaves the filters alo
   assert.equal(calendar.date, '2027-03-01');
   assert.equal(calendar.refreshes, 1);
 });
+
+test('every member school has its own face-off initials, and others are built from the name', () => {
+  const context = vm.createContext({ document: { querySelectorAll: () => [], getElementById: () => null } });
+  vm.runInContext(source('data/school-directory.js') + ';globalThis.shoreSchools = shoreSchools; globalThis.shoreSchoolInitials = shoreSchoolInitials;', context);
+  vm.runInContext(source('js/site.js'), context);
+  const slugs = Object.keys(context.shoreSchools);
+  const initials = slugs.map(slug => context.schoolInitials(slug, context.shoreSchools[slug].name));
+  assert.equal(initials.filter(Boolean).length, slugs.length);
+  assert.equal(new Set(initials).size, slugs.length, 'no two schools share initials');
+  assert.ok(initials.every(text => /^[A-Z]{2,4}$/.test(text)));
+  assert.equal(context.schoolInitials('shore-regional', 'Shore Regional'), 'SR');
+  assert.equal(context.schoolInitials('', 'Freehold Township High School'), 'FT');
+  assert.equal(context.schoolInitials(undefined, 'Lawrenceville'), 'LAW');
+  assert.equal(context.schoolInitials(undefined, ''), '');
+});

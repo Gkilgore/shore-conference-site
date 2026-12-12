@@ -38,6 +38,16 @@ function createHomeAwayBadge(homeAway) {
   return badge;
 }
 
+// A school's initials for the conference face-off block: the saved list (data/school-directory.js) first, then
+// built from the name for a school outside it ("Freehold Township" → "FT", "Lakewood" → "LAK").
+function schoolInitials(slug, name) {
+  const saved = typeof shoreSchoolInitials !== 'undefined' ? shoreSchoolInitials[slug] : '';
+  if (saved) return saved;
+  const words = String(name ?? '').replace(/\b(High School|HS)\b/gi, '').split(/[\s-]+/).filter(word => /^\p{L}/u.test(word));
+  if (!words.length) return '';
+  return (words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 4).map(word => word[0]).join('')).toUpperCase();
+}
+
 // Picks black or white text so it stays readable on a school's chosen color.
 function readableInk(hex) {
   const value = parseInt(hex.slice(1), 16);
