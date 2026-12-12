@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const { choices, lists, apply, key } = vm.runInNewContext([
+const { choices, defaults, lists, apply, key } = vm.runInNewContext([
   'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js', 'js/builder-divisions.js',
-].map(read).join('\n') + '\n({choices:builderDivisionChoices,lists:shoreConferenceResources.divisionLists,apply:applyDivisionEdits,key:divisionListKey})');
+].map(read).join('\n') + '\n({choices:builderDivisionChoices,defaults:builderTeamDefaults,lists:shoreConferenceResources.divisionLists,apply:applyDivisionEdits,key:divisionListKey})');
 const selection = { sport: 'Tennis', gender: 'Girls', season: 'Fall', year: 2027, level: 'Varsity' };
 
 test('girls tennis offers its recorded divisions and identifies the saved edition', () => {
@@ -23,6 +23,31 @@ test('the selected year never silently borrows names from a future edition', () 
   const future = { ...old, year:2028,divisions:{'New Division':[]} };
   assert.deepEqual(Array.from(choices([old, future], selection).names), ['A North']);
   assert.deepEqual(Array.from(choices([old, future], { ...selection,year:2028 }).names), ['New Division']);
+});
+
+const footballDivisions = ['A North', 'B North', 'C North', 'D North', 'A South', 'B South', 'C South'];
+
+test('choosing football moves the form to its boys fall list and offers only football divisions', () => {
+  const start = { sport: 'Football', gender: 'Girls', season: 'Fall' };
+  const next = defaults(lists, start);
+  assert.deepEqual({ ...next }, { gender: 'Boys', season: 'Fall' });
+  assert.deepEqual(Array.from(choices(lists, { ...start, ...next, year: 2027, level: 'Varsity' }).names), footballDivisions);
+});
+
+test('a sport keeps a gender and season that already have a saved list', () => {
+  assert.deepEqual({ ...defaults(lists, { sport: 'Baseball', gender: 'Girls', season: 'Fall' }) }, { gender: 'Boys', season: 'Spring' });
+  assert.deepEqual({ ...defaults(lists, { sport: 'Soccer', gender: 'Girls', season: 'Fall' }) }, { gender: 'Girls', season: 'Fall' });
+  assert.deepEqual({ ...defaults(lists, { sport: 'Tennis', gender: 'Boys', season: 'Fall' }) }, { gender: 'Boys', season: 'Spring' });
+  assert.deepEqual({ ...defaults(lists, { sport: 'Bowling', gender: 'Girls', season: 'Winter' }) }, { gender: 'Girls', season: 'Winter' });
+});
+
+test('a sport with saved lists never borrows other sports\' division names', () => {
+  const girls = choices(lists, { sport: 'Football', gender: 'Girls', season: 'Fall', year: 2027, level: 'Varsity' });
+  assert.deepEqual(Array.from(girls.names), footballDivisions);
+  assert.match(girls.note, /Boys Fall 2026 Football list/);
+  const early = choices(lists, { sport: 'Football', gender: 'Boys', season: 'Fall', year: 2024, level: 'Varsity' });
+  assert.deepEqual(Array.from(early.names), footballDivisions);
+  assert.deepEqual(Array.from(choices(lists, { ...selection, sport: '' }).names), []);
 });
 
 test('missing lists and lower levels identify the limits of their name choices', () => {

@@ -198,6 +198,13 @@
   }
 
   function setupChanged(event) {
+    if (['sport', 'gender'].includes(event.target.name)) {
+      const fields = setupForm.elements;
+      const next = builderTeamDefaults(shoreConferenceResources.divisionLists,
+        { sport: fields.sport.value, gender: fields.gender.value, season: fields.season.value });
+      if (event.target.name === 'sport') fields.gender.value = next.gender;
+      if (fields.gender.value === next.gender && fields.season.value !== next.season) { fields.season.value = next.season; refreshDates(); }
+    }
     if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) refreshDivisions();
     setupDirty = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
