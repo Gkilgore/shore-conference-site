@@ -16,7 +16,7 @@ function element() {
 
 function setup() {
   const ids = ['opponents-status', 'opponent-list', 'delete-opponent-dialog', 'delete-opponent-summary',
-    'delete-opponent-confirm'];
+    'delete-opponent-confirm', 'own-opponent-list', 'own-opponents-status'];
   const nodes = new Map(ids.map(id => [id, element()]));
   let school = { slug: 'marlboro', name: 'Marlboro' };
   let rows = [{ slug: 'colts-neck', name: 'Colts Neck', source: 'conference' },
@@ -94,5 +94,22 @@ test('the master list shows every AD’s saved schools; site admins edit, merge 
   await nodes.get('delete-opponent-confirm').onclick();
   assert.equal(calls.at(-1).name, 'delete_custom_opponent');
   assert.match(nodes.get('opponent-list').children[0].textContent, /Schools ADs save/);
+  controller.stop();
+});
+
+test('an AD sees and removes only the schools their school added, in School settings', async () => {
+  const { nodes, controller, calls } = setup();
+  await controller.saveSchool('Eastview School', '');
+  await controller.loadOwn();
+  const own = nodes.get('own-opponent-list').children;
+  // Marlboro added Eastview; Westview was added by Colts Neck and is not listed here.
+  assert.deepEqual(own.map(row => row.children[0].children[0].textContent), ['Eastview School']);
+  own[0].children[1].onclick();
+  assert.match(nodes.get('delete-opponent-summary').textContent, /leaves every AD’s search/);
+  await nodes.get('delete-opponent-confirm').onclick();
+  assert.equal(calls.at(-1).name, 'delete_custom_opponent');
+  assert.match(nodes.get('own-opponents-status').textContent, /was removed/);
+  assert.match(nodes.get('own-opponent-list').children[0].textContent, /Schools you save/);
+  assert.deepEqual(controller.entries().map(item => item.name), ['Westview School']);
   controller.stop();
 });

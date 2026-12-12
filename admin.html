@@ -431,6 +431,7 @@
               <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
               <button id="settings-tab-stream" class="settings-tab" type="button" role="tab" aria-controls="settings-stream" aria-selected="false" tabindex="-1">Live Stream Link</button>
               <button id="settings-tab-info" class="settings-tab" type="button" role="tab" aria-controls="settings-info" aria-selected="false" tabindex="-1">School info</button>
+              <button id="settings-tab-saved" class="settings-tab" type="button" role="tab" aria-controls="settings-saved" aria-selected="false" tabindex="-1">Saved schools</button>
             </div>
             <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
             <h4 class="visually-hidden">Logo and colors</h4>
@@ -487,6 +488,12 @@
                 <button class="button primary" type="submit">Add venue</button>
                 <p id="venue-offsite-note" class="staff-hint" hidden></p>
               </form>
+            </section>
+            <section id="settings-saved" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-saved" hidden>
+              <h4 id="saved-schools-title" class="visually-hidden">Saved schools</h4>
+              <p class="staff-hint">Schools you saved for all ADs. Removing one takes it out of everyone’s search; saved games keep its name.</p>
+              <p id="own-opponents-status" class="venue-status" role="status" aria-live="polite"></p>
+              <ul id="own-opponent-list" class="opponent-list"></ul>
             </section>
             <section id="settings-social" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-social" hidden>
               <h4 id="social-accounts-title" class="visually-hidden">Social media</h4>

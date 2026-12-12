@@ -1,19 +1,24 @@
 // Loads searchable opponents, saves new schools to the shared list, and runs the site admins' master list of saved
 // schools: rename, merge duplicates and remove. Those edits affect new picks only; games keep what they saved.
+// An AD can also remove the schools their own school added, from School settings.
 function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
   const status = document.getElementById('opponents-status');
   const list = document.getElementById('opponent-list');
   const deleteDialog = document.getElementById('delete-opponent-dialog');
   const deleteSummary = document.getElementById('delete-opponent-summary');
   const deleteConfirm = document.getElementById('delete-opponent-confirm');
-  let directory = [], state = 'loading', request = 0, active = true, deleting = null;
+  const ownList = document.getElementById('own-opponent-list');
+  const ownStatus = document.getElementById('own-opponents-status');
+  let directory = [], state = 'loading', request = 0, active = true, deleting = null, deletingFrom = status;
   const entry = slug => directory.find(item => item.slug === slug) ?? null;
   // Every listed saved school, from every AD. Removed and merged ones stay out of the list and of search.
   const entries = () => directory.filter(item => item.source === 'custom' && !item.hidden_at)
     .sort((a, b) => a.name.localeCompare(b.name));
+  // The listed saved schools this school added, for its School settings.
+  const ownEntries = () => entries().filter(item => item.added_by_school === currentSchool()?.slug);
   const schoolName = slug => directory.find(item => item.slug === slug && item.source === 'conference')?.name ?? slug;
   const errorText = (error, fallback) => error?.code === '42501'
-    ? 'Only site admins can change saved schools.'
+    ? 'This account cannot change that saved school.'
     : error?.code === '23505' ? 'That school is already saved.'
     : error?.code === '22023' ? error.message : fallback;
 
@@ -42,6 +47,7 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
       row.append(label, button('Edit', () => editRow(row, item)), button('Merge', () => mergeRow(row, item)),
         button('Remove', () => {
           deleting = item;
+          deletingFrom = status;
           deleteSummary.textContent = 'Remove ' + item.name + ' from the list? Games already saved keep its name.';
           deleteDialog.showModal();
         }));
@@ -49,7 +55,50 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
     }) : [Object.assign(document.createElement('li'), {
       className: 'staff-empty', textContent: 'Schools ADs save while entering games show up here.',
     })]));
+    renderOwn();
     onChanged();
+  }
+
+  function renderOwn() {
+    if (!ownList) return;
+    const own = ownEntries();
+    ownList.replaceChildren(...(own.length ? own.map(item => {
+      const row = document.createElement('li');
+      const label = document.createElement('span');
+      label.className = 'opponent-entry-details';
+      const name = document.createElement('strong');
+      name.textContent = item.name;
+      label.append(name);
+      if (item.address) {
+        const address = document.createElement('small');
+        address.textContent = item.address;
+        label.append(address);
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'button secondary';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + item.name);
+      remove.onclick = () => {
+        deleting = item;
+        deletingFrom = ownStatus;
+        deleteSummary.textContent = 'Remove ' + item.name + '? It leaves every AD’s search. Games already saved keep its name.';
+        deleteDialog.showModal();
+      };
+      row.append(label, remove);
+      return row;
+    }) : [Object.assign(document.createElement('li'), {
+      className: 'staff-empty', textContent: 'Schools you save for all ADs while entering games show up here.',
+    })]));
+  }
+
+  async function loadOwn() {
+    if (ownStatus) ownStatus.textContent = 'Loading schools…';
+    const ready = await loadDirectory(true);
+    if (!active) return false;
+    if (ownStatus) ownStatus.textContent = ready ? '' : 'Schools could not load. Check your connection and try again.';
+    renderOwn();
+    return ready;
   }
 
   function editRow(row, item) {
@@ -208,23 +257,24 @@ function startStaffOpponents(client, { currentSchool, onChanged = () => {} }) {
     deleteConfirm.disabled = false;
     if (!active) return;
     if (error) {
-      status.textContent = errorText(error, 'The school could not be removed. Try again.');
+      deletingFrom.textContent = errorText(error, 'The school could not be removed. Try again.');
       return;
     }
     deleting = null;
     deleteDialog.close();
     await loadDirectory(true);
     render();
-    status.textContent = item.name + ' was removed. Saved games keep its name.';
+    deletingFrom.textContent = item.name + ' was removed. Saved games keep its name.';
   };
 
   return {
-    load, loadDirectory, saveSchool, entries, entry, directory: () => directory, state: () => state,
+    load, loadOwn, loadDirectory, saveSchool, entries, ownEntries, entry, directory: () => directory, state: () => state,
     reset() {
       request++;
       directory = [];
       state = 'loading';
       list.replaceChildren();
+      ownList?.replaceChildren();
       status.textContent = '';
     },
     stop() {

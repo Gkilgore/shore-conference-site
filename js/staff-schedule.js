@@ -1292,7 +1292,7 @@ function startStaffSchedule(client, invite) {
   }
 
   // School settings tabs: Logo and colors, Venues, Social media, Live Stream Link, one section shown at a time.
-  const settingsSections = ['branding', 'venues', 'social', 'stream', 'info'];
+  const settingsSections = ['branding', 'venues', 'social', 'stream', 'info', 'saved'];
   function showSettingsSection(name) {
     for (const section of settingsSections) {
       const tab = document.getElementById('settings-tab-' + section);
@@ -1324,12 +1324,14 @@ function startStaffSchedule(client, invite) {
     // Conference admins manage only the social media and live stream links; logo, colors and venues stay with the school.
     document.getElementById('settings-tab-branding').hidden = !canEdit;
     document.getElementById('settings-tab-venues').hidden = !canEdit;
+    document.getElementById('settings-tab-saved').hidden = !canEdit;
     // Always opens on the first section this account can use: Logo and colors, or Social media.
     showSettingsSection(canEdit ? 'branding' : 'social');
     document.getElementById('settings-school').textContent = currentSchool()?.name ?? '';
     if (canEdit) {
       settings.load();
       venues.showSettings();
+      opponents.loadOwn();
     }
     social.load();
     liveStream.load();
