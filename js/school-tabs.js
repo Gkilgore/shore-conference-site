@@ -1,11 +1,12 @@
-// School page tabs: Teams (the opening tab, with the school's big logo), Schedule, Social media, School info. One panel
-// shows at a time, chosen by the address (#info). Social media appears only once it has something to show.
+// School page tabs: Teams (the opening tab, with the school's big logo), Schedule, School info. One panel shows at a
+// time, chosen by the address (#info). School info also holds the school's social media, between the address and
+// Next games.
 (() => {
   const tabs = [...document.querySelectorAll('#school-tabs .side-tab')];
   const panels = [...document.querySelectorAll('.school-panel')];
   if (!tabs.length) return;
   // Older addresses still land on the right tab.
-  const aliases = { overview: 'info', 'school-sports': 'teams', 'school-calendar': 'schedule', social: 'social', 'social-panel': 'social' };
+  const aliases = { overview: 'info', 'school-sports': 'teams', 'school-calendar': 'schedule', social: 'info', 'social-panel': 'info' };
   const available = tab => !tab.hidden;
   function current() {
     const name = location.hash.slice(1);
