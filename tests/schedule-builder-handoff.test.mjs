@@ -1,0 +1,101 @@
+// Checks private assignment editing, truthful delivery receipts, and conference-only defaults without a live connection.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { publicSchedule, buildCalendar } from '../supabase/functions/public-calendar/calendar.mjs';
+
+const source = name => readFileSync(new URL('../js/' + name, import.meta.url), 'utf8');
+const plain = value => JSON.parse(JSON.stringify(value));
+class Element {
+  constructor() { this.children = []; }
+  append(...children) { this.children.push(...children); }
+  replaceChildren(...children) { this.children = children; }
+}
+function inbox({ records = [], failure = false, canEdit = true } = {}) {
+  const elements = new Map(), calls = [], opened = [];
+  const document = { getElementById(id) { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); },
+    createElement: () => new Element() };
+  const api = { from(table) {
+    const query = { select: () => query, eq: (field, value) => { calls.push({ table, field, value }); return query; },
+      order: async () => failure ? { error: { code: '42P01' } } : { data: records } };
+    return query;
+  }, rpc: async (name, args) => { calls.push({ name, args: plain(args) }); return { data: { game_id: args.p_post ? 'game-1' : null } }; } };
+  const start = vm.runInNewContext(source('staff-builder-inbox.js') + '\nstartStaffBuilderInbox', { document });
+  const controller = start(api, { currentSchool: () => ({ slug: 'marlboro' }), canEdit: () => canEdit, games: () => [],
+    openAssignment: record => opened.push(record), openGame() { throw new Error('Must not open missing game'); } });
+  return { controller, calls, opened, element: id => document.getElementById(id) };
+}
+const assignment = { id: 'a1', revision: 3, school_id: 'marlboro', game_id: null, posted_at: null,
+  document: { game_date: '2027-09-08', sport: 'Tennis', gender: 'Girls', level: 'Varsity', display_opponent: 'Colts Neck' } };
+
+test('receiving and opening school assignments makes no save or publication request', async () => {
+  const f = inbox({ records: [assignment] });
+  await f.controller.load();
+  assert.equal(f.element('builder-inbox').hidden, false);
+  f.element('builder-inbox-games').children[0].children[2].onclick();
+  assert.equal(f.opened[0], assignment);
+  assert.deepEqual(f.calls, [{ table: 'schedule_assignments', field: 'school_id', value: 'marlboro' }]);
+});
+
+test('assignment private save and explicit posting stay separate and send the reviewed revision', async () => {
+  const f = inbox();
+  assert.equal((await f.controller.save(assignment, { game_date: '2027-09-09' }, false)).data, null);
+  assert.equal((await f.controller.save(assignment, { game_date: '2027-09-09' }, true)).data, 'game-1');
+  assert.deepEqual(f.calls.map(call => [call.name, call.args.p_id, call.args.p_revision, call.args.p_post]),
+    [['save_schedule_assignment', 'a1', 3, false], ['save_schedule_assignment', 'a1', 3, true]]);
+});
+
+test('a missing installation, office view, or removed posted game cannot offer a misleading assignment action', async () => {
+  const missing = inbox({ failure: true }); await missing.controller.load(); assert.equal(missing.element('builder-inbox').hidden, true);
+  const office = inbox({ canEdit: false }); await office.controller.load(); assert.equal(office.calls.length, 0);
+  const posted = inbox({ records: [{ ...assignment, game_id: null, posted_at: '2027-08-01' }] });
+  await posted.controller.load();
+  assert.equal(posted.element('builder-inbox-games').children[0].children[2].disabled, true);
+  posted.controller.reset(); assert.equal(posted.element('builder-inbox').hidden, true);
+});
+
+test('shared save uses a checked revision and reports send failures without manufacturing a receipt', async () => {
+  const calls = [];
+  const start = vm.runInNewContext(source('schedule-builder-store.js') + '\nstartScheduleBuilderStore');
+  const store = start({ rpc: async (name, args) => {
+    calls.push({ name, args: plain(args) });
+    return name === 'send_schedule_build' ? { error: { code: '40001' } } : { data: { id: 'master', revision: 4, state: 'draft' } };
+  } });
+  const receipt = await store.save({ id: 'master', revision: 3 }, { games: [] });
+  assert.equal(receipt.state, 'draft');
+  await assert.rejects(() => store.send(receipt), /Someone changed/);
+  assert.deepEqual(calls, [
+    { name: 'save_schedule_build', args: { p_id: 'master', p_revision: 3, p_document: { games: [] } } },
+    { name: 'send_schedule_build', args: { p_id: 'master', p_revision: 4 } },
+  ]);
+});
+
+const directory = [
+  { slug: 'marlboro', name: 'Marlboro', is_conference_member: true, on_platform: true, schedule_published: true },
+  { slug: 'shore-regional', name: 'Shore Regional', is_conference_member: true, on_platform: false, schedule_published: false },
+];
+const fallback = { id: 'builder-master-1', home: 'marlboro', away: 'shore-regional', date: '2027-09-09',
+  sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall', revision: 1, updated_at: '2027-08-01T12:00:00Z' };
+const project = (options, games = [], schools = directory, defaults = [fallback]) => publicSchedule(schools, games, options, [], [], defaults);
+
+test('sent defaults for a non-platform school appear on the conference only, with TBD dates and no transportation', () => {
+  const calendar = project({ scope: 'conference' });
+  assert.equal(calendar.events.length, 1); assert.equal(calendar.events[0].builder_default, true);
+  assert.equal(calendar.events[0].transportation, undefined);
+  assert.match(buildCalendar(calendar), /DTSTART;VALUE=DATE:20270909/);
+  assert.equal(project({ scope: 'school', school: 'marlboro' }).events.length, 0);
+  assert.equal(project({ scope: 'school', school: 'shore-regional' }).events.length, 0);
+  assert.equal(project({ scope: 'conference' }, [], directory.map(row => ({ ...row, on_platform: true }))).events.length, 0);
+});
+
+test('a real opponent listing takes precedence over the default and duplicate defaults are combined', () => {
+  const game = { id: 'posted-game', school_id: 'marlboro', opponent_school_id: 'shore-regional', home_away: 'Home',
+    game_date: fallback.date, start_time: '15:30:00', location: 'Courts', status: 'Scheduled', revision: 1,
+    updated_at: fallback.updated_at, teams: { sport: fallback.sport, gender: fallback.gender, level: fallback.level, season: fallback.season } };
+  const calendar = project({ scope: 'conference' }, [game]);
+  assert.equal(calendar.events.length, 1); assert.equal(calendar.events[0].id, 'posted-game');
+  assert.equal(calendar.events[0].builder_default, undefined);
+  assert.equal(project({ scope: 'conference' }, [], directory, [fallback, { ...fallback, id: 'another-copy' }]).events.length, 1);
+  assert.equal(project({ scope: 'conference', gender: 'Boys' }).events.length, 0);
+});

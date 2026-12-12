@@ -476,7 +476,7 @@ function mountStaffSchedule(role) {
   context.startStaffOpponentPicker=()=>({set(){},selected(){return null;},refresh(){}});
   context.startStaffExtraOpponents=()=>({set(){},values(){return [];},problem(){return '';},reset(){},refresh(){},stop(){}});
   context.startStaffNjcom=()=>({setAccess(){},stop(){}});
-  for(const file of ['staff-tournaments.js','staff-schedule.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
+  for(const file of ['schedule-builder-store.js','staff-builder-inbox.js','staff-tournaments.js','staff-schedule.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
   let tournamentStarts=0;
   const realTournamentController=context.startStaffTournaments;
   context.startStaffTournaments=(...args)=>{tournamentStarts++;return realTournamentController(...args);};

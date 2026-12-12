@@ -200,7 +200,10 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Posted copies saved while the type was always included carry "game_type":"Game". Regular games no longer name it,
--- so those posted copies are brought in line; otherwise each would show as a change that isn't posted. The update
--- history ignores game_type (it records only what families see), so this posts no notices.
+-- so those posted copies are brought in line; otherwise each would show as a change that isn't posted. The history
+-- trigger compares raw payloads, so it is paused for this one statement: otherwise every cleaned copy would post a
+-- "Game updated" notice with nothing changed (caught in the ShoreConfNJ-Test rehearsal, December 11).
+alter table public.published_games disable trigger published_game_history;
 update public.published_games p set payload = p.payload - 'game_type'
 where p.payload ->> 'game_type' = 'Game';
+alter table public.published_games enable trigger published_game_history;

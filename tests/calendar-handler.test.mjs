@@ -48,10 +48,11 @@ test('published season and update metadata reach school JSON without entering IC
   assert.doesNotMatch(await (await handle(request('school=marlboro'))).text(),/team_posted/);
 });
 
-test('the complete publication is read once without a 1000-row truncation', async t => {
+test('the complete publication and separate builder defaults are read without a 1000-row truncation', async t => {
   let calls=0;
   t.mock.method(globalThis,'fetch',async (url,request) => {
     calls++;
+    if (url.pathname.endsWith('/read_schedule_builder_defaults')) return Response.json([]);
     assert.equal(url.pathname,'/rest/v1/rpc/read_published_schedule');
     assert.equal(request.method,'POST');
     assert.deepEqual(JSON.parse(request.body),{p_school:null});
@@ -59,7 +60,7 @@ test('the complete publication is read once without a 1000-row truncation', asyn
   });
   const data=await databaseLoader('https://example.org','server-only')({scope:'conference'});
   assert.equal(data.games.length,1500);
-  assert.equal(calls,1);
+  assert.equal(calls,2);
 });
 
 test('public calendars use approved copies even when the working game is changed', async t => {

@@ -15,11 +15,12 @@ function searchStaffOpponents(directory, query, schoolSlug) {
   const words = normalized.split(/\s+/).filter(Boolean);
   const groups = [
     { source: 'conference', title: 'Shore Conference', items: [] },
-    { source: 'custom', title: 'Your saved schools', items: [] },
+    { source: 'custom', title: 'Saved schools', items: [] },
     { source: 'njsiaa', title: 'NJSIAA schools', items: [] },
   ];
   for (const item of directory) {
-    if (item.slug === schoolSlug || (item.source === 'custom' && item.added_by_school !== schoolSlug)) continue;
+    // Saved schools are shared by every AD; a removed or merged one is hidden from new picks.
+    if (item.slug === schoolSlug || item.hidden_at) continue;
     const group = groups.find(group => group.source === item.source);
     if (group && words.every(word => item.name.toLocaleLowerCase().includes(word))) group.items.push(item);
   }

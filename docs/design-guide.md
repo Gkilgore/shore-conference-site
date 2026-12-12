@@ -53,6 +53,19 @@ Hovers change the whole background to a different solid color, with no movement.
 
 ## Every page
 
+### Desktop composition (Greg, December 11)
+
+- Fit the container to its job. Put a short explanation and its actions in one compact row on desktop. A few buttons do not need a full-width heading band plus a separate full-width body.
+- Share the width between related content: a heading and its explanation, a schedule summary and its checks, or a grid and its matchup list. Align their starting edges. Let each area grow with its actual content; do not force equal-height empty panels.
+- Use the full width for content that needs it, such as a calendar or a wide table. Keep reading text to a comfortable line length. Do not stretch a paragraph or add filler to occupy a gap.
+- Keep counts and controls together. Show enough selected data to confirm a choice without repeating a long list already displayed below it.
+- Keep spacing smaller within a task than between tasks. A title, its controls and its help text should read as one group. On phones, stack the same groups in their reading order.
+- Check sparse and populated states at desktop width as well as 390px. Look for unused heading bands, oversized control rows, uneven alignment, and nested frames that add height without adding structure.
+
+See [the desktop layout review](desktop-layout-review.md) for the first application and the shared patterns checked.
+
+### Page checks
+
 - A skip link, the shared masthead (brand, main nav, and the `.staff-link`), and the shared footer.
 - Relative links only.
 - Keep visitors on the site: a link never takes over the window (Greg, December 7). Saved PDFs open in the site's document viewer (`js/document-links.js`). An outside page that can be shown inside the site opens in a viewer over the page, with square symbol buttons for Open in a new tab and Close, its name on one line, and a click outside it closing it like Close: NJ.com high school sports pages, YouTube videos and Google Forms (`js/outside-links.js`). Other websites open in a new tab (the same script marks them on every page, with "(opens in a new tab)" for screen readers). A file the site makes, such as the calendar PDF, opens in a new tab.

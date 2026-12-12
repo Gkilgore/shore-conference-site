@@ -54,6 +54,8 @@ function setSubscriptionLink(options) {
       const value = filters?.elements[name]?.value;
       if (value) query.set(name, value);
     }
+    // The conference calendar is varsity unless a level is chosen, so its "All levels" choice is sent as level=All.
+    if (options.scope === 'conference' && filters?.elements.level && !filters.elements.level.value) query.set('level', 'All');
     link.href = 'subscribe.html?' + query;
   };
   filters?.addEventListener('input', update);

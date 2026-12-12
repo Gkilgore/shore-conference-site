@@ -53,6 +53,8 @@
   <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-bus-sheet.js"></script>
+  <script defer src="js/schedule-builder-store.js"></script>
+  <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -135,7 +137,7 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
-            <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Committee</button>
+            <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -152,9 +154,14 @@
             <button type="reset" class="button secondary">Reset</button>
             <p id="staff-filter-count" role="status"></p>
           </form>
-          <!-- Saved schools moved into School settings (December 2026); this empty panel stays for older links. -->
+          <!-- Site admins' master list of the shared saved schools. ADs see their own in School settings. -->
           <section id="staff-opponents-panel" class="staff-panel" aria-labelledby="opponents-title" hidden>
             <h3 id="opponents-title" tabindex="-1">Saved schools</h3>
+            <p id="opponents-status" role="status" aria-live="polite"></p>
+            <section class="staff-section" aria-labelledby="opponents-title">
+              <p class="staff-hint">Schools ADs saved while entering games. Every AD can pick them. Changes apply to new picks only.</p>
+              <ul id="opponent-list" class="opponent-list"></ul>
+            </section>
           </section>
           <section id="staff-teams-panel" class="staff-panel" aria-labelledby="teams-title" hidden>
             <h3 id="teams-title" tabindex="-1">My Teams</h3>
@@ -232,6 +239,7 @@
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
             <h3 id="schedule-title" class="visually-hidden" tabindex="-1">School calendar</h3>
             <p id="schedule-feedback" role="status"></p>
+            <section id="builder-inbox" class="staff-section" hidden aria-labelledby="builder-inbox-title"><h4 id="builder-inbox-title">Assignments from the conference</h4><p>Finish these games before posting. Saved assignments stay private.</p><p id="builder-inbox-status" role="status"></p><ul id="builder-inbox-games" class="committee-games"></ul></section>
             <div id="unpublished-bar" class="staff-unpublished" hidden>
               <p id="unpublished-text"></p>
               <button id="unpublished-review" class="button primary" type="button">Open My Teams</button>
@@ -528,14 +536,9 @@
             </section>
             <section id="settings-opponents" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-opponents" hidden>
               <h4 class="visually-hidden">Saved schools</h4>
-              <p class="staff-hint">Schools you've added that aren't in the conference or NJSIAA lists. Rename one or fix its address here; deleting a school leaves its name on games already saved. To add a school, choose “Add as a new school” while entering a game, or add it below.</p>
-              <p id="opponents-status" class="venue-status" role="status" aria-live="polite"></p>
-              <form id="opponent-add-form" class="filters opponent-add-form">
-                <label>School name<input id="opponent-name" type="text" maxlength="100" autocomplete="off" required></label>
-                <label>Address (optional)<input id="opponent-address" type="text" maxlength="300" autocomplete="street-address"></label>
-                <button class="button primary" type="submit">Add a school</button>
-              </form>
-              <ul id="opponent-list" class="opponent-list"></ul>
+              <p class="staff-hint">Schools you saved for all ADs. Removing one takes it out of everyone’s search; saved games keep its name. To add a school, choose “Add as a new school” while entering a game.</p>
+              <p id="own-opponents-status" class="venue-status" role="status" aria-live="polite"></p>
+              <ul id="own-opponent-list" class="opponent-list"></ul>
             </section>
           </section>
 <!-- Tournament draft editor and school-owned published-game transportation. -->
@@ -614,9 +617,9 @@
             </section>
           </section>
           <section id="staff-committee-panel" class="staff-panel" aria-labelledby="staff-committee-title" hidden>
-            <h3 id="staff-committee-title" tabindex="-1">Schedule Committee</h3>
-            <p class="staff-hint">Preview with fictional games. Changes stay in this browser tab.</p>
-            <iframe id="staff-committee-frame" title="Schedule Committee builder preview"></iframe>
+            <h3 id="staff-committee-title" tabindex="-1">Schedule Builder</h3>
+            <p class="staff-hint">Build, check and send private assignments to school ADs.</p>
+            <iframe id="staff-committee-frame" title="Schedule Builder"></iframe>
           </section>
           <!-- Website updates: the Information page as visitors see it, edited in place. Edits are a private draft
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
@@ -854,7 +857,8 @@
                 <div id="game-opponent-add" class="opponent-inline-add" hidden>
                   <label>School name<input id="game-opponent-new-name" type="text" maxlength="100"></label>
                   <label>Address (optional)<input id="game-opponent-new-address" type="text" maxlength="300"></label>
-                  <button id="game-opponent-add-save" class="button primary" type="button">Save school</button>
+                  <button id="game-opponent-add-save" class="button primary" type="button">Save for all ADs</button>
+                  <button id="game-opponent-add-once" class="button secondary" type="button">This game only</button>
                   <button id="game-opponent-add-cancel" class="button secondary" type="button">Cancel</button>
                 </div>
                 <p id="game-opponent-status" role="status"></p>
@@ -888,6 +892,7 @@
             <p id="game-form-status" role="status"></p>
             <div class="actions">
               <button id="save-draft" class="button primary" type="submit">Save game</button>
+              <button id="post-assignment" class="button primary" type="submit" hidden>Post game to school calendar</button>
               <button id="save-add-another" class="button secondary" type="submit" hidden>Save and add another</button>
               <button class="button secondary" id="close-game-editor" type="button">Cancel</button>
               <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
@@ -1000,10 +1005,10 @@
       </div>
     </dialog>
     <dialog id="delete-opponent-dialog" class="game-details" aria-labelledby="delete-opponent-title">
-      <h2 id="delete-opponent-title">Delete saved school?</h2>
+      <h2 id="delete-opponent-title">Remove saved school?</h2>
       <p id="delete-opponent-summary"></p>
       <div class="actions">
-        <button id="delete-opponent-confirm" class="button primary" type="button">Delete school</button>
+        <button id="delete-opponent-confirm" class="button primary" type="button">Remove school</button>
         <form method="dialog"><button class="button secondary" autofocus>Keep school</button></form>
       </div>
     </dialog>

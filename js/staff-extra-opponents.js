@@ -51,11 +51,13 @@ function startStaffExtraOpponents({ currentSchool, directory, saveSchool, resolv
     const newAddress = make('input');
     Object.assign(newAddress, { type: 'text', maxLength: 300 });
     addressLabel.append(newAddress);
-    const save = make('button', 'button primary', 'Save school');
+    const save = make('button', 'button primary', 'Save for all ADs');
     save.type = 'button';
+    const once = make('button', 'button secondary', 'This game only');
+    once.type = 'button';
     const cancel = make('button', 'button secondary', 'Cancel');
     cancel.type = 'button';
-    inline.append(nameLabel, addressLabel, save, cancel);
+    inline.append(nameLabel, addressLabel, save, once, cancel);
     const status = make('p');
     status.setAttribute('role', 'status');
     host.append(label, remove, inline, status);
@@ -63,7 +65,7 @@ function startStaffExtraOpponents({ currentSchool, directory, saveSchool, resolv
     const row = { host, label, input, chosen: null };
     row.picker = startStaffOpponentPicker({
       currentSchool, directory, saveSchool, prefix: id + '-option-',
-      parts: { input, list, inline, newName, newAddress, addButton: save, cancel, status },
+      parts: { input, list, inline, newName, newAddress, addButton: save, once, cancel, status },
       onSelect: chosen => {
         row.chosen = chosen;
         remove.setAttribute('aria-label', 'Remove ' + (chosen?.name || 'this team'));

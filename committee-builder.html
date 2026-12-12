@@ -1,17 +1,19 @@
-<!-- Local prototype for releasing required divisional games to school calendars. -->
+<!-- Builds divisional schedules and sends private assignments for school approval. -->
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Schedule Committee Builder | The Shore Conference</title>
+  <title>Schedule Builder | The Shore Conference</title>
   <link rel="icon" href="assets/logos/shore-conference.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/committee-builder.css">
+  <script defer src="data/school-directory.js"></script>
   <script defer src="js/committee-builder.js"></script>
+  <script defer src="js/playing-dates.js"></script>
   <script defer src="js/committee-builder-page.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -25,18 +27,88 @@
   <main id="main">
     <section class="intro">
       <div class="wrap">
-        <h1>Schedule Committee builder</h1>
-        <p>Local preview with fictional Girls Varsity Tennis games.</p>
+        <h1>Schedule Builder</h1>
+        <p>Build and review divisional matchups.</p>
       </div>
     </section>
     <div class="wrap section committee-workspace" id="committee-preview">
-      <div class="actions" role="group" aria-label="Schedule view">
-        <button class="button dark" type="button" id="view-committee" aria-pressed="true">Committee schedule</button>
-        <button class="button secondary" type="button" id="view-school" aria-pressed="false">AD calendar</button>
-        <button class="button secondary" type="button" id="view-public" aria-pressed="false">Public school calendar</button>
+      <p class="committee-notice" id="builder-connection" role="status">Development mode &#183; Work stays in this browser until shared saving is connected.</p>
+      <div class="builder-shared" id="builder-shared" hidden>
+        <label for="builder-saved">Shared schedules</label><select id="builder-saved"><option value="">Choose a saved schedule</option></select>
+        <button class="button secondary" type="button" id="builder-open">Open</button><button class="button secondary" type="button" id="builder-save-shared">Save to shared workspace</button>
       </div>
-      <section class="panel" id="committee-panel" aria-labelledby="committee-title">
-        <h2 id="committee-title">Required divisional games</h2>
+      <section aria-labelledby="setup-title" id="committee-setup" class="builder-setup">
+        <div class="builder-overview">
+          <div><p class="eyebrow">Division workspace</p><h2 id="setup-title">Build your schedule</h2></div>
+          <span id="builder-state" class="builder-state">Working schedule</span>
+        </div>
+        <nav class="builder-progress" aria-label="Schedule Builder steps"><ol>
+          <li><a href="#builder-basics" data-builder-link="setup"><span class="builder-step-number">01</span><span><strong>Set up</strong><small id="builder-school-count">Choose schools</small></span></a></li>
+          <li><a href="#builder-dates" data-builder-link="dates"><span class="builder-step-number">02</span><span><strong>Choose dates</strong><small id="builder-date-count">Select playing dates</small></span></a></li>
+          <li><a href="#builder-build" data-builder-link="build"><span class="builder-step-number">03</span><span><strong>Build matchups</strong><small id="builder-game-count">Generate or enter games</small></span></a></li>
+          <li><a href="#committee-panel" data-builder-link="review"><span class="builder-step-number">04</span><span><strong>Review &amp; send</strong><small id="builder-review-count">Check the schedule</small></span></a></li>
+        </ol></nav>
+        <div class="builder-guidance"><p id="builder-next" role="status"></p><button class="button secondary" type="button" id="builder-start-another" hidden>Start another schedule</button></div>
+        <form id="committee-setup-form">
+          <section class="builder-card" id="builder-basics" data-builder-step="setup" aria-labelledby="builder-basics-title">
+            <header class="builder-card-heading"><p class="eyebrow">Step 01 · Team and division</p><h3 id="builder-basics-title">Set up the schedule</h3><p>Choose the team, year and schools that will play each other.</p></header>
+            <div class="builder-card-body">
+          <div class="filters builder-options">
+            <label>Sport <input name="sport" value="Tennis" maxlength="60" required></label>
+            <label>Gender <select name="gender"><option>Girls</option><option>Boys</option><option>Coed</option></select></label>
+            <label>Level <select name="level"><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
+            <label>Season <select name="season"><option>Fall</option><option>Winter</option><option>Spring</option></select></label>
+            <label>Schedule year <input name="year" type="number" min="2000" max="2100" value="2027" required></label>
+            <label>Division <input name="division" maxlength="80" placeholder="Division name" required></label>
+            <label>Games per opponent <select name="meetings"><option value="1">1</option><option value="2">2 (home and away)</option></select></label>
+          </div>
+          <fieldset><legend>Participating schools</legend>
+            <div class="builder-roster-toolbar">
+            <div class="actions builder-roster-actions"><button class="button secondary" type="button" id="builder-schools-all">Select all</button><button class="button secondary" type="button" id="builder-schools-clear">Clear selection</button></div>
+            <p id="builder-selected-schools" class="builder-selection"></p>
+            </div>
+            <div id="committee-roster" class="committee-roster"></div>
+          </fieldset>
+          <p class="committee-game-meta">Confirm this roster for your schedule. These choices do not change the published divisions.</p>
+            </div>
+          </section>
+          <section class="builder-card" id="builder-dates" data-builder-step="dates" aria-labelledby="builder-dates-title">
+            <header class="builder-card-heading"><p class="eyebrow">Step 02 · Availability</p><h3 id="builder-dates-title">Choose playing dates</h3><p>Highlight the dates the committee can use for divisional games.</p></header>
+            <div class="builder-card-body playing-dates" aria-describedby="playing-dates-help">
+            <p id="playing-dates-help" class="committee-game-meta">Select dates to play. Click again to remove. Drag across dates or Shift-click to select a range.</p>
+            <div id="playing-date-picker"></div>
+            <details><summary>Paste or edit date list</summary>
+              <label class="committee-dates" for="playing-date-list">One date per line, YYYY-MM-DD</label>
+              <textarea id="playing-date-list" name="dates" rows="4"></textarea>
+            </details>
+            </div>
+          </section>
+          <section class="builder-card" id="builder-build" data-builder-step="build" aria-labelledby="builder-build-title">
+            <header class="builder-card-heading"><p class="eyebrow">Step 03 · Create</p><h3 id="builder-build-title">Build matchups</h3></header>
+            <div class="builder-card-body">
+              <p class="builder-build-plan"><strong id="builder-planned-games"></strong><span id="builder-planned-dates"></span></p>
+              <div class="actions"><button class="button primary" type="button" id="committee-generate">Generate matchups</button><button class="button secondary" type="submit">Save setup</button></div>
+              <p class="committee-game-meta builder-build-hint">Generate reviews draft replacement. Save setup keeps your choices.</p>
+            </div>
+          </section>
+        </form>
+      </section>
+      <section class="builder-card" id="committee-panel" aria-labelledby="committee-title">
+        <header class="builder-card-heading"><p class="eyebrow">Step 04 · Final check</p><h2 id="committee-title" tabindex="-1">Review and send</h2><p>Check opponents, dates, home/away and game counts before sending assignments to ADs.</p></header>
+        <div class="builder-card-body">
+        <div class="builder-review-overview">
+        <p id="committee-summary" class="builder-schedule-summary"></p>
+        <details id="builder-review"><summary id="committee-review-title">Schedule review</summary><ul id="committee-review"></ul></details>
+        </div>
+        <div class="builder-review-layout" id="builder-review-layout">
+        <section class="builder-grid-panel" aria-labelledby="builder-grid-title">
+        <h3 id="builder-grid-title">Division grid</h3>
+        <div class="committee-table-wrap" tabindex="0" role="region" aria-label="Division grid, scroll to see all dates"><table id="committee-grid" class="committee-grid"></table></div>
+        </section>
+        <section class="builder-matchups" aria-labelledby="builder-matchups-title">
+        <h3 id="builder-matchups-title">Matchups by date</h3>
+        <ul class="committee-games" id="committee-games" aria-label="Required divisional games"></ul>
+        <details id="builder-manual"><summary>Add or adjust an individual matchup</summary>
         <form id="committee-game-form" class="filters">
           <label>Date <input name="date" type="date" required></label>
           <div class="committee-field"><label for="committee-home">Home school</label><select id="committee-home" name="home" required></select></div>
@@ -44,35 +116,30 @@
           <button class="button secondary" type="submit" id="committee-add">Add game</button>
           <button class="button secondary" type="button" id="committee-cancel-edit" hidden>Cancel edit</button>
         </form>
-        <ul class="committee-games" id="committee-games" aria-label="Required divisional games"></ul>
-        <div class="actions">
-          <button class="button primary" type="button" id="committee-release">Release to school calendars</button>
+        </details>
+        </section>
+        </div>
+        <div class="committee-table-wrap"><table class="committee-grid" id="builder-totals" aria-label="Game counts by school"></table></div>
+        <p id="builder-send-help" class="committee-game-meta"></p>
+        <div class="builder-release">
+          <div class="builder-release-copy">
+          <h3>Send assignments to ADs</h3>
+          <p>ADs receive private assignments. They can change details, add times and transportation, then approve posting to their school calendars.</p>
+          </div>
+          <div class="actions"><button class="button primary" type="button" id="committee-release" disabled>Send to ADs</button></div>
+        </div>
         </div>
       </section>
-      <section class="panel" id="school-panel" aria-labelledby="school-title" hidden>
-        <h2 id="school-title">AD calendar</h2>
-        <div class="filters">
-          <div class="committee-field"><label for="calendar-school">School</label><select id="calendar-school"></select></div>
-        </div>
-        <p id="school-empty">Released division games will appear here.</p>
-        <ul class="committee-games" id="school-games" aria-label="School calendar games" hidden></ul>
-      </section>
+      <details class="builder-files" id="builder-files"><summary>Saved work and backup files</summary>
+        <p class="committee-game-meta">Back up your work before starting over, or open a saved file to continue on this computer.</p>
+        <div class="actions"><button class="button secondary" type="button" id="committee-backup">Save backup file</button><button class="button secondary" type="button" id="committee-restore">Open backup file</button><button class="button secondary" type="button" id="committee-new">New schedule</button><input id="committee-backup-file" type="file" accept=".json,application/json" hidden></div>
+      </details>
+      <p id="committee-storage" class="committee-game-meta"></p>
       <p id="committee-status" role="status"></p>
     </div>
-    <dialog class="game-details committee-details" id="committee-details" aria-labelledby="committee-details-title">
-      <h2 id="committee-details-title">Game details</h2>
-      <p id="committee-details-game"></p>
-      <form id="committee-details-form">
-        <div class="filters">
-          <label>Start time <input type="time" name="time" required></label>
-          <label>Location <input type="text" name="location" maxlength="160" required></label>
-        </div>
-        <p id="committee-details-error" role="alert"></p>
-        <div class="actions">
-          <button class="button primary" type="submit">Save details</button>
-          <button class="button secondary" type="button" id="committee-details-close">Cancel</button>
-        </div>
-      </form>
+    <dialog class="game-details committee-details" id="committee-confirm" aria-labelledby="committee-confirm-title">
+      <h2 id="committee-confirm-title">Review change</h2><p id="committee-confirm-message"></p>
+      <div class="actions"><button class="button primary" type="button" id="committee-confirm-apply">Apply change</button><button class="button secondary" type="button" id="committee-confirm-cancel">Cancel</button></div>
     </dialog>
   </main>
   <footer class="site-footer"><div class="wrap">The Shore Conference <span>New Jersey Athletics</span></div></footer>

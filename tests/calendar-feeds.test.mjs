@@ -325,15 +325,18 @@ test('a tri-meet shows once on the conference calendar, under the host, whoever 
   assert.equal(onlySecond[0].matched, true);
 });
 
-test('the conference-wide calendar is varsity games only, while a school calendar keeps every level and scrimmages', () => {
+test('the conference calendar shows varsity by default, other levels on request, never scrimmages; school calendars keep all', () => {
   const jv = team => ({ ...team, teams: { ...team.teams, level: 'JV' } });
   const jvHome = { ...jv(home), id: 'jv-one' };
   const jvAway = { ...jv(away), id: 'jv-two' };
   const freshman = { ...home, id: 'fr-one', teams: { ...home.teams, level: 'Freshman' } };
   const conference = project([home, away, jvHome, jvAway, freshman], { scope: 'conference' });
   assert.deepEqual(conference.events.map(event => event.level), ['Varsity']);
-  // Asking the conference feed for JV still returns nothing.
-  assert.equal(project([home, away, jvHome, jvAway], { scope: 'conference', level: 'JV' }).events.length, 0);
+  // Asking for a level shows that level; level=All shows every level, named "All levels".
+  assert.deepEqual(project([home, away, jvHome, jvAway], { scope: 'conference', level: 'JV' }).events.map(event => event.level), ['JV']);
+  const all = project([home, away, jvHome, jvAway, freshman], { scope: 'conference', level: 'All' });
+  assert.deepEqual(all.events.map(event => event.level).sort(), ['JV', 'Varsity']);
+  assert.equal(all.name, 'Shore Conference \u00b7 All levels');
   // A one-school listing (opponent not on the platform) follows the same rule.
   const offPlatform = schools.map(school => ({ ...school, on_platform: school.slug !== 'colts-neck' }));
   assert.deepEqual(project([home, jvHome], { scope: 'conference' }, offPlatform).events.map(event => event.level), ['Varsity']);
@@ -341,6 +344,8 @@ test('the conference-wide calendar is varsity games only, while a school calenda
   const scrimmageHome = { ...home, id: 'scrim-one', game_date: '2026-11-12', game_type: 'Scrimmage' };
   const scrimmageAway = { ...away, id: 'scrim-two', game_date: '2026-11-12' };
   assert.deepEqual(project([home, away, scrimmageHome, scrimmageAway], { scope: 'conference' }).events.map(event => event.start),
+    ['2026-11-09T15:45:00']);
+  assert.deepEqual(project([home, away, scrimmageHome, scrimmageAway], { scope: 'conference', level: 'All' }).events.map(event => event.start),
     ['2026-11-09T15:45:00']);
   // The school's own calendar is untouched.
   assert.deepEqual(project([home, jvHome, freshman]).events.map(event => event.level).sort(), ['Freshman', 'JV', 'Varsity']);

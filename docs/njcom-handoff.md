@@ -5,7 +5,7 @@ Merged into `main` on 2026-12-11 (from `feature/njcom-school-coverage`).
 ## Pick up at home
 
 1. Pull `main`. The school-page merge is `d8ef047`. Open `school.html?school=marlboro` to check the new tabs, School info and team cards.
-2. Open [Staff → Schedule Committee](../admin.html#committee) as a site or conference admin. Release the fictional games, then switch between the AD and public school calendar previews. The public preview starts with **Time and location TBD** and updates when that school's AD saves the details. This prototype stores changes in the current browser tab. See the [builder plan](schedule-committee-builder.md) for the decisions and remaining work before connecting it to live calendars.
+2. Open [Staff → Schedule Builder](../admin.html#committee) as a site or conference admin, or use the [standalone preview](../committee-builder.html). Choose schools and playing dates, generate matchups, and review the division grid and schedule checks. Release the fictional games to the AD and public school previews; they start with **Time and location TBD**. Saved changes now stay in this browser. **Save backup file** opens a JSON file in a new tab to save; **Open backup file** restores it on another computer. See the [Schedule Builder plan](schedule-committee-builder.md) for the decisions and remaining work before connecting it to live calendars.
 3. Open a sport with recently added brackets, such as `sport.html?sport=girls-basketball`, then pick 2026 and open **Live bracket**. The Dec. 11 batch adds 66 links. The two 2019 hockey finals still need their 2018–19 brackets. The saved NJ.com lookup had no entries for them.
 
 ## At work: start here

@@ -4,13 +4,15 @@ November 5, 2026 · Greg Kilgore and Alexa
 
 **Environment correction, December 5, 2026:** `ShoreConfNJSite` (`jrtcyihpdrcnhxgproyw`) is the production database backing the live website, not test or staging. Development requires a separate local/test environment; none is established by this document. Historical results retain their dates and scope. Production changes need Greg's explicit authorization.
 
+**Schedule Builder decision, December 11, 2026 (Greg):** The office builds and checks a divisional master, then sends private school assignments. ADs can change dates, opponents and other details, add times and transportation, save privately, and explicitly post a finished game to their own calendar. Sending does not publish school calendars. For a conference member without AD access, use an active opponent's posted listing, or the sent master default on the conference calendar while no posted listing supersedes it. This replaces the former committee-release/public-placeholder proposal. Ordinary school game entry and CSV imports keep their existing save-and-post behavior; the private assignment stage happens before that boundary. Implementation is on the Schedule Builder branch; its database migration and calendar function were activated in production on December 11 after hosted tests on ShoreConfNJ-Test. See [Schedule Builder](schedule-committee-builder.md).
+
 ## 1. How it works
 
 - **One database of games.** Every calendar is built from it: each school's page, the conference calendar, and the subscribe links parents add to their phones. Nobody edits a calendar file by hand.
 - **Each school owns its schedule.** Only that school's Athletic Director (AD) can add, import or edit its games. Nothing one school enters appears on another school's calendar.
 - **Saving posts the game (Greg's November 12 update).** For school schedules, saving a game or completing an import posts it to the public schedule; there is no draft or Publish step. This replaces the November 6 "review before publishing" decision. Games that were private before the change stay private until an AD posts them. See `posting-on-save.md`.
 - **The conference calendar is built by matching.** When two member schools publish the same game and the details agree, it appears on the conference calendar automatically.
-- **Opponents come from searchable school names.** Each AD can find Shore Conference and NJSIAA schools while entering a game and keep a private list of schools they add. A match identity exists only while the school has AD access; a matched game between nonmember schools stays on their school calendars and never enters the conference calendar.
+- **Opponents come from searchable school names.** Each AD can find Shore Conference and NJSIAA schools while entering a game. Schools an AD saves join one shared list every AD can pick from; site admins clean it up (Greg, December 11, 2026, replacing the private per-school lists). A match identity exists only while the school has AD access; a matched game between nonmember schools stays on their school calendars and never enters the conference calendar.
 - **Tournaments are the one exception** (Greg's November 9 update). Conference admins import or generate a bracket, schedule its games, review and publish. Conference publication places each game on the conference calendar and confirmed participating schools' calendars. ADs manage their own tournament transportation. See `tournaments-design.md` for the implemented workflow.
 
 ## 2. Who can do what
@@ -74,7 +76,7 @@ It names the field that differs but never shows the other school's values.
 | school_live_streams | One link per school to where it streams its games, shown as a Live stream button (see `live-stream-links.md`) |
 | tournament_updates | Approved tournament match changes used by public calendar history |
 
-A game's opponent is picked from search results in the game editor. An AD can save a school name and optional address privately for their own school. Old games with a one-off name keep that name. Only two schools with current AD access and reciprocal, matching entries can link; only matched conference-member games appear on the conference calendar.
+A game's opponent is picked from search results in the game editor. An AD can save a school name and optional address to the shared saved-school list, or use the name for one game only. Old games with a one-off name keep that name. Only two schools with current AD access and reciprocal, matching entries can link; only matched conference-member games appear on the conference calendar.
 
 ## 5. Tools
 

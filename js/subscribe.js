@@ -29,7 +29,8 @@
     // A new calendar or school starts from all of its teams.
     if (['scope', 'school'].includes(event.target.name)) {
       wanted = {};
-      fields.team.value = fields.sport.value = fields.gender.value = fields.level.value = '';
+      fields.team.value = fields.sport.value = fields.gender.value = '';
+      fields.level.value = 'Varsity';
     }
     update();
   });
@@ -88,7 +89,8 @@
     fields.sport.replaceChildren(new Option('All sports', ''), ...list.map(name => new Option(name, name)));
     fields.sport.value = list.find(name => sportKey(name) === sportKey(keep)) ?? '';
     if (!fields.gender.value && wanted.gender) fields.gender.value = wanted.gender;
-    if (!fields.level.value && wanted.level) fields.level.value = wanted.level;
+    // The conference Level starts on Varsity, so a link's level replaces it.
+    if (wanted.level && [...fields.level.options].some(option => option.value === wanted.level)) fields.level.value = wanted.level;
   }
 
   // One-time copy: a PDF of the chosen team's games, with the school's logo and colors when one school's calendar is
@@ -173,8 +175,11 @@
     status.textContent = 'Checking this calendar…';
     try {
       const base = { scope: fields.scope.value, ...(school ? { school } : {}) };
-      const key = JSON.stringify(base);
-      if (!loadedCalendars.has(key)) loadedCalendars.set(key, loadPublicCalendar(base).catch(error => { loadedCalendars.delete(key); throw error; }));
+      // The conference calendar is varsity unless a level is asked for, so it is loaded with every level and narrowed
+      // here like the other choices.
+      const load = conference ? { ...base, level: 'All' } : base;
+      const key = JSON.stringify(load);
+      if (!loadedCalendars.has(key)) loadedCalendars.set(key, loadPublicCalendar(load).catch(error => { loadedCalendars.delete(key); throw error; }));
       const loaded = await loadedCalendars.get(key);
       if (request !== requestNumber) return;
       let choice = {};
@@ -192,10 +197,13 @@
       const options = { ...base, ...choice };
       history.replaceState(null, '', '?' + new URLSearchParams(options));
       // The chosen team's games. The sport matches however the school typed it, as the calendar function does.
+      // A conference calendar with no level chosen (a school's, before picking a team) holds varsity, as its feed does.
+      const level = choice.level ?? (conference ? 'Varsity' : '');
       const events = (loaded.events ?? []).filter(event => (!choice.sport || sportKey(event.sport) === sportKey(choice.sport)) &&
-        ['gender', 'level'].every(name => !choice[name] || event[name] === choice[name]));
+        (!choice.gender || event.gender === choice.gender) && (!level || level === 'All' || event.level === level));
       const name = [school ? schools[school].name : 'Shore Conference',
-        ...(byTeam && fields.team.value ? [teamName(choice)] : [choice.gender, choice.level, choice.sport])].filter(Boolean).join(' \u00b7 ');
+        ...(byTeam && fields.team.value ? [teamName(choice)]
+          : [choice.gender, choice.level === 'All' ? 'All levels' : choice.level, choice.sport])].filter(Boolean).join(' \u00b7 ');
       const url = calendarFeedUrl(options);
       link.value = url;
       document.getElementById('subscribe-apple').href = url.replace(/^https?:/, 'webcal:');

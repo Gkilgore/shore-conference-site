@@ -7,7 +7,7 @@ The project-scoped connection targets ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`), 
 | Environment | Supabase organization | Project display name | Project reference |
 |---|---|---|---|
 | Production (shared site project) | ShoreConfNJWebsite | ShoreConfNJSite | `jrtcyihpdrcnhxgproyw` |
-| Development | Not set up | Not set up | — |
+| Test (fictional QA data only) | ShoreConfNJWebsite | ShoreConfNJ-Test | `jqjkunlfuvfalsgwmyof` |
 
 The organization is on the Free plan. Alexa's existing Developer membership stays in place; this workflow does not change her invitation or role. On this plan, Developer membership is organization-wide rather than limited to this one project. The project reference below limits the project tools exposed in this MCP session, but it does not narrow the underlying Supabase account grant. Treat the account according to its existing Developer access.
 
@@ -56,7 +56,7 @@ Supabase's `migration repair` command updates migration history only; it does no
 
 ## Safer development setup
 
-A separate development project is not set up. When one is available, use it for schema changes and agent rehearsal before applying changes to the shared site project. Keep the same project-specific naming pattern, for example `supabase-shoreconf-development`, and never point a development agent at the shared site's project by mistake. The Free plan and current Developer role do not provide a per-project member boundary; changing that would require a different Supabase plan or a separate organization/project arrangement.
+ShoreConfNJ-Test (`jqjkunlfuvfalsgwmyof`, us-east-1) was created December 11, 2026 on the Free plan's second project slot. It holds production's migrations (pushed in order with the Supabase CLI from a separate work folder linked only to the test ref), test-only `@qa.test` sign-ins and fictional QA records, and the Edge Functions under test. It has no Google sign-in or auth hook configured; hosted checks act as a signed-in user by setting the request's JWT claims. Use it for schema changes and agent rehearsal before applying changes to the shared site project. Never link the repository folder itself to either project. Keep the same project-specific naming pattern, for example `supabase-shoreconf-development`, and never point a development agent at the shared site's project by mistake. The Free plan and current Developer role do not provide a per-project member boundary; changing that would require a different Supabase plan or a separate organization/project arrangement.
 
 ## Git workflow
 

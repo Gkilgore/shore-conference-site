@@ -13,7 +13,7 @@ export function parseOptions(url) {
   if (options.school && !/^[a-z0-9-]{1,80}$/.test(options.school)) throw new Error('Invalid school.');
   for (const key of ['sport', 'search']) if (options[key]?.length > 100) throw new Error('Calendar option is too long.');
   for (const [key, values] of Object.entries({
-    gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'],
+    gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman', 'All'], season: ['Fall', 'Winter', 'Spring'],
     format: ['ics', 'json'],
   })) if (options[key] && !values.includes(options[key])) throw new Error('Invalid ' + key + '.');
   return options;
@@ -88,7 +88,7 @@ function slotText(date, time) {
 }
 
 // moves: games that were Postponed and then posted at a new date or time ({ game_id, from_date, from_time }).
-export function publicSchedule(schools, games, options, tournamentGames = [], moves = []) {
+export function publicSchedule(schools, games, options, tournamentGames = [], moves = [], builderGames = []) {
   const movedFrom = new Map(moves.filter(move => move?.game_id && move.from_date).map(move => [move.game_id, move]));
   const directory = new Map(schools.map(school => [school.slug, school]));
   const school = directory.get(options.school);
@@ -145,6 +145,26 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       selected.push({ ...game, listed_by: game.school_id, feed_id: game.id });
     }
   } else selected = publicGames.filter(game => game.school_id === options.school);
+
+  // Defaults are conference-only. Prefer a posted school listing, and never manufacture a school calendar entry.
+  const defaults = [], defaultKeys = new Set();
+  for (const game of isConference ? builderGames : []) {
+    const home = directory.get(game.home), away = directory.get(game.away);
+    if (!home?.is_conference_member || !away?.is_conference_member ||
+      (home.on_platform !== false && away.on_platform !== false) || !game.date) continue;
+    const key = JSON.stringify([[game.home, game.away].sort(), game.date, sportKey(game.sport), game.gender, game.level]);
+    const posted = publicGames.some(row => row.start_time && row.game_date === game.date &&
+      [game.home, game.away].includes(row.school_id) && [game.home, game.away].includes(row.opponent_school_id) &&
+      row.school_id !== row.opponent_school_id && sportKey(row.teams.sport) === sportKey(game.sport) &&
+      row.teams.gender === game.gender && row.teams.level === game.level);
+    if (posted || defaultKeys.has(key)) continue;
+    defaultKeys.add(key);
+    defaults.push({ id: game.id, revision: game.revision, updated_at: game.updated_at,
+      title: [game.gender, game.level, game.sport].join(' ') + ' \u00b7 ' + away.name + ' at ' + home.name,
+      start: game.date, location: '', status: 'Scheduled', notes: 'Conference schedule assignment. Time and location to be confirmed.',
+      school: game.home, schools: [game.home, game.away], sport: game.sport, gender: game.gender, level: game.level,
+      season: game.season, builder_default: true });
+  }
 
   const events = selected.flatMap(game => {
     const team = game.teams;
@@ -203,15 +223,17 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       moved_to: { start: event.start, text: slotText(game.game_date, game.start_time) },
     };
     return [event, note];
-  }).concat(tournaments).filter(event => (!isConference || (event.level === 'Varsity' && event.game_type !== 'Scrimmage')) &&
+  // The conference calendar shows varsity unless a level is asked for (level=All for every level), and never scrimmages.
+  }).concat(tournaments, defaults).filter(event => (!isConference || ((options.level || event.level === 'Varsity') &&
+    event.game_type !== 'Scrimmage')) &&
     (!options.school || event.schools.includes(options.school)) &&
     (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
-    ['gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
+    ['gender', 'level', 'season'].every(key => !options[key] || options[key] === 'All' || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   return {
     scope: options.scope, name: [isConference ? 'Shore Conference' : school.name,
-      options.gender, options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
+      options.gender, options.level === 'All' ? 'All levels' : options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
     published: isConference || school.schedule_published === true || tournaments.length > 0,
     events,
   };
