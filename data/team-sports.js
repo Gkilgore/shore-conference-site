@@ -9,7 +9,9 @@ function teamSportName(value, gender = '') {
   let name = String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
   const prefix = String(gender).toLowerCase() + ' ';
   if (gender && name.startsWith(prefix)) name = name.slice(prefix.length);
-  if (['spring track', 'winter track', 'indoor track', 'outdoor track', 'track and field', 'track & field'].includes(name)) name = 'track';
+  if (['spring track', 'winter track', 'indoor track', 'outdoor track', 'track and field', 'track & field',
+    'spring track and field', 'spring track & field', 'winter track and field', 'winter track & field',
+    'indoor track and field', 'indoor track & field', 'outdoor track and field', 'outdoor track & field'].includes(name)) name = 'track';
   if (name === 'cheer') name = 'cheerleading';
   return teamSports.find(sport => sport.toLowerCase() === name) ?? '';
 }
