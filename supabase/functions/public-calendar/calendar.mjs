@@ -13,7 +13,7 @@ export function parseOptions(url) {
   if (options.school && !/^[a-z0-9-]{1,80}$/.test(options.school)) throw new Error('Invalid school.');
   for (const key of ['sport', 'search']) if (options[key]?.length > 100) throw new Error('Calendar option is too long.');
   for (const [key, values] of Object.entries({
-    gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman'], season: ['Fall', 'Winter', 'Spring'],
+    gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman', 'All'], season: ['Fall', 'Winter', 'Spring'],
     format: ['ics', 'json'],
   })) if (options[key] && !values.includes(options[key])) throw new Error('Invalid ' + key + '.');
   return options;
@@ -223,15 +223,17 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       moved_to: { start: event.start, text: slotText(game.game_date, game.start_time) },
     };
     return [event, note];
-  }).concat(tournaments, defaults).filter(event => (!isConference || (event.level === 'Varsity' && event.game_type !== 'Scrimmage')) &&
+  // The conference calendar shows varsity unless a level is asked for (level=All for every level), and never scrimmages.
+  }).concat(tournaments, defaults).filter(event => (!isConference || ((options.level || event.level === 'Varsity') &&
+    event.game_type !== 'Scrimmage')) &&
     (!options.school || event.schools.includes(options.school)) &&
     (!options.sport || sportKey(event.sport) === sportKey(options.sport)) &&
-    ['gender', 'level', 'season'].every(key => !options[key] || event[key] === options[key]) &&
+    ['gender', 'level', 'season'].every(key => !options[key] || options[key] === 'All' || event[key] === options[key]) &&
     (!options.search || (event.title + ' ' + event.location).toLowerCase().includes(options.search.toLowerCase())))
     .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   return {
     scope: options.scope, name: [isConference ? 'Shore Conference' : school.name,
-      options.gender, options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
+      options.gender, options.level === 'All' ? 'All levels' : options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
     published: isConference || school.schedule_published === true || tournaments.length > 0,
     events,
   };
