@@ -1463,8 +1463,10 @@ function startStaffSchedule(client, invite) {
   }
   documentsTab.onclick = openDocuments;
 
+  const combinedSports = startCombinedSports(client);
   committeeTab.onclick = () => {
     if (committeeTab.hidden || !conferenceView()) return;
+    combinedSports.load();
     hidePanels();
     committeePanel.hidden = false;
     committeeTab.setAttribute('aria-current', 'true');

@@ -90,18 +90,30 @@ function slotText(date, time) {
 // A boys' and a girls' entry that match in everything but gender, notes and bus show once as "Boys & Girls"
 // (Greg, December 12). The combined entry keeps each team's notes and bus times; any other difference shows both.
 export const BOTH_GENDERS = 'Boys & Girls';
-function withoutGender(event) {
-  const at = event.title.indexOf(event.gender + ' ');
-  return at < 0 ? event.title : event.title.slice(0, at) + event.title.slice(at + event.gender.length + 1);
+// Only these sports combine unless the conference office changes the list (table calendar_combined_sports).
+export const DEFAULT_COMBINED_SPORTS = ['Swimming', 'Track', 'Cross Country', 'Bowling', 'Fencing', 'Wrestling'];
+// "Girls Winter Track and Field" is Track, as the team sport list reads it.
+function sportName(sport) {
+  const name = sportKey(sport);
+  return /^((spring|winter|indoor|outdoor) )?track( (and|&) field)?$/.test(name) ? 'track' : name === 'cheer' ? 'cheerleading' : name;
 }
-function combineGenders(events) {
-  const key = event => JSON.stringify([withoutGender(event), event.start, event.location, event.status, event.school,
-    event.home_away ?? null, event.schools, sportKey(event.sport), event.level, event.season, event.game_type ?? null,
+// A title is [DEMO] + team name ("Girls Varsity Girls Swimming" for an older team spelling) + the matchup.
+// Returns what comes before and after the team name, or null if the title has another shape.
+function titleParts(event) {
+  const team = [event.gender, event.level, event.sport].join(' ');
+  const at = event.title.indexOf(team);
+  return at < 0 ? null : [event.title.slice(0, at), event.title.slice(at + team.length)];
+}
+const plainSport = sport => String(sport ?? '').replace(/^(boys|girls) /i, '');
+function combineGenders(events, combinedSports) {
+  const sports = new Set(combinedSports.map(sportName));
+  const key = event => JSON.stringify([titleParts(event), event.start, event.location, event.status, event.school,
+    event.home_away ?? null, event.schools, sportName(event.sport), event.level, event.season, event.game_type ?? null,
     event.listed_by?.school ?? null, Boolean(event.matched), Boolean(event.divisional), Boolean(event.builder_default),
     event.moved_from?.text ?? null, event.moved_to?.text ?? null, event.tournament_id ?? null, event.match_id ?? null]);
   const waiting = new Map(), partners = new Map();
   for (const event of events) {
-    if (event.gender !== 'Boys' && event.gender !== 'Girls') continue;
+    if ((event.gender !== 'Boys' && event.gender !== 'Girls') || !sports.has(sportName(event.sport)) || !titleParts(event)) continue;
     const other = waiting.get(key(event));
     if (!other) waiting.set(key(event), event);
     else if (other.gender !== event.gender) {
@@ -115,9 +127,10 @@ function combineGenders(events) {
     const [boys, girls] = event.gender === 'Boys' ? [event, partners.get(event)] : [partners.get(event), event];
     const teams = [boys, girls].map(team => ({ gender: team.gender, notes: team.notes ?? '',
       ...(team.transportation ? { transportation: team.transportation } : {}) }));
+    const [before, after] = titleParts(boys), sport = plainSport(boys.sport);
     const combined = { ...boys, id: boys.id + '+' + girls.id, revision: boys.revision + girls.revision,
       updated_at: boys.updated_at > girls.updated_at ? boys.updated_at : girls.updated_at,
-      title: boys.title.replace('Boys ', BOTH_GENDERS + ' '), gender: BOTH_GENDERS, genders: ['Boys', 'Girls'], teams,
+      title: before + [BOTH_GENDERS, boys.level, sport].join(' ') + after, sport, gender: BOTH_GENDERS, genders: ['Boys', 'Girls'], teams,
       notes: boys.notes === girls.notes ? boys.notes
         : teams.filter(team => team.notes).map(team => team.gender + ': ' + team.notes).join('\n') };
     // One bus line when both teams travel together; otherwise each team's bus is read from teams.
@@ -127,7 +140,8 @@ function combineGenders(events) {
 }
 
 // moves: games that were Postponed and then posted at a new date or time ({ game_id, from_date, from_time }).
-export function publicSchedule(schools, games, options, tournamentGames = [], moves = [], builderGames = []) {
+export function publicSchedule(schools, games, options, tournamentGames = [], moves = [], builderGames = [],
+  combinedSports = DEFAULT_COMBINED_SPORTS) {
   const movedFrom = new Map(moves.filter(move => move?.game_id && move.from_date).map(move => [move.game_id, move]));
   const directory = new Map(schools.map(school => [school.slug, school]));
   const school = directory.get(options.school);
@@ -282,7 +296,7 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       options.gender, options.level === 'All' ? 'All levels' : options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
     published: isConference || school.schedule_published === true || tournaments.length > 0,
     // A calendar for one gender has nothing to combine.
-    events: options.gender ? events : combineGenders(events),
+    events: options.gender ? events : combineGenders(events, combinedSports),
   };
 }
 

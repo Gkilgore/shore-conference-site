@@ -58,6 +58,7 @@
   <script defer src="js/builder-storage.js"></script>
   <script defer src="js/staff-saved-schedules.js"></script>
   <script defer src="js/staff-builder-inbox.js"></script>
+  <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -647,6 +648,12 @@
             <h3 id="staff-committee-title" tabindex="-1">Schedule Builder</h3>
             <p class="staff-hint">Build, check and send private assignments to school ADs.</p>
             <iframe id="staff-committee-frame" title="Schedule Builder"></iframe>
+            <fieldset id="combined-sports" class="combined-sports">
+              <legend>Boys &amp; Girls calendar entries</legend>
+              <p class="staff-hint">Pick the sports whose matching boys' and girls' games show as one calendar entry.</p>
+              <div id="combined-sports-list" class="combined-sports-list"></div>
+              <p id="combined-sports-status" role="status"></p>
+            </fieldset>
           </section>
           <section id="staff-saved-schedules-panel" class="staff-panel" aria-labelledby="staff-saved-schedules-title" hidden>
             <h3 id="staff-saved-schedules-title" tabindex="-1">Saved schedules</h3>

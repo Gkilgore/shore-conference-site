@@ -1374,3 +1374,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .settings-info-part > * { margin: 0; }
 #settings-info .settings-part-title { justify-self: start; margin-top: calc(-1rem - 0.75em) !important; padding: 0.3rem 0.6rem; background: var(--school-color, var(--ink)); color: var(--school-ink, white);
   font-size: 0.76rem; font-weight: 700; line-height: 1.5; text-transform: uppercase; letter-spacing: 0.14em; }
+
+/* Schedule Builder tab: sports whose matching boys' and girls' games show as one calendar entry. */
+.combined-sports { margin: 1rem 0 0; padding: 0.75rem; border: var(--frame); }
+.combined-sports-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.35rem 1rem; }
+.combined-sports-list label { display: flex; align-items: center; gap: 0.4rem; }

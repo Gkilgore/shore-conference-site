@@ -79,3 +79,17 @@ test('a Boys and Girls conference default shows once, and only for a team that h
   // The untimed default sorts ahead of the timed listing on the same day.
   assert.deepEqual(after.map(event => [event.gender, Boolean(event.builder_default)]), [['Girls', true], ['Boys', false]]);
 });
+
+test('only the chosen sports combine: meet sports by default, others when the office adds them', () => {
+  const hoops = game => ({ ...game, notes: '', teams: { ...game.teams, sport: game.teams.gender + ' Basketball' } });
+  assert.equal(publicSchedule(schools, [hoops(boys), hoops(girls)], school).events.length, 2);
+  const chosen = publicSchedule(schools, [hoops(boys), hoops(girls)], school, [], [], [], ['Swimming', 'Basketball']).events;
+  assert.deepEqual(chosen.map(event => event.title), ['Boys & Girls Varsity Basketball vs. Colts Neck']);
+  // Old track spellings count as Track; an empty list combines nothing.
+  const track = game => ({ ...game, teams: { ...game.teams, sport: 'Winter Track and Field' } });
+  assert.equal(publicSchedule(schools, [track(boys), track(girls)], school).events.length, 1);
+  assert.equal(publicSchedule(schools, [boys, girls], school, [], [], [], []).events.length, 2);
+  // One school's teams may be spelled differently ("Swimming" and "Girls Swimming").
+  const spelled = publicSchedule(schools, [boys, { ...girls, teams: { ...girls.teams, sport: 'Girls Swimming' } }], school).events;
+  assert.deepEqual(spelled.map(event => [event.title, event.sport]), [['Boys & Girls Varsity Swimming vs. Colts Neck', 'Swimming']]);
+});
