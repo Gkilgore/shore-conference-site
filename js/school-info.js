@@ -1,5 +1,6 @@
-// School info tab: the school's photo and caption, address, and athletic director with contact details.
-// Reads the public school_info row. With no row, or before the table exists, the card stays hidden.
+// School page: the school's photo and caption (or its big logo) opens the Teams tab; the School info tab holds the
+// address, main office and athletic director with contact details. Reads the public school_info row. With no row,
+// or before the table exists, the big logo still shows and the School info card stays hidden.
 function schoolInfoParts(row) {
   const email = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(row?.ad_email ?? '') ? row.ad_email : '';
   const digits = (row?.ad_phone ?? '').replace(/[^\d+]/g, '');
@@ -9,6 +10,43 @@ function schoolInfoParts(row) {
     caption: (row?.caption ?? '').trim(), photo: row?.photo_path ?? '',
     office: (row?.school_phone ?? '').trim(), officeTel: (row?.school_phone ?? '').replace(/[^\d+]/g, ''),
   };
+}
+
+// The hero: the school's photo with its caption beneath, or the school's color and logo until a photo is saved.
+function schoolHero(info, photoUrl) {
+  const figure = document.createElement('figure');
+  figure.className = 'info-hero';
+  const stage = document.createElement('div');
+  stage.className = 'info-hero-stage';
+  const caption = document.createElement('figcaption');
+  caption.textContent = info.caption;
+  caption.hidden = !info.caption;
+  const logo = document.getElementById('school-logo');
+  const showLogo = () => {
+    stage.className = 'info-hero-stage is-logo';
+    const mark = document.createElement('img');
+    mark.src = logo?.src ?? '';
+    mark.alt = '';
+    stage.replaceChildren(...(logo?.src ? [mark] : []));
+    caption.hidden = !info.caption;
+  };
+  if (photoUrl) {
+    const image = document.createElement('img');
+    image.src = photoUrl;
+    image.alt = info.caption || '';
+    image.onerror = showLogo;
+    stage.append(image);
+  } else showLogo();
+  figure.append(stage, caption);
+  return figure;
+}
+// Puts the hero at the top of the Teams tab.
+function showSchoolHero(row, photoUrl) {
+  const hero = document.getElementById('school-hero');
+  if (!hero) return null;
+  hero.replaceChildren(schoolHero(schoolInfoParts(row), photoUrl));
+  hero.hidden = false;
+  return hero;
 }
 
 function renderSchoolInfo(target, row, photoUrl) {
@@ -30,32 +68,8 @@ function renderSchoolInfo(target, row, photoUrl) {
     wrap.append(part('h3', label), ...content);
     return wrap;
   };
-  // The hero: the school's photo with its caption beneath, or the school's color and logo until a photo is saved.
-  const figure = document.createElement('figure');
-  figure.className = 'info-hero';
-  const stage = document.createElement('div');
-  stage.className = 'info-hero-stage';
-  const logo = document.getElementById('school-logo');
-  const showLogo = () => {
-    stage.className = 'info-hero-stage is-logo';
-    const mark = document.createElement('img');
-    mark.src = logo?.src ?? '';
-    mark.alt = '';
-    stage.replaceChildren(...(logo?.src ? [mark] : []));
-    caption.hidden = !info.caption;
-  };
-  const caption = part('figcaption', info.caption);
-  caption.hidden = !info.caption;
-  if (photoUrl) {
-    const image = document.createElement('img');
-    image.src = photoUrl;
-    image.alt = info.caption || '';
-    image.onerror = showLogo;
-    stage.append(image);
-  }
-  figure.append(stage, caption);
-  if (!photoUrl) showLogo();
-
+  // The hero goes to the Teams tab when the page has a place for it; otherwise it leads this card, as before.
+  const heroShown = Boolean(showSchoolHero(row, photoUrl));
   const cells = [];
   if (info.address) {
     cells.push(cell('Address', part('p', info.address, 'info-address info-big'),
@@ -78,7 +92,7 @@ function renderSchoolInfo(target, row, photoUrl) {
     }
     cells.push(cell('Athletic director', ...lines, contact));
   }
-  const children = [figure];
+  const children = heroShown ? [] : [schoolHero(info, photoUrl)];
   if (cells.length) {
     const grid = document.createElement('div');
     grid.className = 'info-grid';
@@ -104,6 +118,8 @@ const samplePhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent(
 async function loadSchoolInfo(slug, { sample = false } = {}) {
   const target = document.getElementById('school-info');
   if (target && sample) { renderSchoolInfo(target, sampleSchoolInfo, samplePhoto); return; }
+  // The big logo shows on the opening tab right away; a saved photo replaces it once the school's details load.
+  showSchoolHero(null, null);
   if (!target || typeof shoreSupabase === 'undefined' || !shoreSupabase.url) return;
   try {
     const url = new URL('/rest/v1/school_info', shoreSupabase.url);
