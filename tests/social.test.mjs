@@ -254,7 +254,7 @@ test('all schools explains when there are no Instagram accounts but still offers
   assert.match(elements['social-links'].children[0].children[0].children[0].textContent, / X /);
 });
 
-test('Instagram previews sit in a steady grid with a school-color placeholder and load a few at a time', async () => {
+test('public accounts wait for Instagram embeds, move smoothly, and reset when schools change', async () => {
   class PublicElement extends Element {
     constructor(tag) {
       super(tag);
@@ -264,17 +264,27 @@ test('Instagram previews sit in a steady grid with a school-color placeholder an
       this.styles = {};
       this.style = { setProperty: (name, value) => { this.styles[name] = value; } };
       this.classList = {
-        add: name => { if (!this.classList.contains(name)) this.className = (this.className + ' ' + name).trim(); },
+        add: name => this.classList.toggle(name, true),
+        toggle: (name, enabled) => {
+          const names = new Set(this.className.split(' ').filter(Boolean));
+          if (enabled) names.add(name); else names.delete(name);
+          this.className = [...names].join(' ');
+        },
         contains: name => this.className.split(' ').includes(name),
       };
     }
     getAttribute(name) { return this.attributes[name]; }
     addEventListener(name, callback) { this.events[name] = callback; }
     removeEventListener(name) { delete this.events[name]; }
+    contains(target) { return this === target || this.children.includes(target); }
+    scrollTo(options) { this.scrollLeft = options.left; this.lastScroll = options; }
     querySelector(selector) { return selector === 'iframe.instagram-media-rendered' ? this.embed : null; }
     remove() { this.removed = true; }
   }
-  const elements = { 'social-links': new PublicElement(), 'social-instagram-controls': new PublicElement() };
+  const elements = {
+    'social-links': new PublicElement(),
+    'social-instagram-controls': new PublicElement(),
+  };
   let script;
   const document = { createElement: tag => new PublicElement(tag), getElementById: id => elements[id] || null,
     head: { append(element) { script = element; } } };
@@ -290,85 +300,161 @@ test('Instagram previews sit in a steady grid with a school-color placeholder an
     observe(target) { this.target = target; }
     disconnect() { this.disconnected = true; }
   }
-  let intervals = 0;
-  const timeouts = new Map();
+  let reduced = false;
+  const mediaQueries = [];
+  const matchMedia = () => {
+    const media = { matches: reduced, events: {}, addEventListener(name, fn) { this.events[name] = fn; },
+      removeEventListener(name) { delete this.events[name]; } };
+    mediaQueries.push(media);
+    return media;
+  };
+  const timers = new Map();
   let timerId = 0;
+  const setInterval = (fn, delay) => { assert.equal(delay, 5000); timers.set(++timerId, fn); return timerId; };
+  const clearInterval = id => timers.delete(id);
+  const timeouts = new Map();
   const setTimeout = fn => { timeouts.set(++timerId, fn); return timerId; };
   const clearTimeout = id => timeouts.delete(id);
   let processes = 0;
-  const colors = { marlboro: { name: 'Marlboro', color: '#1f3a6b' } };
-  const publicPage = vm.createContext({ document, shoreSchools: colors,
-    window: { IntersectionObserver, instgrm: { Embeds: { process() { processes++; } } } },
-    IntersectionObserver, MutationObserver, setTimeout, clearTimeout, setInterval: () => { intervals++; return 1; } });
+  const publicPage = vm.createContext({ document, shoreSchools: { marlboro: { name: 'Marlboro', color: '#1f3a6b' } },
+    window: { IntersectionObserver, matchMedia,
+    instgrm: { Embeds: { process() { processes++; } } } },
+    IntersectionObserver, MutationObserver, setInterval, clearInterval, setTimeout, clearTimeout });
   vm.runInContext(read('js/social.js') + ';globalThis.render = renderSocialAccounts;', publicPage);
   const host = new PublicElement();
   const accounts = (platform, count) => Array.from({ length: count }, (_, i) => ({
     platform, label: platform === 'x' ? 'X' : platform === 'facebook' ? 'Facebook' : 'Instagram',
     name: 'Team ' + i, handle: '@team' + i, url: 'https://example.com/team' + i,
   }));
-  const instagramAccounts = accounts('instagram', 8);
+  const instagramAccounts = accounts('instagram', 4);
   Object.assign(instagramAccounts[0], { schoolName: 'Marlboro', school: 'marlboro' });
   publicPage.render(host, [...instagramAccounts, ...accounts('facebook', 4), ...accounts('x', 3)]);
-
-  // No sideways strip and no timer: profile buttons and previews are plain grids.
-  assert.equal(intervals, 0);
-  const [facebook, x] = elements['social-links'].children;
-  assert.equal(elements['social-links'].children.length, 2);
-  assert.equal(facebook.className, 'social-links');
-  assert.equal(facebook.children.length, 4);
-  assert.equal(x.children.length, 3);
-  assert.equal(host.className, '');
-
-  // Each preview: the name line, then a reserved slot holding the placeholder.
-  assert.equal(host.children.length, 8);
-  const [title, slot] = host.children[0].children;
-  assert.match(title.textContent, /^Marlboro @team0$/);
-  assert.equal(slot.className, 'social-embed-slot');
-  assert.equal(slot.children[0].className, 'social-note social-embed-placeholder');
-  assert.equal(slot.children[0].textContent, 'Loading Instagram…');
+  assert.equal(host.children.length, 4);
+  assert.match(host.children[0].children[0].textContent, /^Marlboro @team0$/);
   assert.equal(host.children[0].styles['--embed-color'], '#1f3a6b', 'the placeholder takes the school color');
   assert.equal(host.children[1].styles['--embed-color'], undefined, 'without a school it uses the page color');
+  assert.equal(host.classList.contains('social-scroll'), true);
+  assert.equal(host.attributes.tabindex, '0');
+  assert.equal(elements['social-instagram-controls'].hidden, false);
+  const [facebook, facebookControls, x] = elements['social-links'].children;
+  const facebookButton = facebookControls.children[1];
+  assert.equal(facebook.classList.contains('social-scroll'), true);
+  assert.equal(facebook.children.length, 4);
+  assert.equal(x.classList.contains('social-scroll'), false);
+  assert.equal(x.children.length, 3);
+  assert.equal(timers.size, 2);
 
-  // Six show and load as the section nears the screen; the rest wait behind Show more.
-  assert.deepEqual(host.children.map(frame => Boolean(frame.hidden)), [false, false, false, false, false, false, true, true]);
-  const more = elements['social-instagram-controls'];
-  assert.equal(more.hidden, false);
-  assert.equal(more.children[0].textContent, 'Show 2 more Instagram accounts');
-  assert.equal(watchers.length, 0, 'nothing loads before the section nears the screen');
-  assert.equal(near.target, host);
+  host.clientWidth = 300;
+  host.scrollWidth = 600;
+  host.scrollLeft = 0;
+  host.children[0].offsetLeft = 0;
+  host.children[1].offsetLeft = 100;
+  const tickInstagram = [...timers.values()][1];
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0, 'automatic movement waits until embeds finish loading');
+  assert.equal(near.target, host, 'the whole strip loads when it approaches the viewport');
+  const firstNear = near;
   near.callback([{ isIntersecting: true }]);
-  assert.equal(watchers.length, 6);
+  assert.equal(watchers.length, 4);
+  // Each card: the name line, then a slot holding the school-color placeholder and Instagram's quote.
+  assert.equal(host.children.every(frame => frame.children.length === 2 && frame.children[1].children.length === 2), true);
+  assert.equal(host.children[0].children[1].className, 'social-embed-slot');
+  assert.equal(host.children[0].children[1].children[0].className, 'social-note social-embed-placeholder');
   script.onload();
   await Promise.resolve();
   await Promise.resolve();
-  assert.equal(processes, 1);
-
-  // A loaded preview hides its placeholder; one that never arrives keeps the space and offers the link.
-  watchers[0].target.embed = new PublicElement('iframe');
-  watchers[0].callback();
-  watchers[0].target.embed.events.load();
+  assert.equal(processes, 1, 'Instagram processes all profiles together');
+  for (const watcher of watchers.slice(0, 3)) {
+    watcher.target.embed = new PublicElement('iframe');
+    watcher.callback();
+    watcher.target.embed.events.load();
+  }
   assert.equal(watchers[0].target.embed.title, 'Instagram posts from Marlboro · @team0');
-  assert.equal(host.children[0].children[1].children[0].hidden, true);
-  assert.equal(host.children[0].classList.contains('is-loaded'), true);
-  [...timeouts.values()][0]();
-  assert.match(host.children[1].children[1].children[0].children[0], /didn’t load/);
-  assert.equal(host.children[1].classList.contains('is-failed'), true);
-
-  more.children[0].events.click();
-  assert.equal(host.children.every(frame => !frame.hidden), true);
-  assert.equal(watchers.length, 8);
-  assert.equal(more.hidden, true);
-  await Promise.resolve();
-  await Promise.resolve();
-  assert.equal(processes, 2, 'the new previews are handed to Instagram too');
-
-  publicPage.render(host, accounts('instagram', 3));
-  assert.equal(elements['social-instagram-controls'].hidden, true, 'three accounts need no Show more');
-  assert.equal(timeouts.size, 0, 'pending loads are cleaned up when changing schools');
-  near.callback([{ isIntersecting: true }]);
-  assert.equal(timeouts.size, 3);
-  publicPage.render(host, []);
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0, 'movement waits for every profile');
+  watchers[3].target.embed = new PublicElement('iframe');
+  watchers[3].callback();
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0, 'movement also waits for the iframe content to load');
+  watchers[3].target.embed.events.load();
   assert.equal(timeouts.size, 0);
+  tickInstagram();
+  assert.equal(host.scrollLeft, 100);
+  host.scrollLeft = 300;
+  tickInstagram();
+  assert.equal(host.scrollLeft, 200, 'automatic movement reverses one card at the end');
+  host.scrollLeft = 0;
+  const [previous, button, next] = elements['social-instagram-controls'].children;
+  assert.equal(previous.attributes['aria-label'], 'Previous Instagram accounts');
+  assert.equal(next.attributes['aria-label'], 'Next Instagram accounts');
+  next.events.click();
+  assert.equal(host.scrollLeft, 100);
+  assert.equal(button.textContent, 'Play');
+  tickInstagram();
+  assert.equal(host.scrollLeft, 100);
+  previous.events.click();
+  assert.equal(host.scrollLeft, 0);
+  button.events.click();
+  button.events.click();
+  assert.match(button.textContent, /^Play/);
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0);
+  button.events.click();
+  host.events.focusin();
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0);
+  host.events.focusout({ relatedTarget: null });
+  host.events.pointerenter();
+  tickInstagram();
+  assert.equal(host.scrollLeft, 0);
+  host.events.pointerleave();
+  tickInstagram();
+  assert.equal(host.scrollLeft, 100);
+  mediaQueries[1].events.change({ matches: true });
+  assert.match(button.textContent, /^Play/);
+
+  host.scrollLeft = 100;
+  reduced = true;
+  publicPage.render(host, [...accounts('instagram', 3), ...accounts('x', 4)]);
+  assert.equal(host.children.length, 3);
+  assert.equal(host.classList.contains('social-scroll'), false);
+  assert.equal(host.attributes.tabindex, undefined);
+  assert.equal(host.scrollLeft, 0);
+  assert.equal(elements['social-instagram-controls'].hidden, true);
+  assert.equal(timers.size, 1);
+  assert.equal(firstNear.disconnected, true);
+  assert.equal(facebookButton.events.click, undefined);
+  const [xScroller, xControls] = elements['social-links'].children;
+  assert.equal(xScroller.classList.contains('social-scroll'), true);
+  assert.match(xControls.children[1].textContent, /^Play/);
+  xScroller.clientWidth = 300;
+  xScroller.scrollWidth = 600;
+  xScroller.scrollLeft = 0;
+  xControls.children[0].events.click();
+  assert.equal(xScroller.scrollLeft, 300);
+  assert.equal(xScroller.lastScroll.behavior, 'auto');
+  [...timers.values()][0]();
+  assert.equal(xScroller.scrollLeft, 300);
+
+  reduced = false;
+  publicPage.render(host, accounts('instagram', 4));
+  near.callback([{ isIntersecting: true }]);
+  const recentWatchers = watchers.slice(-4);
+  recentWatchers[0].target.embed = new PublicElement('iframe');
+  recentWatchers[0].callback();
+  for (const timeout of [...timeouts.values()]) timeout();
+  assert.equal(host.children[0].children[1].children[0].hidden, true, 'a rendered iframe is kept if its load event was missed');
+  assert.match(host.children[1].children[1].children[0].children[0], /didn’t load/);
+  host.scrollLeft = 0;
+  host.children[0].offsetLeft = 0;
+  host.children[1].offsetLeft = 100;
+  [...timers.values()][0]();
+  assert.equal(host.scrollLeft, 100, 'a failed profile does not block the slider');
+  publicPage.render(host, accounts('instagram', 4));
+  near.callback([{ isIntersecting: true }]);
+  assert.equal(timeouts.size, 4);
+  publicPage.render(host, []);
+  assert.equal(timeouts.size, 0, 'pending profile loads are cleaned up when changing schools');
 });
 
 function mountStaff({ saved = [], error = null, writeError = null } = {}) {
