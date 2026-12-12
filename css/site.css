@@ -269,6 +269,10 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .intro h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); }
 .intro p { margin-top: 0.6rem; max-width: 46ch; color: var(--muted); }
 .intro .actions { margin-top: 1rem; justify-content: center; }
+/* A tournament's game schedule (calendar.html from a sport page): the team over the name, then whether games are
+   posted, framed so it is the first thing read. */
+.intro .intro-eyebrow { margin: 0 0 0.4rem; max-width: none; color: var(--ink); }
+.intro .intro-status { margin-top: 0.9rem; padding: 0.6rem 1rem; background: white; border: var(--frame); color: var(--ink); font-size: 1.15rem; font-weight: 700; }
 .intro .logo-wall {
   --wall-cell: 6.5rem;
   --wall-height: 3.8rem;
