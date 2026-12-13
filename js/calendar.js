@@ -23,10 +23,13 @@ function createScrimmageTag() {
 function isDivisional(game) {
   return Boolean(game?.divisional ?? game?.extendedProps?.divisional ?? game?.extendedProps?.game?.divisional);
 }
+// What the tag means, for its hover text and the pop-up: these games count toward the division title.
+const divisionalMeaning = 'Counts toward the division title';
 function createDivisionalTag() {
   const tag = document.createElement('span');
   tag.className = 'divisional-tag';
   tag.textContent = 'Divisional';
+  tag.title = 'Divisional game: ' + divisionalMeaning.toLowerCase();
   return tag;
 }
 
@@ -892,6 +895,8 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     if (details.pickup) rows.push(['Pickup', details.pickup]);
     if (bus) rows.push(['Bus', bus.replace(/^Bus /, '')]);
     if (details.earlyDismissal) rows.push(['Early dismissal', details.earlyDismissal]);
+    // A game from the conference's divisional schedule says what that means.
+    if (isDivisional(event)) rows.push(['Divisional', divisionalMeaning]);
     const notes = (details.notes ?? game.notes ?? '')
       .replace(/(?:^|\s*·\s*)VS\/JV\s+\d+\s+quarters?\s*$/i, '').trim();
     if (notes) rows.push(['Notes', notes]);

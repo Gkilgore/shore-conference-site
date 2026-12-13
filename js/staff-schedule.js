@@ -1339,7 +1339,8 @@ function startStaffSchedule(client, invite) {
     activeGame = null; activeAssignment = assignment;
     document.getElementById('game-form-title').textContent = 'Finish conference assignment';
     document.getElementById('game-form-context').textContent = currentSchool().name + ' \u00b7 NOT POSTED — ' +
-      (assignment.partner && !assignment.partner.posted_at ? 'this fills in both the boys\' and girls\' games. ' : '') + 'Choose Post game to school calendar when ready.';
+      (assignment.partner && !assignment.partner.posted_at ? 'this fills in both the boys\' and girls\' games. ' : '') +
+      'Divisional game: it counts toward the division title and shows a Divisional tag once posted. Choose Post game to school calendar when ready.';
     document.getElementById('delete-game').hidden = true;
     saveAnother.hidden = true;
     saveButton.textContent = 'Save assignment privately';

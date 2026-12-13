@@ -356,7 +356,7 @@ test('divisional games are marked on school and conference calendars and in feed
   const divisional = { ...home, divisional: true };
   const schoolEvent = project([divisional]).events[0];
   assert.equal(schoolEvent.divisional, true);
-  assert.match(buildCalendar(project([divisional])), /DESCRIPTION:[^\r\n]*Divisional game\./);
+  assert.match(buildCalendar(project([divisional])).replace(/\r\n /g, ''), /DESCRIPTION:[^\r\n]*Divisional game: counts toward the division title\./);
   // A matched conference game is divisional when either school's posted entry came from the conference schedule.
   assert.equal(project([home, { ...away, divisional: true }], { scope: 'conference' }).events[0].divisional, true);
   assert.equal(project([home]).events[0].divisional, undefined);

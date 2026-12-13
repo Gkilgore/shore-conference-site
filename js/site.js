@@ -137,6 +137,8 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 3 
     }
     if (game.location && typeof directionsPart === 'function') details.append(directionsPart(true, game.location, game.schools));
     if (parts.team) title.prepend(cardTeamLine(parts.team));
+    // A game from the conference's divisional schedule carries the Divisional tag here too.
+    if (typeof isDivisional === 'function' && isDivisional(game)) title.append(' ', createDivisionalTag());
     row.append(date, title, details);
     if (upcomingDetails) {
       // The pop-up reads a calendar event; a list game carries the same fields.

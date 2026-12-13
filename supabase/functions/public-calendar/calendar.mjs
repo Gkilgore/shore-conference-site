@@ -362,7 +362,7 @@ export function buildCalendar(schedule) {
   for (const game of schedule.events.filter(event => !event.moved_to)) {
     const description = [game.notes];
     if (game.listed_by) description.push('Listed by ' + game.listed_by.name + '.');
-    if (game.divisional) description.push('Divisional game.');
+    if (game.divisional) description.push('Divisional game: counts toward the division title.');
     if (game.moved_from) description.push('Originally ' + game.moved_from.text + '.');
     if (schedule.scope === 'school') {
       const time = value => {
