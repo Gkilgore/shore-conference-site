@@ -139,6 +139,7 @@ function startStaffTournaments(client, { schools = () => [] } = {}) {
     el('tournament-proposal').hidden = true;
     invalidateReview();
     el('tournament-participants').value = (working?.participants ?? []).map(participant => (participant.seed ? participant.seed + '. ' : '') + participant.name).join('\n');
+    el('tournament-seed-position').value = '';
     fillSelect();
     render();
   }
@@ -202,7 +203,7 @@ function startStaffTournaments(client, { schools = () => [] } = {}) {
     el('tournament-editor').hidden = !manages() || !working;
     el('tournament-readonly').hidden = manages() || !working;
     el('tournament-selector').hidden = !records.length;
-    el('tournament-empty').textContent = records.length ? '' : manages() ? 'No tournaments yet. Upload a tournament schedule to add one.' : 'No published tournament games involve your school yet.';
+    el('tournament-empty').textContent = records.length ? '' : manages() ? 'No tournaments yet. Choose New tournament to start a bracket.' : 'No published tournament games involve your school yet.';
     if (manages()) {
       renderSchools();
       if (working) { renderMetadata(); renderInfo(); renderWindows(); renderMatches(); renderIssues(); renderBracket(working,el('tournament-draft-bracket'),'draft-'); }
@@ -773,11 +774,25 @@ function startStaffTournaments(client, { schools = () => [] } = {}) {
     ['tournament-add-school','onclick',() => {
       if (!editable()) return;
       const school = schools().find(item => item.slug === el('tournament-school-options').value);
-      if (school) {
-        el('tournament-participants').value = [el('tournament-participants').value,school.name].filter(Boolean).join('\n');
-        proposal = null;
-        el('tournament-proposal').hidden = true;
+      if (!school) return;
+      const field = el('tournament-participants');
+      const position = el('tournament-seed-position');
+      const parsed = TournamentEngine.participantsFromText(field.value, schools(), { allowIncomplete: true });
+      if (parsed.errors.length) { status.textContent = parsed.errors.join(' '); return; }
+      const ordered = parsed.participants.sort((a, b) => a.seed - b.seed)
+        .filter(team => team.school_id !== school.slug);
+      const last = Math.min(128, ordered.length + 1);
+      const seed = position.value ? Number(position.value) : last;
+      if (ordered.length >= 128 || position.validity?.badInput || !Number.isInteger(seed) || seed < 1 || seed > last) {
+        status.textContent = ordered.length >= 128 ? 'A bracket holds up to 128 schools.' : 'Choose a seed from 1 to ' + last + '.';
+        position.focus();
+        return;
       }
+      ordered.splice(seed - 1, 0, school);
+      field.value = ordered.map((team, index) => (index + 1) + '. ' + team.name).join('\n');
+      position.value = '';
+      field.oninput();
+      status.textContent = school.name + ' is seed ' + seed + ' of ' + ordered.length + '.';
     }],
     ['tournament-select','onchange',() => {
       if (busy || dirty) { select.value = selected?.id ?? '';status.textContent = 'Save this draft before switching tournaments.';return; }

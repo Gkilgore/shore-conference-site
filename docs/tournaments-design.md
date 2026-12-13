@@ -59,8 +59,8 @@ Rest and duration use elapsed Eastern time across daylight-saving changes. Nonex
 
 ## Staff workflow
 
-1. Sign in and choose Tournaments. Conference admins and site admins create and publish tournaments. An AD sees their school's confirmed published games and transportation form.
-2. Choose New tournament. Enter the tournament details, then select schools or paste seeded teams. Review the replacement bracket before applying it. Alternatively download the CSV template, map the uploaded columns and review additions and changes. Guest names are retained. Preserve tournament and match IDs from the master CSV when importing updates.
+1. Sign in and choose **Bracket Builder**. Conference admins and site admins can use it; ADs and school previews do not see this tab.
+2. Choose New tournament. Enter the tournament details, then place schools at their seeds or paste seeded teams. Placing an existing school moves it; the other seeds shift. Review the replacement bracket before applying it. Alternatively download the CSV template, map the uploaded columns and review additions and changes. Guest names are retained. Preserve tournament and match IDs from the master CSV when importing updates.
 3. Enter playing windows, duration, turnaround and rest. Propose a schedule, review it and apply it to the draft. Edit dates, times and venues in Matches and results. Resolve reported issues before publication.
 4. Save draft and Review publishing. Inspect changed fields and affected schools. The first publication covers the full tournament. Later reviews can publish selected changed matches together, including dependent changes, or the full tournament.
 5. Enter a completed game's status and winner, save and review the resulting advancement. Correcting a result can invalidate later results. Clear or correct those results and publish the affected matches together.
@@ -90,3 +90,18 @@ A tournament document may carry an optional `info` object: `{rules_url, director
 - The public tournament page shows a confirmed director and confirmed dates only. The rules link, unconfirmed details and notes are not displayed there (rules stay off the public tournament pages, Greg, December 7, 2026). They are still part of the published document, so keep private preparation notes out of them.
 - `info` is tournament-wide, so changing it needs a full publication, like any other tournament detail.
 - The database keeps `info` only after migration `20261126000100_tournament_info.sql`. That migration is a draft: not applied, not tested. Until it runs, saving reports "Rules and dates were not" saved and keeps the typed values on screen.
+
+## Formats beyond a school-versus-school bracket
+
+Choose the format by competition, not just the sport. Basketball, soccer, softball and wrestling **duals** can all advance one school per match. The current builder handles single elimination only.
+
+| Competition | What the office would enter | What needs to change |
+| --- | --- | --- |
+| Individual wrestling | Wrestlers, school, weight class and seeds within each class | Separate draws per weight; record bout results, placement and any required consolation path. Add school points without advancing an entire school. |
+| Tennis flights or individual fencing | Singles players or pairs by flight or weapon | Keep partners together and advance an entrant within its draw. Support pool results and pool-to-bracket qualification where required. |
+| Swimming and track meets | Entries and relay teams by event, heat and lane | Rank by time, distance or height; handle scratches, ties, disqualifications and qualifying rounds before calculating school points. |
+| Cross country, golf or bowling invitationals | Runners, golfers or squads and their finishes, strokes or pin totals | Rank a field, then apply the event's counting-score and tie rules. Generate a head-to-head playoff only if the format calls for one. |
+
+**Rollout plan:** Start with one individual wrestling weight class. Have the director confirm the draw, byes, consolation rounds, scoring and tie rules against a completed tournament. Replay its results with fictional entrants and compare every advancement, placement and school total. Then repeat with one flight-based tournament and one scored meet before extending either format to other sports.
+
+Keep these as distinct event types rather than inventing opponents to fit the team bracket. Before publication support, agree on which sessions belong on participating schools' calendars; keep athlete results in the tournament view. Each format should pass a private draft, correction and publication review before public use. No special-format scoring or publication is enabled by this plan.

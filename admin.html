@@ -141,7 +141,7 @@
             <button id="staff-reports-tab" class="staff-tab" type="button" hidden>Reports</button>
             <button id="staff-coaches-tab" class="staff-tab" type="button" hidden>Coaches</button>
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
-            <button id="staff-tournaments-tab" class="staff-tab" type="button">Tournaments</button>
+            <button id="staff-tournaments-tab" class="staff-tab" type="button" hidden>Bracket Builder</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
             <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
             <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
@@ -573,29 +573,28 @@
           </section>
 <!-- Tournament draft editor and school-owned published-game transportation. -->
           <section id="staff-tournaments-panel" class="staff-panel" aria-labelledby="tournaments-title" hidden>
-            <h3 id="tournaments-title" tabindex="-1">Tournaments</h3>
+            <h3 id="tournaments-title" tabindex="-1">Bracket Builder</h3>
+            <p>Build a single-elimination tournament for school teams, such as basketball, soccer or softball. The highest seeds get byes when needed.</p>
             <p id="tournament-status" role="status" aria-live="polite"></p>
             <div class="actions"><button id="tournament-reload" class="button secondary" type="button">Reload</button><button id="tournament-discard" class="button secondary" type="button" hidden>Discard unsaved changes and reload</button></div>
             <label id="tournament-selector" hidden>Tournament<select id="tournament-select"></select></label>
             <p id="tournament-empty"></p>
             <div id="tournament-manager" hidden>
-              <!-- Tournament tools are switched off for now, except uploading a finished schedule and publishing it.
-                   Remove the hidden attributes marked "data-generator" to bring a piece back. -->
-              <div class="actions" hidden data-generator><button id="tournament-new" class="button primary" type="button">New tournament</button></div>
-              <section class="staff-section" aria-labelledby="tournament-import-title">
-                <h4 id="tournament-import-title">Upload a tournament schedule</h4>
+              <div class="actions"><button id="tournament-new" class="button primary" type="button">New tournament</button></div>
+              <details class="staff-section">
+                <summary>Import a finished schedule instead</summary>
                 <p class="staff-hint">Upload the finished schedule as a CSV, match the columns, and check the bracket before saving. To update games you already uploaded, keep the match IDs from the downloaded CSV.</p>
                 <div class="actions"><label>CSV file<input id="tournament-import-file" type="file" accept=".csv,text/csv"></label><button id="tournament-template" class="button secondary" type="button">Download CSV template</button></div>
                 <p class="staff-hint">The template has one sample game. Replace it with your own.</p>
                 <details><summary>Column mapping</summary><div id="tournament-import-mapping" class="filters tournament-mapping"></div></details>
                 <button id="tournament-import-preview" class="button secondary" type="button">Preview upload</button>
-              </section>
+              </details>
               <div id="tournament-editor" hidden>
-                <section class="staff-section" aria-labelledby="tournament-details-title" hidden data-generator>
+                <section class="staff-section" aria-labelledby="tournament-details-title">
                   <h4 id="tournament-details-title">Tournament details</h4>
                   <div id="tournament-metadata" class="filters tournament-metadata"></div>
                 </section>
-                <section class="staff-section" aria-labelledby="tournament-info-title" hidden data-generator>
+                <section class="staff-section" aria-labelledby="tournament-info-title" hidden>
                   <h4 id="tournament-info-title">Rules and dates</h4>
                   <p class="staff-hint">The director and confirmed dates show on the public tournament page after you publish.</p>
                   <div id="tournament-info-sources" class="tournament-sources" hidden></div>
@@ -603,18 +602,19 @@
                   <div id="tournament-info-dates"></div>
                   <div class="actions"><button id="tournament-add-date" class="button secondary" type="button">Add date</button></div>
                 </section>
-                <section class="staff-section" aria-labelledby="tournament-bracket-title" hidden data-generator>
+                <section class="staff-section" aria-labelledby="tournament-bracket-title">
                   <h4 id="tournament-bracket-title">Bracket</h4>
                   <div id="tournament-draft-bracket" class="tournament-bracket"></div>
-                  <div hidden data-generator>
-                  <h4>Replace teams and seeds</h4>
-                  <p class="staff-hint">Choose schools or paste one school or guest per line. Add seed numbers at the start of each line. Review the replacement before using it. Replacing a bracket clears its previous matches and results.</p>
-                  <div class="filters"><label>School<select id="tournament-school-options"></select></label><button id="tournament-add-school" class="button secondary" type="button">Add school to list</button></div>
-                  <label>Teams and seeds<textarea id="tournament-participants" rows="5" placeholder="1. Marlboro&#10;2. Colts Neck&#10;3. Shore Regional&#10;4. Guest team"></textarea></label>
+                  <div>
+                  <h4>Seed order</h4>
+                  <p class="staff-hint">Pick a school and its seed, or leave the seed blank to add it last. Moving a school shifts the others.</p>
+                  <div class="filters"><label>School<select id="tournament-school-options"></select></label><label>Seed (optional)<input id="tournament-seed-position" type="number" min="1" max="128"></label><button id="tournament-add-school" class="button secondary" type="button">Place school</button></div>
+                  <p id="tournament-seed-help" class="staff-hint">You can also edit or paste one team per line. Numbers set the seeds; unnumbered teams take the remaining seeds in line order. Replacing a bracket clears its matches and results only after you accept the preview.</p>
+                  <label>Teams and seeds<textarea aria-describedby="tournament-seed-help" id="tournament-participants" rows="5" placeholder="1. Marlboro&#10;2. Colts Neck&#10;3. Shore Regional&#10;4. Guest team"></textarea></label>
                   <button id="tournament-generate" class="button secondary" type="button">Review replacement bracket</button>
                   </div>
                 </section>
-                <section class="staff-section" aria-labelledby="tournament-windows-title" hidden data-generator>
+                <section class="staff-section" aria-labelledby="tournament-windows-title">
                   <h4 id="tournament-windows-title">Playing windows</h4>
                   <p class="staff-hint">Use Eastern local times. Add one window for each date and venue. For school games without an end time, checks allow the game length entered above.</p>
                   <div id="tournament-windows"></div>
@@ -622,8 +622,8 @@
                 </section>
                 <section class="staff-section" aria-labelledby="tournament-matches-title">
                   <h4 id="tournament-matches-title" tabindex="-1">Save and publish</h4>
-                  <p class="staff-hint" hidden data-generator>Edit any game here. If you correct a winner, use Clear result on the later games that depended on it, then re-enter them.</p>
-                  <div class="tournament-table-wrap" hidden data-generator><table class="tournament-table"><thead><tr><th scope="col">Match</th><th scope="col">Teams A / B</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Venue</th><th scope="col">Home</th><th scope="col">Status and result</th></tr></thead><tbody id="tournament-match-rows"></tbody></table></div>
+                  <p class="staff-hint">Edit any game here. If you correct a winner, use Clear result on the later games that depended on it, then re-enter them.</p>
+                  <div class="tournament-table-wrap"><table class="tournament-table"><thead><tr><th scope="col">Match</th><th scope="col">Teams A / B</th><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Venue</th><th scope="col">Home</th><th scope="col">Status and result</th></tr></thead><tbody id="tournament-match-rows"></tbody></table></div>
                   <ul id="tournament-issues" class="tournament-issues"></ul>
                   <p id="tournament-dirty" role="status"></p>
                   <div class="actions"><button id="tournament-save" class="button primary" type="button">Save draft</button><button id="tournament-review" class="button secondary" type="button">Review and publish</button><button id="tournament-export" class="button secondary" type="button">Download master CSV</button></div>

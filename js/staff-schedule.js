@@ -309,7 +309,7 @@ function startStaffSchedule(client, invite) {
   // "games" was the old Schedule table; its address now opens the Schedule tab. "opponents" was the Saved schools tab:
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
-    transportation: transportationTab, reports: reportsTab, settings: settingsTab, tournaments: tournamentsTab,
+    transportation: transportationTab, reports: reportsTab, settings: settingsTab, 'bracket-builder': tournamentsTab, tournaments: tournamentsTab,
     documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
@@ -414,10 +414,8 @@ function startStaffSchedule(client, invite) {
     const schoolId = choice.startsWith('ad:') ? choice.slice(3) : invite.school_id;
     const role = viewRole = choice === 'office' ? 'conference_office' : choice.startsWith('ad:') ? 'ad' : invite.role;
     accessTab.hidden = !mayManageAccess || Boolean(choice);
-    // Not for ADs, and not for a site admin looking at a school. A site admin reaches it through the Conference office view.
-    // Tournaments and Documents are switched off (Alexa, December 8): the conference office makes those changes in
-    // Website updates. Their panels and scripts stay, so a tab can be brought back by showing it here again.
-    tournamentsTab.hidden = true;
+    // School previews do not have the conference bracket tools. Documents stay in Website updates.
+    tournamentsTab.hidden = !conferenceView();
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
     savedSchedulesTab.hidden = false;
@@ -1440,6 +1438,7 @@ function startStaffSchedule(client, invite) {
   venuesTab.onclick = () => openVenues();
 
   function openTournaments(focus = true) {
+    if (!conferenceView()) return;
     hidePanels();
     tournamentsPanel.hidden = false;
     tournamentsTab.setAttribute('aria-current', 'true');
