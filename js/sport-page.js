@@ -525,7 +525,9 @@ function buildRecords(tournament) {
   if (tournament.recordsNote) section.append(sportNode('p', tournament.recordsNote, 'doc-meta'));
   const table = sportNode('table', '', 'sport-table sport-records-table');
   const head = sportNode('tr');
-  for (const label of ['Event', 'Time', 'Record holder', 'School', 'Set']) {
+  // A swimming record is a time; a gymnastics record is a score (tournament.recordMark).
+  const mark = tournament.recordMark ?? 'Time';
+  for (const label of ['Event', mark, 'Record holder', 'School', 'Set']) {
     const cell = sportNode('th', label);
     cell.scope = 'col';
     head.append(cell);
@@ -538,7 +540,7 @@ function buildRecords(tournament) {
     const event = sportNode('th', record.event);
     event.scope = 'row';
     event.dataset.label = 'Event';
-    const cells = [['Time', record.time], ['Record holder', record.holder || 'Relay team'], ['School', sportSchoolName(record.school)],
+    const cells = [[mark, record.time], ['Record holder', record.holder || 'Relay team'], ['School', sportSchoolName(record.school)],
       ['Set', sportDate(record.date)]].map(([label, value]) => {
       const cell = sportNode('td', value);
       cell.dataset.label = label;
