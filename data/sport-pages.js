@@ -1170,7 +1170,8 @@ const shoreSportPages = {
         // Finals, newest first, from 1995 (Alexa, December 13, 2026). Runners-up and scores only where known; no public
         // record covers 1998 to 2011, and 2020 is not contested or unverified.
         history: [
-          { season: '2026', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '3–2' },
+          { season: '2026', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '3–2',
+            links: { bracket: 'https://highschoolsports.nj.com/girlstennis/brackets/season/2026-2027/13028' } },
           { season: '2025', champion: 'manasquan', runnerUp: 'rumson-fair-haven-regional', score: '3–2' },
           { season: '2024', champion: 'rumson-fair-haven-regional', runnerUp: 'holmdel', score: '3–2' },
           { season: '2023', champion: 'holmdel' },
