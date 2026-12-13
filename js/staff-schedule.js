@@ -252,7 +252,7 @@ function startStaffSchedule(client, invite) {
   let activeGame = null;
   let activeAssignment = null;
   const postAssignment = document.getElementById('post-assignment');
-  const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit,
+  const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit, openTeams: () => teamsTab.click(),
     games: () => allGames, openGame: game => openEditor(game), openAssignment });
   committeeFrame.onload = async () => {
     if (stopped || !conferenceView()) return;

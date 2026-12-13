@@ -264,11 +264,11 @@
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
             <h3 id="schedule-title" class="visually-hidden" tabindex="-1">School calendar</h3>
             <p id="schedule-feedback" role="status"></p>
-            <section id="builder-inbox" class="staff-section builder-inbox" hidden aria-labelledby="builder-inbox-title">
-              <h4 id="builder-inbox-title">Schedules from the conference</h4>
-              <p class="staff-hint">These games are NOT POSTED. Finish each assignment, then choose Post game to school calendar. Saving privately keeps it here for later.</p>
+            <!-- A short notice per divisional schedule the conference shared; the games themselves are finished in My Teams. -->
+            <section id="builder-inbox" class="staff-section builder-inbox is-notice" hidden aria-labelledby="builder-inbox-title">
+              <h4 id="builder-inbox-title" class="visually-hidden">Schedules from the conference</h4>
               <p id="builder-inbox-status" role="status"></p>
-              <ul id="builder-inbox-games" class="committee-games"></ul>
+              <ul id="builder-inbox-games" class="builder-inbox-notices"></ul>
             </section>
             <div id="unpublished-bar" class="staff-unpublished" hidden>
               <p id="unpublished-text"></p>
