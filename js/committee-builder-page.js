@@ -195,6 +195,30 @@
     status.textContent = message;
   }
 
+  // Choosing a division checks that division's schools from the saved list and clears the rest. A schedule already
+  // sent to the ADs keeps its roster, and a list with the division's name but not its schools leaves the roster alone.
+  function checkDivisionSchools() {
+    const fields = setupForm.elements;
+    const hint = byId('builder-division-hint');
+    if (sent() || !fields.division.value) return;
+    const { slugs, missing } = builderDivisionSchools(shoreConferenceResources.divisionLists, {
+      sport: fields.sport.value, gender: fields.gender.value, season: fields.season.value, year: fields.year.value,
+    }, fields.division.value);
+    const base = builderDivisionChoices(shoreConferenceResources.divisionLists, {
+      sport: fields.sport.value, gender: fields.gender.value, season: fields.season.value,
+      year: fields.year.value, level: fields.level.value,
+    }).note;
+    if (!slugs) {
+      hint.textContent = base + ' The saved list doesn’t have ' + fields.division.value + '’s schools, so check them below.';
+      return;
+    }
+    const chosen = new Set(slugs);
+    for (const check of roster.querySelectorAll('input')) check.checked = chosen.has(check.value);
+    hint.textContent = 'Checked the ' + slugs.length + ' ' + fields.division.value + ' schools from the saved list.' +
+      (missing.length ? ' Not in the school list, so check by hand: ' + missing.join(', ') + '.' : '') +
+      ' Add or remove any school below.';
+  }
+
   function setupChanged(event) {
     byId('builder-build-error').hidden = true;
     if (['sport', 'gender'].includes(event.target.name)) {
@@ -205,6 +229,7 @@
       if (fields.gender.value === next.gender && fields.season.value !== next.season) { fields.season.value = next.season; refreshDates(); }
     }
     if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) refreshDivisions();
+    if (event.target.name === 'division' && event.type === 'change') checkDivisionSchools();
     setupDirty = true;
     releaseButton.disabled = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
