@@ -42,6 +42,10 @@ function startStaffSchedule(client, invite) {
   const committeeFrame = document.getElementById('staff-committee-frame');
   const savedSchedulesTab = document.getElementById('staff-saved-schedules-tab');
   const savedSchedulesPanel = document.getElementById('staff-saved-schedules-panel');
+  const meetsTab = document.getElementById('staff-meets-tab');
+  const meetsPanel = document.getElementById('staff-meets-panel');
+  // Conference meets read the school list when the tab opens.
+  const meets = startStaffMeets(client, { schools: () => schools });
   const builderOwner = invite.email.trim().toLowerCase();
   const builderStore = startScheduleBuilderStore(client, { owner: builderOwner, onManage: () => savedSchedulesTab.click() });
   let queuedSavedBuild;
@@ -306,7 +310,7 @@ function startStaffSchedule(client, invite) {
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, 'bracket-builder': tournamentsTab, tournaments: tournamentsTab,
-    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, website: websiteTab, access: accessTab,
+    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
@@ -415,11 +419,13 @@ function startStaffSchedule(client, invite) {
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
     savedSchedulesTab.hidden = false;
+    meetsTab.hidden = !conferenceView();
     divisionsTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) ||
+      (meetsTab.hidden && !meetsPanel.hidden) ||
       (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
@@ -1205,7 +1211,7 @@ function startStaffSchedule(client, invite) {
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [venuesPanel, venuesTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
-      [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [websitePanel, websiteTab]]) {
+      [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [meetsPanel, meetsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
     }
@@ -1490,6 +1496,14 @@ function startStaffSchedule(client, invite) {
     selector.parentElement.hidden = true; addGame.hidden = true; publicLink.hidden = true;
     savedSchedules.load();
     document.getElementById('staff-saved-schedules-title').focus();
+  };
+  meetsTab.onclick = () => {
+    if (meetsTab.hidden || !conferenceView()) return;
+    hidePanels();
+    meetsPanel.hidden = false; meetsTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true; addGame.hidden = true; publicLink.hidden = true;
+    meets.load();
+    document.getElementById('staff-meets-title').focus();
   };
 
   divisionsTab.onclick = () => {
@@ -1836,6 +1850,7 @@ function startStaffSchedule(client, invite) {
     builderInbox.stop();
     savedSchedules.stop();
     savedSchedulesTab.onclick = null; savedSchedulesTab.hidden = true; savedSchedulesPanel.hidden = true;
+    meets.stop(); meetsTab.onclick = null; meetsTab.hidden = true; meetsPanel.hidden = true;
     committeeFrame.removeAttribute('src');
     documentsTab.onclick = null;
     websiteTab.onclick = null;

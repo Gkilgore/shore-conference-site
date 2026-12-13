@@ -57,6 +57,7 @@
   <script defer src="js/schedule-builder-store.js"></script>
   <script defer src="js/builder-storage.js"></script>
   <script defer src="js/staff-saved-schedules.js"></script>
+  <script defer src="js/staff-meets.js"></script>
   <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-schedule.js"></script>
@@ -145,6 +146,7 @@
             <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
             <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
             <button id="staff-saved-schedules-tab" class="staff-tab" type="button" hidden>Saved schedules</button>
+            <button id="staff-meets-tab" class="staff-tab" type="button" hidden>Meets</button>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -654,6 +656,34 @@
               <div id="combined-sports-list" class="combined-sports-list"></div>
               <p id="combined-sports-status" role="status"></p>
             </fieldset>
+          </section>
+          <section id="staff-meets-panel" class="staff-panel" aria-labelledby="staff-meets-title" hidden>
+            <h3 id="staff-meets-title" tabindex="-1">Meets</h3>
+            <p class="staff-hint">A meet you save shows right away on the conference calendar and on each chosen school's calendar.</p>
+            <div class="actions"><button id="meets-new" class="button primary" type="button">New meet</button></div>
+            <p id="meets-status" role="status"></p>
+            <ul id="meets-list" class="saved-schedules-list" hidden></ul>
+            <form id="meet-form" class="meet-form" hidden>
+              <h4 id="meet-form-title">New meet</h4>
+              <div class="filters meet-fields">
+                <label>Title<input name="title" maxlength="100" required placeholder="Shore Conference Championship"></label>
+                <label>Sport<select name="sport" required></select></label>
+                <label>Gender<select name="gender"><option>Boys</option><option>Girls</option><option>Boys and Girls</option><option>Coed</option></select></label>
+                <label>Level<select name="level"><option>Varsity</option><option>JV</option><option>Freshman</option></select></label>
+                <label>Season<select name="season"><option>Fall</option><option>Winter</option><option>Spring</option></select></label>
+              </div>
+              <fieldset class="meet-schools"><legend>Schools</legend>
+                <div class="actions"><button id="meet-schools-all" class="button secondary" type="button">Select all</button><button id="meet-schools-clear" class="button secondary" type="button">Clear</button></div>
+                <div id="meet-schools" class="meet-school-list"></div>
+              </fieldset>
+              <fieldset class="meet-days"><legend>Days</legend>
+                <ol id="meet-days" class="meet-day-list"></ol>
+                <button id="meet-add-day" class="button secondary" type="button">Add day</button>
+              </fieldset>
+              <label class="meet-notes">Notes<textarea name="notes" maxlength="1000" rows="2"></textarea></label>
+              <div class="actions"><button class="button primary" type="submit">Save meet</button><button id="meet-cancel" class="button secondary" type="button">Cancel</button><button id="meet-delete" class="button secondary" type="button" hidden>Remove meet</button></div>
+              <p id="meet-form-status" role="status"></p>
+            </form>
           </section>
           <section id="staff-saved-schedules-panel" class="staff-panel" aria-labelledby="staff-saved-schedules-title" hidden>
             <h3 id="staff-saved-schedules-title" tabindex="-1">Saved schedules</h3>

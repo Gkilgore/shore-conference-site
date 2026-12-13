@@ -1378,4 +1378,16 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* Schedule Builder tab: sports whose matching boys' and girls' games show as one calendar entry. */
 .combined-sports { margin: 1rem 0 0; padding: 0.75rem; border: var(--frame); }
 .combined-sports-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.35rem 1rem; }
-.combined-sports-list label { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Meets tab: championships and other multi-school meets the conference office posts. Only each day is framed. */
+.meet-form { display: grid; gap: 0.9rem; margin-top: 1rem; }
+.meet-form h4 { margin: 0; }
+.meet-schools, .meet-days { display: grid; gap: 0.6rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.meet-schools legend, .meet-days legend { margin-bottom: 0.4rem; padding: 0; font-weight: 700; }
+.meet-school-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.35rem 1rem; }
+.meet-day-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.meet-day { padding: 0.6rem; border: var(--frame); }
+.meet-notes { display: grid; gap: 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+/* Checkbox lists (meet schools, Boys & Girls sports) use the same small box as the venue "needs a bus" checkbox. */
+.meet-school-list label, .combined-sports-list label { display: flex; align-items: center; gap: 0.45rem; min-height: 2.25rem; }
+.meet-school-list input, .combined-sports-list input { flex: none; width: 1.2rem; min-height: 1.2rem; margin: 0; accent-color: var(--school-color); }
