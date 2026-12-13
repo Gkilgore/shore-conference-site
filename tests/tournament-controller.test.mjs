@@ -53,6 +53,21 @@ test('verified RPC role controls manager tools independently of view-as hints',a
   assert.equal(el('tournament-bus-match').children.length,1);
 });
 
+test('placing a school moves its seed without duplicating it or applying a bracket',async()=>{
+  const {controller,el}=mount(async()=>({data:listing()}),true);
+  await controller.load();
+  el('tournament-school-options').value='marlboro';
+  el('tournament-seed-position').value='2';
+  el('tournament-add-school').click();
+  assert.equal(el('tournament-participants').value,'1. Guest\n2. Marlboro');
+  el('tournament-generate').click();
+  assert.equal(el('tournament-proposal').hidden,false);
+  el('tournament-seed-position').value='1';
+  el('tournament-add-school').click();
+  assert.equal(el('tournament-proposal').hidden,true);
+  assert.equal(el('tournament-participants').value,'1. Marlboro\n2. Guest');
+});
+
 test('a late load after reset cannot repaint or authorize the hidden workspace',async()=>{
   let complete;
   const {controller,el}=mount(()=>new Promise(resolve=>complete=resolve));
@@ -487,6 +502,14 @@ function mountStaffSchedule(role) {
 for(const role of ['conference_office','site_admin','ad'])test('normal staff entrypoint routes '+role+' through the Tournaments tab and cleans up',async()=>{
   const {el,stop,calls,starts,settle}=mountStaffSchedule(role);await settle();
   assert.equal(el('staff-tournaments-panel').hidden,true);
+  assert.equal(el('staff-tournaments-tab').hidden,role === 'ad');
+  if (role === 'ad') {
+    await el('staff-tournaments-tab').click();
+    assert.equal(el('staff-tournaments-panel').hidden,true);
+    assert.equal(calls.some(call => call.name === 'list_tournaments'),false);
+    stop();
+    return;
+  }
   await el('staff-tournaments-tab').click();await settle();
   assert.equal(el('staff-tournaments-panel').hidden,false);
   assert.equal(el('staff-tournaments-tab')['aria-current'],'true');

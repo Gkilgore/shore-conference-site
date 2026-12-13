@@ -103,7 +103,7 @@
     }
     return exact[0] || null;
   }
-  function participantsFromText(text, schools = []) {
+  function participantsFromText(text, schools = [], { allowIncomplete = false } = {}) {
     const errors = [], participants = [], usedSeeds = new Set();
     const rows = String(text).split(/\r?\n/).map((line, index) => ({ text: line.trim(), line: index + 1 })).filter(row => row.text);
     const parsed = rows.map(row => {
@@ -120,7 +120,7 @@
         school_id: school?.slug || school?.id || null, team_id: null, seed });
     }
     errors.push(...participantProblems(participants));
-    if (participants.length < 2 || participants.length > 128) errors.push('Enter between 2 and 128 participants.');
+    if ((!allowIncomplete && participants.length < 2) || participants.length > 128) errors.push('Enter between 2 and 128 participants.');
     return { participants, errors: [...new Set(errors)] };
   }
   function generateBracket(participants) {
