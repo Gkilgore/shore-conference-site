@@ -1193,4 +1193,54 @@ const shoreSportPages = {
       },
     ],
   },
+  // One page for both races: the conference lists Cross Country as one sport for boys and girls, so the Tournaments
+  // tile opens cross-country. Each race is a tab.
+  'cross-country': {
+    name: 'Cross Country',
+    season: 'Fall',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Boys Shore Conference Championship',
+        short: 'Boys',
+        format: 'points',
+        honors: 'individuals',
+        individualWords: { heading: 'Individual champion', people: 'champions', title: 'title', titles: 'titles',
+          bySchool: 'Titles by school', repeat: 'More than one title', classes: 'events', showCount: false },
+        about: 'Boys team champions and individual winners since 2020.',
+        // Team champions and the individual winner, newest first, from 2020 (Alexa, December 13, 2026). Team points
+        // only where known; a year whose individual winner isn't known leaves the column empty.
+        history: [
+          { season: '2026', champion: 'christian-brothers-academy', score: '25', individuals: [['Varsity race', 'Gavin Schmitt', 'christian-brothers-academy', '14:38.69']] },
+          { season: '2025', champion: 'christian-brothers-academy', individuals: [['Varsity race', 'Gavin Schmitt', 'christian-brothers-academy']] },
+          { season: '2024', champion: 'christian-brothers-academy', individuals: [['Varsity race', 'Joe Barrett', 'christian-brothers-academy', '14:36']] },
+          { season: '2023', champion: 'christian-brothers-academy', individuals: [['Varsity race', 'Stephen Kyvelos', 'manalapan', '15:27']] },
+          { season: '2022', champion: 'christian-brothers-academy', individuals: [['Varsity race', 'Joe Barrett', 'christian-brothers-academy', '15:00']] },
+          { season: '2021', champion: 'christian-brothers-academy', individuals: [['Varsity race', 'Daniel Valentino', 'freehold-township', '15:19']] },
+          { season: '2020', note: 'No meet (COVID-19)' },
+        ],
+      },
+      {
+        key: 'girls-sct',
+        name: 'Girls Shore Conference Championship',
+        short: 'Girls',
+        format: 'points',
+        honors: 'individuals',
+        individualWords: { heading: 'Individual champion', people: 'champions', title: 'title', titles: 'titles',
+          bySchool: 'Titles by school', repeat: 'More than one title', classes: 'events', showCount: false },
+        about: 'Girls team champions and individual winners since 2020.',
+        // Team champions and the individual winner, newest first, from 2020 (Alexa, December 13, 2026). Team points
+        // only where known; a year whose individual winner isn't known leaves the column empty.
+        history: [
+          { season: '2026', champion: 'middletown-south', score: '74', individuals: [['Varsity race', 'Leah Starkey', 'ocean-township', '16:23.91']] },
+          { season: '2025', champion: 'middletown-south', score: '89', individuals: [['Varsity race', 'Leah Starkey', 'ocean-township', '16:43']] },
+          { season: '2024', champion: 'freehold-township', individuals: [['Varsity race', 'Sadie Honig', 'manalapan', '17:29']] },
+          { season: '2023', champion: 'freehold-township', individuals: [['Varsity race', 'Emma Zawatski', 'freehold-township', '17:29']] },
+          { season: '2022', champion: 'freehold-township' },
+          { season: '2021', champion: 'colts-neck' },
+          { season: '2020', note: 'No meet (COVID-19)' },
+        ],
+      },
+    ],
+  },
 };
