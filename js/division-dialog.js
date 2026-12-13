@@ -15,14 +15,22 @@ function startDivisionDialog() {
   };
   const dialog = node('dialog', '', 'game-details division-details');
   dialog.setAttribute('aria-labelledby', 'division-details-title');
+  // A navy header band (the sport, its season and size, a close button), the division cards, then a slim footer with
+  // where the list came from and the saved list. On a phone the header stays put while the divisions scroll.
   dialog.innerHTML = `
-    <p class="eyebrow"></p>
-    <h2 id="division-details-title"></h2>
-    <p class="division-summary"></p>
-    <div class="division-groups"></div>
-    <div class="division-notes" hidden><h3>To confirm</h3><ul></ul></div>
-    <p class="doc-meta"></p>
-    <div class="actions"><a class="button dark">Saved list</a><form method="dialog"><button class="button secondary" autofocus>Close</button></form></div>`;
+    <header class="division-head">
+      <div class="division-head-text">
+        <p class="eyebrow"></p>
+        <h2 id="division-details-title"></h2>
+        <p class="division-summary"></p>
+      </div>
+      <form method="dialog"><button class="division-close" aria-label="Close" autofocus>&times;</button></form>
+    </header>
+    <div class="division-body">
+      <div class="division-groups"></div>
+      <div class="division-notes" hidden><h3>To confirm</h3><ul></ul></div>
+    </div>
+    <footer class="division-foot"><p class="doc-meta"></p><a class="button secondary">Saved list</a></footer>`;
   document.body.append(dialog);
   let opener = null;
   let selection = null;
@@ -34,19 +42,45 @@ function startDivisionDialog() {
     dialog.querySelector('.eyebrow').textContent = season + ' · ' + team.list.level;
     dialog.querySelector('h2').textContent = team.label;
     dialog.querySelector('.division-summary').textContent = breakdown.summary;
+    // A small logo beside each school, or its initials when the school has none on file.
+    const mark = slug => {
+      const school = shoreSchools[slug];
+      if (school?.logo) {
+        const image = node('img', '', 'division-logo');
+        image.src = school.logo;
+        image.alt = '';
+        image.loading = 'lazy';
+        if (school.logoBackground === 'white') image.classList.add('on-white');
+        return image;
+      }
+      const initials = node('span', typeof schoolInitials === 'function' ? schoolInitials(slug, school?.name) : '', 'division-logo is-initials');
+      initials.setAttribute('aria-hidden', 'true');
+      return initials;
+    };
     dialog.querySelector('.division-groups').replaceChildren(...breakdown.divisions.map(division => {
-      const group = node('section');
+      const group = node('section', '', 'division-card');
       group.setAttribute('aria-label', division.name);
-      group.append(node('h3', division.name));
-      if (!division.members) group.append(node('p', 'Schools not copied here yet.'));
+      const head = node('header', '', 'division-card-head');
+      head.append(node('h3', division.name));
+      if (division.members) head.append(node('span', division.members.length + (division.members.length === 1 ? ' team' : ' teams'), 'division-count'));
+      group.append(head);
+      if (!division.members) group.append(node('p', 'Schools not copied here yet.', 'division-empty'));
       else {
         const schools = node('ul');
         schools.append(...division.members.map(member => {
           const item = node('li');
-          if (!member.schools.length) item.append(node('span', member.name, 'printed-name'));
+          if (!member.schools.length) {
+            const printed = node('span', '', 'division-school printed-name');
+            printed.append(mark(''), node('span', member.name));
+            item.append(printed);
+          }
+          // A combined team ("RBR/RFH") is one row naming both schools, each linking to its page.
           member.schools.forEach((school, index) => {
-            if (index) item.append(' / ');
-            item.append(link(school.name, 'school.html?school=' + encodeURIComponent(school.slug)));
+            if (index) item.append(node('span', '/', 'division-join'));
+            const anchor = link('', 'school.html?school=' + encodeURIComponent(school.slug));
+            anchor.className = 'division-school';
+            anchor.append(mark(school.slug), node('span', school.name));
+            item.append(anchor);
           });
           return item;
         }));
@@ -62,11 +96,12 @@ function startDivisionDialog() {
     dialog.querySelector('.doc-meta').textContent = edited
       ? 'Updated by the conference office on ' + new Date(edited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '.'
       : 'From the saved conference list. Checked ' + breakdown.reviewed + '.';
-    dialog.querySelector('.actions a').textContent = edited ? 'Original saved list' : 'Saved list';
-    dialog.querySelector('.actions a').href = team.list.url;
+    dialog.querySelector('.division-foot a').textContent = edited ? 'Original saved list' : 'Saved list';
+    dialog.querySelector('.division-foot a').href = team.list.url;
     opener = button;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
+    dialog.querySelector('.division-body').scrollTop = 0;
     const section = divisionName && [...dialog.querySelectorAll('.division-groups section')]
       .find(item => item.getAttribute('aria-label') === divisionName);
     if (section) {

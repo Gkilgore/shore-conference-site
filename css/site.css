@@ -172,18 +172,61 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
 .photo img { display: block; width: 100%; height: auto; }
 .photo figcaption { padding: 0.6rem 0.8rem; background: white; font-size: 0.9rem; line-height: 1.4; color: var(--muted); }
 /* Division pop-up: each division's schools, side by side when there is room. */
-.division-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; margin-block: 1rem; }
-.division-groups section { padding: 0.75rem; border: var(--frame); min-width: 0; }
-.division-groups h3 { margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
-.division-groups ul { margin: 0; padding: 0; list-style: none; line-height: 1.7; overflow-wrap: anywhere; }
-/* Wide enough for several divisions across on desktop; scrolls inside, with Close kept in reach. */
-.game-details.division-details { width: min(60rem, calc(100% - 2rem)); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; }
-.division-summary { margin-top: 0.4rem; }
-.division-notes { padding: 0.75rem; border: var(--frame); background: var(--paper); }
+/* The division pop-up (js/division-dialog.js): a navy header band with a faint logo pattern, then a card per
+   division (a header bar with its name and team count, then a row per school with its logo), and a slim footer.
+   The header and footer stay put while the divisions scroll. On a school page, navy is the school's color. */
+.game-details.division-details { flex-direction: column; width: min(64rem, calc(100% - 2rem)); max-height: min(52rem, calc(100% - 2rem));
+  padding: 0; overflow: hidden; border: 0; box-shadow: 0 1.5rem 4rem #00142e66; }
+.game-details.division-details[open] { display: flex; }
+/* Closed, it stays hidden: the browser's own rule, kept explicit since the open layout sets display. */
+.game-details.division-details:not([open]) { display: none; }
+.division-head { position: relative; flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  padding: 1.4rem 1.5rem 1.3rem; overflow: hidden; background: var(--navy); color: white; border-bottom: 0.3rem solid var(--red); }
+.division-head::before { content: ''; position: absolute; inset: -1.5rem; opacity: 0.05; pointer-events: none;
+  background: url(../assets/logos/shore-conference.svg) 0 0 / 9rem auto repeat; transform: rotate(-6deg); }
+.division-head-text { position: relative; min-width: 0; }
+.game-details .division-head .eyebrow { margin: 0 0 0.35rem; color: #ffffffb3; }
+.division-head h2 { margin: 0; color: white; font-size: clamp(1.5rem, 4.5vw, 2.25rem); line-height: 1.1; }
+.division-summary { margin: 0.45rem 0 0; color: #ffffffd9; font-size: 0.98rem; }
+.division-close { position: relative; flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0;
+  border: 1px solid #ffffff66; background: transparent; color: white; font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.division-close:is(:hover, :focus-visible) { background: white; color: var(--navy); }
+.division-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem; background: var(--paper); }
+.division-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin: 0; }
+.division-card { min-width: 0; background: white; border: var(--frame); scroll-margin: 1rem; transition: box-shadow 0.2s ease; }
+.division-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.85rem;
+  border-bottom: 2px solid var(--navy); }
+.division-card-head h3 { margin: 0; font-size: 0.82rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--navy); }
+.division-count { color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.division-card ul { margin: 0; padding: 0; list-style: none; }
+.division-card li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; min-width: 0; border-top: 1px solid var(--rule); }
+.division-card li:first-child { border-top: 0; }
+.division-school { display: flex; align-items: center; gap: 0.65rem; min-width: 0; padding: 0.5rem 0.85rem; color: var(--ink);
+  font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decoration: underline; text-underline-offset: 0.2em; }
+.division-card li:has(a.division-school:hover) { background: var(--paper); }
+.division-join { color: var(--muted); }
+.division-logo { flex: none; width: 1.75rem; height: 1.75rem; object-fit: contain; }
+.division-logo.on-white { padding: 0.15rem; background: var(--navy); }
+.division-logo.is-initials { display: grid; place-items: center; background: var(--rule); color: var(--navy); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.02em; }
+.division-empty { margin: 0; padding: 0.75rem 0.85rem; color: var(--muted); }
+/* The division a school page asked about: lifted and outlined. */
+.division-card.is-current { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy), 0 0.6rem 1.5rem #00285726; }
+.division-card.is-current .division-card-head { background: var(--navy); }
+.division-card.is-current .division-card-head :is(h3, .division-count) { color: white; }
+.division-notes { margin-top: 1rem; padding: 0.85rem 1rem; border: var(--frame); border-left: 0.3rem solid var(--red); background: white; }
 .division-notes h3 { margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .division-notes ul { margin: 0; padding-left: 1.2rem; line-height: 1.5; }
-.division-details .doc-meta { margin-top: 0.75rem; }
-.division-details .actions { position: sticky; bottom: 0; margin-top: 0.75rem; padding-block: 0.75rem 1.25rem; background: white; }
+.division-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  padding: 0.8rem 1.5rem; border-top: var(--frame); background: white; }
+.division-foot .doc-meta { margin: 0; }
+@media (max-width: 640px) {
+  .game-details.division-details { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; box-shadow: none; }
+  .division-head { padding: 1rem 1rem 0.95rem; }
+  .division-body { padding: 1rem; }
+  .division-foot { padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); }
+  .division-foot .button { flex: 1 1 auto; text-align: center; }
+}
 /* Tournament files and documents: one row per saved file. */
 .doc-list { display: grid; gap: 1px; margin: 0; padding: 1px; list-style: none; background: var(--steel); }
 .doc-list li { display: grid; gap: 0.25rem; padding: 0.75rem 0.9rem; background: white; overflow-wrap: anywhere; }
@@ -1024,7 +1067,6 @@ textarea { display: block; resize: vertical; }
 .team-info-sep, .team-info-level { color: var(--muted); font-weight: 500; }
 .team-info summary { cursor: pointer; font-weight: 700; }
 /* The division a school page linked to, inside the division pop-up. */
-.division-groups section.is-current { outline: 2px solid var(--navy); outline-offset: 0.25rem; }
 .team-info details[open] { flex-basis: 100%; }
 .team-info ul { display: flex; flex-wrap: wrap; gap: 0.15rem 1rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
 .empty-schedule a { font-weight: 700; }
