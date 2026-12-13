@@ -75,6 +75,12 @@ Saving posts the meet; Remove takes it off every calendar after a confirmation. 
 - A fictional "QA Championship" (May 2031; Marlboro and Colts Neck; day 2 Postponed) appeared through the deployed function on the conference calendar and Marlboro's calendar, with Day 1 of 2 and Day 2 of 2. It did not appear on Shore Regional's. Marlboro's feed carried day 2 as postponed under its own identity.
 - Deleting that QA record was declined by the agent session, so it remains on Test only (id `b7516124-a635-4d5b-b67a-8f8e134b4cb3`); remove it in the Test SQL editor.
 
+**Production (ShoreConfNJSite), December 13, with Greg's approval:**
+- The migration was applied with the Supabase CLI from a scratch folder linked only to production; the dry run listed only this file, and it is recorded as `20261212214156`. `public-calendar` v18 was deployed (v17 plus the meets lines; `verify_jwt` still off).
+- Afterwards RLS was on, anonymous and signed-in visitors could only read the table, only signed-in staff could call the save and remove functions, the security advisor showed nothing new, and there were no meets yet.
+- The conference, Shore Regional and Marlboro calendars and the conference and Shore Regional feeds were byte-for-byte identical before and after. The API log showed the deployed function reading `conference_meets`.
+- The Meets tab takes effect when this branch is merged. Rollback: redeploy `public-calendar` from main before this merge; the table and its functions can stay, since nothing else uses them.
+
 **Not built yet:**
 - bus times for meets;
 - conflict checks between a meet and a school's games;
