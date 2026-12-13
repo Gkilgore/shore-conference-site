@@ -40,11 +40,49 @@ A master without the new settings has no blackouts and no limit, so the current 
 
 Rollback: re-create the function from `20261212131825_builder_school_teams.sql` (`create or replace` with that body). No records need cleanup.
 
-## Meets: proposed model, not implemented
+## Meets
 
-A dual meet between two schools on one day fits an existing matchup. A divisional championship or Shore Conference championship does not. A master matchup currently has one date, one home school and one away school; sending creates exactly two private assignments. The school editor's extra opponents are not independent participants in a shared event, and cannot represent a multi-day itinerary.
+**December 12 (Greg).**
+- **Who posts:** the conference office creates championships and other multi-school meets. They go straight onto the calendars, like tournaments. Schools do not confirm attendance; a meet such as the Shore Conference track championship happens regardless.
+- **Dual meets:** a dual meet between two schools is a matchup, so it is scheduled in Schedule Builder like a game, with any number of meetings.
+- **Small meets:** a one-day meet an AD sets up with several schools can still be entered as one game with extra opponents (tri-meet, quad).
 
-1. Give each meet a stable event ID, sport, gender, level, season, title, scope (dual, division or conference), organizer and optional host. Keep a participant list keyed by event and school; do not create fictitious opponents or mark every entrant away.
-2. Give each event one or more sessions with stable IDs, date, optional start/end time, venue and status. Moving or canceling a session keeps its ID. An unknown time or venue is unknown, not available.
-3. Review every participant's dates and each known venue/time interval against other games and sessions. Count only duals toward the pair target. Let the office review the entire event before sending a private assignment to each participating school; agree on school approval, rescheduling and withdrawal behavior before implementing.
-4. Prototype a multi-school, two-day championship locally first. Then design database access rules, revision checks, private assignment delivery, calendar/feed identities and update notices together. Test date moves, cancellations, school-only transportation and duplicate prevention in a separate test environment before any production approval.
+**Staff Meets tab** (`js/staff-meets.js`, conference office and site admins), with these fields:
+- title, sport, gender (including Boys and Girls), level and season;
+- the participating schools, with Select all;
+- one to ten days, each with a date, an optional time, a location, a status (Scheduled, Postponed, Canceled) and notes;
+- notes for the whole meet.
+
+Saving posts the meet; Remove takes it off every calendar after a confirmation. A stale tab cannot overwrite a newer change.
+
+**Calendars** (`supabase/functions/public-calendar/calendar.mjs`):
+- Each day is one entry on the conference calendar and on each participating school's calendar and feed, titled "Boys & Girls Varsity Track · Shore Conference Championship · Day 1 of 2".
+- Moving or postponing a day keeps its identity, so subscribed calendars update it in place.
+- A day without a time is all day.
+- A school's calendar shows its meets even before it posts its own schedule, as with tournaments.
+- The conference calendar's varsity default and the gender and level filters apply as for games. Separate boys' and girls' meets that match combine under the Boys & Girls rule.
+
+**Database:** migration [`20261212214156_conference_meets.sql`](../supabase/migrations/20261212214156_conference_meets.sql) adds `conference_meets`. Anyone can read it (RLS on); writes go only through the checked `save_conference_meet` and `delete_conference_meet`, for the conference office and site admins. The checks require:
+- conference member schools;
+- a listed sport;
+- real dates and times;
+- day identities that differ.
+
+**Verified:** [`tests/conference-meets-database.sql`](../tests/conference-meets-database.sql) passed in an isolated local database. All Node tests pass, including `tests/calendar-meets.test.mjs`. The Meets tab was checked in the staff preview at desktop and phone widths.
+
+**ShoreConfNJ-Test, December 12:**
+- The migration was applied with the Supabase CLI from a scratch folder linked only to Test; the dry run listed only this file. `public-calendar` was redeployed there.
+- A fictional "QA Championship" (May 2031; Marlboro and Colts Neck; day 2 Postponed) appeared through the deployed function on the conference calendar and Marlboro's calendar, with Day 1 of 2 and Day 2 of 2. It did not appear on Shore Regional's. Marlboro's feed carried day 2 as postponed under its own identity.
+- Deleting that QA record was declined by the agent session, so it remains on Test only (id `b7516124-a635-4d5b-b67a-8f8e134b4cb3`); remove it in the Test SQL editor.
+
+**Production (ShoreConfNJSite), December 13, with Greg's approval:**
+- The migration was applied with the Supabase CLI from a scratch folder linked only to production; the dry run listed only this file, and it is recorded as `20261212214156`. `public-calendar` v18 was deployed (v17 plus the meets lines; `verify_jwt` still off).
+- Afterwards RLS was on, anonymous and signed-in visitors could only read the table, only signed-in staff could call the save and remove functions, the security advisor showed nothing new, and there were no meets yet.
+- The conference, Shore Regional and Marlboro calendars and the conference and Shore Regional feeds were byte-for-byte identical before and after. The API log showed the deployed function reading `conference_meets`.
+- The Meets tab takes effect when this branch is merged. Rollback: redeploy `public-calendar` from main before this merge; the table and its functions can stay, since nothing else uses them.
+
+**Not built yet:**
+- bus times for meets;
+- conflict checks between a meet and a school's games;
+- showing meets in the staff Schedule list (they show on the public calendars and feeds);
+- emails when a date changes.

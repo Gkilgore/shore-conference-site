@@ -54,6 +54,7 @@ test('the complete publication and separate builder defaults are read without a 
     calls++;
     if (url.pathname.endsWith('/read_schedule_builder_defaults')) return Response.json([]);
     if (url.pathname.endsWith('/calendar_combined_sports')) return Response.json([{sport:'Swimming'},{sport:'Basketball'}]);
+    if (url.pathname.endsWith('/conference_meets')) return Response.json([{id:'m1',revision:1,document:{}}]);
     assert.equal(url.pathname,'/rest/v1/rpc/read_published_schedule');
     assert.equal(request.method,'POST');
     assert.deepEqual(JSON.parse(request.body),{p_school:null});
@@ -62,14 +63,16 @@ test('the complete publication and separate builder defaults are read without a 
   const data=await databaseLoader('https://example.org','server-only')({scope:'conference'});
   assert.equal(data.games.length,1500);
   assert.deepEqual(data.combined_sports,['Swimming','Basketball']);
-  assert.equal(calls,3);
+  assert.deepEqual(data.meets,[{id:'m1',revision:1,document:{}}]);
+  assert.equal(calls,4);
 });
 
-test('a missing combined-sports table keeps the calendar working with the built-in list', async t => {
-  t.mock.method(globalThis,'fetch',async url => url.pathname.endsWith('/calendar_combined_sports')
+test('missing combined-sports and meets tables keep the calendar working', async t => {
+  t.mock.method(globalThis,'fetch',async url => /calendar_combined_sports|conference_meets/.test(url.pathname)
     ? new Response('missing',{status:404}) : Response.json({schools:[],games:[]}));
   const data=await databaseLoader('https://example.org','server-only')({scope:'school',school:'marlboro'});
   assert.equal(data.combined_sports,undefined);
+  assert.equal(data.meets,undefined);
 });
 
 test('public calendars use approved copies even when the working game is changed', async t => {

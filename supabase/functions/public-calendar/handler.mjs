@@ -15,11 +15,11 @@ export function createHandler(load) {
     catch (error) { return new Response(error.message, { status: 400, headers: cors }); }
     try {
       const { schools, games, seasons = [], updates = [], tournament_games = [], tournaments = [], moves = [], builder_games = [],
-        combined_sports } = await load(options);
+        combined_sports, meets = [] } = await load(options);
       if (options.school && !schools.some(school => school.slug === options.school)) {
         return new Response('School not found.', { status: 404, headers: cors });
       }
-      const schedule = { ...publicSchedule(schools, games, options, tournament_games, moves, builder_games, combined_sports),
+      const schedule = { ...publicSchedule(schools, games, options, tournament_games, moves, builder_games, combined_sports, meets),
         seasons, updates, tournaments };
       const json = options.format === 'json';
       const body = json ? JSON.stringify(schedule) : buildCalendar(schedule);
@@ -58,6 +58,11 @@ export function databaseLoader(base, key) {
       headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000),
     }).catch(() => null);
     if (combined?.ok) data.combined_sports = (await combined.json()).map(row => row.sport);
+    // Conference meets (championships). Without the table there are none, and the calendar works as before.
+    const meets = await fetch(new URL('/rest/v1/conference_meets?select=id,revision,document,updated_at', base), {
+      headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000),
+    }).catch(() => null);
+    if (meets?.ok) data.meets = await meets.json();
     return data;
   };
 }
