@@ -756,7 +756,10 @@ function buildHistory(tournament, rows, openYear, state = {}, yearHref = null) {
         if (hasFormat && row.detail) box.append(sportNode('span', row.detail));
         const count = row.team?.length || row.individuals?.length;
         if (toYear) {
-          box.append(toYearLink('See the ' + (sportWords(tournament).showCount === false ? '' : count + ' ') + sportWords(tournament).people,
+          // One winner that year (cross country's individual race): the link is their name, then the mark.
+          const only = row.individuals?.length === 1 ? row.individuals[0] : null;
+          box.append(toYearLink(only ? [only[1], only[3]].filter(Boolean).join(', ')
+            : 'See the ' + (sportWords(tournament).showCount === false ? '' : count + ' ') + sportWords(tournament).people,
             'sport-history-see-' + row.season));
         } else if (tournament.honors === 'team' && row.team?.length) {
           const open = sportNode('button', 'See the team', 'sport-link-button');
