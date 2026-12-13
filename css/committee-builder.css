@@ -179,3 +179,11 @@
 .builder-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.75rem; border: var(--frame); background: white; }
 .builder-shared label { font-weight: 700; }
 .builder-shared select { flex: 1 1 18rem; width: auto; }
+
+/* The schedule on screen, under the workspace title, and Start a new schedule beside the step label. */
+.builder-current { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.95rem; font-weight: 600; }
+.builder-overview-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.6rem; }
+@media (max-width: 640px) {
+  .builder-overview-actions { justify-content: flex-start; }
+  #builder-new-top { flex: 1 1 100%; }
+}
