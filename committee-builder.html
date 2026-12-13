@@ -51,8 +51,12 @@
       </div>
       <section aria-labelledby="setup-title" id="committee-setup" class="builder-setup">
         <div class="builder-overview">
-          <div><p class="eyebrow">Division workspace</p><h2 id="setup-title">Build your schedule</h2></div>
-          <span id="builder-state" class="builder-state">Working schedule</span>
+          <div><p class="eyebrow">Division workspace</p><h2 id="setup-title">Build your schedule</h2>
+            <p class="builder-current" id="builder-current" aria-live="polite"></p></div>
+          <div class="builder-overview-actions">
+            <span id="builder-state" class="builder-state">Working schedule</span>
+            <button class="button primary" type="button" id="builder-new-top">Start a new schedule</button>
+          </div>
         </div>
         <nav class="builder-progress" aria-label="Schedule Builder steps"><ol>
           <li><a href="#builder-basics" data-builder-link="setup"><span class="builder-step-number">01</span><span><strong>Set up</strong><small id="builder-school-count">Choose schools</small></span></a></li>

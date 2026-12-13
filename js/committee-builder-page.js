@@ -299,11 +299,45 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   const backupFile = byId('committee-backup-file');
-  byId('committee-new').onclick = () => confirmChange('Start a new schedule', 'Replace the work on this screen with an empty schedule? Save a backup first if you need to keep these games.', 'Start new schedule', () => {
+  // Start a new schedule (the button at the top, the one under Saved work, and Start another schedule after sending).
+  // With the shared workspace connected, the schedule on screen is first saved to Shared schedules, so it can be
+  // reopened from that list; an unsaved setup change is kept by saving the setup first. A sent or empty schedule
+  // needs no save. Without the shared workspace (development mode) it asks before clearing, as before.
+  const scheduleName = () => {
+    const { year, gender, level, sport, division } = schedule.setup;
+    return [year, gender, level, sport].filter(Boolean).join(' ') + ' \u00b7 ' + (division || 'no division yet');
+  };
+  const hasWork = () => schedule.games.length > 0 || schedule.setup.roster.length > 0 || Boolean(schedule.setup.division) || setupDirty;
+  function clearForNew(message) {
     schedule = model.create(); remote = null;
-    endDraftEdit(); fillSetup(); save('New schedule started. Choose the schools and playing dates.');
-  });
-  byId('builder-start-another').onclick = () => byId('committee-new').click();
+    endDraftEdit(); fillSetup(); save(message);
+  }
+  function startNewSchedule() {
+    if (busy) return;
+    if (editId !== undefined) { status.textContent = 'Save or cancel the matchup edit first, then start a new schedule.'; return; }
+    if (sent() || !hasWork()) {
+      clearForNew('New schedule started. Choose the team, division and playing dates.');
+      return;
+    }
+    const name = scheduleName();
+    if (!store) {
+      confirmChange('Start a new schedule', 'Shared saving isn’t connected here, so “' + name + '” stays only as a backup file you save. Replace the work on this screen with an empty schedule?', 'Start new schedule', () =>
+        clearForNew('New schedule started. Choose the team, division and playing dates.'));
+      return;
+    }
+    confirmChange('Start a new schedule', '“' + name + '” will be saved to Shared schedules, where you can open it again from the list. Then the screen clears for a new schedule.', 'Save and start new', () => runShared(async () => {
+      if (setupDirty) {
+        model.configure(schedule, readSetup());
+        fillSetup();
+      }
+      await sharedSave();
+      clearForNew('“' + name + '” is saved in Shared schedules. New schedule started.');
+      byId('builder-saved').value = '';
+    }));
+  }
+  byId('builder-new-top').onclick = startNewSchedule;
+  byId('committee-new').onclick = startNewSchedule;
+  byId('builder-start-another').onclick = startNewSchedule;
   byId('committee-restore').onclick = () => backupFile.click();
   backupFile.onchange = async () => {
     const file = backupFile.files[0];
@@ -424,6 +458,13 @@
   }
 
   function render() {
+    // What is on screen, so it is clear which schedule is open and whether it is in Shared schedules.
+    const { year, gender, level, sport, division } = schedule.setup;
+    const shared = !store ? '' : sent() ? ' \u00b7 Sent to ADs' : remote ? ' \u00b7 In Shared schedules' : ' \u00b7 Not yet in Shared schedules';
+    // A blank schedule (no division, schools or games yet) says so, rather than naming the form's starting choices.
+    const blank = !division && !schedule.setup.roster.length && !schedule.games.length;
+    byId('builder-current').textContent = blank ? 'Working on: a new schedule. Choose the team and division below.'
+      : 'Working on: ' + [year, gender, level, sport].filter(Boolean).join(' ') + ' \u00b7 ' + (division || 'no division chosen yet') + shared;
     const report = model.review(schedule);
     if (report.issues.length && !reviewCount) byId('builder-review').open = true;
     reviewCount = report.issues.length;
