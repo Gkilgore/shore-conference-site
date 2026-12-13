@@ -71,3 +71,19 @@ test('boys and girls swimming draws its division names from both lists and stays
   // A sport with only a boys' list moves to Boys.
   assert.equal(defaults(lists, { sport: 'Football', gender: 'Boys and Girls', season: 'Fall' }).gender, 'Boys');
 });
+
+test('choosing a division checks the schools in that division of the saved list', () => {
+  const { schoolsFor, divisionLists, directory } = vm.runInNewContext([
+    'data/school-directory.js', 'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/builder-divisions.js',
+  ].map(read).join('\n') + '\n({schoolsFor:builderDivisionSchools,divisionLists:shoreConferenceResources.divisionLists,directory:shoreSchools})');
+  const basketball = { sport: 'Basketball', gender: 'Boys', season: 'Winter', year: 2027 };
+  const list = divisionLists.find(item => item.genders.includes('Boys') && item.sports.some(sport => /basketball/i.test(sport)) && item.complete);
+  const [division, members] = Object.entries(list.divisions)[0];
+  const { slugs, missing } = schoolsFor(divisionLists, basketball, division);
+  assert.equal(slugs.length + missing.length, members.length, division + ' has every school');
+  assert.ok(slugs.every(slug => Object.hasOwn(directory, slug)));
+  assert.equal(new Set(slugs).size, slugs.length);
+  // No division, or a name the list doesn't have, checks nothing.
+  assert.equal(schoolsFor(divisionLists, basketball, '').slugs, null);
+  assert.equal(schoolsFor(divisionLists, basketball, 'Not a division').slugs, null);
+});
