@@ -1159,4 +1159,38 @@ const shoreSportPages = {
       },
     ],
   },
+  'girls-tennis': {
+    name: 'Girls Tennis',
+    season: 'Fall',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Tournament',
+        short: 'SCT',
+        // Finals, newest first, from 1995 (Alexa, December 13, 2026). Runners-up and scores only where known; no public
+        // record covers 1998 to 2011, and 2020 is not contested or unverified.
+        history: [
+          { season: '2026', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '3–2' },
+          { season: '2025', champion: 'manasquan', runnerUp: 'rumson-fair-haven-regional', score: '3–2' },
+          { season: '2024', champion: 'rumson-fair-haven-regional', runnerUp: 'holmdel', score: '3–2' },
+          { season: '2023', champion: 'holmdel' },
+          { season: '2022', champion: 'marlboro', runnerUp: 'holmdel', score: '4–1' },
+          { season: '2021', champion: 'marlboro' },
+          { season: '2020', note: 'Not contested / unverified' },
+          { season: '2019', champion: 'red-bank-catholic', runnerUp: 'manasquan', score: '3–2' },
+          { season: '2018', champion: 'holmdel' },
+          { season: '2017', champion: 'holmdel' },
+          { season: '2016', champion: 'holmdel' },
+          { season: '2015', champion: 'holmdel', runnerUp: 'shore-regional', score: '5–0' },
+          { season: '2014', champion: 'holmdel' },
+          { season: '2013', champion: 'holmdel' },
+          { season: '2012', champion: 'red-bank-catholic' },
+          { season: '1998–2011', note: 'No public digital record' },
+          { season: '1997', champion: 'rumson-fair-haven-regional' },
+          { season: '1996', champion: 'manasquan' },
+          { season: '1995', champion: 'manasquan' },
+        ],
+      },
+    ],
+  },
 };
