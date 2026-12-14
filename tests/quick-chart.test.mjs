@@ -9,24 +9,31 @@ const context = vm.createContext({});
 vm.runInContext(read('data/quick-chart.js') + '\nthis.chart = shoreQuickChart;', context);
 const chart = JSON.parse(JSON.stringify(context.chart));
 
-test('every chart date is real, and any date outside its fall is flagged for the office', () => {
-  const sports = ['Boys Soccer', 'Girls Soccer', 'Gymnastics', 'Tennis', 'Volleyball', 'Cross Country', 'Field Hockey'];
-  for (const year of chart.years) {
-    assert.deepEqual(year.sports.map(entry => entry.sport), sports, year.label);
+test('every chart date is real, and any date outside its school year is flagged for the office', () => {
+  const sports = {
+    Fall: ['Boys Soccer', 'Girls Soccer', 'Gymnastics', 'Tennis', 'Volleyball', 'Cross Country', 'Field Hockey'],
+    Winter: ['Boys Basketball', 'Girls Basketball', 'Winter Track', 'Bowling', 'Ice Hockey', 'Swimming', 'Wrestling'],
+    Spring: ['Baseball', 'Softball', 'Spring Track', 'Volleyball', 'Boys Golf', 'Girls Golf', 'Boys Lacrosse', 'Girls Lacrosse', 'Tennis'],
+  };
+  assert.deepEqual(chart.seasons.map(season => season.season), ['Fall', 'Winter', 'Spring']);
+  for (const season of chart.seasons) for (const year of season.years) {
+    assert.deepEqual(year.sports.map(entry => entry.sport), sports[season.season], season.season + ' ' + year.label);
     for (const entry of year.sports) {
       for (const [column] of chart.columns) {
         const value = entry[column];
-        for (const date of Array.isArray(value) ? value : /^\d/.test(value) ? [value] : []) {
+        for (const date of (Array.isArray(value) ? value : /^\d/.test(value) ? [value] : []).flatMap(item => item.split('/'))) {
           assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
           const parsed = new Date(date + 'T12:00:00Z');
           assert.equal(parsed.toISOString().slice(0, 10), date, 'a real date: ' + date);
-          if (!date.startsWith(year.schoolYear + '-')) assert.ok(entry.note, year.label + ' ' + entry.sport + ' ' + date + ' needs a note');
+          // Fall dates fall in the school year's first calendar year; winter and spring may run into the second.
+          const inYear = date >= year.schoolYear + '-07-01' && date < (year.schoolYear + 1) + '-07-01';
+          if (!inYear || (season.season === 'Fall' && !date.startsWith(year.schoolYear + '-'))) assert.ok(entry.note, season.season + ' ' + year.label + ' ' + entry.sport + ' ' + date + ' needs a note');
         }
         if (!Array.isArray(value) && !/^\d/.test(value)) assert.ok(value === '' || value === 'N/A', entry.sport + ' ' + column);
       }
     }
   }
-  assert.ok(read('assets/documents/Shore_Conference_Quick_Chart_2025_2028_Fall.pdf').length > 0, 'the original chart is saved');
+  for (const season of chart.seasons) assert.ok(read(season.source).length > 0, season.season + ' chart is saved');
 });
 
 class Element {
@@ -48,23 +55,39 @@ function mount(day) {
 const cell = (section, sport, label) => all(section).find(item => item.tag === 'tr' && item.children[0]?.textContent === sport)
   ?.children.find(item => item.dataset?.label === label);
 
-test('after the fall, the chart opens on next year and names the next date', () => {
+const pressed = section => all(section).filter(item => item.attributes['aria-pressed'] === 'true').map(item => item.textContent);
+const button = (section, label) => all(section).find(item => item.tag === 'button' && item.textContent === label);
+
+test('in December, the chart opens on winter and names the next date', () => {
   const section = mount('2026-12-14');
-  assert.equal(all(section).find(item => item.attributes['aria-pressed'] === 'true').textContent, '2027–28');
-  assert.equal(text(all(section).find(item => item.className === 'quick-next')), 'Next up Sunday, October 10, 2027: Boys Soccer and Girls Soccer cut-off date');
-  assert.equal(cell(section, 'Boys Soccer', 'Cut-off date').className, 'is-next');
-  assert.equal(cell(section, 'Tennis', 'Finals').textContent, 'Not set');
+  assert.deepEqual(pressed(section), ['Winter', '2026–27']);
+  assert.equal(text(all(section).find(item => item.className === 'quick-next')), 'Next up · Winter Tuesday, January 19, 2027: Wrestling cut-off date');
+  assert.equal(cell(section, 'Wrestling', 'Cut-off date').className, 'is-next');
+  assert.equal(text(cell(section, 'Boys Basketball', 'Finals')), 'Fri Feb 19 – Sun Feb 21', 'a span of days');
+  assert.ok(all(section).some(item => item.className === 'quick-flag' && item.textContent === 'Tentative'), 'Ice Hockey is tentative');
+  assert.equal(cell(section, 'Bowling', 'Finals').textContent, 'Not set');
+  assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
+});
+
+test('seasons and years switch; spring shows the chart’s Prelim label', () => {
+  const section = mount('2026-12-14');
+  button(section, 'Spring').onclick();
+  assert.deepEqual(pressed(section), ['Spring', '2026–27']);
+  assert.equal(text(cell(section, 'Girls Lacrosse', 'Tournament start')), 'Sat May 8 Prelim');
+  button(section, 'Fall').onclick();
+  button(section, '2027–28').onclick();
+  assert.deepEqual(pressed(section), ['Fall', '2027–28']);
   assert.equal(cell(section, 'Gymnastics', '2nd round').textContent, 'N/A');
+  assert.equal(cell(section, 'Tennis', 'Finals').textContent, 'Not set');
 });
 
 test('during the fall, past rounds dim and flagged entries say why', () => {
   const section = mount('2026-10-20');
-  assert.equal(all(section).find(item => item.attributes['aria-pressed'] === 'true').textContent, '2026–27');
+  assert.deepEqual(pressed(section), ['Fall', '2026–27']);
   assert.equal(cell(section, 'Girls Soccer', 'Tournament start').className, 'is-past');
   assert.equal(cell(section, 'Girls Soccer', '3rd round').className, 'is-next');
-  assert.ok(all(section).some(item => item.className === 'quick-flag'), 'Volleyball is flagged');
+  assert.ok(all(section).some(item => item.className === 'quick-flag' && item.textContent === 'Check'), 'Volleyball is flagged');
   assert.match(text(all(section).find(item => item.className === 'quick-notes')), /Volleyball: The 3rd round, October 25, 2026, is a Sunday/);
-  const year2025 = all(section).find(item => item.textContent === '2025–26');
-  year2025.onclick();
+  button(section, '2025–26').onclick();
   assert.equal(text(cell(section, 'Cross Country', 'Cut-off date')), 'Tue Oct 14 & Thu Oct 16');
 });

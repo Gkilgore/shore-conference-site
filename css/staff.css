@@ -1613,7 +1613,11 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-years .button[aria-pressed="true"] { background: var(--navy); color: white; }
 .quick-wrap { overflow-x: auto; }
 .quick-table { width: 100%; border-collapse: collapse; background: white; font-variant-numeric: tabular-nums; }
-.quick-table th, .quick-table td { padding: 0.5rem 0.55rem; border: 1px solid var(--line, #d6dde6); text-align: left; white-space: nowrap; font-size: 0.95rem; }
+.quick-table { table-layout: fixed; }
+.quick-table th, .quick-table td { padding: 0.5rem 0.55rem; border: 1px solid var(--line, #d6dde6); text-align: left; font-size: 0.95rem; line-height: 1.35; }
+.quick-table tbody th .quick-flag { display: inline-block; margin-top: 0.15rem; }
+.quick-table thead th:first-child { width: 10.5rem; }
+.quick-date { white-space: nowrap; }
 .quick-table thead th { background: var(--navy); color: white; font-size: 0.8rem; letter-spacing: 0.03em; white-space: normal; vertical-align: bottom; }
 .quick-table tbody th { font-weight: 800; }
 .quick-day { color: var(--muted, #4b5d73); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
@@ -1633,3 +1637,6 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .quick-table td { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 0; border-top: 1px solid var(--line, #d6dde6); white-space: normal; }
   .quick-table td::before { content: attr(data-label); flex: 1; color: var(--muted, #4b5d73); font-weight: 700; font-style: normal; }
 }
+.quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.quick-label { padding: 0 0.3rem; background: var(--paper); border: 1px solid var(--steel); font-size: 0.72rem; font-weight: 800;
+  letter-spacing: 0.04em; text-transform: uppercase; }
