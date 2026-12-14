@@ -102,10 +102,12 @@ function limited(request = null) {
       request: { requested_by: 'ad@colts.test', requested_at: '2026-12-14T15:00:00Z' } } };
     return {};
   } };
-  const layout = new Element('div'), panel = new Element('section');
+  const layout = new Element('div'), panel = new Element('section'), tab = new Element('button');
+  tab.hidden = true;
+  tab.removeAttribute = name => { delete tab.attributes[name]; };
   const { start } = load('staff-limited.js', 'startLimitedView');
-  const view = start(client, { layout, panel, schoolName: slug => ({ 'freehold-boro': 'Freehold Boro' })[slug] ?? slug });
-  return { view, layout, panel, calls };
+  const view = start(client, { layout, panel, tab, schoolName: slug => ({ 'freehold-boro': 'Freehold Boro' })[slug] ?? slug });
+  return { view, layout, panel, tab, calls };
 }
 
 test('an Off school’s AD sees only its divisional schedules, grouped, with Print and Download', async () => {
@@ -113,6 +115,8 @@ test('an Off school’s AD sees only its divisional schedules, grouped, with Pri
   await f.view.show({ slug: 'colts-neck', name: 'Colts Neck' });
   assert.ok(f.layout.classList.contains('is-limited'));
   assert.equal(f.panel.hidden, false);
+  assert.equal(f.tab.hidden, false, 'the Conference schedules tab shows in the menu');
+  assert.equal(f.tab.attributes['aria-current'], 'true');
   assert.deepEqual(f.calls.map(call => call.name).sort(), ['read_conference_schedule', 'read_platform_access']);
   const shown = texts(f.panel);
   assert.ok(shown.includes('Girls Varsity Volleyball · B North · 2 games'));
@@ -125,6 +129,7 @@ test('an Off school’s AD sees only its divisional schedules, grouped, with Pri
   f.view.hide();
   assert.equal(f.layout.classList.contains('is-limited'), false);
   assert.equal(f.panel.hidden, true);
+  assert.equal(f.tab.hidden, true, 'an On school’s AD keeps the usual tabs');
 });
 
 test('Turn on full access sends one request and then says it was sent', async () => {

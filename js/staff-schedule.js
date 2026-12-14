@@ -255,6 +255,7 @@ function startStaffSchedule(client, invite) {
   const postAssignment = document.getElementById('post-assignment');
   const limitedView = typeof startLimitedView === 'function' ? startLimitedView(client, {
     layout: document.querySelector('.staff-layout'), panel: document.getElementById('staff-limited-panel'),
+    tab: document.getElementById('staff-conference-schedules-tab'),
     schoolName: slug => schools.find(item => item.slug === slug)?.name ?? opponents.directory?.().find(item => item.slug === slug)?.name ?? slug,
   }) : { show() {}, hide() {} };
   const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit, openTeams: () => teamsTab.click(),

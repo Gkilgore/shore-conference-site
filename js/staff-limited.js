@@ -1,7 +1,9 @@
-// An AD whose school is off the platform (Staff access → Using the platform) signs in to this page only: the school's
-// divisional schedules from the conference, to print or download, and a "Turn on full access" request that goes to
-// the conference office. Every other tab is hidden here, and the database refuses their changes for an Off school.
-function startLimitedView(client, { layout, panel, schoolName = slug => slug } = {}) {
+// An AD whose school is off the platform (Staff access → Using the platform) signs in to the Conference schedules
+// tab: the school's divisional schedules from the conference, to print or download, and a "Turn on full access"
+// request that goes to the conference office. The menu shows only tabs marked data-all-ads (admin.html); every other
+// tab is hidden, and the database refuses their changes for an Off school. To give every AD another tab (say,
+// conference information), mark its button and panel data-all-ads.
+function startLimitedView(client, { layout, panel, tab = null, schoolName = slug => slug } = {}) {
   if (!layout || !panel) return { show() {}, hide() {} };
   const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' });
@@ -30,6 +32,11 @@ function startLimitedView(client, { layout, panel, schoolName = slug => slug } =
     school = next;
     layout.classList.add('is-limited');
     panel.hidden = false;
+    if (tab) {
+      tab.hidden = false;
+      tab.setAttribute('aria-current', 'true');
+      tab.onclick = () => { panel.hidden = false; tab.setAttribute('aria-current', 'true'); };
+    }
     message = '';
     games = [];
     access = null;
@@ -51,6 +58,7 @@ function startLimitedView(client, { layout, panel, schoolName = slug => slug } =
     layout.classList.remove('is-limited');
     panel.hidden = true;
     panel.replaceChildren();
+    if (tab) { tab.hidden = true; tab.removeAttribute?.('aria-current'); tab.onclick = null; }
   }
 
   async function ask() {

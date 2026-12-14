@@ -1510,10 +1510,12 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .platform-status:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .platform-switch-track, .platform-switch-track::after { transition: none; } }
 
-/* An Off school's AD: only the Conference schedules page (js/staff-limited.js). */
-.staff-layout.is-limited .staff-sidebar,
-.staff-layout.is-limited .staff-content > :not(#staff-limited-panel) { display: none !important; }
-.staff-layout.is-limited { grid-template-columns: minmax(0, 1fr) !important; }
+/* An Off school's AD: the Conference schedules page and any other tab for every AD (js/staff-limited.js). */
+/* Off schools keep the menu, showing only tabs and panels marked data-all-ads (for every AD). Add data-all-ads to a
+   new tab and its panel, such as an ADs-only conference information tab, and Off ADs see it too. */
+.staff-layout.is-limited .staff-nav > :not([data-all-ads]),
+.staff-layout.is-limited .staff-sidebar > :not(.staff-nav),
+.staff-layout.is-limited .staff-content > :not([data-all-ads]) { display: none !important; }
 .limited-panel .staff-table-wrap, .platform-access .staff-table-wrap { overflow-x: auto; }
 .limited-panel { display: grid; gap: 1rem; }
 .limited-panel h3, .limited-panel .staff-hint { margin: 0; }
