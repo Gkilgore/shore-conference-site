@@ -11,9 +11,9 @@ const chart = JSON.parse(JSON.stringify(context.chart));
 
 test('every chart date is real, and any date outside its school year is flagged for the office', () => {
   const sports = {
-    Fall: ['Boys Soccer', 'Girls Soccer', 'Gymnastics', 'Tennis', 'Volleyball', 'Cross Country', 'Field Hockey'],
+    Fall: ['Boys Soccer', 'Girls Soccer', 'Gymnastics', 'Girls Tennis', 'Girls Volleyball', 'Cross Country', 'Field Hockey'],
     Winter: ['Boys Basketball', 'Girls Basketball', 'Winter Track', 'Bowling', 'Ice Hockey', 'Swimming', 'Wrestling'],
-    Spring: ['Baseball', 'Softball', 'Spring Track', 'Volleyball', 'Boys Golf', 'Girls Golf', 'Boys Lacrosse', 'Girls Lacrosse', 'Tennis'],
+    Spring: ['Baseball', 'Softball', 'Spring Track', 'Boys Volleyball', 'Boys Golf', 'Girls Golf', 'Boys Lacrosse', 'Girls Lacrosse', 'Boys Tennis'],
   };
   assert.deepEqual(chart.seasons.map(season => season.season), ['Fall', 'Winter', 'Spring']);
   for (const season of chart.seasons) for (const year of season.years) {
@@ -58,36 +58,42 @@ const cell = (section, sport, label) => all(section).find(item => item.tag === '
 const pressed = section => all(section).filter(item => item.attributes['aria-pressed'] === 'true').map(item => item.textContent);
 const button = (section, label) => all(section).find(item => item.tag === 'button' && item.textContent === label);
 
-test('in December, the chart opens on winter and names the next date', () => {
-  const section = mount('2026-12-14');
-  assert.deepEqual(pressed(section), ['Winter', '2026–27']);
-  assert.equal(text(all(section).find(item => item.className === 'quick-next')), 'Next up · Winter Tuesday, January 19, 2027: Wrestling cut-off date');
-  assert.equal(cell(section, 'Wrestling', 'Cut-off date').className, 'is-next');
-  assert.equal(text(cell(section, 'Boys Basketball', 'Finals')), 'Fri Feb 19 – Sun Feb 21', 'a span of days');
-  assert.ok(all(section).some(item => item.className === 'quick-flag' && item.textContent === 'Tentative'), 'Ice Hockey is tentative');
-  assert.equal(cell(section, 'Bowling', 'Finals').textContent, 'Not set');
-  assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
+test('the chart opens on the season and school year today falls in, with no next-up line or highlights', () => {
+  for (const [day, expected] of [['2026-12-14', ['Winter', '2026–27']], ['2026-10-20', ['Fall', '2026–27']],
+    ['2027-04-02', ['Spring', '2026–27']], ['2027-08-15', ['Fall', '2027–28']]]) {
+    assert.deepEqual(pressed(mount(day)), expected, day);
+  }
+  const section = mount('2026-10-20');
+  assert.equal(all(section).some(item => /quick-next|is-next|is-past/.test(item.className)), false);
 });
 
-test('seasons and years switch; spring shows the chart’s Prelim label', () => {
+test('every date reads the same way; a span of days stays on one line', () => {
+  const section = mount('2026-12-14');
+  assert.equal(text(cell(section, 'Wrestling', 'Cut-off')), 'Tue Jan 19');
+  assert.equal(text(cell(section, 'Boys Basketball', 'Finals')), 'Fri–Sun Feb 19–21');
+  const notes = () => text(all(section).find(item => item.className === 'quick-notes'));
+  assert.match(notes(), /\* Ice Hockey · Tentative: The chart marks these dates tentative/);
+  const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && text(item) === 'Ice Hockey*');
+  assert.ok(hockey, 'Ice Hockey carries a * for its note');
+  assert.equal(cell(section, 'Bowling', 'Finals').textContent, 'Not set');
+  assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
+  const heads = all(section).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
+  assert.deepEqual(heads, ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
+});
+
+test('seasons and years switch; names match the division lists; flags and labels stay', () => {
   const section = mount('2026-12-14');
   button(section, 'Spring').onclick();
   assert.deepEqual(pressed(section), ['Spring', '2026–27']);
-  assert.equal(text(cell(section, 'Girls Lacrosse', 'Tournament start')), 'Sat May 8 Prelim');
+  assert.equal(text(cell(section, 'Girls Lacrosse', 'Start')), 'Sat May 8*');
+  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Lacrosse · Start: The chart marks this date “Prelim\.”/);
+  assert.ok(cell(section, 'Boys Volleyball', 'Finals'), 'spring volleyball is Boys Volleyball');
   button(section, 'Fall').onclick();
-  button(section, '2027–28').onclick();
-  assert.deepEqual(pressed(section), ['Fall', '2027–28']);
-  assert.equal(cell(section, 'Gymnastics', '2nd round').textContent, 'N/A');
-  assert.equal(cell(section, 'Tennis', 'Finals').textContent, 'Not set');
-});
-
-test('during the fall, past rounds dim and flagged entries say why', () => {
-  const section = mount('2026-10-20');
   assert.deepEqual(pressed(section), ['Fall', '2026–27']);
-  assert.equal(cell(section, 'Girls Soccer', 'Tournament start').className, 'is-past');
-  assert.equal(cell(section, 'Girls Soccer', '3rd round').className, 'is-next');
-  assert.ok(all(section).some(item => item.className === 'quick-flag' && item.textContent === 'Check'), 'Volleyball is flagged');
-  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /Volleyball: The 3rd round, October 25, 2026, is a Sunday/);
+  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Volleyball · Check: The 3rd round, October 25, 2026, is a Sunday/);
   button(section, '2025–26').onclick();
-  assert.equal(text(cell(section, 'Cross Country', 'Cut-off date')), 'Tue Oct 14 & Thu Oct 16');
+  assert.equal(text(cell(section, 'Cross Country', 'Cut-off')), 'Tue Oct 14 & Thu Oct 16');
+  button(section, '2027–28').onclick();
+  assert.equal(cell(section, 'Gymnastics', '2nd round').textContent, 'N/A');
+  assert.equal(cell(section, 'Girls Tennis', 'Finals').textContent, 'Not set');
 });

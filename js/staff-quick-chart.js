@@ -1,11 +1,10 @@
 // AD Resources → Quick Chart: each sport's cut-off date and tournament rounds by season and school year
-// (data/quick-chart.js). It opens on the season and year of the next date to come and names that date, dims dates
-// that have passed, and flags entries the conference office still needs to confirm.
+// (data/quick-chart.js), shown the same way for every season. It opens on the season and school year today falls in,
+// and flags entries the conference office still needs to confirm.
 function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefined' ? shoreQuickChart : null, today = () => new Date() } = {}) {
   if (!section || !chart?.seasons?.length) return { render() {} };
   const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-  const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-  const long = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
   const asDate = iso => new Date(iso + 'T12:00:00Z');
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   // A cell's dates: [{ from, to }]. One day has from = to; a span of days (basketball finals) runs from–to.
@@ -13,43 +12,39 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
     const [from, to = from] = String(item).split('/');
     return iso.test(from) && iso.test(to) ? [{ from, to }] : [];
   });
+  const labelOf = key => chart.columns.find(([column]) => column === key)?.[1] ?? key;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text) element.textContent = text;
     if (className) element.className = className;
     return element;
   };
-  const labelOf = key => chart.columns.find(([column]) => column === key)?.[1] ?? key;
-  // One date kept on one line: "SAT Oct 24".
-  const day = date => {
+  // One date or span on one line: "SAT Oct 24", "FRI–SUN Feb 19–21", "SAT–MON Jan 31–Feb 2".
+  const when = ({ from, to }) => {
+    const [a, b] = [asDate(from), asDate(to)];
     const element = node('span', '', 'quick-date');
-    element.append(node('span', weekday.format(asDate(date)), 'quick-day'), ' ' + monthDay.format(asDate(date)));
-    return [element];
+    const days = from === to ? weekday.format(a) : weekday.format(a) + '–' + weekday.format(b);
+    const dates = from === to ? month.format(a) + ' ' + a.getUTCDate()
+      : month.format(a) === month.format(b) ? month.format(a) + ' ' + a.getUTCDate() + '–' + b.getUTCDate()
+      : month.format(a) + ' ' + a.getUTCDate() + '–' + month.format(b) + ' ' + b.getUTCDate();
+    // The weekday and the date each stay whole; a long span may wrap between them.
+    const date = node('span', dates, 'quick-dates');
+    element.append(node('span', days, 'quick-day'), ' ', date);
+    element.date = date;
+    return element;
   };
-  let shownSeason = null, shownYear = null;
 
-  // Every date on the charts, by start: { season, year, sport, column, from, to }.
-  const all = chart.seasons.flatMap(season => season.years.flatMap(year => year.sports.flatMap(entry => chart.columns.flatMap(([column]) =>
-    spans(entry[column]).map(span => ({ season: season.season, year: year.schoolYear, sport: entry.sport, column, ...span }))))))
-    .sort((a, b) => a.from.localeCompare(b.from));
-  const todayIso = () => today().toLocaleDateString('en-CA');
-  // The next date to come (or a span under way), with every sport and round starting that same day.
-  function nextUp() {
-    const now = todayIso();
-    const first = all.find(item => item.to >= now);
-    return first ? all.filter(item => item.from === first.from && item.to >= now) : [];
-  }
+  // Opens on the season today falls in (fall to November, winter to February, spring after) and that school year.
+  const now = today();
+  const schoolYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  const monthNow = now.getMonth() + 1;
+  const seasonNow = monthNow >= 7 && monthNow <= 11 ? 'Fall' : monthNow === 12 || monthNow <= 2 ? 'Winter' : 'Spring';
+  let shownSeason = chart.seasons.some(item => item.season === seasonNow) ? seasonNow : chart.seasons[0].season;
+  let shownYear = schoolYear;
 
   function render() {
-    const now = todayIso();
-    const next = nextUp();
-    const nextKeys = new Set(next.map(item => [item.season, item.year, item.sport, item.column].join('|')));
-    shownSeason ??= next[0]?.season ?? chart.seasons[0].season;
     const season = chart.seasons.find(item => item.season === shownSeason);
-    const datedYears = season.years.filter(year => all.some(item => item.season === season.season && item.year === year.schoolYear));
-    if (!season.years.some(item => item.schoolYear === shownYear)) {
-      shownYear = (next[0]?.season === season.season ? next[0].year : null) ?? datedYears.at(-1)?.schoolYear ?? season.years[0].schoolYear;
-    }
+    if (!season.years.some(item => item.schoolYear === shownYear)) shownYear = season.years.at(-1).schoolYear;
     const year = season.years.find(item => item.schoolYear === shownYear);
 
     const head = node('div', '', 'quick-head');
@@ -59,16 +54,6 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
     source.rel = 'noopener';
     head.append(node('h4', 'Quick Chart'), source);
     const parts = [head, node('p', 'Cut-off dates and tournament rounds for each season, from the conference’s Quick Charts.', 'staff-hint')];
-
-    if (next.length) {
-      // "Girls Soccer 3rd round · Field Hockey tournament start"; sports sharing a round are named together.
-      const byRound = new Map();
-      for (const item of next) byRound.set(item.column, [...(byRound.get(item.column) ?? []), item.sport]);
-      const events = [...byRound].map(([column, sports]) => sports.join(' and ') + ' ' + labelOf(column).toLowerCase());
-      const line = node('p', '', 'quick-next');
-      line.append(node('strong', 'Next up · ' + next[0].season), ' ' + long.format(asDate(next[0].from)) + ': ' + events.join(' · '));
-      parts.push(line);
-    }
 
     const pickers = node('div', '', 'quick-pickers');
     const group = (label, items, current, choose) => {
@@ -102,7 +87,9 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
       const row = node('tr');
       const name = node('th', entry.sport);
       name.scope = 'row';
-      if (entry.note) name.append(' ', node('span', entry.flag ?? 'Check', 'quick-flag'));
+      // A * marks anything explained in the notes under the table, so every row stays the same height.
+      const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
+      if (entry.note) name.append(mark());
       row.append(name);
       for (const [column, label] of chart.columns) {
         const value = entry[column];
@@ -110,15 +97,13 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
         cell.dataset.label = label;
         const list = spans(value);
         if (list.length) {
-          // "SAT Oct 24": the weekday small beside the date, so seven columns fit. A span reads "FRI Feb 20 – SUN Feb 22".
+          let last = null;
           list.forEach((span, index) => {
             if (index) cell.append(' & ');
-            cell.append(...day(span.from));
-            if (span.to !== span.from) cell.append(' – ', ...day(span.to));
+            cell.append(last = when(span));
           });
-          if (entry.labels?.[column]) cell.append(' ', node('span', entry.labels[column], 'quick-label'));
-          if (list.every(span => span.to < now)) cell.className = 'is-past';
-          if (nextKeys.has([season.season, year.schoolYear, entry.sport, column].join('|'))) cell.className = 'is-next';
+          // The * sits right after the date it explains.
+          if (entry.labels?.[column]) last.date.append(mark());
         } else {
           cell.textContent = value === 'N/A' ? 'N/A' : 'Not set';
           cell.className = 'is-empty';
@@ -132,18 +117,20 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
     wrap.append(table);
     parts.push(wrap);
 
-    const notes = year.sports.filter(entry => entry.note);
+    // Notes for every *: the office's checks ("Tentative", "Check") and the chart's own words on a date ("Prelim").
+    const notes = year.sports.flatMap(entry => [
+      ...(entry.note ? [[entry.sport + ' · ' + (entry.flag ?? 'Check'), entry.note]] : []),
+      ...Object.entries(entry.labels ?? {}).map(([column, label]) =>
+        [entry.sport + ' · ' + labelOf(column), 'The chart marks this date “' + label + '.”']),
+    ]);
     if (notes.length) {
       const list = node('ul', '', 'quick-notes');
-      for (const entry of notes) {
+      for (const [title, text] of notes) {
         const item = node('li');
-        item.append(node('strong', entry.sport + ': '), entry.note);
+        item.append(node('strong', '* ' + title + ': '), text);
         list.append(item);
       }
       parts.push(list);
-    }
-    if (!all.some(item => item.season === season.season && item.year === year.schoolYear)) {
-      parts.push(node('p', 'No ' + season.season.toLowerCase() + ' dates are set for ' + year.label + ' yet.', 'staff-empty'));
     }
     section.replaceChildren(...parts);
   }
