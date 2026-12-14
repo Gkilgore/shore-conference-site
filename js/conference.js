@@ -87,8 +87,8 @@ async function loadSchoolColors() {
     games.forEach(game => { game.homeColor = colors[game.schools?.[0]] ?? null; });
     if (status) status.textContent = sample ? 'Sample schedule' : '';
     if (document.getElementById('calendar')) renderCalendar(games);
-    if (document.getElementById('upcoming')) renderUpcoming(games, { showChanged: true });
-    // On the calendar page the list sits under the calendar, shows five games and follows its filters.
+    if (document.getElementById('upcoming')) renderUpcoming(games, { showChanged: true, limit: 6 });
+    // On the calendar page the list sits under the calendar, shows six games and follows its filters.
     const filters = document.getElementById('calendar-filters');
     if (filters && document.getElementById('upcoming')) {
       const showFiltered = () => {
@@ -99,7 +99,7 @@ async function loadSchoolColors() {
         renderUpcoming(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
           (!sport.value || game.sport === sport.value) && calendarGenderMatches(game, gender.value) &&
           (!level?.value || game.level === level.value) &&
-          (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 5 });
+          (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 6 });
       };
       showFiltered();
       filters.addEventListener('input', showFiltered);
