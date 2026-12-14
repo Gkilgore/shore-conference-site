@@ -591,6 +591,8 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 @media (min-width: 64rem) {
   .game-list:has(> li + li) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0; background: none; }
   .game-list:has(> li + li) > li { border: var(--frame); }
+  /* An odd game out (only five coming up) spans the row instead of leaving half of it empty. */
+  .game-list:has(> li + li) > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 /* Directions on game rows: a plain link that fills steel on hover. */
 .game-directions { color: var(--ink); font-weight: 700; text-decoration: underline; }

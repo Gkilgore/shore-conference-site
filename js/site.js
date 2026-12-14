@@ -90,7 +90,8 @@ for (const host of document.querySelectorAll('[data-logo-wall]')) {
 // block turns grey on a school page, or yellow or red on a conference page, with its label before the title.
 // Each row opens the same game pop-up as the calendar, and has a Directions link when it has a venue.
 let upcomingDetails = null;
-function renderUpcoming(events, { showChanged = false, school = null, limit = 3 } = {}) {
+// limit is even: wide screens show the games two to a row (css/site.css), so an even count fills every row.
+function renderUpcoming(events, { showChanged = false, school = null, limit = 4 } = {}) {
   const list = document.getElementById('upcoming');
   if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school) });
   const now = new Date().toISOString().slice(0, 10);
