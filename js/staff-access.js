@@ -10,6 +10,8 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
   let sortKey = 'name', descending = false;
   let accounts = [], actorRole = null, editing = null, pending = null;
   let requestNumber = 0, busy = false, saving = false, active = true;
+  // Using the platform: each school's On/Off switch, above the people list (js/staff-platform-access.js).
+  const platform = typeof startPlatformAccess === 'function' ? startPlatformAccess(client, get('platform')) : { load() {}, reset() {} };
   const allowed = value => value === 'site_admin' || value === 'conference_office';
   const normalized = value => String(value || '').trim().toLowerCase();
   // One email can hold several access rows (say, conference admin and a school's AD). Each row is edited on its own.
@@ -61,6 +63,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
 
   function reset() {
     requestNumber++;
+    platform.reset();
     accounts = [];
     actorRole = null;
     busy = saving = false;
@@ -186,6 +189,8 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
     render();
     panel.hidden = false;
     status.textContent = '';
+    // Adding or removing an AD changes which schools can be switched on, so the switches load with the list.
+    platform.load();
     return true;
   }
 

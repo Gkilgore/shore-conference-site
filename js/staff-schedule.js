@@ -253,6 +253,10 @@ function startStaffSchedule(client, invite) {
   let activeGame = null;
   let activeAssignment = null;
   const postAssignment = document.getElementById('post-assignment');
+  const limitedView = typeof startLimitedView === 'function' ? startLimitedView(client, {
+    layout: document.querySelector('.staff-layout'), panel: document.getElementById('staff-limited-panel'),
+    schoolName: slug => schools.find(item => item.slug === slug)?.name ?? opponents.directory?.().find(item => item.slug === slug)?.name ?? slug,
+  }) : { show() {}, hide() {} };
   const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit, openTeams: () => teamsTab.click(),
     openSport: assignment => teams.openForAssignment(assignment),
     games: () => allGames, openGame: game => openEditor(game), openAssignment });
@@ -285,8 +289,11 @@ function startStaffSchedule(client, invite) {
 
   async function loadSchools() {
     // Branding columns arrive with the school branding migration; fall back until it is applied.
+    // platform_access (Staff access → Using the platform) arrives with its migration; without it every school is on.
     let { data, error } = await client.from('schools')
-      .select('slug,name,is_conference_member,primary_color,accent_color,logo_path').order('name');
+      .select('slug,name,is_conference_member,primary_color,accent_color,logo_path,platform_access').order('name');
+    if (error) ({ data, error } = await client.from('schools')
+      .select('slug,name,is_conference_member,primary_color,accent_color,logo_path').order('name'));
     if (error) ({ data, error } = await client.from('schools').select('slug,name,is_conference_member').order('name'));
     if (stopped) return;
     if (error) {
@@ -609,6 +616,10 @@ function startStaffSchedule(client, invite) {
     if (showOpponents) openOpponents(false);
     if (showVenues) openVenues(false);
     if (showTournaments) openTournaments(false);
+    // An AD whose school is off the platform gets the Conference schedules page only (js/staff-limited.js).
+    const current = workspaceSchool();
+    if (viewRole === 'ad' && current?.platform_access === false) { limitedView.show(current); return; }
+    limitedView.hide();
     loadGames(null, true);
   }
 
@@ -1850,6 +1861,7 @@ function startStaffSchedule(client, invite) {
   // Switching to another of the person's access (Working as) asks first when a game or bus sheet is unsaved.
   const stopWorkspace = () => {
     stopped = true;
+    limitedView.hide();
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);
     page?.removeEventListener('shore:divisions-updated', showTeamInfo);
