@@ -3,7 +3,7 @@
 // request that goes to the conference office. The menu shows only tabs marked data-all-ads (admin.html); every other
 // tab is hidden, and the database refuses their changes for an Off school. To give every AD another tab (say,
 // conference information), mark its button and panel data-all-ads.
-function startLimitedView(client, { layout, panel, tab = null, schoolName = slug => slug } = {}) {
+function startLimitedView(client, { layout, panel, tab = null, schoolName = slug => slug, onOpen = () => {} } = {}) {
   if (!layout || !panel) return { show() {}, hide() {} };
   const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' });
@@ -35,7 +35,7 @@ function startLimitedView(client, { layout, panel, tab = null, schoolName = slug
     if (tab) {
       tab.hidden = false;
       tab.setAttribute('aria-current', 'true');
-      tab.onclick = () => { panel.hidden = false; tab.setAttribute('aria-current', 'true'); };
+      tab.onclick = () => { onOpen(); panel.hidden = false; tab.setAttribute('aria-current', 'true'); };
     }
     message = '';
     games = [];
