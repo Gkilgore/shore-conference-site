@@ -9,7 +9,7 @@ function load() {
   for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context);
   }
-  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools, divisionGroups, currentDivisionLists, tournamentTileGroups };', context);
+  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools, divisionGroups, currentDivisionLists, tournamentTileGroups, liveDivisionLists, liveDivisionListFor, divisionTeamLabel };', context);
   return context.api;
 }
 
@@ -134,4 +134,23 @@ test('an added list must describe the key it is saved under', () => {
   const [bad] = cleanDivisionEdits({ lists: [{ key: 'boys-soccer-summer-2027', divisions: [],
     added: { sports: ['Soccer'], genders: ['Boys'], season: 'Summer', year: 2027 } }] });
   assert.equal(bad.added, undefined);
+});
+
+// Only one year of a season is live: publishing Fall 2027 replaces Fall 2026 on the Divisions page (Alexa, December 14).
+test('a published newer year replaces that season only, and labels stay the same', () => {
+  const { lists, applyDivisionEdits, divisionListKey, divisionGroups, liveDivisionLists, liveDivisionListFor } = load();
+  const labelsBefore = new Map(divisionGroups(lists).flatMap(group => group.teams.map(team => [divisionListKey(team.list), team.label])));
+  applyDivisionEdits(lists, { lists: lists.filter(list => list.season === 'Fall').map(list => ({
+    key: divisionListKey({ ...list, year: 2027 }), edited_at: '2026-12-14T12:00:00Z', notes: [],
+    divisions: Object.entries(list.divisions).map(([name, entries]) => ({ name, entries })),
+    added: { sports: list.sports, genders: list.genders, season: 'Fall', year: 2027, level: 'Varsity', from: divisionListKey(list) } })) });
+  const live = liveDivisionLists(lists);
+  const groups = divisionGroups(live).map(group => group.label);
+  assert.deepEqual(JSON.parse(JSON.stringify(groups)), ['Winter 2026–27', 'Spring 2027', 'Fall 2027']);
+  const old = lists.find(list => divisionListKey(list) === 'boys-soccer-fall-2026');
+  assert.equal(divisionListKey(liveDivisionListFor(old, lists)), 'boys-soccer-fall-2027', 'an old link opens its replacement');
+  for (const group of divisionGroups(live)) for (const team of group.teams) {
+    const before = labelsBefore.get(divisionListKey({ ...team.list, year: team.list.season === 'Fall' ? 2026 : team.list.year }));
+    assert.equal(team.label, before, team.label + ' keeps its name');
+  }
 });

@@ -168,6 +168,9 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     const lists = allLists();
     const newest = newestYear(), current = thisSchoolYear();
     const published = publishedEdits(), changed = changedSeasons();
+    // What the public site has: the official lists plus the added ones that are published.
+    const publicLists = copy(official);
+    for (const edit of published) if (edit.added && !publicLists.some(list => divisionListKey(list) === edit.key)) publicLists.push(addedDivisionList(edit.added, publicLists));
     // One panel per school year, oldest first. Next year's stands apart (tinted, labeled "Next school year"), and
     // each of its seasons says whether it is live yet, since seasons publish one at a time.
     const years = [...new Set(lists.map(divisionSchoolYear))].sort((a, b) => a - b);
@@ -189,8 +192,11 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
         const keys = group.teams.map(team => divisionListKey(team.list));
         const live = !upcoming || published.some(item => keys.includes(item.key));
         if (upcoming) heading.append(node('small', live ? 'Live' : 'Not published yet', live ? 'divisions-state is-live' : 'divisions-state'));
+        // Once a newer year of this season is published, this one is no longer on the public site.
+        const replacement = group.teams.map(team => liveDivisionListFor(team.list, publicLists)).find(item => item.year > group.teams[0].list.year);
+        if (replacement) heading.append(node('small', 'Replaced on the site by ' + divisionSeasonLabel(replacement), 'divisions-state is-replaced'));
         if (changed.includes(group.label) && live) heading.append(node('small', 'Unpublished changes', 'divisions-state'));
-        const buttons = node('div', '', 'division-teams');
+        const buttons = node('div', '', 'division-teams' + (replacement ? ' is-replaced' : ''));
         buttons.append(...group.teams.map(team => {
           const edit = edits.find(item => item.key === divisionListKey(team.list));
           const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
