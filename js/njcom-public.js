@@ -1,11 +1,13 @@
 // Shows a school's sports by year. Its NJ.com links are plain links, like a sport page's Live bracket:
 // js/outside-links.js opens them in the shared viewer over the page.
+// A sport offered with no year applies to the current school year and the years after it, so a team whose next
+// season is posted still shows in that year's list.
 function schoolSportsForYear(mappings, year, currentYear) {
   const chosen = new Map();
   for (const row of mappings.offerings) {
     if (row.school_id !== mappings.school.school_id) continue;
     if (row.academic_year_start === year ||
-      (row.academic_year_start === null && year === currentYear && !chosen.has(row.sport_key))) {
+      (row.academic_year_start === null && year >= currentYear && !chosen.has(row.sport_key))) {
       chosen.set(row.sport_key, row);
     }
   }
@@ -50,7 +52,21 @@ function schoolTeamDivision(school, sport, year) {
 // The division pop-up on a school page, made the first time a Division line is clicked (js/division-dialog.js).
 let schoolDivisionDialog = null;
 
-function renderSchoolSports(directory, teams, school, year, sample) {
+// One of the team's posted games (any level). A combined Boys & Girls entry belongs to both teams.
+function schoolTeamGame(game, sport) {
+  return Boolean(game.start) && typeof sportKey === 'function' && sportKey(game.sport) === sportKey(sport.sport) &&
+    (!sport.gender || game.gender === sport.gender || Boolean(game.genders?.includes(sport.gender)));
+}
+// The school year a team's link opens: the year of its next posted game when that is a later year than the one
+// listed, so posting next season's schedule moves the team's link to it. Otherwise the listed year.
+function schoolTeamYear(events, sport, year, today) {
+  const next = (events ?? []).filter(game => schoolTeamGame(game, sport))
+    .map(game => game.start.slice(0, 10)).filter(date => date >= today).sort()[0];
+  const nextYear = next ? njcomAcademicYear(next) : null;
+  return nextYear > year ? nextYear : year;
+}
+
+function renderSchoolSports(directory, teams, school, year, sample, linkYear = () => year) {
   const groups = [];
   for (const season of seasonOrder) {
     const listed = teams.filter(({ sport }) => sport.season === season);
@@ -76,7 +92,7 @@ function renderSchoolSports(directory, teams, school, year, sample) {
         link.append(initial);
       }
       link.append(name);
-      link.href = schoolSportAddress(school.school_id, year, sport.sport_key, sample);
+      link.href = schoolSportAddress(school.school_id, linkYear(sport), sport.sport_key, sample);
       row.append(link);
       const coverage = njcomCoverageLink(school, sport, offering, year);
       if (coverage) {
@@ -123,11 +139,15 @@ function schoolSportInView(teams, view) {
   return matches.length === 1 ? matches[0] : null;
 }
 
-async function startSchoolCoverage(schoolId, { sample }) {
+// events: a promise of the school's posted games (js/school.js). Team links and the year menu follow them, so a
+// newly posted season shows without any other change.
+async function startSchoolCoverage(schoolId, { sample, events: eventsReady = Promise.resolve([]) }) {
   const currentYear = njcomAcademicYear(new Date());
+  const today = new Date().toLocaleDateString('en-CA');
   const query = new URLSearchParams(location.search);
   const requestedYear = Number(query.get('year'));
-  const year = Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= 2200 ? requestedYear : currentYear;
+  let year = Number.isInteger(requestedYear) && requestedYear >= 2000 && requestedYear <= 2200 ? requestedYear : currentYear;
+  let events = [];
   const section = document.getElementById('school-sports');
   const select = document.getElementById('school-sports-year');
   const selected = document.getElementById('njcom-team');
@@ -139,10 +159,12 @@ async function startSchoolCoverage(schoolId, { sample }) {
     if (viewedYear !== lastYear) {
       teams = schoolSportsForYear(mappings, viewedYear, currentYear);
       const years = [...new Set([currentYear, viewedYear, ...mappings.offerings.filter(row => row.offered)
-        .map(row => row.academic_year_start).filter(Number.isInteger)])].sort((a, b) => b - a);
+        .map(row => row.academic_year_start).filter(Number.isInteger),
+        ...events.map(game => game.start && njcomAcademicYear(game.start.slice(0, 10))).filter(Number.isInteger)])].sort((a, b) => b - a);
       select.replaceChildren(...years.map(start => new Option(start + '–' + String(start + 1).slice(-2), String(start))));
       select.value = String(viewedYear);
-      renderSchoolSports(document.getElementById('school-sports-list'), teams, mappings.school, viewedYear, sample);
+      renderSchoolSports(document.getElementById('school-sports-list'), teams, mappings.school, viewedYear, sample,
+        sport => viewedYear === currentYear ? schoolTeamYear(events, sport, viewedYear, today) : viewedYear);
       lastYear = viewedYear;
     }
     const team = schoolSportInView(teams, view);
@@ -162,7 +184,8 @@ async function startSchoolCoverage(schoolId, { sample }) {
   window.addEventListener('shore:calendar-view', ({ detail }) => { view = detail; draw(); });
   // The conference office's published division changes arrive after the page loads; redraw the team rows with them.
   window.addEventListener('shore:divisions-updated', () => { lastYear = undefined; draw(); });
-  mappings = await loadNjcomMappings(schoolId, { sample });
+  [mappings, events] = await Promise.all([loadNjcomMappings(schoolId, { sample }),
+    Promise.resolve(eventsReady).then(list => Array.isArray(list) ? list : [], () => [])]);
   if (!mappings?.school || mappings.school.school_id !== schoolId) return null;
   const home = njcomSchoolUrl(mappings.school);
   if (home) {
@@ -170,7 +193,17 @@ async function startSchoolCoverage(schoolId, { sample }) {
     link.href = home;
     link.hidden = false;
   }
-  const requested = schoolSportsForYear(mappings, year, currentYear).find(({ sport }) => sport.sport_key === query.get('team'));
+  let requested = schoolSportsForYear(mappings, year, currentYear).find(({ sport }) => sport.sport_key === query.get('team'));
+  // A link to a team's season with no posted games (year=2026 for a team whose first posted games are in 2027–28,
+  // e.g. one saved before the new schedule went up) opens the team's next posted season instead. A season that has
+  // games, even finished ones, opens as asked.
+  if (requested && year === currentYear) {
+    const next = schoolTeamYear(events, requested.sport, year, today);
+    const played = events.some(game => schoolTeamGame(game, requested.sport) && njcomAcademicYear(game.start.slice(0, 10)) === year);
+    const moved = next !== year && !played &&
+      schoolSportsForYear(mappings, next, currentYear).find(({ sport }) => sport.sport_key === requested.sport.sport_key);
+    if (moved) { year = next; requested = moved; }
+  }
   view ??= requested?.sport;
   section.hidden = !mappings.offerings.some(row => row.school_id === schoolId && row.offered);
   select.addEventListener('change', () => {

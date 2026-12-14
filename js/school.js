@@ -66,8 +66,11 @@ if (school) {
   // hidden if nothing is saved or the link can't load; the saved link is checked again before it is shown.
   showLiveStream(schoolSlug);
   if (typeof loadSchoolInfo === 'function') loadSchoolInfo(schoolSlug, { sample });
+  // The team list waits for the posted games, so each team links to its newest posted season.
+  let gamesLoaded;
+  const postedGames = new Promise(resolve => { gamesLoaded = resolve; });
   const coverage = typeof startSchoolCoverage === 'function'
-    ? startSchoolCoverage(schoolSlug, { sample }).catch(() => null) : null;
+    ? startSchoolCoverage(schoolSlug, { sample, events: postedGames }).catch(() => null) : null;
   // The division line follows the calendar's team, and redraws if the conference office's changes arrive later.
   let teamView = null;
   const showTeamInfo = () => teamView && renderTeamInfo(document.getElementById('team-info'), { school: schoolSlug, ...teamView }, { quietWhenAll: true });
@@ -105,6 +108,7 @@ if (school) {
       status.textContent = 'Sample schedule';
       document.getElementById('recent-updates').hidden = true;
     }
+    gamesLoaded(games);
     renderUpcoming(games, { showChanged: true, school: schoolSlug });
     const noUpcoming = document.querySelector('#upcoming .empty-schedule');
     if (noUpcoming && site) {
@@ -118,6 +122,7 @@ if (school) {
     renderCalendar(games, { schoolSlug, schoolSelection });
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
+    gamesLoaded([]);
     status.textContent = '';
     document.getElementById('subscribe-calendar').hidden = true;
     document.getElementById('calendar-filters').hidden = true;

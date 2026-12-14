@@ -35,7 +35,7 @@ function page(search, offerings = [offering], sports = [baseball], schoolRow = s
     vm.runInContext(readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8'), api);
   }
   return { api, location, at: id => document.getElementById(id),
-    start: () => api.startSchoolCoverage('marlboro', {sample: true}),
+    start: (events = []) => api.startSchoolCoverage('marlboro', {sample: true, events: Promise.resolve(events)}),
     view: detail => window.listeners['shore:calendar-view']({detail}) };
 }
 
@@ -99,4 +99,53 @@ test('a generic calendar selection cannot pick a boys team over the girls team',
   assert.equal(api.schoolSportInView(teams, {sport: 'Wrestling'}), null);
   assert.equal(api.schoolSportInView(teams, {sport: 'Girls Wrestling'}).sport.gender, 'Girls');
   assert.equal(api.schoolSportInView(teams, {sport: 'Girls Wrestling', gender: 'Boys'}), null);
+});
+
+// Posting next season's schedule moves the team's link and the year menu to it (Alexa, December 14, 2026).
+const now = new Date();
+const thisYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+const volleyball = { sport_key: 'girls-volleyball', sport: 'Volleyball', gender: 'Girls', season: 'Fall',
+  enabled: true, verification_status: 'verified', njcom_slug: 'girlsvolleyball' };
+const standing = { school_id: 'marlboro', sport_key: 'girls-volleyball', offered: true, enabled: true,
+  academic_year_start: null, verification_status: 'verified' };
+const nextFall = (thisYear + 1) + '-09-08T16:00';
+const vbLink = p => p.at('school-sports-list').anchors().find(a => a.href.startsWith('school.html')).href;
+
+test('a team whose next posted game is in a later school year links to that year', async () => {
+  const p = page('?school=marlboro&sample=1', [standing], [volleyball]);
+  await p.start([{ sport: 'Volleyball', gender: 'Girls', start: nextFall }]);
+  assert.match(vbLink(p), new RegExp('year=' + (thisYear + 1) + '&team=girls-volleyball'));
+  assert.ok(p.at('school-sports-year').children.some(option => option.value === String(thisYear + 1)), 'the year menu offers it');
+});
+
+test('a team still playing this year, or with nothing posted later, keeps this year', async () => {
+  const laterToday = now.toLocaleDateString('en-CA') + 'T23:59';
+  for (const events of [
+    [],
+    [{ sport: 'Volleyball', gender: 'Boys', start: nextFall }],
+    [{ sport: 'Volleyball', gender: 'Girls', start: laterToday }, { sport: 'Volleyball', gender: 'Girls', start: nextFall }],
+  ]) {
+    const p = page('?school=marlboro&sample=1', [standing], [volleyball]);
+    await p.start(events);
+    assert.match(vbLink(p), new RegExp('year=' + thisYear + '&'));
+  }
+});
+
+test('a saved link to an empty season opens the next posted one; a season with games opens as asked', async () => {
+  const empty = page('?school=marlboro&sample=1&team=girls-volleyball&year=' + thisYear, [standing], [volleyball]);
+  const moved = await empty.start([{ sport: 'Volleyball', gender: 'Girls', start: nextFall }]);
+  assert.equal(moved.year, thisYear + 1);
+  assert.equal(moved.sport, 'Volleyball');
+  const played = page('?school=marlboro&sample=1&team=girls-volleyball&year=' + thisYear, [standing], [volleyball]);
+  const kept = await played.start([{ sport: 'Volleyball', gender: 'Girls', start: thisYear + '-09-10T16:00' },
+    { sport: 'Volleyball', gender: 'Girls', start: nextFall }]);
+  assert.equal(kept.year, thisYear);
+});
+
+test('a sport offered with no year lists in future years but not past ones', () => {
+  const { api } = page('');
+  const mappings = { school, sports: [volleyball], offerings: [standing] };
+  assert.equal(api.schoolSportsForYear(mappings, 2026, 2026).length, 1);
+  assert.equal(api.schoolSportsForYear(mappings, 2027, 2026).length, 1);
+  assert.equal(api.schoolSportsForYear(mappings, 2025, 2026).length, 0);
 });
