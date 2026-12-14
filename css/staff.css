@@ -1601,3 +1601,35 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .gold-fieldset > :is(.gold-check, .gold-hint), .gold-fieldset > .gold-field:has(textarea) { grid-column: 1 / -1; }
   .gold-facts div { grid-template-columns: 10rem minmax(0, 1fr); }
 }
+
+/* AD Resources → Quick Chart (js/staff-quick-chart.js): fall cut-off dates and tournament rounds by school year. */
+.quick-chart { display: grid; gap: 0.85rem; }
+.quick-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem; }
+.quick-head h4 { margin: 0; font-size: 1.35rem; }
+.quick-head a { font-weight: 700; }
+.quick-next { margin: 0; padding: 0.7rem 0.9rem; background: var(--navy); color: white; line-height: 1.45; }
+.quick-next strong { margin-right: 0.35rem; color: #f2b600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.8rem; }
+.quick-years { display: flex; flex-wrap: wrap; }
+.quick-years .button[aria-pressed="true"] { background: var(--navy); color: white; }
+.quick-wrap { overflow-x: auto; }
+.quick-table { width: 100%; border-collapse: collapse; background: white; font-variant-numeric: tabular-nums; }
+.quick-table th, .quick-table td { padding: 0.5rem 0.55rem; border: 1px solid var(--line, #d6dde6); text-align: left; white-space: nowrap; font-size: 0.95rem; }
+.quick-table thead th { background: var(--navy); color: white; font-size: 0.8rem; letter-spacing: 0.03em; white-space: normal; vertical-align: bottom; }
+.quick-table tbody th { font-weight: 800; }
+.quick-day { color: var(--muted, #4b5d73); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.quick-table td.is-next .quick-day { color: inherit; }
+.quick-table td.is-past { color: var(--muted, #4b5d73); opacity: 0.7; }
+.quick-table td.is-empty { color: var(--muted, #4b5d73); font-size: 0.85rem; font-style: italic; }
+.quick-table td.is-next { background: #fff4cc; font-weight: 800; outline: 2px solid #f2b600; outline-offset: -2px; }
+.quick-flag { padding: 0.05rem 0.4rem; background: #fff4cc; border: 1px solid #b38600; color: #6b5000; font-size: 0.7rem;
+  font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; }
+.quick-notes { display: grid; gap: 0.35rem; margin: 0; padding: 0.7rem 0.9rem 0.7rem 2rem; background: #fff8e1; border: 1px solid #e7c768; line-height: 1.5; }
+@media (max-width: 700px) {
+  /* Phones: each sport is a card listing its dates. */
+  .quick-table thead { display: none; }
+  .quick-table, .quick-table tbody, .quick-table tr { display: block; }
+  .quick-table tr { margin-bottom: 0.6rem; border: 1px solid var(--line, #d6dde6); }
+  .quick-table tbody th { display: block; padding: 0.55rem 0.75rem; border: 0; background: var(--paper); }
+  .quick-table td { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 0; border-top: 1px solid var(--line, #d6dde6); white-space: normal; }
+  .quick-table td::before { content: attr(data-label); flex: 1; color: var(--muted, #4b5d73); font-weight: 700; font-style: normal; }
+}

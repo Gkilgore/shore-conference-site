@@ -62,6 +62,7 @@ function startStaffSchedule(client, invite) {
   const goldPass = typeof startGoldPass === 'function' && adResourcesPanel
     ? startGoldPass(client, document.getElementById('gold-pass'), { currentSchool: () => conferenceView() ? null : currentSchool(), adName: () => invite.name ?? '' })
     : { load() {}, reset() {} };
+  const quickChart = typeof startQuickChart === 'function' ? startQuickChart(document.getElementById('quick-chart')) : { render() {} };
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
   const njcom = startStaffNjcom(client, () => schools);
@@ -1582,6 +1583,7 @@ function startStaffSchedule(client, invite) {
     adResourcesTab.setAttribute('aria-current', 'true');
     selector.parentElement.hidden = conferenceView();
     addGame.hidden = true;
+    quickChart.render();
     goldPass.load();
     document.getElementById('ad-resources-title').focus();
   }
