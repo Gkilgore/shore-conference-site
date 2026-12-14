@@ -75,6 +75,14 @@ function liveDivisionLists(lists) {
   return lists.filter(list => newest.get(team(list)) === list);
 }
 
+// The public Divisions page's groups: the live lists, always Fall, then Winter, then Spring, whatever year each
+// season's live list is from (Fall 2027 can be live beside Winter 2026–27 and Spring 2027).
+function liveDivisionGroups(lists) {
+  const seasons = ['Fall', 'Winter', 'Spring'];
+  return divisionGroups(liveDivisionLists(lists))
+    .sort((a, b) => seasons.indexOf(a.teams[0].list.season) - seasons.indexOf(b.teams[0].list.season));
+}
+
 // The live list that replaced this one (the same team and season, a later year), or the list itself when it is live.
 function liveDivisionListFor(list, lists) {
   const team = item => [...item.genders, item.sports[0], item.season].join('|');
