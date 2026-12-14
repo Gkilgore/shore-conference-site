@@ -1551,3 +1551,53 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .limited-table thead th { background: none; color: black; border-bottom: 2px solid black; }
   .limited-schedule { break-inside: avoid; }
 }
+
+/* AD Resources → Gold Pass (js/staff-gold-pass.js): the criteria, an AD's application form and their applications,
+   or the office's review list with the Executive Committee decision. */
+.ad-resources { display: grid; gap: 1rem; }
+.ad-resources h3 { margin: 0; }
+.gold-pass { display: grid; gap: 1rem; }
+.gold-pass h4 { margin: 0; font-size: 1.35rem; }
+.gold-subhead { margin: 0.5rem 0 0; font-size: 1.05rem; }
+.gold-criteria { padding: 0.75rem 1rem; background: var(--paper); border: var(--frame); }
+.gold-criteria summary { cursor: pointer; font-weight: 800; }
+.gold-criteria ol { display: grid; gap: 0.4rem; margin: 0.75rem 0 0.25rem; padding-left: 1.4rem; line-height: 1.5; }
+.gold-form { display: grid; gap: 1rem; }
+.gold-fieldset { display: grid; gap: 0.75rem; margin: 0; padding: 1rem; border: var(--frame); }
+.gold-fieldset legend { padding: 0 0.4rem; font-weight: 800; }
+.gold-field { display: grid; gap: 0.3rem; }
+.gold-label { font-weight: 700; }
+.gold-field :is(input, select, textarea) { width: 100%; }
+.gold-hint { color: var(--muted, #4b5d73); line-height: 1.45; }
+.gold-check { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; }
+.gold-check input { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--navy); }
+.gold-form > .button { justify-self: start; }
+.gold-return { margin: 0; color: var(--muted, #4b5d73); }
+.gold-message { margin: 0; padding: 0.7rem 0.9rem; background: #eef4fb; border: 1px solid var(--navy); font-weight: 700; }
+.gold-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.gold-item { display: grid; gap: 0.6rem; padding: 1rem 1.1rem; background: white; border: var(--frame); }
+.gold-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem; }
+.gold-item-head strong { font-size: 1.1rem; }
+.gold-status { padding: 0.15rem 0.5rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--paper); border: 1px solid var(--steel); }
+.gold-status.is-approved { background: #e3f1e6; color: #1d5e2c; border-color: #1d5e2c; }
+.gold-status.is-denied { background: #fbe9ec; color: #8a1f36; border-color: #8a1f36; }
+.gold-status.is-withdrawn { color: var(--muted, #4b5d73); }
+.gold-meta, .gold-comments { margin: 0; line-height: 1.5; }
+.gold-meta { color: var(--muted, #4b5d73); }
+.gold-comments { padding: 0.5rem 0.75rem; background: var(--paper); font-style: italic; }
+.gold-item > .button { justify-self: start; }
+.gold-facts { display: grid; gap: 0.4rem; margin: 0; }
+.gold-facts div { display: grid; gap: 0.1rem 1rem; }
+.gold-facts dt { font-weight: 800; }
+.gold-facts dd { margin: 0; line-height: 1.5; white-space: pre-line; }
+.gold-decision { display: grid; gap: 0.75rem; padding: 0.9rem 1rem; background: var(--paper); border: var(--frame); }
+.gold-choice { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.gold-decision .gold-field { max-width: 32rem; }
+.gold-filter { display: flex; }
+.gold-filter .button[aria-pressed="true"] { background: var(--navy); color: white; }
+@media (min-width: 760px) {
+  .gold-fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gold-fieldset > :is(.gold-check, .gold-hint), .gold-fieldset > .gold-field:has(textarea) { grid-column: 1 / -1; }
+  .gold-facts div { grid-template-columns: 10rem minmax(0, 1fr); }
+}

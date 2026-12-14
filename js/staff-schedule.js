@@ -56,6 +56,12 @@ function startStaffSchedule(client, invite) {
   });
   // Website updates: the conference admin view edits the public Information page, like Documents.
   const websiteTab = document.getElementById('staff-website-tab');
+  // AD Resources: every AD (on the platform or not) and the conference office, for conference business such as Gold Pass.
+  const adResourcesTab = document.getElementById('staff-ad-resources-tab');
+  const adResourcesPanel = document.getElementById('staff-ad-resources-panel');
+  const goldPass = typeof startGoldPass === 'function' && adResourcesPanel
+    ? startGoldPass(client, document.getElementById('gold-pass'), { currentSchool: () => conferenceView() ? null : currentSchool(), adName: () => invite.name ?? '' })
+    : { load() {}, reset() {} };
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
   const njcom = startStaffNjcom(client, () => schools);
@@ -256,6 +262,8 @@ function startStaffSchedule(client, invite) {
   const limitedView = typeof startLimitedView === 'function' ? startLimitedView(client, {
     layout: document.querySelector('.staff-layout'), panel: document.getElementById('staff-limited-panel'),
     tab: document.getElementById('staff-conference-schedules-tab'),
+    // Opening Conference schedules closes AD Resources, the Off view's other tab.
+    onOpen: () => { if (adResourcesPanel) { adResourcesPanel.hidden = true; adResourcesTab.removeAttribute('aria-current'); } },
     schoolName: slug => schools.find(item => item.slug === slug)?.name ?? opponents.directory?.().find(item => item.slug === slug)?.name ?? slug,
   }) : { show() {}, hide() {} };
   const builderInbox = startStaffBuilderInbox(client, { currentSchool, canEdit: () => canEdit, openTeams: () => teamsTab.click(),
@@ -320,7 +328,7 @@ function startStaffSchedule(client, invite) {
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, 'bracket-builder': tournamentsTab, tournaments: tournamentsTab,
-    documents: documentsTab, divisions: divisionsTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
+    documents: documentsTab, divisions: divisionsTab, 'ad-resources': adResourcesTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
@@ -432,6 +440,8 @@ function startStaffSchedule(client, invite) {
     meetsTab.hidden = !conferenceView();
     divisionsTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
+    if (adResourcesTab) adResourcesTab.hidden = !['ad', 'conference_office', 'site_admin'].includes(role);
+    goldPass.reset();
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) ||
@@ -1256,6 +1266,7 @@ function startStaffSchedule(client, invite) {
     }
     accessPanel.hidden = true;
     accessTab.removeAttribute('aria-current');
+    if (adResourcesPanel) { adResourcesPanel.hidden = true; adResourcesTab.removeAttribute('aria-current'); }
     // Once the tab that is opening has marked itself, record it in the address.
     Promise.resolve().then(syncAddress);
     access.reset();
@@ -1561,6 +1572,20 @@ function startStaffSchedule(client, invite) {
     document.getElementById('staff-divisions-title').focus();
   };
 
+  function openAdResources() {
+    hidePanels();
+    // In an Off school's view, the Conference schedules page gives way too.
+    const limitedPanel = document.getElementById('staff-limited-panel');
+    if (limitedPanel) limitedPanel.hidden = true;
+    document.getElementById('staff-conference-schedules-tab')?.removeAttribute('aria-current');
+    adResourcesPanel.hidden = false;
+    adResourcesTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = conferenceView();
+    addGame.hidden = true;
+    goldPass.load();
+    document.getElementById('ad-resources-title').focus();
+  }
+
   function openWebsite() {
     hidePanels();
     websitePanel.hidden = false;
@@ -1575,6 +1600,7 @@ function startStaffSchedule(client, invite) {
     document.getElementById('website-title').focus();
   }
   websiteTab.onclick = openWebsite;
+  if (adResourcesTab) adResourcesTab.onclick = openAdResources;
   // Website updates → Documents: the conference PDF upload (formerly the Documents tab) as one more section.
   // Choosing it hides the other sections; choosing any other section hides it again.
   const websiteDocumentsTab = document.getElementById('website-tab-documents');
@@ -1895,6 +1921,7 @@ function startStaffSchedule(client, invite) {
     committeeFrame.removeAttribute('src');
     documentsTab.onclick = null;
     websiteTab.onclick = null;
+    if (adResourcesTab) adResourcesTab.onclick = null;
     websiteDocumentsTab.onclick = null;
     tournamentsTab.onclick = null;
     tournamentsTab.disabled = false;
