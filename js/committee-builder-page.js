@@ -18,6 +18,7 @@
   const confirmation = byId('committee-confirm');
   let pendingChange;
   let setupDirty = false;
+  let automaticRoster = false;
   const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const counted = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
   let editId;
@@ -71,6 +72,7 @@
   }
 
   function fillSetup() {
+    automaticRoster = false;
     for (const key of ['sport', 'gender', 'level', 'season', 'year', 'division', 'meetings', 'maxStreak']) setupForm.elements[key].value = schedule.setup[key];
     setupForm.elements.sport.value = teamSportName(schedule.setup.sport, schedule.setup.gender);
     refreshDivisions(schedule.setup.division, true);
@@ -200,8 +202,9 @@
   function checkDivisionSchools() {
     const fields = setupForm.elements;
     const hint = byId('builder-division-hint');
-    if (sent() || !fields.division.value) return;
-    const { slugs, missing } = builderDivisionSchools(shoreConferenceResources.divisionLists, {
+    automaticRoster = !sent() && Boolean(fields.division.value);
+    if (!automaticRoster) return;
+    const { slugs, missing, source } = builderDivisionSchools(shoreConferenceResources.divisionLists, {
       sport: fields.sport.value, gender: fields.gender.value, season: fields.season.value, year: fields.year.value,
     }, fields.division.value);
     const base = builderDivisionChoices(shoreConferenceResources.divisionLists, {
@@ -214,7 +217,8 @@
     }
     const chosen = new Set(slugs);
     for (const check of roster.querySelectorAll('input')) check.checked = chosen.has(check.value);
-    hint.textContent = 'Checked the ' + slugs.length + ' ' + fields.division.value + ' schools from the saved list.' +
+    hint.textContent = 'Checked the ' + slugs.length + ' ' + fields.division.value + ' schools from ' + source + '.' +
+      (fields.level.value !== 'Varsity' ? ' The saved list covers varsity.' : '') +
       (missing.length ? ' Not in the school list, so check by hand: ' + missing.join(', ') + '.' : '') +
       ' Add or remove any school below.';
   }
@@ -228,8 +232,12 @@
       if (event.target.name === 'sport') fields.gender.value = next.gender;
       if (fields.gender.value === next.gender && fields.season.value !== next.season) { fields.season.value = next.season; refreshDates(); }
     }
-    if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) refreshDivisions();
+    if (['sport', 'gender', 'level', 'season', 'year'].includes(event.target.name)) {
+      refreshDivisions();
+      checkDivisionSchools();
+    }
     if (event.target.name === 'division' && event.type === 'change') checkDivisionSchools();
+    if (event.target.name === 'roster') automaticRoster = false;
     setupDirty = true;
     releaseButton.disabled = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
@@ -240,6 +248,7 @@
   for (const [id, checked] of [['builder-schools-all', true], ['builder-schools-clear', false]]) {
     byId(id).onclick = event => {
       if (sent()) return;
+      automaticRoster = false;
       for (const check of roster.querySelectorAll('input')) check.checked = checked;
       setupChanged(event);
     };
@@ -747,7 +756,11 @@
 
   fillSetup();
   render();
-  window.addEventListener('shore:divisions-updated', () => refreshDivisions(setupForm.elements.division.value, true));
+  window.addEventListener('shore:divisions-updated', () => {
+    refreshDivisions(setupForm.elements.division.value, true);
+    // Finish a new selection against the published list if it arrived after the user picked the division.
+    if (automaticRoster) { checkDivisionSchools(); updateGuide(); }
+  });
   // The staff workspace calls this when returning from the conference alignment editor.
   window.refreshScheduleBuilderDivisions = () => startPublicDivisionEdits();
   startPublicDivisionEdits();

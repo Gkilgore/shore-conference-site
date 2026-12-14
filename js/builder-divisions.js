@@ -62,8 +62,9 @@ function builderTeamDefaults(lists, { sport, gender, season }) {
 // counted. Returns { slugs: null } when the list has the division's name but not its schools.
 function builderDivisionSchools(lists, setup, division) {
   if (!division) return { slugs: null, missing: [] };
-  const { current } = builderCurrentLists(lists, setup);
-  const holding = current.filter(list => Object.hasOwn(list.divisions ?? {}, division));
+  // Names may fall back to other teams/seasons; their schools must never become this team's roster.
+  const { exact } = builderCurrentLists(lists, setup);
+  const holding = exact.filter(list => Object.hasOwn(list.divisions ?? {}, division));
   if (!holding.length || holding.some(list => !list.complete)) return { slugs: null, missing: [] };
   const schools = typeof shoreSchools === 'undefined' ? {} : shoreSchools;
   const slugs = new Set(), missing = [];
@@ -74,5 +75,5 @@ function builderDivisionSchools(lists, setup, division) {
       else missing.push(entry);
     }
   }
-  return { slugs: [...slugs], missing };
+  return { slugs: [...slugs], missing, source: [...new Set(holding.map(divisionSeasonLabel))].join(', ') };
 }

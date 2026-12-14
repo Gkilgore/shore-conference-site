@@ -113,18 +113,75 @@ test('a failed shared save never calls send or locks local work', async () => {
   assert.equal(f.setup.elements.sport.disabled, false); assert.equal(f.get('committee-preview').inert, false);
 });
 
-test('division choices follow the selected team without changing the roster', () => {
+const selectedSchools = f => f.setup.querySelectorAll('input:checked').map(input => input.value).sort();
+function choose(f, name, value, type = 'change') {
+  const field = f.setup.elements[name]; field.value = value;
+  f.setup.listeners[type][0]({target:field,type});
+}
+
+test('division selection checks only its schools and refreshes when the sport changes', () => {
   const f = mount(prepared), fields = f.setup.elements;
-  const change = field => f.setup.listeners.change[0]({ target: field });
   const names = () => fields.division.options.map(option => option.value);
   assert.ok(names().includes('C North'));
   assert.ok(!names().includes('D North'));
-  fields.sport.value = 'Football'; fields.gender.value = 'Boys'; change(fields.sport);
+  choose(f, 'division', 'B North');
+  assert.equal(selectedSchools(f).length, 7);
+  assert.ok(selectedSchools(f).includes('marlboro'));
+  assert.ok(selectedSchools(f).includes('shore-regional'));
+  assert.ok(!selectedSchools(f).includes('colts-neck'));
+  choose(f, 'division', 'A North');
+  choose(f, 'sport', 'Football');
   assert.ok(names().includes('D North'));
-  fields.division.value = 'D North';
-  fields.sport.value = 'Tennis'; fields.gender.value = 'Girls'; change(fields.sport);
+  assert.equal(selectedSchools(f).length, 6);
+  assert.ok(selectedSchools(f).includes('wall-township'));
+  assert.ok(!selectedSchools(f).includes('colts-neck'));
+  choose(f, 'division', 'D North');
+  choose(f, 'sport', 'Tennis');
   assert.equal(fields.division.value, '');
-  assert.equal(f.setup.querySelectorAll('input:checked').length, 2);
+});
+
+test('changing the year replaces the roster with that year\'s published alignment', async () => {
+  const published = {lists:[{key:'girls-tennis-fall-2027',added:{sports:['Tennis'],genders:['Girls'],season:'Fall',year:2027,
+    from:'girls-tennis-fall-2026'},divisions:[{name:'A North',entries:['marlboro','shore-regional']}]}]};
+  const f = mount(undefined, {published}); await f.settle();
+  choose(f, 'year', '2026', 'input'); choose(f, 'division', 'A North');
+  assert.equal(selectedSchools(f).length, 7);
+  assert.ok(selectedSchools(f).includes('colts-neck'));
+  choose(f, 'year', '2027', 'input');
+  assert.deepEqual(selectedSchools(f), ['marlboro','shore-regional']);
+  assert.match(f.get('builder-division-hint').textContent, /Fall 2027/);
+  choose(f, 'year', '2028', 'input');
+  assert.deepEqual(selectedSchools(f), ['marlboro','shore-regional']);
+  assert.match(f.get('builder-division-hint').textContent, /Fall 2027/);
+  assert.match(f.get('builder-school-count').textContent, /2 schools/);
+});
+
+test('automatic schools can be adjusted manually and saved as the schedule roster', () => {
+  const f = mount(); choose(f, 'division', 'B North');
+  const school = f.setup.querySelectorAll('input').find(input => input.name === 'roster' && input.value === 'marlboro');
+  school.checked = false; f.setup.listeners.change[0]({target:school,type:'change'});
+  f.submit(f.setup);
+  assert.equal(f.stored().setup.roster.length, 6);
+  assert.ok(!f.stored().setup.roster.includes('marlboro'));
+});
+
+test('published alignments arriving after a division choice finish the automatic selection', async () => {
+  const f = mount(undefined, {published:{lists:[{key:'girls-tennis-fall-2026',
+    divisions:[{name:'A North',entries:['marlboro','shore-regional']}]}]}});
+  choose(f, 'division', 'A North');
+  assert.equal(selectedSchools(f).length, 7);
+  await f.settle();
+  assert.deepEqual(selectedSchools(f), ['marlboro','shore-regional']);
+});
+
+test('published refreshes preserve a manually adjusted roster', async () => {
+  const f = mount(undefined, {published:{lists:[{key:'girls-tennis-fall-2026',
+    divisions:[{name:'A North',entries:['marlboro','shore-regional']}]}]}});
+  choose(f, 'division', 'A North');
+  const school = f.setup.querySelectorAll('input:checked')[0];
+  school.checked = false; f.setup.listeners.change[0]({target:school,type:'change'});
+  const manual = selectedSchools(f); await f.settle();
+  assert.deepEqual(selectedSchools(f), manual);
 });
 
 test('a saved schedule keeps its division when the name is no longer in the published list', () => {
