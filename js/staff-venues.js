@@ -252,6 +252,8 @@ function startStaffVenues(client, { currentSchool, schools, fields, listAdmin = 
       venue.needs_bus && venue.name.toLowerCase() === name.trim().toLowerCase()),
     // The school's own venues, for bulk-changing home games in Copy schedule.
     homeNames: () => currentSchool() ? namesFor(currentSchool().slug) : [],
+    // Any school's venues, for filling an away game's location from the host's list.
+    namesFor: slug => slug ? namesFor(slug) : [],
     showSettings() {
       status.textContent = '';
       showSettings();

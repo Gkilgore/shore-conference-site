@@ -5,7 +5,8 @@
 // in every year of its season. It reads what the other controllers already loaded and sends every change through their existing steps.
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
   openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, postSeason = async () => 0,
-  editCoach, addCoach, assignments = () => [], openAssignment = () => {} }) {
+  editCoach, addCoach, assignments = () => [], openAssignment = () => {},
+  homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -407,12 +408,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     head.append(back, heading, stateLine, actions);
 
     const parts = [head];
+    // The conference's games for this team, finished together: times and locations in one table (js/staff-assignment-bulk.js).
     if (team.assignments?.length) {
-      const pending = node('ul', undefined, 'game-list staff-attention team-games');
-      pending.append(...[...team.assignments].sort((a, b) => byDate(a.document, b.document))
-        .map(row => gameRow(row.document, undefined, false, row)));
-      parts.push(section('Conference schedule — NOT POSTED',
-        node('p', 'Finish each assignment, then choose Post game to school calendar. Saving privately keeps it unposted.', 'staff-hint'), pending));
+      parts.push(buildAssignmentTable({ assignments: team.assignments, homeVenues, venuesFor, schoolName,
+        finish: finishAssignments, openOne: openAssignment }));
     }
     const misses = unmatched(team);
     if (misses.length) {
