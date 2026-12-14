@@ -184,10 +184,13 @@ const builderReferences = (() => {
         const reference = committeeBuilder.restore(JSON.parse(contents));
         if (!current || !purpose(current.setup, reference.setup)) throw new Error('Choose an earlier backup for this team level, or a same-year Varsity backup for JV or Freshman, matching this sport, gender and season.');
         backup = { name: selected.name, document: reference };
-        message.textContent = 'Reference loaded. Your working schedule has not changed.';
+        message.textContent = 'Reference loaded. Your working schedule has not changed.' +
+          ' To work on this schedule instead, use Open schedule file at the top of the page.';
         onChange();
       } catch (error) {
-        if (version === readVersion) message.textContent = error instanceof SyntaxError ? 'Choose a valid Schedule Builder JSON backup.' : error.message;
+        // A reference only informs who hosted before; a file meant to be worked on opens from the top of the page.
+        if (version === readVersion) message.textContent = (error instanceof SyntaxError ? 'Choose a valid Schedule Builder JSON backup.' : error.message) +
+          ' To work on a schedule from a file, use Open schedule file at the top of the page.';
       }
     };
     function render(schedule, records = []) {

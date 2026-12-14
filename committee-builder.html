@@ -55,9 +55,11 @@
             <p class="builder-current" id="builder-current" aria-live="polite"></p></div>
           <div class="builder-overview-actions">
             <span id="builder-state" class="builder-state">Working schedule</span>
+            <button class="button secondary" type="button" id="builder-open-file-top">Open schedule file</button>
             <button class="button primary" type="button" id="builder-new-top">Start a new schedule</button>
           </div>
         </div>
+        <p class="builder-file-status" id="builder-file-status" role="status" hidden></p>
         <nav class="builder-progress" aria-label="Schedule Builder steps"><ol>
           <li><a href="#builder-basics" data-builder-link="setup"><span class="builder-step-number">01</span><span><strong>Set up</strong><small id="builder-school-count">Choose schools</small></span></a></li>
           <li><a href="#builder-dates" data-builder-link="dates"><span class="builder-step-number">02</span><span><strong>Choose dates</strong><small id="builder-date-count">Select playing dates</small></span></a></li>

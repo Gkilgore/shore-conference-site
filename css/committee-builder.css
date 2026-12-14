@@ -187,3 +187,8 @@
   .builder-overview-actions { justify-content: flex-start; }
   #builder-new-top { flex: 1 1 100%; }
 }
+
+/* What happened when a schedule file was opened, under the top buttons; a problem is outlined in red. */
+.builder-file-status { margin: 0.75rem 0 0; padding: 0.65rem 0.85rem; border: var(--frame); border-left: 0.3rem solid var(--navy); background: white; font-weight: 600; }
+.builder-file-status.is-problem { border-left-color: var(--red); color: var(--red); }
+.builder-file-status[hidden] { display: none; }

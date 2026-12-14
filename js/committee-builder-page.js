@@ -339,18 +339,35 @@
   byId('committee-new').onclick = startNewSchedule;
   byId('builder-start-another').onclick = startNewSchedule;
   byId('committee-restore').onclick = () => backupFile.click();
+  // Opening a schedule file (a backup, or a schedule prepared outside the builder) shows what happened right under
+  // the top buttons, so a file that can't be opened never looks like nothing happened.
+  const fileStatus = byId('builder-file-status');
+  const showFileStatus = (text, problem = false) => {
+    fileStatus.textContent = text;
+    fileStatus.classList.toggle('is-problem', problem);
+    fileStatus.hidden = !text;
+    status.textContent = text;
+  };
+  byId('builder-open-file-top').onclick = () => backupFile.click();
   backupFile.onchange = async () => {
     const file = backupFile.files[0];
     backupFile.value = '';
     if (!file) return;
     try {
-      if (file.size > 2 * 1024 * 1024) throw new Error('Choose a Schedule Builder backup smaller than 2 MB.');
-      const candidate = model.restore(JSON.parse(await file.text()));
-      confirmChange('Open backup', `Replace the work on this screen with ${candidate.games.length} games from ${candidate.setup.division}, ${candidate.setup.year}? Save a backup of your current work first if you need it.`, 'Open this schedule', () => {
+      if (file.size > 2 * 1024 * 1024) throw new Error('Choose a Schedule Builder file smaller than 2 MB.');
+      let contents;
+      try { contents = JSON.parse(await file.text()); } catch { throw new Error(file.name + ' isn’t a Schedule Builder file. Choose a .json file saved from the builder.'); }
+      const candidate = model.restore(contents);
+      const name = [candidate.setup.year, candidate.setup.gender, candidate.setup.level, candidate.setup.sport].filter(Boolean).join(' ') +
+        ' \u00b7 ' + (candidate.setup.division || 'no division');
+      showFileStatus('');
+      confirmChange('Open schedule file', `Open “${name}” (${candidate.games.length} games) from ${file.name}? It replaces the work on this screen${store ? '; use Start a new schedule first to keep your current schedule in Shared schedules' : ''}.`, 'Open this schedule', () => {
         schedule = candidate; remote = null;
-        endDraftEdit(); fillSetup(); save('Backup opened as an unsent draft.');
+        endDraftEdit(); fillSetup(); save('Schedule file opened as an unsent draft.');
+        showFileStatus(`Opened ${file.name}: ${name}, ${candidate.games.length} games.${store ? ' Save to shared workspace to keep it in Shared schedules.' : ''}`);
+        byId('committee-setup').scrollIntoView({ block: 'start' });
       });
-    } catch (error) { status.textContent = 'Backup not opened. ' + error.message; }
+    } catch (error) { showFileStatus('Schedule file not opened. ' + error.message, true); }
   };
 
   function button(label, action) {
