@@ -127,3 +127,31 @@ test('a copied list is edited and restarted like any list, and keeps what it was
   assert.ok(saved[0].divisions.length > 2, 'the divisions came back from this year');
   f.controller.stop();
 });
+
+// Each season publishes on its own: Fall 2027 can go live while Winter and Spring stay on last year (Alexa, December 14).
+test('publishing only some seasons keeps the others as the private draft', async () => {
+  const next = thisSchoolYear + 1;
+  const copied = (sport, genders, season, year) => ({ key: [...genders, sport, season, year].join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    edited_at: '2026-12-14T12:00:00Z', notes: [], divisions: [{ name: 'North', entries: ['marlboro'] }],
+    added: { sports: [sport], genders, season, year, level: 'Varsity', from: '' } });
+  const fall = copied('Soccer', ['Boys'], 'Fall', next), winter = copied('Basketball', ['Boys'], 'Winter', next);
+  const f = mount({ draft: { lists: [fall, winter] } });
+  await f.controller.open();
+  f.elements.get('divisions-publish').onclick();
+  const box = f.elements.get('divisions-confirm');
+  const [, seasons, row] = box.children;
+  const labels = seasons.children.slice(1);
+  assert.deepEqual(labels.map(label => label.children[1].trim()), ['Fall ' + next, 'Winter ' + next + '–' + String(next + 1).slice(-2)]);
+  labels[1].children[0].checked = false;
+  await row.children[0].onclick();
+  const writes = f.calls.slice(1).map(call => [call.name, call.args.p_content?.lists.map(edit => edit.key)]);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes)), [
+    ['save_site_page_draft', [fall.key]],
+    ['publish_site_page', null],
+    ['save_site_page_draft', [fall.key, winter.key]],
+    ['read_site_page_draft', null],
+  ]);
+  assert.equal(f.refreshes(), 1);
+  assert.match(f.elements.get('divisions-status').textContent, new RegExp('Published Fall ' + next + '\\. Your other changes'));
+  f.controller.stop();
+});

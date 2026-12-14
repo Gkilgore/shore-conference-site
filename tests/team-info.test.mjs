@@ -62,10 +62,18 @@ test('Cross Country resolves for either gender', () => {
   for (const gender of ['Boys', 'Girls', '']) assert.equal(ask({ sport: 'Cross Country', gender }).division, 'A North');
 });
 
-test('next school year has no record', () => {
+// Until next year's list is published, a season keeps last year's, labeled with its own year (Alexa, December 14).
+test('next school year keeps last year’s division until its list is published', () => {
   const result = teamDivision({ school: 'marlboro', sport: 'Soccer', gender: 'Boys', level: 'Varsity', date: '2027-10-15' });
+  assert.equal(result.state, 'assigned');
+  assert.equal(result.label, 'Fall 2026');
+  assert.equal(result.division, 'A North');
+});
+
+test('a year before any list has no record', () => {
+  const result = teamDivision({ school: 'marlboro', sport: 'Soccer', gender: 'Boys', level: 'Varsity', date: '2025-10-15' });
   assert.equal(result.state, 'none');
-  assert.equal(result.label, 'Fall 2027');
+  assert.equal(result.label, 'Fall 2025');
   assert.equal(result.division, undefined);
 });
 

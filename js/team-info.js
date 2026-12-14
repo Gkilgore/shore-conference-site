@@ -29,8 +29,15 @@ function teamDivision({ school, sport, gender, level, date }) {
   const team = named ? named[1] : gender;
   const sameSport = shoreConferenceResources.divisionLists.filter(list =>
     list.sports.some(name => name.toLowerCase() === sportName));
-  const thisYear = sameSport.filter(list => list.year === seasonYear(list.season, date));
-  const lists = team ? thisYear.filter(list => list.genders.includes(team)) : thisYear;
+  const forTeam = list => !team || list.genders.includes(team);
+  let lists = sameSport.filter(list => list.year === seasonYear(list.season, date) && forTeam(list));
+  // A season whose new list isn't published yet keeps last year's: the newest earlier list for that season. Its label
+  // says which year it is (Winter 2026–27 on a 2027–28 schedule), so nobody mistakes it for the new alignment.
+  if (!lists.length) {
+    const earlier = sameSport.filter(list => forTeam(list) && list.year < seasonYear(list.season, date));
+    const newest = Math.max(...earlier.map(list => list.year));
+    lists = earlier.filter(list => list.year === newest);
+  }
   if (!lists.length) {
     const seasons = [...new Set((team ? sameSport.filter(list => list.genders.includes(team)) : sameSport).map(list => list.season))];
     return { state: 'none', sport, label: seasons.length === 1 ? seasonLabel(seasons[0], seasonYear(seasons[0], date)) : '' };

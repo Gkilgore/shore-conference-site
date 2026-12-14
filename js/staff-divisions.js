@@ -1,7 +1,8 @@
 // Divisions workspace: conference admins maintain the alignments used throughout the website.
 // Only changed lists are saved, as the "divisions" site page ({ lists: [{ key, divisions, notes, edited_at }] }).
 // Changes save as a private draft; Publish changes makes them public; Undo steps back; versions can be restored.
-// "Start 2027–28 divisions" copies every list of the newest school year into the next one (each copy saved as a
+// Publish changes asks which seasons to publish when more than one has changed, so Fall 2027 can go live while
+// Winter and Spring keep last year's lists. "Start 2027–28 divisions" copies every list of the newest school year into the next one (each copy saved as a
 // change with "added", js/division-edits.js); the copies are then changed like any other list.
 function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   const slug = 'divisions';
@@ -526,15 +527,86 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     await saveDraft();
   }
 
-  publishButton.onclick = () => ask('Publish your division changes to the public website now?', 'Yes, publish', async () => {
+  // ----- Publishing, by season -----
+  // The published changes, keyed by list. A season counts as changed when any of its lists differs from them.
+  const publishedEdits = () => cleanDivisionEdits(page?.published ?? { lists: [] }).map(edit => ({
+    key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt, ...(edit.added ? { added: edit.added } : {}) }));
+  const sameEdit = (a, b) => JSON.stringify(a ? [a.divisions, a.notes, a.added ?? null] : null) ===
+    JSON.stringify(b ? [b.divisions, b.notes, b.added ?? null] : null);
+  // "Fall 2027", "Winter 2027–28": the season a list key belongs to.
+  function seasonOf(key) {
+    const edit = [...edits, ...publishedEdits()].find(item => item.key === key && item.added);
+    const list = edit ? edit.added : official.find(item => divisionListKey(item) === key);
+    return list ? divisionSeasonLabel(list) : 'Other';
+  }
+  function changedSeasons() {
+    const published = publishedEdits();
+    const keys = [...new Set([...edits, ...published].map(item => item.key))];
+    const changed = keys.filter(key => !sameEdit(edits.find(item => item.key === key), published.find(item => item.key === key)));
+    const order = divisionGroups(allLists()).map(group => group.label);
+    return [...new Set(changed.map(seasonOf))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  }
+
+  async function publish(seasons, everything) {
     await flushDraft();
+    const full = copy(edits);
+    // Only some seasons: publish what is live now plus those seasons' changes, then keep the rest as the draft.
+    if (!everything) {
+      const chosen = key => seasons.includes(seasonOf(key));
+      const partial = publishedEdits().filter(item => !chosen(item.key)).concat(full.filter(item => chosen(item.key)));
+      const { error } = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { lists: partial } });
+      if (!active) return;
+      if (error) return say('The changes could not be published. ' + (error.message ?? 'Try again.'));
+    }
     const { error } = await client.rpc('publish_site_page', { p_slug: slug });
     if (!active) return;
-    if (error) return say('The changes could not be published. ' + (error.message ?? 'Try again.'));
+    if (!everything) {
+      // The rest of the work goes back as the draft, whether or not publishing worked.
+      const kept = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { lists: full } });
+      if (!active) return;
+      if (kept.error) {
+        edits = full;
+        render();
+        return say('Published, but your other changes could not be saved as a draft. Stay on this page and make any change to save them again.');
+      }
+    }
+    if (error) { await load(); return say('The changes could not be published. ' + (error.message ?? 'Try again.')); }
     await load();
     await onPublished();
-    say('Published. These alignments now govern the Divisions page, school division displays and Schedule Builder.');
-  });
+    say(everything ? 'Published. These alignments now govern the Divisions page, school division displays and Schedule Builder.'
+      : 'Published ' + seasons.join(', ') + '. Your other changes are still a private draft.');
+  }
+
+  publishButton.onclick = () => {
+    const seasons = changedSeasons();
+    if (seasons.length < 2) return ask('Publish your division changes to the public website now?', 'Yes, publish', () => publish(seasons, true));
+    // Several seasons changed: choose which go live. Seasons left unchecked stay private.
+    confirmBox.replaceChildren();
+    const choices = node('fieldset', '', 'divisions-publish-seasons');
+    choices.append(node('legend', 'Which seasons should go live?'));
+    const boxes = seasons.map(season => {
+      const label = node('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.value = season;
+      label.append(box, ' ' + season);
+      choices.append(label);
+      return box;
+    });
+    const go = button('Publish selected seasons', async () => {
+      const picked = boxes.filter(box => box.checked).map(box => box.value);
+      if (!picked.length) return say('Choose at least one season to publish.');
+      confirmBox.hidden = true;
+      await publish(picked, picked.length === seasons.length);
+    }, 'button primary');
+    const row = node('div', '', 'actions');
+    row.append(go, button('Not yet', () => { confirmBox.hidden = true; }));
+    confirmBox.append(node('p', 'Publish to the public website now? Seasons you leave unchecked stay private, and the public keeps showing what is live for them.'),
+      choices, row);
+    confirmBox.hidden = false;
+    go.focus();
+  };
   undoButton.onclick = () => {
     if (!undoStack.length) return;
     edits = undoStack.pop();
