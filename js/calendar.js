@@ -436,7 +436,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     ...(initialDate ? { initialDate } : {}),
     headerToolbar: {
       start: 'title',
-      center: 'dayGridMonth,timeGridWeek,listMonth,listDay filtersToggle',
+      // Month, List and Day; Week was dropped from the public calendars (Alexa, December 13, 2026).
+      center: 'dayGridMonth,listMonth,listDay filtersToggle',
       end: 'today prev,next',
     },
     buttonText: { today: 'Today' },
@@ -447,7 +448,6 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     eventsSet: () => setTimeout(tuckEarlierDays),
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },
-      timeGridWeek: { buttonText: 'Week', eventMaxStack: 2 },
       listMonth: { buttonText: 'List' },
       listDay: { buttonText: 'Day' },
     },
