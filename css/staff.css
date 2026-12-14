@@ -1478,3 +1478,76 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .divisions-state.is-replaced { background: #f3f4f6; color: #5b6573; }
 .division-teams.is-replaced .button { opacity: 0.6; }
 .division-teams.is-replaced .button:hover, .division-teams.is-replaced .button:focus-visible { opacity: 1; }
+
+/* Staff access → Using the platform: requests on top, then a switch per school. */
+.platform-access { display: grid; gap: 0.75rem; }
+.platform-access h4, .platform-access .staff-hint { margin: 0; }
+.platform-requests { padding: 0.85rem 1rem; border: 2px solid var(--navy); border-left-width: 0.4rem; background: #fff8db; }
+.platform-requests-title { margin: 0 0 0.5rem; font-weight: 800; }
+.platform-requests ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.platform-requests li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.platform-requests li > span { flex: 1 1 18rem; }
+.platform-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; }
+.platform-tools input { flex: 1 1 12rem; max-width: 20rem; }
+.platform-filter { display: flex; }
+.platform-filter .button { min-width: 3.5rem; }
+.platform-filter .button[aria-pressed="true"] { background: var(--navy); color: white; }
+.platform-table { width: 100%; border-collapse: collapse; }
+.platform-table th, .platform-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line, #d6dde6); text-align: left; vertical-align: middle; }
+.platform-table tbody th { font-weight: 700; }
+.platform-switch { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.2rem; border: 0; background: none;
+  color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
+.platform-switch-track { position: relative; width: 2.75rem; height: 1.5rem; border-radius: 1rem; background: #b8c2cf; transition: background 0.15s; }
+.platform-switch-track::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+  background: white; transition: transform 0.15s; }
+.platform-switch.is-on .platform-switch-track { background: #1d6b34; }
+.platform-switch.is-on .platform-switch-track::after { transform: translateX(1.25rem); }
+.platform-switch:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.platform-switch:disabled { cursor: not-allowed; opacity: 0.55; }
+.platform-note { display: block; color: var(--muted, #4b5d73); }
+.platform-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-weight: 700; }
+.platform-status { margin: 0; font-weight: 700; }
+.platform-status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .platform-switch-track, .platform-switch-track::after { transition: none; } }
+
+/* An Off school's AD: the Conference schedules page and any other tab for every AD (js/staff-limited.js). */
+/* Off schools keep the menu, showing only tabs and panels marked data-all-ads (for every AD). Add data-all-ads to a
+   new tab and its panel, such as an ADs-only conference information tab, and Off ADs see it too. */
+.staff-layout.is-limited .staff-nav > :not([data-all-ads]),
+.staff-layout.is-limited .staff-sidebar > :not(.staff-nav),
+.staff-layout.is-limited .staff-content > :not([data-all-ads]) { display: none !important; }
+.limited-panel .staff-table-wrap, .platform-access .staff-table-wrap { overflow-x: auto; }
+.limited-panel { display: grid; gap: 1rem; }
+.limited-panel h3, .limited-panel .staff-hint { margin: 0; }
+.limited-offer { display: grid; gap: 0.6rem; justify-items: start; padding: 1rem 1.15rem; border: 2px solid var(--navy);
+  border-top-width: 0.4rem; background: #eef4fb; }
+.limited-offer h4 { margin: 0; font-size: 1.15rem; }
+.limited-offer ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.limited-requested { margin: 0; font-weight: 800; color: #1d5e2c; }
+.limited-status { margin: 0; font-weight: 700; }
+.limited-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.limited-schedule { display: grid; gap: 0.5rem; }
+.limited-schedule h4 { margin: 0.5rem 0 0; }
+.limited-table { width: 100%; border-collapse: collapse; background: white; }
+.limited-table th, .limited-table td { padding: 0.5rem 0.7rem; border: 1px solid var(--line, #d6dde6); text-align: left; }
+.limited-table thead th { background: var(--navy); color: white; font-size: 0.85rem; letter-spacing: 0.04em; }
+.limited-table tr.is-home td { background: #f2f6fb; font-weight: 700; }
+@media (max-width: 640px) {
+  /* A phone shows each game as a short card: date and opponent, then home/away, time and place. */
+  .limited-table thead { display: none; }
+  .limited-table, .limited-table tbody, .limited-table tr, .limited-table td { display: block; }
+  .limited-table tr { padding: 0.6rem 0.75rem; border: 1px solid var(--line, #d6dde6); border-top: 0; line-height: 1.5; }
+  .limited-table tr:first-child { border-top: 1px solid var(--line, #d6dde6); }
+  .limited-table tr.is-home { background: #f2f6fb; }
+  .limited-table td { display: inline; padding: 0; border: 0; background: none !important; }
+  .limited-table td:first-child { margin-right: 0.5rem; }
+  .limited-table td:nth-child(2)::after { content: '\A'; white-space: pre; }
+  .limited-table td:nth-child(n+3) { font-weight: 400; color: var(--muted, #4b5d73); font-size: 0.9rem; }
+  .limited-table td:nth-child(n+4)::before { content: ' · '; }
+  .platform-table th, .platform-table td { padding: 0.5rem 0.4rem; }
+}
+@media print {
+  body:has(.staff-layout.is-limited) :is(header, footer, .staff-sidebar, .limited-offer, .limited-actions, .site-header, .site-footer) { display: none !important; }
+  .limited-table thead th { background: none; color: black; border-bottom: 2px solid black; }
+  .limited-schedule { break-inside: avoid; }
+}
