@@ -160,29 +160,54 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   function drawPicker() {
     const intro = node('p', 'Choose a sport to change its divisions and schools.', 'staff-hint');
     const lists = allLists();
-    // Next year can start once this school year's lists exist; one year ahead at a time.
-    const newest = newestYear();
-    const years = node('div', '', 'divisions-years');
-    if (newest <= thisSchoolYear()) {
-      years.append(button('Start ' + yearLabel(newest + 1) + ' divisions', startNextYear, 'button primary'),
-        node('span', 'Copies the ' + yearLabel(newest) + ' lists so you can change them for next year.', 'staff-hint'));
+    const newest = newestYear(), current = thisSchoolYear();
+    const published = publishedEdits(), changed = changedSeasons();
+    // One panel per school year, oldest first. Next year's stands apart (tinted, labeled "Next school year"), and
+    // each of its seasons says whether it is live yet, since seasons publish one at a time.
+    const years = [...new Set(lists.map(divisionSchoolYear))].sort((a, b) => a - b);
+    const panels = years.map(year => {
+      const upcoming = year > current;
+      const panel = node('section', '', 'divisions-year' + (upcoming ? ' is-next' : ''));
+      panel.setAttribute('aria-label', yearLabel(year) + ' school year');
+      const head = node('div', '', 'divisions-year-head');
+      const title = node('h3');
+      if (upcoming) title.append(node('span', 'Next school year', 'divisions-year-tag'));
+      title.append(yearLabel(year) + ' school year');
+      head.append(title);
+      if (edits.some(item => item.added && divisionSchoolYear(item.added) === year)) {
+        head.append(button('Remove ' + yearLabel(year) + ' divisions', () => removeYear(year)));
+      }
+      panel.append(head);
+      for (const group of divisionGroups(lists.filter(list => divisionSchoolYear(list) === year))) {
+        const heading = node('h4', group.label, 'eyebrow divisions-season');
+        const keys = group.teams.map(team => divisionListKey(team.list));
+        const live = !upcoming || published.some(item => keys.includes(item.key));
+        if (upcoming) heading.append(node('small', live ? 'Live' : 'Not published yet', live ? 'divisions-state is-live' : 'divisions-state'));
+        if (changed.includes(group.label) && live) heading.append(node('small', 'Unpublished changes', 'divisions-state'));
+        const buttons = node('div', '', 'division-teams');
+        buttons.append(...group.teams.map(team => {
+          const edit = edits.find(item => item.key === divisionListKey(team.list));
+          const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
+            document.getElementById('division-editor-title').focus(); });
+          if (edit && !edit.added) pick.append(node('small', 'Changed', 'divisions-changed'));
+          return pick;
+        }));
+        panel.append(heading, buttons);
+      }
+      return panel;
+    });
+    // Next year can start once this school year's lists exist; one year ahead at a time. Until then its place is held
+    // by an empty panel with the button in it.
+    if (newest <= current) {
+      const empty = node('section', '', 'divisions-year is-next is-empty');
+      empty.setAttribute('aria-label', yearLabel(newest + 1) + ' school year');
+      const title = node('h3');
+      title.append(node('span', 'Next school year', 'divisions-year-tag'), yearLabel(newest + 1) + ' school year');
+      empty.append(title, node('p', 'Not started. Copy the ' + yearLabel(newest) + ' lists, then change them for next year.', 'staff-hint'),
+        button('Start ' + yearLabel(newest + 1) + ' divisions', startNextYear, 'button primary'));
+      panels.push(empty);
     }
-    const addedYears = [...new Set(edits.filter(item => item.added).map(item => divisionSchoolYear(item.added)))].sort();
-    for (const year of addedYears) years.append(button('Remove ' + yearLabel(year) + ' divisions', () => removeYear(year)));
-    const head = years.children.length ? [intro, years] : [intro];
-    picker.replaceChildren(...head, ...divisionGroups(lists).flatMap(group => {
-      const buttons = node('div', '', 'division-teams');
-      buttons.append(...group.teams.map(team => {
-        const edit = edits.find(item => item.key === divisionListKey(team.list));
-        const changed = Boolean(edit) && !edit.added;
-        const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
-          document.getElementById('division-editor-title').focus(); });
-        if (changed) pick.append(node('small', 'Changed', 'divisions-changed'));
-        if (edit?.added) pick.append(node('small', 'New', 'divisions-changed'));
-        return pick;
-      }));
-      return [node('h3', group.label, 'eyebrow'), buttons];
-    }));
+    picker.replaceChildren(intro, ...panels);
   }
 
   // ----- One sport: each division a card of school chips. Drag a school to move it; click a school or a
