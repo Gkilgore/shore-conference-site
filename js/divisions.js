@@ -23,7 +23,8 @@
     const all = shoreConferenceResources.divisionLists;
     const asked = all.find(list => divisionListKey(list) === wanted.get('team'));
     const wantedKey = asked ? divisionListKey(liveDivisionListFor(asked, all)) : wanted.get('team');
-    document.getElementById('division-teams').replaceChildren(...divisionGroups(liveDivisionLists(all)).flatMap(group => {
+    const groups = liveDivisionGroups(all);
+    document.getElementById('division-teams').replaceChildren(...groups.flatMap(group => {
       const buttons = node('div', '', 'division-teams');
       buttons.append(...group.teams.map(team => {
         const button = node('button', team.label, 'button secondary');

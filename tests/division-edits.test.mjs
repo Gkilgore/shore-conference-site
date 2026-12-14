@@ -9,7 +9,7 @@ function load() {
   for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context);
   }
-  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools, divisionGroups, currentDivisionLists, tournamentTileGroups, liveDivisionLists, liveDivisionListFor, divisionTeamLabel };', context);
+  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools, divisionGroups, currentDivisionLists, tournamentTileGroups, liveDivisionLists, liveDivisionListFor, divisionTeamLabel, liveDivisionGroups };', context);
   return context.api;
 }
 
@@ -153,4 +153,15 @@ test('a published newer year replaces that season only, and labels stay the same
     const before = labelsBefore.get(divisionListKey({ ...team.list, year: team.list.season === 'Fall' ? 2026 : team.list.year }));
     assert.equal(team.label, before, team.label + ' keeps its name');
   }
+});
+
+// The public page always reads Fall, Winter, Spring, whatever year is live for each (Alexa, December 14).
+test('the public groups stay in season order when Fall moves to the next year first', () => {
+  const { lists, applyDivisionEdits, divisionListKey, liveDivisionGroups } = load();
+  const order = () => JSON.parse(JSON.stringify(liveDivisionGroups(lists).map(group => group.label)));
+  assert.deepEqual(order(), ['Fall 2026', 'Winter 2026–27', 'Spring 2027']);
+  applyDivisionEdits(lists, { lists: lists.filter(list => list.season === 'Fall').map(list => ({
+    key: divisionListKey({ ...list, year: 2027 }), notes: [], divisions: [],
+    added: { sports: list.sports, genders: list.genders, season: 'Fall', year: 2027, level: 'Varsity', from: divisionListKey(list) } })) });
+  assert.deepEqual(order(), ['Fall 2027', 'Winter 2026–27', 'Spring 2027']);
 });
