@@ -45,10 +45,12 @@ const page = read('resources.html');
 const visible = html => html.replace(/<!--[\s\S]*?-->/g, ''); // Notes to editors are not content.
 const about = visible(panel(page, 'about'));
 const history = visible(panel(page, 'history'));
+// The words a visitor reads, without the markup between them (a fact's number and label are separate elements).
+const words = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 test('About identifies the conference without overclaiming membership', () => {
   assert.match(about, /assets\/logos\/shore-conference\.svg/);
-  assert.match(about, /founded in 1936/i);
-  assert.match(about, /48 schools in this scheduling directory/i);
+  assert.match(words(about), /founded in (February )?1936/i);
+  assert.match(words(about), /48 schools in this scheduling directory/i);
   assert.match(about, /Monmouth and Ocean counties/);
   assert.doesNotMatch(about, /theshoreconference\.com/i);
 });
@@ -68,8 +70,9 @@ test('About explains the revised constitution without treating the directory as 
 });
 test('History is a short sourced list with the original record linked', () => {
   assert.match(history, /assets\/documents\/HISTORY_OF_THE_SHORE_CONFERENCE\.pdf/);
-  assert.match(history, /class="archive-table history-athletes"/);
-  assert.match(history, /<th scope="col">School<\/th>.*<th scope="col">Sport<\/th>/);
+  // Each athlete is a card naming the sport, the school (linked) and what they are known for.
+  assert.match(history, /class="history-athletes"/);
+  assert.match(history, /<p class="history-athlete-sport">Basketball<\/p><h4>Jack Arden<\/h4><p class="history-athlete-school"><a href="school\.html\?school=lakewood">Lakewood<\/a>/);
   assert.match(history, /class="history-timeline"/);
   assert.match(history, /<summary>Sources<\/summary>/);
   for (const name of ['Christie Pearce Rampone', 'Al Leiter', 'Frank Molinaro']) assert.ok(history.includes(name), name);
@@ -86,7 +89,7 @@ test('History keeps its key verified milestones', () => {
 });
 test('History distinguishes founding from incorporation', () => {
   assert.match(history, /February 1936/);
-  assert.match(history, /October 29, 1938/);
+  assert.match(words(history), /October 29, 1938/);
   assert.match(history, /SC_Constitution_2024_\.pdf/);
 });
 test('Information layouts use the shared design system', () => {

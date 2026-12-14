@@ -59,6 +59,15 @@ function paragraphParts(block) {
     .filter(part => part.text);
 }
 
+// A fact box shows its number big: "Founded in 1936" is 1936 over "Founded", "48 schools in this directory" is 48
+// over "schools in this directory". A fact with no number shows as it is written.
+function aboutFactFigure(title) {
+  const match = /^(.*?)(\d[\d,]*\+?)(.*)$/.exec(String(title ?? '').trim());
+  if (!match) return { figure: '', label: String(title ?? '').trim() };
+  const label = (match[1] + ' ' + match[3]).replace(/\s+/g, ' ').trim().replace(/\s+(in|since|of)$/i, '');
+  return { figure: match[2], label };
+}
+
 // Only web, email and on-site addresses become links; anything else shows as plain text.
 function safeSiteHref(href) {
   const value = String(href ?? '').trim();
@@ -106,7 +115,9 @@ function renderSitePage(container, blocks, options = {}) {
       built = node('ul', '', 'about-facts');
       for (const item of block.items ?? []) {
         const li = node('li');
-        li.append(node('strong', item.title));
+        const { figure, label } = aboutFactFigure(item.title);
+        if (figure) li.append(node('span', figure, 'about-fact-figure'));
+        li.append(node('strong', label));
         if (item.linkText) li.append(anchor(item.linkText, item.href));
         else if (item.text) li.append(node('span', item.text));
         built.append(li);
