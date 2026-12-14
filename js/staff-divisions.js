@@ -31,6 +31,10 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   let selected = null;       // Key of the list being edited.
   let undoStack = [];
   let saveTimer = null;
+  let dirty = false;         // Changes not saved to the draft yet.
+  let saveFailed = false;
+  let saving = false;
+  let savedAt = null;        // When the draft was last saved from this screen.
   let loaded = false;
   let active = true;
 
@@ -60,6 +64,7 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     edits = cleanDivisionEdits(page?.draft ?? page?.published ?? { lists: [] }).map(edit => ({
       key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt, ...(edit.added ? { added: edit.added } : {}) }));
     undoStack = [];
+    dirty = saveFailed = false;
     describe();
     render();
   }
@@ -96,8 +101,9 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     undoStack.push(copy(edits));
     if (undoStack.length > 50) undoStack.shift();
     apply();
-    render();
+    dirty = true;
     saveSoon();
+    render();
   }
 
   // Replace one list's divisions and notes in the saved changes.
@@ -212,6 +218,29 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
 
   // ----- One sport: each division a card of school chips. Drag a school to move it; click a school or a
   // division's name for its options (also the keyboard way to move things). Add buttons sit at the bottom.
+  // Autosave runs as you work; Save changes is the clear "I'm done" step and says when it last saved. It is lit while
+  // something is waiting to save, and checks off once everything is in the draft.
+  function saveBar() {
+    const bar = node('div', '', 'divisions-save');
+    const when = savedAt ? ' at ' + new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(new Date(savedAt)) : '';
+    const text = !ready ? 'Can’t save: the database update is missing.'
+      : saveFailed ? 'Not saved. Check your connection, then choose Save changes.'
+      : saveTimer || saving ? 'Saving…'
+      : dirty ? 'Not saved yet.'
+      : savedAt ? '✓ All changes saved' + when + '. Private until you publish.'
+      : 'No changes yet.';
+    const state = node('span', text, 'divisions-save-state' + (!dirty && savedAt && !saveFailed ? ' is-saved' : saveFailed ? ' is-failed' : ''));
+    state.setAttribute('role', 'status');
+    const save = button('Save changes', async () => {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveDraft();
+    }, 'button primary');
+    save.disabled = !ready || (!dirty && !saveFailed);
+    bar.append(state, save);
+    return bar;
+  }
+
   function drawList(list) {
     const state = current(list);
     const lists = allLists();
@@ -220,7 +249,7 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     const source = added && lists.find(item => divisionListKey(item) === added.from);
     const head = node('div', '', 'divisions-head');
     head.append(node('h3', team.label + ' · ' + divisionSeasonLabel(list)),
-      button('Back to all sports', () => { selected = null; render(); }));
+      button('Back to all sports', async () => { await flushDraft(); selected = null; render(); }));
     if (source) {
       head.append(button('Start over from ' + divisionSeasonLabel(source), () => openDialog('Start over from ' + divisionSeasonLabel(source) + '?', body => {
         body.append(node('p', 'This throws away every change to the ' + divisionSeasonLabel(list) + ' ' + team.label +
@@ -249,7 +278,7 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     // Always in reach at the bottom of the screen.
     const bottom = node('div', '', 'divisions-bottom');
     bottom.append(button('Add a new division', () => addDivisionDialog(list, state), 'button primary'),
-      button('Add a new team', () => addTeamDialog(list, state), 'button primary'));
+      button('Add a new team', () => addTeamDialog(list, state), 'button primary'), saveBar());
 
     const parts = [head, note, cards];
     if (state.notes.length) {
@@ -537,9 +566,16 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
 
   async function saveDraft() {
     saveTimer = null;
+    saving = true;
+    const sent = edits;
     const { data, error } = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { lists: edits } });
+    saving = false;
     if (!active) return;
-    if (error) return say('Your draft could not be saved. Check your connection and try again. ' + (error.message ?? ''));
+    if (error) { saveFailed = true; render(); return say('Your draft could not be saved. Check your connection and try again. ' + (error.message ?? '')); }
+    saveFailed = false;
+    // A change made while this save was on its way is still waiting for its own.
+    dirty = edits !== sent || Boolean(saveTimer);
+    savedAt = data ?? new Date().toISOString();
     hasDraft = true;
     page = { ...(page ?? {}), draft: { lists: copy(edits) }, draft_updated_at: data };
     say('Draft saved ' + stamp.format(new Date(data ?? Date.now())) + '. Visitors still see the published lists.');
@@ -635,8 +671,9 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   undoButton.onclick = () => {
     if (!undoStack.length) return;
     edits = undoStack.pop();
-    render();
+    dirty = true;
     saveSoon();
+    render();
   };
   discardButton.onclick = () => ask('Throw away all unpublished division changes and go back to the published lists?', 'Yes, discard', async () => {
     clearTimeout(saveTimer);

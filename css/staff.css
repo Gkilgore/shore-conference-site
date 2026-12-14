@@ -1199,7 +1199,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .edit-item > .button { justify-self: start; }
 .edit-problem { margin: 0; color: var(--red); font-weight: 800; }
 .edit-problem:empty { display: none; }
-@media (max-width: 640px) { .website-banner { top: 3.2rem; } }
+/* On a phone the banner would cover half the screen while pinned, so it scrolls away with the page there. */
+@media (max-width: 640px) { .website-banner { position: static; } }
 .website-versions summary { cursor: pointer; font-weight: 800; }
 .website-versions ul { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .website-versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border: var(--frame); background: white; }
@@ -1462,3 +1463,13 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .divisions-publish-seasons legend { flex-basis: 100%; padding: 0; margin-bottom: 0.35rem; font-weight: 800; }
 .divisions-publish-seasons label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
 .divisions-publish-seasons input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--navy); }
+
+/* Divisions editor: Save changes sits at the right of the bottom bar, with when it last saved. */
+.divisions-save { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.85rem; margin-left: auto; }
+.divisions-save-state { font-size: 0.9rem; font-weight: 700; color: var(--muted, #4b5d73); }
+.divisions-save-state.is-saved { color: #1d5e2c; }
+.divisions-save-state.is-failed { color: #a1262f; }
+@media (max-width: 640px) {
+  .divisions-bottom > .button { flex: 1 1 40%; padding-inline: 0.5rem; }
+  .divisions-save { flex-basis: 100%; justify-content: space-between; margin-left: 0; }
+}
