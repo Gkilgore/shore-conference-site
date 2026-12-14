@@ -562,6 +562,22 @@ test('conference assignments belong to their team and year, remain unposted and 
   assert.equal(findButton(teamPage(app), 'More details'), undefined);
 });
 
+// My Teams' "Go to Sport Page" notice opens the assignment's team page, switching season first.
+test('an assignment opens its own team page from another season', async () => {
+  const { schoolYear } = yearlySchool();
+  const records = [{ id: 'tennis', school_id: 'marlboro', sport: 'Girls Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' },
+    { id: 'hoops', school_id: 'marlboro', sport: 'Boys Basketball', gender: 'Boys', level: 'Varsity', season: 'Winter' }];
+  const assignment = { id: 'a1', posted_at: null, document: { team_id: 'tennis', sport: 'Girls Tennis',
+    gender: 'Girls', level: 'Varsity', season: 'Fall', game_date: schoolYear + '-09-10', home_away: 'Home',
+    opponent_name: 'Colts Neck', status: 'Scheduled' } };
+  const app = mount({ records, years: records.map(team => ({ team_id: team.id, season_year: schoolYear })), assignments: [assignment] });
+  await app.controller.load(); showSeason(app, 'Winter');
+  assert.equal(app.controller.openForAssignment(assignment), true);
+  assert.equal(app.document.getElementById('team-detail').hidden, false);
+  assert.match(pageText(app), /Girls Varsity Tennis/);
+  assert.equal(app.controller.openForAssignment({ ...assignment, document: { ...assignment.document, team_id: 'gone' } }), false);
+});
+
 test('legacy assignments attach only to the matching sport, gender, level, season and year', async () => {
   const { schoolYear } = yearlySchool();
   const record = { id: 'soccer', school_id: 'marlboro', sport: 'Girls Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' };

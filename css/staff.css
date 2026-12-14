@@ -1398,9 +1398,6 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .builder-inbox-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
   padding: 0.75rem 1rem; border: var(--frame); border-left: 0.3rem solid var(--school-accent, var(--navy)); background: white; }
 .builder-inbox-notice p { flex: 1 1 22rem; margin: 0; }
-/* My Teams: each shared schedule's games under a small heading. */
-#workspace .builder-inbox .committee-games li.builder-inbox-group { display: block; padding: 0.55rem 0.75rem; background: var(--paper);
-  color: var(--ink); font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
 
 /* My Teams: a team's conference assignments finished in one table (js/staff-assignment-bulk.js). Two fill bars (all
    home games: time and venue; all away games: time), then a row per game with its time and location, then Post. */
@@ -1444,3 +1441,5 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .assignment-actions { justify-content: space-between; }
   .assignment-fill-bar > strong { flex-basis: 100%; }
 }
+/* My Teams: the same short notices, above the season picker. */
+#teams-builder-inbox { margin-bottom: 1rem; }

@@ -633,6 +633,24 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       }
       return [...unique.values()].sort((first, second) => first.localeCompare(second));
     },
+    // Open the team page a conference assignment belongs to (the My Teams notice's "Go to Sport Page"),
+    // switching to its season and school year first. Returns false when no listed team matches.
+    openForAssignment(assignment) {
+      const doc = assignment?.document;
+      if (!doc?.season || !doc.game_date) return false;
+      const year = staffTeamGameYear(doc.season, doc.game_date);
+      const schoolYear = staffTeamSchoolYear(doc.season, year);
+      const team = seasonTeams(doc.season, schoolYear).find(item => item.assignments.includes(assignment));
+      if (!team) return false;
+      shownSeason = doc.season;
+      shownYear = schoolYear;
+      selected = team.key;
+      selectedId = team.id;
+      status.textContent = '';
+      render();
+      document.getElementById('team-title')?.focus();
+      return true;
+    },
     setStatus(text) { status.textContent = text; },
     reset() {
       teamRequest++;
