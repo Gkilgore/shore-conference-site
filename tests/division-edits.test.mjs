@@ -9,7 +9,7 @@ function load() {
   for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js']) {
     vm.runInContext(readFileSync(new URL('../' + file, import.meta.url), 'utf8'), context);
   }
-  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools };', context);
+  vm.runInContext('this.api = { lists: shoreConferenceResources.divisionLists, applyDivisionEdits, cleanDivisionEdits, divisionListKey, divisionBreakdown, shoreSchools, divisionGroups, currentDivisionLists, tournamentTileGroups };', context);
   return context.api;
 }
 
@@ -103,4 +103,35 @@ test('publishing a return to the saved list clears the former override in every 
   assert.ok(choices.includes('A North'));
   assert.ok(!choices.includes('Former Override'));
   assert.equal(f.events.length,2);
+});
+
+test('a published next-year list joins the lists without changing this year or its tiles', () => {
+  const { lists, applyDivisionEdits, divisionListKey, divisionGroups, currentDivisionLists, tournamentTileGroups } = load();
+  const before = lists.length;
+  const labels = JSON.stringify(tournamentTileGroups(lists, []).map(group => group.tiles.map(tile => tile.slug)));
+  const applied = applyDivisionEdits(lists, { lists: [{ key: 'boys-soccer-fall-2027', edited_at: '2026-12-14T12:00:00Z', notes: [],
+    divisions: [{ name: 'North', entries: ['marlboro'] }],
+    added: { sports: ['Soccer'], genders: ['Boys'], season: 'Fall', year: 2027, level: 'Varsity', from: 'boys-soccer-fall-2026' } }] });
+  assert.equal(applied, 1);
+  assert.equal(lists.length, before + 1);
+  const next = lists.at(-1);
+  assert.equal(divisionListKey(next), 'boys-soccer-fall-2027');
+  assert.deepEqual([...next.divisions.North], ['marlboro']);
+  assert.equal(next.added, true);
+  assert.equal(next.copiedFrom, 'Fall 2026');
+  assert.equal(next.url, lists.find(list => divisionListKey(list) === 'boys-soccer-fall-2026').url);
+  assert.ok(divisionGroups(lists).some(group => group.label === 'Fall 2027'));
+  assert.equal(JSON.stringify(tournamentTileGroups(lists, []).map(group => group.tiles.map(tile => tile.slug))), labels, 'tiles stay on one year');
+  assert.equal(currentDivisionLists(lists, new Date('2026-12-14T12:00')).includes(next), false);
+  assert.equal(currentDivisionLists(lists, new Date('2027-08-01T12:00')).includes(next), true, 'next year takes over in July');
+});
+
+test('an added list must describe the key it is saved under', () => {
+  const { cleanDivisionEdits } = load();
+  const [mismatch] = cleanDivisionEdits({ lists: [{ key: 'girls-soccer-fall-2027', divisions: [],
+    added: { sports: ['Soccer'], genders: ['Boys'], season: 'Fall', year: 2027 } }] });
+  assert.equal(mismatch.added, undefined);
+  const [bad] = cleanDivisionEdits({ lists: [{ key: 'boys-soccer-summer-2027', divisions: [],
+    added: { sports: ['Soccer'], genders: ['Boys'], season: 'Summer', year: 2027 } }] });
+  assert.equal(bad.added, undefined);
 });

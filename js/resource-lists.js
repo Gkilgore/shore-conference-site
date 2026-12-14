@@ -4,10 +4,13 @@ function divisionSeasonLabel(list) {
   return list.season === 'Winter' ? 'Winter ' + list.year + '–' + String(list.year + 1).slice(2) : list.season + ' ' + list.year;
 }
 
-// "Boys Soccer" when a sport has more than one list, plain "Football" when it has one.
+// "Boys Soccer" when a sport has more than one list in that school year (Girls Volleyball in the fall, Boys in the
+// spring), plain "Football" when it has one. Next year's copy of a list doesn't count, so the label (and the sport
+// page address made from it) stays the same.
 function divisionTeamLabel(list, lists) {
   const sport = list.sports[0];
-  const shared = lists.filter(other => other.sports[0] === sport).length > 1;
+  const schoolYear = item => item.season === 'Spring' ? item.year - 1 : item.year;
+  const shared = lists.filter(other => other.sports[0] === sport && schoolYear(other) === schoolYear(list)).length > 1;
   return shared && list.genders.length === 1 ? list.genders[0] + ' ' + sport : sport;
 }
 
@@ -63,8 +66,23 @@ function tournamentSportSlug(label) {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+// One list per team: this school year's, else the latest earlier one, else the first coming one. Tournament tiles
+// and sport pages use it, so publishing next year's divisions doesn't add a second year of tiles.
+function currentDivisionLists(lists, today = new Date()) {
+  const thisYear = today.getMonth() >= 6 ? today.getFullYear() : today.getFullYear() - 1;
+  const schoolYear = list => list.season === 'Spring' ? list.year - 1 : list.year;
+  const team = list => [...list.genders, list.sports[0], list.season].join('|');
+  const best = new Map();
+  for (const list of lists) {
+    const held = best.get(team(list));
+    const rank = item => schoolYear(item) <= thisYear ? schoolYear(item) : -schoolYear(item) - 10000;
+    if (!held || rank(list) > rank(held)) best.set(team(list), list);
+  }
+  return lists.filter(list => best.get(team(list)) === list);
+}
+
 function tournamentTileGroups(lists, records, pages = {}) {
-  return divisionGroups(lists).map(group => ({
+  return divisionGroups(currentDivisionLists(lists)).map(group => ({
     label: group.label,
     tiles: group.teams.filter(team => !sportsWithoutTournament.includes(tournamentSportSlug(team.label))).map(team => {
       const slug = tournamentSportSlug(team.label);

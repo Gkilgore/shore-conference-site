@@ -93,11 +93,16 @@ function startDivisionDialog() {
     notes.querySelector('ul').replaceChildren(...breakdown.notes.map(note => node('li', note)));
     // A list the conference office changed says so; the official list stays one click away.
     const edited = team.list.editedAt;
-    dialog.querySelector('.doc-meta').textContent = edited
-      ? 'Updated by the conference office on ' + new Date(edited).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '.'
+    const day = value => new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    // A list the office started for a new school year says so, and links to the saved list it was copied from.
+    dialog.querySelector('.doc-meta').textContent = team.list.added
+      ? 'Set by the conference office' + (edited ? ' on ' + day(edited) : '') + (team.list.copiedFrom ? ', starting from the ' + team.list.copiedFrom + ' list.' : '.')
+      : edited ? 'Updated by the conference office on ' + day(edited) + '.'
       : 'From the saved conference list. Checked ' + breakdown.reviewed + '.';
-    dialog.querySelector('.division-foot a').textContent = edited ? 'Original saved list' : 'Saved list';
-    dialog.querySelector('.division-foot a').href = team.list.url;
+    const saved = dialog.querySelector('.division-foot a');
+    saved.textContent = team.list.added ? team.list.copiedFrom + ' saved list' : edited ? 'Original saved list' : 'Saved list';
+    dialog.querySelector('.division-foot a').href = team.list.url || '#';
+    saved.hidden = !team.list.url;
     opener = button;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;

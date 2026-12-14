@@ -1,6 +1,9 @@
 // Divisions workspace: conference admins maintain the alignments used throughout the website.
 // Only changed lists are saved, as the "divisions" site page ({ lists: [{ key, divisions, notes, edited_at }] }).
 // Changes save as a private draft; Publish changes makes them public; Undo steps back; versions can be restored.
+// Publish changes asks which seasons to publish when more than one has changed, so Fall 2027 can go live while
+// Winter and Spring keep last year's lists. "Start 2027–28 divisions" copies every list of the newest school year into the next one (each copy saved as a
+// change with "added", js/division-edits.js); the copies are then changed like any other list.
 function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   const slug = 'divisions';
   const editor = document.getElementById('divisions-editor');
@@ -55,7 +58,7 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     page = error ? null : data;
     hasDraft = Boolean(page?.draft);
     edits = cleanDivisionEdits(page?.draft ?? page?.published ?? { lists: [] }).map(edit => ({
-      key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt }));
+      key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt, ...(edit.added ? { added: edit.added } : {}) }));
     undoStack = [];
     describe();
     render();
@@ -68,6 +71,17 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
       : page?.published_at ? 'Showing the published lists (published ' + when(page.published_at) + ').'
       : 'Showing the official lists. Nothing has been changed from here yet.');
   }
+
+  // The official lists plus the ones the office added (next year's copies), in school-year order.
+  function allLists() {
+    const lists = copy(official);
+    for (const edit of edits) if (edit.added && !lists.some(list => divisionListKey(list) === edit.key)) lists.push(addedDivisionList(edit.added, lists));
+    return lists;
+  }
+  const findList = key => allLists().find(item => divisionListKey(item) === key);
+  const newestYear = () => Math.max(...allLists().map(divisionSchoolYear));
+  const yearLabel = year => year + '–' + String(year + 1).slice(-2);
+  const thisSchoolYear = () => { const today = new Date(); return today.getMonth() >= 6 ? today.getFullYear() : today.getFullYear() - 1; };
 
   // A list as it stands: the office's change if there is one, otherwise the official list.
   function current(list) {
@@ -89,8 +103,44 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   // Replace one list's divisions and notes in the saved changes.
   function setList(list, state) {
     const key = divisionListKey(list);
+    const added = edits.find(item => item.key === key)?.added;
     edits = edits.filter(item => item.key !== key)
-      .concat({ key, divisions: state.divisions, notes: state.notes, edited_at: new Date().toISOString() });
+      .concat({ key, divisions: state.divisions, notes: state.notes, edited_at: new Date().toISOString(), ...(added ? { added } : {}) });
+  }
+
+  // Copies every list of the newest school year into the next one, with its current divisions and schools.
+  function startNextYear() {
+    const from = newestYear(), to = from + 1;
+    const sources = allLists().filter(list => divisionSchoolYear(list) === from);
+    openDialog('Start the ' + yearLabel(to) + ' divisions?', body => {
+      body.append(node('p', 'Every ' + yearLabel(from) + ' list (' + sources.length + ' sports) is copied into ' + yearLabel(to) +
+        ', with the same divisions and schools. Then change any of them the same way you do now.'),
+      node('p', 'The ' + yearLabel(from) + ' lists stay as they are. Nothing goes public until you publish.', 'staff-hint'));
+      body.append(actions(button('Yes, start ' + yearLabel(to), () => {
+        closeDialog();
+        change(() => {
+          for (const source of sources) {
+            const added = { sports: [...source.sports], genders: [...source.genders], season: source.season, year: source.year + 1,
+              level: source.level || 'Varsity', from: divisionListKey(source) };
+            const key = divisionListKey(added);
+            if (edits.some(item => item.key === key)) continue;
+            edits.push({ key, divisions: copy(current(source).divisions), notes: [], edited_at: new Date().toISOString(), added });
+          }
+        });
+        say('Started ' + yearLabel(to) + ' from the ' + yearLabel(from) + ' lists. Choose a sport to change it.');
+      }, 'button primary'), button('Not now', closeDialog)));
+    });
+  }
+
+  // Removes every list the office added for one school year.
+  function removeYear(year) {
+    openDialog('Remove the ' + yearLabel(year) + ' divisions?', body => {
+      body.append(node('p', 'This removes every ' + yearLabel(year) + ' list and its changes. The ' + yearLabel(year - 1) +
+        ' lists are not affected. Once you publish, the public pages stop showing ' + yearLabel(year) + '.'));
+      body.append(actions(button('Yes, remove ' + yearLabel(year), () => { closeDialog(); change(() => {
+        edits = edits.filter(item => !item.added || divisionSchoolYear(item.added) !== year); }); }, 'button primary is-danger'),
+      button('Keep them', closeDialog)));
+    });
   }
 
   // ----- Drawing -----
@@ -98,7 +148,7 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     publishButton.disabled = !ready || !hasDraft;
     discardButton.disabled = !ready || (!hasDraft && !undoStack.length);
     undoButton.disabled = !undoStack.length;
-    const list = official.find(item => divisionListKey(item) === selected);
+    const list = findList(selected);
     picker.hidden = Boolean(list);
     listBox.hidden = !list;
     if (list) drawList(list);
@@ -109,13 +159,26 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   // All sports by season, like the public Divisions tab; changed ones are marked.
   function drawPicker() {
     const intro = node('p', 'Choose a sport to change its divisions and schools.', 'staff-hint');
-    picker.replaceChildren(intro, ...divisionGroups(official).flatMap(group => {
+    const lists = allLists();
+    // Next year can start once this school year's lists exist; one year ahead at a time.
+    const newest = newestYear();
+    const years = node('div', '', 'divisions-years');
+    if (newest <= thisSchoolYear()) {
+      years.append(button('Start ' + yearLabel(newest + 1) + ' divisions', startNextYear, 'button primary'),
+        node('span', 'Copies the ' + yearLabel(newest) + ' lists so you can change them for next year.', 'staff-hint'));
+    }
+    const addedYears = [...new Set(edits.filter(item => item.added).map(item => divisionSchoolYear(item.added)))].sort();
+    for (const year of addedYears) years.append(button('Remove ' + yearLabel(year) + ' divisions', () => removeYear(year)));
+    const head = years.children.length ? [intro, years] : [intro];
+    picker.replaceChildren(...head, ...divisionGroups(lists).flatMap(group => {
       const buttons = node('div', '', 'division-teams');
       buttons.append(...group.teams.map(team => {
-        const changed = edits.some(item => item.key === divisionListKey(team.list));
+        const edit = edits.find(item => item.key === divisionListKey(team.list));
+        const changed = Boolean(edit) && !edit.added;
         const pick = button(team.label, () => { selected = divisionListKey(team.list); render();
           document.getElementById('division-editor-title').focus(); });
         if (changed) pick.append(node('small', 'Changed', 'divisions-changed'));
+        if (edit?.added) pick.append(node('small', 'New', 'divisions-changed'));
         return pick;
       }));
       return [node('h3', group.label, 'eyebrow'), buttons];
@@ -126,11 +189,22 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   // division's name for its options (also the keyboard way to move things). Add buttons sit at the bottom.
   function drawList(list) {
     const state = current(list);
-    const team = divisionGroups(official).flatMap(group => group.teams).find(item => item.list === list);
+    const lists = allLists();
+    const team = divisionGroups(lists).flatMap(group => group.teams).find(item => divisionListKey(item.list) === divisionListKey(list));
+    const added = edits.find(item => item.key === divisionListKey(list))?.added;
+    const source = added && lists.find(item => divisionListKey(item) === added.from);
     const head = node('div', '', 'divisions-head');
     head.append(node('h3', team.label + ' · ' + divisionSeasonLabel(list)),
       button('Back to all sports', () => { selected = null; render(); }));
-    if (state.edited) {
+    if (source) {
+      head.append(button('Start over from ' + divisionSeasonLabel(source), () => openDialog('Start over from ' + divisionSeasonLabel(source) + '?', body => {
+        body.append(node('p', 'This throws away every change to the ' + divisionSeasonLabel(list) + ' ' + team.label +
+          ' list and copies ' + divisionSeasonLabel(source) + ' again.'));
+        body.append(actions(button('Yes, start over', () => { closeDialog(); change(() =>
+          setList(list, { divisions: copy(current(source).divisions), notes: [] })); }, 'button primary is-danger'),
+        button('Keep my changes', closeDialog)));
+      })));
+    } else if (state.edited) {
       head.append(button('Go back to the official list', () => openDialog('Go back to the official list?', body => {
         body.append(node('p', 'This throws away every change to ' + team.label + ' and shows the official list again.'));
         body.append(actions(button('Yes, go back', () => { closeDialog(); change(() => {
@@ -138,7 +212,8 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
         button('Keep my changes', closeDialog)));
       })));
     }
-    const note = node('p', (state.edited ? 'Changed by the conference office; the public list will say so. ' : '') +
+    const note = node('p', (added ? 'New for ' + divisionSeasonLabel(list) + (source ? ', copied from ' + divisionSeasonLabel(source) : '') + '. '
+      : state.edited ? 'Changed by the conference office; the public list will say so. ' : '') +
       'Drag a school onto another division to move it, or onto a school to put it in that spot. ' +
       'Click a school or a division’s name for more options.', 'staff-hint');
 
@@ -452,15 +527,86 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
     await saveDraft();
   }
 
-  publishButton.onclick = () => ask('Publish your division changes to the public website now?', 'Yes, publish', async () => {
+  // ----- Publishing, by season -----
+  // The published changes, keyed by list. A season counts as changed when any of its lists differs from them.
+  const publishedEdits = () => cleanDivisionEdits(page?.published ?? { lists: [] }).map(edit => ({
+    key: edit.key, divisions: edit.divisions, notes: edit.notes, edited_at: edit.editedAt, ...(edit.added ? { added: edit.added } : {}) }));
+  const sameEdit = (a, b) => JSON.stringify(a ? [a.divisions, a.notes, a.added ?? null] : null) ===
+    JSON.stringify(b ? [b.divisions, b.notes, b.added ?? null] : null);
+  // "Fall 2027", "Winter 2027–28": the season a list key belongs to.
+  function seasonOf(key) {
+    const edit = [...edits, ...publishedEdits()].find(item => item.key === key && item.added);
+    const list = edit ? edit.added : official.find(item => divisionListKey(item) === key);
+    return list ? divisionSeasonLabel(list) : 'Other';
+  }
+  function changedSeasons() {
+    const published = publishedEdits();
+    const keys = [...new Set([...edits, ...published].map(item => item.key))];
+    const changed = keys.filter(key => !sameEdit(edits.find(item => item.key === key), published.find(item => item.key === key)));
+    const order = divisionGroups(allLists()).map(group => group.label);
+    return [...new Set(changed.map(seasonOf))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  }
+
+  async function publish(seasons, everything) {
     await flushDraft();
+    const full = copy(edits);
+    // Only some seasons: publish what is live now plus those seasons' changes, then keep the rest as the draft.
+    if (!everything) {
+      const chosen = key => seasons.includes(seasonOf(key));
+      const partial = publishedEdits().filter(item => !chosen(item.key)).concat(full.filter(item => chosen(item.key)));
+      const { error } = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { lists: partial } });
+      if (!active) return;
+      if (error) return say('The changes could not be published. ' + (error.message ?? 'Try again.'));
+    }
     const { error } = await client.rpc('publish_site_page', { p_slug: slug });
     if (!active) return;
-    if (error) return say('The changes could not be published. ' + (error.message ?? 'Try again.'));
+    if (!everything) {
+      // The rest of the work goes back as the draft, whether or not publishing worked.
+      const kept = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { lists: full } });
+      if (!active) return;
+      if (kept.error) {
+        edits = full;
+        render();
+        return say('Published, but your other changes could not be saved as a draft. Stay on this page and make any change to save them again.');
+      }
+    }
+    if (error) { await load(); return say('The changes could not be published. ' + (error.message ?? 'Try again.')); }
     await load();
     await onPublished();
-    say('Published. These alignments now govern the Divisions page, school division displays and Schedule Builder.');
-  });
+    say(everything ? 'Published. These alignments now govern the Divisions page, school division displays and Schedule Builder.'
+      : 'Published ' + seasons.join(', ') + '. Your other changes are still a private draft.');
+  }
+
+  publishButton.onclick = () => {
+    const seasons = changedSeasons();
+    if (seasons.length < 2) return ask('Publish your division changes to the public website now?', 'Yes, publish', () => publish(seasons, true));
+    // Several seasons changed: choose which go live. Seasons left unchecked stay private.
+    confirmBox.replaceChildren();
+    const choices = node('fieldset', '', 'divisions-publish-seasons');
+    choices.append(node('legend', 'Which seasons should go live?'));
+    const boxes = seasons.map(season => {
+      const label = node('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.value = season;
+      label.append(box, ' ' + season);
+      choices.append(label);
+      return box;
+    });
+    const go = button('Publish selected seasons', async () => {
+      const picked = boxes.filter(box => box.checked).map(box => box.value);
+      if (!picked.length) return say('Choose at least one season to publish.');
+      confirmBox.hidden = true;
+      await publish(picked, picked.length === seasons.length);
+    }, 'button primary');
+    const row = node('div', '', 'actions');
+    row.append(go, button('Not yet', () => { confirmBox.hidden = true; }));
+    confirmBox.append(node('p', 'Publish to the public website now? Seasons you leave unchecked stay private, and the public keeps showing what is live for them.'),
+      choices, row);
+    confirmBox.hidden = false;
+    go.focus();
+  };
   undoButton.onclick = () => {
     if (!undoStack.length) return;
     edits = undoStack.pop();
