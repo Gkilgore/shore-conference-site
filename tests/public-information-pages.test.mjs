@@ -70,9 +70,13 @@ test('About explains the revised constitution without treating the directory as 
 });
 test('History is a short sourced list with the original record linked', () => {
   assert.match(history, /assets\/documents\/HISTORY_OF_THE_SHORE_CONFERENCE\.pdf/);
-  // Each athlete is a card naming the sport, the school (linked) and what they are known for.
+  // Each athlete names the sport, the school (linked) and the years, then what they are known for.
   assert.match(history, /class="history-athletes"/);
-  assert.match(history, /<p class="history-athlete-sport">Basketball<\/p><h4>Jack Arden<\/h4><p class="history-athlete-school"><a href="school\.html\?school=lakewood">Lakewood<\/a>/);
+  assert.match(history, /<p class="athlete-name">Jack Arden<\/p><p class="athlete-meta">Basketball · <a href="school\.html\?school=lakewood">Lakewood<\/a> · 1950s<\/p>/);
+  // The era bar jumps to every era on the page, and to the athletes and sources.
+  const eras = [...history.matchAll(/<section class="era" id="(era-[0-9]{4}s)"/g)].map(match => match[1]);
+  assert.ok(eras.length >= 8, 'eras by decade');
+  for (const id of [...eras, 'history-athletes', 'history-record']) assert.ok(history.includes('href="#' + id + '"'), id);
   assert.match(history, /class="history-timeline"/);
   assert.match(history, /<summary>Sources<\/summary>/);
   for (const name of ['Christie Pearce Rampone', 'Al Leiter', 'Frank Molinaro']) assert.ok(history.includes(name), name);

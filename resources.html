@@ -20,6 +20,7 @@
   <script defer src="js/document-archive.js"></script>
   <script defer src="js/site-pages.js"></script>
   <script defer src="js/resources.js"></script>
+  <script defer src="js/history-timeline.js"></script>
   <script defer src="js/document-links.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -98,99 +99,131 @@
             <li><a href="#documents"><strong>Documents</strong><span>Constitution, leadership and award forms.</span></a></li>
           </ul>
         </section>
-        <section class="panel article" id="history" aria-labelledby="history-title">
-          <!-- Every row is backed by a source in the list below. Keep entries to one line; add the source with the entry. -->
-          <header class="article-head history-hero">
-            <p class="eyebrow">1936–2026</p>
+        <section class="panel article history" id="history" aria-labelledby="history-title">
+          <!-- Every entry is backed by a source in the list at the end. Keep entries to one or two sentences; add the source
+               with the entry. Archival photos go in an era as <figure class="era-figure"> with a caption and credit. -->
+          <header class="history-intro">
+            <p class="eyebrow">1936 – 2026</p>
             <h2 id="history-title">History</h2>
             <p class="standfirst">Founded in 1936 by public high schools in Monmouth and Ocean counties.</p>
-            <ul class="history-stats">
-              <li><strong>90</strong><span>years of Shore Conference athletics</span></li>
-              <li><strong>9</strong><span>public schools founded it in February 1936</span></li>
-              <li><strong>1978</strong><span>first non-public member, Red Bank Catholic</span></li>
-            </ul>
+            <dl class="history-figures">
+              <div><dt>Founded</dt><dd>1936</dd></div>
+              <div><dt>Founding schools</dt><dd>9</dd></div>
+              <div><dt>Schools in four divisions, 1969</dt><dd>27</dd></div>
+            </dl>
           </header>
-          <section class="chapter" aria-labelledby="history-timeline-title">
-            <h3 id="history-timeline-title">Timeline</h3>
-            <div class="history-decades">
-              <section class="history-decade" aria-label="1930s">
-                <p class="history-decade-title" aria-hidden="true">1930s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><span>February</span> <strong>1936</strong></h4><p>Nine public high schools in Monmouth and Ocean counties form the conference. Freehold athletic director Roy W. H. Maurer is the first president.</p></li>
-                  <li><h4 class="history-date"><span>October 29,</span> <strong>1938</strong></h4><p>The conference is incorporated as a New Jersey nonprofit, as recorded in the <a href="assets/documents/SC_Constitution_2024_.pdf">constitution</a>.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="1940s">
-                <p class="history-decade-title" aria-hidden="true">1940s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><span>December</span> <strong>1940</strong></h4><p>Membership is capped at twelve: Rumson, Leonardo, Lakewood, Manasquan, Matawan, Atlantic Highlands, Point Pleasant, Toms River, Keyport, Freehold, Neptune and Hoffman (South Amboy).</p></li>
-                  <li><h4 class="history-date"><span>October</span> <strong>1946</strong></h4><p>Red Bank Catholic is turned down because the constitution admits only public schools.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="1950s">
-                <p class="history-decade-title" aria-hidden="true">1950s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><span>February</span> <strong>1953</strong></h4><p>Schools are split into A and B divisions by size.</p></li>
-                  <li><h4 class="history-date"><strong>1956</strong></h4><p>Asbury Park, Central Regional and Long Branch join, bringing membership to 16.</p></li>
-                  <li><h4 class="history-date"><strong>1957</strong></h4><p>Cross country is added. Wall Township, Southern Regional and Brick Township join.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="1960s">
-                <p class="history-decade-title" aria-hidden="true">1960s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><strong>1961–1964</strong></h4><p>Soccer, wrestling and tennis are added.</p></li>
-                  <li><h4 class="history-date"><span>September</span> <strong>1965</strong></h4><p>Matawan athletic director Barry Rizzo asks what the conference plans for girls’ sports, seven years before Title IX.</p></li>
-                  <li><h4 class="history-date"><strong>1969</strong></h4><p>Four divisions are approved for 27 schools.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="1970s">
-                <p class="history-decade-title" aria-hidden="true">1970s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><strong>1970</strong></h4><p>Nancy Williams starts the Shore Regional field hockey program. Her teams go on to win 43 straight division titles.</p></li>
-                  <li><h4 class="history-date"><strong>1974–1977</strong></h4><p>Asbury Park girls basketball wins three straight state titles, including a 28–0 season.</p></li>
-                  <li><h4 class="history-date"><strong>1978</strong></h4><p>Red Bank Catholic is admitted, ending the public-schools-only era.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="1980s">
-                <p class="history-decade-title" aria-hidden="true">1980s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><strong>1982</strong></h4><p>Christian Brothers Academy joins.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="2010s">
-                <p class="history-decade-title" aria-hidden="true">2010s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><strong>2012</strong></h4><p>Ranney joins.</p></li>
-                  <li><h4 class="history-date"><span>March</span> <strong>2019</strong></h4><p>Ranney wins the Tournament of Champions, a first for a Shore boys basketball team.</p></li>
-                </ol>
-              </section>
-              <section class="history-decade" aria-label="2020s">
-                <p class="history-decade-title" aria-hidden="true">2020s</p>
-                <ol class="history-timeline">
-                  <li><h4 class="history-date"><strong>2025</strong></h4><p>Jackson Liberty becomes Jackson Township High School.</p></li>
-                  <li><h4 class="history-date"><span>May</span> <strong>2026</strong></h4><p>NJSIAA approves state championships in girls flag football, starting in 2026–27.</p></li>
-                </ol>
-              </section>
-            </div>
-          </section>
-          <section class="chapter" aria-labelledby="history-athletes-title">
+          <nav class="era-bar" aria-label="Jump to an era">
+            <ol>
+              <li><a href="#era-1930s">1930s</a></li>
+              <li><a href="#era-1940s">1940s</a></li>
+              <li><a href="#era-1950s">1950s</a></li>
+              <li><a href="#era-1960s">1960s</a></li>
+              <li><a href="#era-1970s">1970s</a></li>
+              <li><a href="#era-1980s">1980s</a></li>
+              <li><a href="#era-2010s">2010s</a></li>
+              <li><a href="#era-2020s">2020s</a></li>
+              <li class="era-bar-more"><a href="#history-athletes">Athletes</a></li>
+              <li><a href="#history-record">Sources</a></li>
+            </ol>
+          </nav>
+          <div class="eras">
+            <section class="era" id="era-1930s" aria-labelledby="era-1930s-title">
+              <header class="era-marker">
+                <h3 id="era-1930s-title"><span class="era-decade">1930s</span> <span class="era-title">Founding</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">February 1936</p><p>Nine public high schools in Monmouth and Ocean counties form the conference. Freehold athletic director Roy W. H. Maurer is the first president.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">October 29, 1938</p><p>The conference is incorporated as a New Jersey nonprofit, as recorded in the <a href="assets/documents/SC_Constitution_2024_.pdf">constitution</a>.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-1940s" aria-labelledby="era-1940s-title">
+              <header class="era-marker">
+                <h3 id="era-1940s-title"><span class="era-decade">1940s</span> <span class="era-title">A public-school league</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">December 1940</p><p>Membership is capped at twelve: Rumson, Leonardo, Lakewood, Manasquan, Matawan, Atlantic Highlands, Point Pleasant, Toms River, Keyport, Freehold, Neptune and Hoffman (South Amboy).</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">October 1946</p><p>Red Bank Catholic is turned down because the constitution admits only public schools.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-1950s" aria-labelledby="era-1950s-title">
+              <header class="era-marker">
+                <h3 id="era-1950s-title"><span class="era-decade">1950s</span> <span class="era-title">Divisions and growth</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">February 1953</p><p>Schools are split into A and B divisions by size.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1956</p><p>Asbury Park, Central Regional and Long Branch join, bringing membership to 16.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1957</p><p>Cross country is added. Wall Township, Southern Regional and Brick Township join.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-1960s" aria-labelledby="era-1960s-title">
+              <header class="era-marker">
+                <h3 id="era-1960s-title"><span class="era-decade">1960s</span> <span class="era-title">New sports, new questions</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1961–1964</p><p>Soccer, wrestling and tennis are added.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">September 1965</p><p>Matawan athletic director Barry Rizzo asks what the conference plans for girls’ sports, seven years before Title IX.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1969</p><p>Four divisions are approved for 27 schools.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-1970s" aria-labelledby="era-1970s-title">
+              <header class="era-marker">
+                <h3 id="era-1970s-title"><span class="era-decade">1970s</span> <span class="era-title">Girls’ sports and a new member</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1970</p><p>Nancy Williams starts the Shore Regional field hockey program. Her teams go on to win 43 straight division titles.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1974–1977</p><p>Asbury Park girls basketball wins three straight state titles, including a 28–0 season.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1978</p><p>Red Bank Catholic is admitted, ending the public-schools-only era.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-1980s" aria-labelledby="era-1980s-title">
+              <header class="era-marker">
+                <h3 id="era-1980s-title"><span class="era-decade">1980s</span> <span class="era-title">Expanding membership</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">1982</p><p>Christian Brothers Academy joins.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-2010s" aria-labelledby="era-2010s-title">
+              <header class="era-marker">
+                <h3 id="era-2010s-title"><span class="era-decade">2010s</span> <span class="era-title">A first Tournament of Champions</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">2012</p><p>Ranney joins.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">March 2019</p><p>Ranney wins the Tournament of Champions, a first for a Shore boys basketball team.</p></li>
+              </ol>
+            </section>
+            <section class="era" id="era-2020s" aria-labelledby="era-2020s-title">
+              <header class="era-marker">
+                <h3 id="era-2020s-title"><span class="era-decade">2020s</span> <span class="era-title">New names, new sports</span></h3>
+              </header>
+              <ol class="history-timeline">
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">2025</p><p>Jackson Liberty becomes Jackson Township High School.</p></li>
+                <li class="milestone"><span class="milestone-mark" aria-hidden="true"></span><p class="milestone-date">May 2026</p><p>NJSIAA approves state championships in girls flag football, starting in 2026–27.</p></li>
+              </ol>
+            </section>
+          </div>
+          <section class="chapter history-people" id="history-athletes" aria-labelledby="history-athletes-title">
             <h3 id="history-athletes-title">Notable athletes</h3>
-            <ul class="history-athletes">
-              <li><p class="history-athlete-sport">Basketball</p><h4>Jack Arden</h4><p class="history-athlete-school"><a href="school.html?school=lakewood">Lakewood</a> · 1950s</p><p>First New Jersey player to score 2,000 career points (2,003 in 1958).</p></li>
-              <li><p class="history-athlete-sport">Baseball</p><h4>Al Leiter</h4><p class="history-athlete-school"><a href="school.html?school=central-regional">Central Regional</a> · Class of 1984</p><p>Major League pitcher; NJSIAA Hall of Fame.</p></li>
-              <li><p class="history-athlete-sport">Soccer, basketball, field hockey</p><h4>Christie Pearce Rampone</h4><p class="history-athlete-school"><a href="school.html?school=point-pleasant-boro">Point Pleasant Boro</a> · 1990s</p><p>Olympic soccer gold in 2004, 2008 and 2012.</p></li>
-              <li><p class="history-athlete-sport">Swimming</p><h4>Tom Wilkens</h4><p class="history-athlete-school"><a href="school.html?school=christian-brothers-academy">Christian Brothers Academy</a> · Class of 1994</p><p>Olympic bronze in the 200-meter individual medley, 2000.</p></li>
-              <li><p class="history-athlete-sport">Wrestling</p><h4>Frankie Edgar</h4><p class="history-athlete-school"><a href="school.html?school=toms-river-east">Toms River East</a> · Late 1990s–2000</p><p>UFC lightweight champion; UFC Hall of Fame, 2024.</p></li>
-              <li><p class="history-athlete-sport">Baseball</p><h4>Todd Frazier</h4><p class="history-athlete-school"><a href="school.html?school=toms-river-south">Toms River South</a> · Early 2000s</p><p>MLB All-Star, 2014.</p></li>
-              <li><p class="history-athlete-sport">Football</p><h4>Knowshon Moreno</h4><p class="history-athlete-school"><a href="school.html?school=middletown-south">Middletown South</a> · Mid-2000s</p><p>12th overall pick in the 2009 NFL Draft.</p></li>
-              <li><p class="history-athlete-sport">Football</p><h4>Vinny Curry</h4><p class="history-athlete-school"><a href="school.html?school=neptune">Neptune</a> · Mid-2000s</p><p>Super Bowl champion with the Eagles, 2017 season.</p></li>
-              <li><p class="history-athlete-sport">Wrestling</p><h4>Frank Molinaro</h4><p class="history-athlete-school"><a href="school.html?school=southern-regional">Southern Regional</a> · Class of 2007</p><p>Three state titles; 2012 NCAA champion at Penn State.</p></li>
-              <li><p class="history-athlete-sport">Basketball</p><h4>Marina Mabrey</h4><p class="history-athlete-school"><a href="school.html?school=manasquan">Manasquan</a> · Class of 2015</p><p>2018 NCAA champion at Notre Dame; 2019 WNBA draft pick.</p></li>
-              <li><p class="history-athlete-sport">Basketball</p><h4>Bryan Antoine</h4><p class="history-athlete-school"><a href="school.html?school=ranney">Ranney</a> · Class of 2019</p><p>More than 2,500 career points; 2019 Tournament of Champions title.</p></li>
-              <li><p class="history-athlete-sport">Basketball</p><h4>Scottie Lewis</h4><p class="history-athlete-school"><a href="school.html?school=ranney">Ranney</a> · Class of 2019</p><p>2019 Tournament of Champions title.</p></li>
-            </ul>
+            <ol class="history-athletes">
+              <li><p class="athlete-name">Jack Arden</p><p class="athlete-meta">Basketball · <a href="school.html?school=lakewood">Lakewood</a> · 1950s</p><p class="athlete-note">First New Jersey player to score 2,000 career points (2,003 in 1958).</p></li>
+              <li><p class="athlete-name">Al Leiter</p><p class="athlete-meta">Baseball · <a href="school.html?school=central-regional">Central Regional</a> · Class of 1984</p><p class="athlete-note">Major League pitcher; NJSIAA Hall of Fame.</p></li>
+              <li><p class="athlete-name">Christie Pearce Rampone</p><p class="athlete-meta">Soccer, basketball, field hockey · <a href="school.html?school=point-pleasant-boro">Point Pleasant Boro</a> · 1990s</p><p class="athlete-note">Olympic soccer gold in 2004, 2008 and 2012.</p></li>
+              <li><p class="athlete-name">Tom Wilkens</p><p class="athlete-meta">Swimming · <a href="school.html?school=christian-brothers-academy">Christian Brothers Academy</a> · Class of 1994</p><p class="athlete-note">Olympic bronze in the 200-meter individual medley, 2000.</p></li>
+              <li><p class="athlete-name">Frankie Edgar</p><p class="athlete-meta">Wrestling · <a href="school.html?school=toms-river-east">Toms River East</a> · Late 1990s–2000</p><p class="athlete-note">UFC lightweight champion; UFC Hall of Fame, 2024.</p></li>
+              <li><p class="athlete-name">Todd Frazier</p><p class="athlete-meta">Baseball · <a href="school.html?school=toms-river-south">Toms River South</a> · Early 2000s</p><p class="athlete-note">MLB All-Star, 2014.</p></li>
+              <li><p class="athlete-name">Knowshon Moreno</p><p class="athlete-meta">Football · <a href="school.html?school=middletown-south">Middletown South</a> · Mid-2000s</p><p class="athlete-note">12th overall pick in the 2009 NFL Draft.</p></li>
+              <li><p class="athlete-name">Vinny Curry</p><p class="athlete-meta">Football · <a href="school.html?school=neptune">Neptune</a> · Mid-2000s</p><p class="athlete-note">Super Bowl champion with the Eagles, 2017 season.</p></li>
+              <li><p class="athlete-name">Frank Molinaro</p><p class="athlete-meta">Wrestling · <a href="school.html?school=southern-regional">Southern Regional</a> · Class of 2007</p><p class="athlete-note">Three state titles; 2012 NCAA champion at Penn State.</p></li>
+              <li><p class="athlete-name">Marina Mabrey</p><p class="athlete-meta">Basketball · <a href="school.html?school=manasquan">Manasquan</a> · Class of 2015</p><p class="athlete-note">2018 NCAA champion at Notre Dame; 2019 WNBA draft pick.</p></li>
+              <li><p class="athlete-name">Bryan Antoine</p><p class="athlete-meta">Basketball · <a href="school.html?school=ranney">Ranney</a> · Class of 2019</p><p class="athlete-note">More than 2,500 career points; 2019 Tournament of Champions title.</p></li>
+              <li><p class="athlete-name">Scottie Lewis</p><p class="athlete-meta">Basketball · <a href="school.html?school=ranney">Ranney</a> · Class of 2019</p><p class="athlete-note">2019 Tournament of Champions title.</p></li>
+            </ol>
           </section>
-          <details class="history-sources"><summary>Sources</summary>
+          <section class="chapter history-record" id="history-record" aria-labelledby="history-record-title">
+            <h3 id="history-record-title">The record</h3>
+            <p>The conference’s own account of its first three decades, and every source for the entries above.</p>
+            <div class="actions"><a class="button dark" href="assets/documents/HISTORY_OF_THE_SHORE_CONFERENCE.pdf">Original 1936–1969 record (PDF)</a></div>
+            <details class="history-sources"><summary>Sources</summary>
             <ul class="doc-list">
               <li><a href="assets/documents/HISTORY_OF_THE_SHORE_CONFERENCE.pdf">History of the Shore Conference, 1936–1969</a> <span class="doc-meta">Shore Conference</span></li>
               <li><a href="assets/documents/SC_Constitution_2024_.pdf">Shore Conference Constitution, revised June 2024</a> <span class="doc-meta">Shore Conference</span></li>
@@ -221,7 +254,7 @@
               <li><a href="https://www.inquirer.com/high-school-sports/girls-flag-football-new-jersey-sanctioned-sport-eagles-giants-jets-20260504.html">Girls flag football approved for 2026–27</a> <span class="doc-meta">The Philadelphia Inquirer, May 4, 2026</span></li>
             </ul>
           </details>
-          <div class="actions"><a class="button dark" href="assets/documents/HISTORY_OF_THE_SHORE_CONFERENCE.pdf">Original 1936–1969 record (PDF)</a></div>
+          </section>
         </section>
         <section class="panel" id="documents" aria-labelledby="documents-title">
           <h2 id="documents-title">Documents</h2>
