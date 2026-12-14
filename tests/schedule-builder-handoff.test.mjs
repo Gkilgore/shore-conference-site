@@ -13,7 +13,7 @@ class Element {
   replaceChildren(...children) { this.children = children; }
 }
 function inbox({ records = [], failure = false, canEdit = true, games = [], response } = {}) {
-  const elements = new Map(), calls = [], opened = [], openedGames = [];
+  const elements = new Map(), calls = [], opened = [], openedGames = [], teamsOpened = [];
   const document = { getElementById(id) { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id); },
     createElement: () => new Element() };
   const api = { from(table) {
@@ -23,26 +23,41 @@ function inbox({ records = [], failure = false, canEdit = true, games = [], resp
   }, rpc: async (name, args) => { calls.push({ name, args: plain(args) }); return { data: { game_id: args.p_post ? 'game-1' : null } }; } };
   const start = vm.runInNewContext(source('staff-builder-inbox.js') + '\nstartStaffBuilderInbox', { document });
   const controller = start(api, { currentSchool: () => ({ slug: 'marlboro' }), canEdit: () => canEdit, games: () => games,
-    openAssignment: record => opened.push(record), openGame: game => openedGames.push(game) });
-  return { controller, calls, opened, openedGames, element: id => document.getElementById(id) };
+    openAssignment: record => opened.push(record), openGame: game => openedGames.push(game), openTeams: () => teamsOpened.push(true) });
+  return { controller, calls, opened, openedGames, teamsOpened, element: id => document.getElementById(id) };
 }
+// The Schedule tab shows a short notice per shared schedule; My Teams lists the games under the schedule's heading.
 const views = ['builder-inbox', 'teams-builder-inbox'];
-const action = (f, id) => f.element(id + '-games').children[0].children[2].children[0];
+const teams = 'teams-builder-inbox';
+const row = (f, index = 0) => f.element(teams + '-games').children[index + 1];
+const action = (f, index = 0) => row(f, index).children[2].children[0];
+const notice = f => f.element('builder-inbox-games').children[0];
+const noticeText = f => { const [strong, rest] = notice(f).children[0].children; return strong.textContent + rest; };
 const assignment = { id: 'a1', revision: 3, school_id: 'marlboro', game_id: null, posted_at: null,
   document: { game_date: '2027-09-08', sport: 'Tennis', gender: 'Girls', level: 'Varsity', display_opponent: 'Colts Neck' } };
 
 test('receiving and opening school assignments makes no save or publication request', async () => {
   const f = inbox({ records: [assignment] });
   await f.controller.load();
-  for (const id of views) {
-    assert.equal(f.element(id).hidden, false);
-    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'NOT POSTED');
-    assert.match(f.element(id + '-status').textContent, /1 game NOT POSTED/);
-    action(f, id).onclick();
-  }
+  for (const id of views) assert.equal(f.element(id).hidden, false);
+  // Schedule tab: one short notice, with a button to My Teams instead of the games.
+  assert.equal(f.element('builder-inbox-games').children.length, 1);
+  assert.equal(noticeText(f), 'The Girls Varsity Tennis divisional schedule has been shared from the conference. 1 game to finish and post in My Teams.');
+  notice(f).children[1].onclick();
+  assert.equal(f.teamsOpened.length, 1);
+  // My Teams: the schedule's heading, then its games.
+  assert.equal(f.element(teams + '-games').children[0].textContent, 'Girls Varsity Tennis divisional schedule · 1 to finish');
+  assert.equal(row(f).children[1].textContent, 'NOT POSTED');
+  assert.match(f.element(teams + '-status').textContent, /1 game NOT POSTED/);
+  action(f).onclick();
   assert.equal(f.opened[0], assignment);
-  assert.equal(f.opened[1], assignment);
   assert.deepEqual(f.calls, [{ table: 'schedule_assignments', field: 'school_id', value: 'marlboro' }]);
+});
+
+test('the notice names the division once assignments carry it', async () => {
+  const f = inbox({ records: [{ ...assignment, document: { ...assignment.document, sport: 'Volleyball', division: 'B North' } }] });
+  await f.controller.load();
+  assert.match(noticeText(f), /^The Girls Varsity Volleyball · B North divisional schedule has been shared/);
 });
 
 test('assignment private save and explicit posting stay separate and send the reviewed revision', async () => {
@@ -61,8 +76,10 @@ test('a missing installation, office view, or removed posted game cannot offer a
   for (const id of views) {
     assert.equal(missing.element(id).hidden, true);
     assert.equal(office.element(id).hidden, true);
-    assert.equal(action(posted, id).disabled, true);
   }
+  // Nothing left to post: no notice on the Schedule tab; My Teams keeps the posted game, which can't be reopened.
+  assert.equal(posted.element('builder-inbox').hidden, true);
+  assert.equal(action(posted).disabled, true);
   posted.controller.reset();
   for (const id of views) assert.equal(posted.element(id).hidden, true);
 });
@@ -73,19 +90,17 @@ test('private edits stay NOT POSTED in both tabs; approved assignments open the 
   await f.controller.save(record, { ...record.document, game_date: '2027-09-09' }, false);
   record.document.game_date = '2027-09-09'; record.revision++;
   await f.controller.load();
-  for (const id of views) {
-    assert.match(f.element(id + '-games').children[0].children[0].textContent, /2027-09-09/);
-    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'NOT POSTED');
-  }
+  assert.match(row(f).children[0].textContent, /2027-09-09/);
+  assert.equal(row(f).children[1].textContent, 'NOT POSTED');
+  assert.equal(f.element('builder-inbox').hidden, false);
   await f.controller.save(record, record.document, true);
   record.game_id = game.id; record.posted_at = '2027-08-01';
   await f.controller.load();
-  for (const id of views) {
-    assert.equal(f.element(id + '-games').children[0].children[1].textContent, 'Added to school schedule');
-    assert.equal(action(f, id).textContent, 'Open game');
-    action(f, id).onclick();
-  }
-  assert.deepEqual(f.openedGames, [game, game]);
+  assert.equal(row(f).children[1].textContent, 'Added to school schedule');
+  assert.equal(action(f).textContent, 'Open game');
+  action(f).onclick();
+  assert.deepEqual(f.openedGames, [game]);
+  assert.equal(f.element('builder-inbox').hidden, true, 'the notice goes once every game is posted');
 });
 
 test('clearing or stopping the school inbox discards pending replies in both tabs', async () => {
@@ -154,16 +169,17 @@ test('a waiting boys and girls pair shows as one row that opens the boys assignm
   const [boys, girls] = [pair('Boys'), pair('Girls')];
   const f = inbox({ records: [girls, boys] });
   await f.controller.load();
-  const rows = f.element('builder-inbox-games').children;
-  assert.equal(rows.length, 1);
-  assert.match(rows[0].children[0].textContent, /Swimming · Boys & Girls · Varsity/);
-  assert.match(f.element('builder-inbox-status').textContent, /2 games NOT POSTED/);
-  action(f, 'builder-inbox').onclick();
+  const rows = f.element(teams + '-games').children;
+  assert.equal(rows.length, 2, 'the heading and one row for the pair');
+  assert.match(row(f).children[0].textContent, /Swimming · Boys & Girls · Varsity/);
+  assert.match(f.element(teams + '-status').textContent, /2 games NOT POSTED/);
+  assert.match(noticeText(f), /Boys & Girls Varsity Swimming divisional schedule .* 1 game to finish/);
+  action(f).onclick();
   assert.equal(f.opened[0], boys);
   assert.equal(f.opened[0].partner, girls);
   // Once both are posted, each team's game is listed on its own.
   const posted = record => ({ ...record, posted_at: '2027-11-01T12:00:00Z', game_id: record.id + '-game' });
   const after = inbox({ records: [posted(girls), posted(boys)] });
   await after.controller.load();
-  assert.equal(after.element('builder-inbox-games').children.length, 2);
+  assert.equal(after.element(teams + '-games').children.length, 3);
 });
