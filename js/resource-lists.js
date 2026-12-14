@@ -4,13 +4,13 @@ function divisionSeasonLabel(list) {
   return list.season === 'Winter' ? 'Winter ' + list.year + '–' + String(list.year + 1).slice(2) : list.season + ' ' + list.year;
 }
 
-// "Boys Soccer" when a sport has more than one list in that school year (Girls Volleyball in the fall, Boys in the
-// spring), plain "Football" when it has one. Next year's copy of a list doesn't count, so the label (and the sport
-// page address made from it) stays the same.
+// "Boys Soccer" when a sport has lists for more than one team (Girls Volleyball in the fall, Boys in the spring),
+// plain "Football" when it has one. Another year's list for the same team doesn't count, so the label (and the sport
+// page address made from it) stays the same from year to year.
 function divisionTeamLabel(list, lists) {
   const sport = list.sports[0];
-  const schoolYear = item => item.season === 'Spring' ? item.year - 1 : item.year;
-  const shared = lists.filter(other => other.sports[0] === sport && schoolYear(other) === schoolYear(list)).length > 1;
+  const teams = new Set(lists.filter(other => other.sports[0] === sport).map(other => other.genders.join('/') + '|' + other.season));
+  const shared = teams.size > 1;
   return shared && list.genders.length === 1 ? list.genders[0] + ' ' + sport : sport;
 }
 
@@ -64,6 +64,21 @@ const sportsWithoutTournament = ['football'];
 
 function tournamentSportSlug(label) {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+// The lists the public site shows: one per team and season, the newest published. Publishing Fall 2027 replaces
+// Fall 2026 on the Divisions page, while Winter and Spring keep their lists until their new year is published.
+function liveDivisionLists(lists) {
+  const team = list => [...list.genders, list.sports[0], list.season].join('|');
+  const newest = new Map();
+  for (const list of lists) if (!newest.has(team(list)) || list.year > newest.get(team(list)).year) newest.set(team(list), list);
+  return lists.filter(list => newest.get(team(list)) === list);
+}
+
+// The live list that replaced this one (the same team and season, a later year), or the list itself when it is live.
+function liveDivisionListFor(list, lists) {
+  const team = item => [...item.genders, item.sports[0], item.season].join('|');
+  return liveDivisionLists(lists).find(item => team(item) === team(list)) ?? list;
 }
 
 // One list per team: this school year's, else the latest earlier one, else the first coming one. Tournament tiles

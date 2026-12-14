@@ -15,17 +15,23 @@
   const divisionDialog = startDivisionDialog();
   const openDivisions = (team, season, button) => divisionDialog.open(team, season, button);
   const wanted = new URLSearchParams(location.search);
-  let linked = null;
+  let linked = null, linkedKey = null;
   // Drawn again when published changes arrive: next year's lists, once the office publishes them, join here.
   function draw() {
-    document.getElementById('division-teams').replaceChildren(...divisionGroups(shoreConferenceResources.divisionLists).flatMap(group => {
+    // Only the live year of each season: a newer published list replaces the older one. A link to a replaced list
+    // (divisions.html?team=boys-soccer-fall-2026) opens the list that replaced it.
+    const all = shoreConferenceResources.divisionLists;
+    const asked = all.find(list => divisionListKey(list) === wanted.get('team'));
+    const wantedKey = asked ? divisionListKey(liveDivisionListFor(asked, all)) : wanted.get('team');
+    document.getElementById('division-teams').replaceChildren(...divisionGroups(liveDivisionLists(all)).flatMap(group => {
       const buttons = node('div', '', 'division-teams');
       buttons.append(...group.teams.map(team => {
         const button = node('button', team.label, 'button secondary');
         button.type = 'button';
         button.setAttribute('aria-haspopup', 'dialog');
         button.addEventListener('click', () => openDivisions(team, group.label, button));
-        if (divisionListKey(team.list) === wanted.get('team')) {
+        if (divisionListKey(team.list) === wantedKey) {
+          linkedKey = wantedKey;
           linked = () => divisionDialog.open(team, group.label, button, wanted.get('division') ?? '');
         }
         return button;
@@ -37,10 +43,11 @@
   if (linked) linked();
   // Changes the conference office published replace those lists in place; the buttons are drawn again with them.
   if (typeof startPublicDivisionEdits === 'function') startPublicDivisionEdits();
-  // A link to a list that only the published changes have (next year's) opens once they arrive.
+  // When the published changes arrive, a link opens what they show: a list only they have (next year's), or the
+  // newer list that replaced the one linked. The pop-up switches over if it is still open on the linked list.
   addEventListener('shore:divisions-updated', () => {
-    const waiting = !linked;
+    const before = linkedKey;
     draw();
-    if (waiting && linked) linked();
+    if (linked && linkedKey !== before && (!before || divisionDialog.dialog.open)) linked();
   });
 })();

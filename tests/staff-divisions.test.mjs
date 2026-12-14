@@ -23,7 +23,7 @@ const findButton = (element, text) => {
   for (const child of element.children) { const found = findButton(child, text); if (found) return found; }
   return null;
 };
-function mount({ failPublish = false, draft = { lists: [] } } = {}) {
+function mount({ failPublish = false, draft = { lists: [] }, published = null } = {}) {
   const ids = ['divisions-editor','divisions-picker','divisions-list','divisions-status','divisions-confirm',
     'divisions-publish','divisions-undo','divisions-discard','divisions-versions','divisions-version-list','division-editor-title'];
   const elements = new Map(ids.map(id => [id,new Element()]));
@@ -37,7 +37,7 @@ function mount({ failPublish = false, draft = { lists: [] } } = {}) {
     calls.push({name,args});
     if(name==='publish_site_page') return failPublish ? {error:{message:'Connection lost'}} : {};
     if(name==='save_site_page_draft') return {data:new Date().toISOString()};
-    return {data:{draft,versions:[]}};
+    return {data:{draft,published,versions:[]}};
   } };
   const controller = context.startStaffDivisions(client,{onPublished:async()=>{refreshes++;}});
   return {controller,calls,elements,context,refreshes:()=>refreshes,dialog:()=>elements.get('divisions-editor').children.at(-1)};
@@ -185,5 +185,17 @@ test('Save changes saves right away and says the changes are saved', async () =>
   assert.equal(bar().children[1].disabled, true);
   await new Promise(resolve => setTimeout(resolve, 650));
   assert.equal(f.calls.length, before + 1, 'the autosave timer was replaced, not doubled');
+  f.controller.stop();
+});
+
+test('a season replaced on the site by its newer year says so in the editor', async () => {
+  const next = thisSchoolYear + 1;
+  const fall = { key: 'boys-soccer-fall-' + next, edited_at: '2026-12-14T12:00:00Z', notes: [], divisions: [{ name: 'North', entries: ['marlboro'] }],
+    added: { sports: ['Soccer'], genders: ['Boys'], season: 'Fall', year: next, level: 'Varsity', from: 'boys-soccer-fall-' + thisSchoolYear } };
+  const f = mount({ draft: null, published: { lists: [fall] } });
+  await f.controller.open();
+  const picker = texts(f.elements.get('divisions-picker'));
+  assert.ok(picker.includes('Replaced on the site by Fall ' + next));
+  assert.ok(!picker.some(text => /Replaced on the site by Winter/.test(text)), 'winter is still live');
   f.controller.stop();
 });

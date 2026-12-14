@@ -1473,3 +1473,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .divisions-bottom > .button { flex: 1 1 40%; padding-inline: 0.5rem; }
   .divisions-save { flex-basis: 100%; justify-content: space-between; margin-left: 0; }
 }
+
+/* A season whose newer year is live: kept for the record, shown quieter. */
+.divisions-state.is-replaced { background: #f3f4f6; color: #5b6573; }
+.division-teams.is-replaced .button { opacity: 0.6; }
+.division-teams.is-replaced .button:hover, .division-teams.is-replaced .button:focus-visible { opacity: 1; }
