@@ -1015,7 +1015,6 @@ textarea { display: block; resize: vertical; }
    breathe. Hairlines between tiles are the steel showing through a 1px gap, so no one-sided borders are needed.
    About is drawn from blocks (js/site-pages.js), so Website updates and any published About look the same. */
 #about, #history { gap: 2.5rem; }
-#about > h2 { font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 500; letter-spacing: -0.03em; line-height: 1; }
 .standfirst { font-weight: 400; }
 
 /* About: the logo small beside the opening line, then the figures between hairlines. */
@@ -1125,7 +1124,7 @@ textarea { display: block; resize: vertical; }
 .athlete-meta a { color: var(--ink); text-decoration-color: var(--steel); text-underline-offset: 0.2em; }
 .athlete-note { color: var(--muted); line-height: 1.55; }
 .history-record > p { color: var(--muted); }
-.history .chapter > h3, #about > h2 { color: var(--ink); }
+.history .chapter > h3 { color: var(--ink); }
 .history-sources { margin: 0.5rem 0 0; }
 .history-sources summary { cursor: pointer; font-weight: 700; }
 
