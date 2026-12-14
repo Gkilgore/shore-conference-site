@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const { choices, defaults, lists, apply, key } = vm.runInNewContext([
-  'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js', 'js/builder-divisions.js',
-].map(read).join('\n') + '\n({choices:builderDivisionChoices,defaults:builderTeamDefaults,lists:shoreConferenceResources.divisionLists,apply:applyDivisionEdits,key:divisionListKey})');
+const { choices, defaults, lists, apply, key, schoolsFor } = vm.runInNewContext([
+  'data/school-directory.js', 'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js', 'js/division-edits.js', 'js/builder-divisions.js',
+].map(read).join('\n') + '\n({choices:builderDivisionChoices,defaults:builderTeamDefaults,lists:shoreConferenceResources.divisionLists,apply:applyDivisionEdits,key:divisionListKey,schoolsFor:builderDivisionSchools})');
 const selection = { sport: 'Tennis', gender: 'Girls', season: 'Fall', year: 2027, level: 'Varsity' };
 
 test('girls tennis offers its recorded divisions and identifies the saved edition', () => {
@@ -86,4 +86,34 @@ test('choosing a division checks the schools in that division of the saved list'
   // No division, or a name the list doesn't have, checks nothing.
   assert.equal(schoolsFor(divisionLists, basketball, '').slugs, null);
   assert.equal(schoolsFor(divisionLists, basketball, 'Not a division').slugs, null);
+});
+
+test('division schools follow the selected edition and label an earlier edition without borrowing a future one', () => {
+  const edition = (year, members) => ({ sports:['Tennis'], genders:['Girls'], season:'Fall', year,
+    complete:true, divisions:{'A North':members} });
+  const editions = [edition(2028, ['colts-neck']), edition(2026, ['shore-regional']), edition(2027, ['marlboro'])];
+  assert.deepEqual(Array.from(schoolsFor(editions, selection, 'A North').slugs), ['marlboro']);
+  assert.deepEqual(Array.from(schoolsFor(editions, {...selection, year:2026}, 'A North').slugs), ['shore-regional']);
+  assert.equal(schoolsFor(editions, {...selection, year:2029}, 'A North').source, 'Fall 2028');
+  assert.equal(schoolsFor(editions, {...selection, year:2025}, 'A North').slugs, null);
+});
+
+test('fallback division names do not select schools from another sport, gender or season', () => {
+  const edition = { sports:['Tennis'], genders:['Girls'], season:'Fall', year:2026,
+    complete:true, divisions:{'A North':['marlboro']} };
+  for (const context of [{sport:'Bowling'}, {gender:'Boys'}, {season:'Spring'}]) {
+    assert.equal(schoolsFor([edition], {...selection,...context}, 'A North').slugs, null);
+  }
+  assert.equal(schoolsFor([{...edition,complete:false}], selection, 'A North').slugs, null);
+});
+
+test('combined schedules include both teams, split combined school entries and report unknown printed names', () => {
+  const edition = { sports:['Swimming'], season:'Winter', year:2027, complete:true };
+  const editions = [
+    {...edition,genders:['Boys'],divisions:{'A North':['marlboro/colts-neck','(Unlisted school)']}},
+    {...edition,genders:['Girls'],divisions:{'A North':['marlboro','shore-regional']}},
+  ];
+  const result = schoolsFor(editions, {...selection,sport:'Swimming',gender:'Boys and Girls',season:'Winter'}, 'A North');
+  assert.deepEqual(Array.from(result.slugs), ['marlboro','colts-neck','shore-regional']);
+  assert.deepEqual(Array.from(result.missing), ['(Unlisted school)']);
 });
