@@ -139,3 +139,19 @@ test('Divisions is its own page in the top bar on every page', () => {
   assert.match(read('js/team-info.js'), /'divisions\.html\?team='/);
   assert.doesNotMatch(read('js/team-info.js'), /resources\.html/);
 });
+
+// Women in Sports (Alexa, December 14, 2026): each year names only people its sources name, newest first.
+test('Women in Sports lists each year with its speakers and keeps its sources', () => {
+  const wis = visible(panel(page, 'women-in-sports'));
+  assert.ok(page.includes('href="#women-in-sports">Women in Sports</a>'), 'the tab is in the menu');
+  const years = [...wis.matchAll(/<h4 id="wis-[0-9]+"><strong>([^<]+)<\/strong>/g)].map(match => match[1]);
+  assert.deepEqual(years, ['2026', '2025', '2023–2024']);
+  for (const name of ['Christie Pearce Rampone', 'Ivy Harrington', 'Kim Clijsters', 'Angela Teeple', 'Beth English']) assert.ok(wis.includes(name), name);
+  assert.match(wis, /<summary>Sources<\/summary>/);
+  assert.match(wis, /instagram\.com\/p\/DU5H5GpleKL/);
+  assert.doesNotMatch(wis, /google\.com\/search/, 'search pages are not sources');
+});
+test('Ranney links use its directory address', () => {
+  assert.doesNotMatch(page, /school\.html\?school=ranney"/);
+  assert.match(page, /school\.html\?school=ranney-school"/);
+});

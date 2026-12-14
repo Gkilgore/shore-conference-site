@@ -1055,7 +1055,7 @@ textarea { display: block; resize: vertical; }
 .about-next span { line-height: 1.4; color: white; }
 
 /* History: headline numbers, then the timeline by decade, then the athletes. */
-#history .chapter > h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; }
+#history .chapter > h3, #women-in-sports .chapter > h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1; }
 .history-hero { padding: clamp(1.1rem, 3vw, 2rem); background: var(--navy); color: white; }
 .history-hero .eyebrow { color: var(--steel); }
 .history-hero h2, .history-hero .standfirst { color: white; }
@@ -1106,6 +1106,36 @@ textarea { display: block; resize: vertical; }
   .history-athletes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .about-next a, .history-athletes li { transition: none; } }
+/* Women in Sports: the same headline band as History, then one card per year (newest first): a navy year block
+   beside the speakers, grouped by role. The founding athletic directors are tiles. */
+.wis-years { display: grid; gap: 1rem; }
+.wis-year { display: grid; grid-template-columns: minmax(0, 1fr); background: white; border: var(--frame); }
+.wis-year-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem;
+  padding: 0.85rem 1.1rem; background: var(--navy); color: white; }
+.wis-year-head h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.75rem; margin: 0; }
+.wis-year-head h4 strong { font-size: clamp(2rem, 5vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.wis-year-head h4 span { color: var(--steel); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.wis-year-head p { margin: 0; font-weight: 700; }
+.wis-year-head a { color: white; }
+.wis-year-body { display: grid; gap: 1.1rem; padding: 1.1rem 1.2rem 1.25rem; }
+.wis-group { display: grid; gap: 0.5rem; }
+.wis-group h5 { margin: 0; color: var(--red); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.wis-people { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.wis-people li { display: grid; align-content: start; gap: 0.15rem; padding: 0.7rem 0.9rem; background: var(--paper); }
+.wis-people strong { font-size: 1.1rem; line-height: 1.2; }
+.wis-people span { color: var(--muted); line-height: 1.45; }
+.panel .wis-note { margin: 0; color: var(--muted); font-style: italic; }
+.wis-founders { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.wis-founders li { display: grid; align-content: start; gap: 0.2rem; padding: 1rem 1.1rem; background: var(--paper); border: var(--frame); }
+.wis-founders strong { font-size: 1.15rem; line-height: 1.2; }
+.wis-founders a { justify-self: start; font-weight: 700; }
+@media (min-width: 700px) {
+  .wis-year { grid-template-columns: 12rem minmax(0, 1fr); }
+  .wis-year-head { flex-direction: column; justify-content: flex-start; align-items: flex-start; padding: 1.1rem; }
+  .wis-year-head h4 { flex-direction: column; gap: 0.35rem; }
+  .wis-people { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wis-founders { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+}
 /* End of Information stories. */
 
 /* One framed line under the filters: the selected team's division and its official source. */
