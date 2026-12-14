@@ -155,3 +155,35 @@ test('publishing only some seasons keeps the others as the private draft', async
   assert.match(f.elements.get('divisions-status').textContent, new RegExp('Published Fall ' + next + '\\. Your other changes'));
   f.controller.stop();
 });
+
+// Autosave keeps working; Save changes is the clear finish, and the bar says when it last saved (Alexa, December 14).
+test('Save changes saves right away and says the changes are saved', async () => {
+  const key = 'boys-soccer-fall-' + (thisSchoolYear + 1);
+  const draft = { lists: [{ key, edited_at: '2026-12-14T12:00:00Z', notes: [], divisions: [{ name: 'North', entries: ['marlboro'] }],
+    added: { sports: ['Soccer'], genders: ['Boys'], season: 'Fall', year: thisSchoolYear + 1, level: 'Varsity', from: 'boys-soccer-fall-' + thisSchoolYear } }] };
+  const f = mount({ draft });
+  await f.controller.open();
+  const open = [];
+  (function walk(element) { if (!element || typeof element !== 'object') return;
+    if (element.onclick && /^(Boys )?Soccer$/.test(element.textContent ?? '')) open.push(element);
+    element.children.forEach(walk); })(f.elements.get('divisions-picker'));
+  open[1].onclick();
+  const list = () => f.elements.get('divisions-list');
+  const bar = () => { let found; (function walk(element) { if (!element || typeof element !== 'object') return;
+    if (element.className === 'divisions-save') found = element; element.children.forEach(walk); })(list()); return found; };
+  assert.equal(bar().children[0].textContent, 'No changes yet.');
+  assert.equal(bar().children[1].disabled, true);
+  findButton(list(), 'Start over from Fall ' + thisSchoolYear).onclick();
+  findButton(f.dialog(), 'Yes, start over').onclick();
+  assert.equal(bar().children[0].textContent, 'Saving…');
+  assert.equal(bar().children[1].disabled, false);
+  const before = f.calls.length;
+  await bar().children[1].onclick();
+  assert.equal(f.calls.length, before + 1, 'saved at once, without waiting for autosave');
+  assert.equal(f.calls.at(-1).name, 'save_site_page_draft');
+  assert.match(bar().children[0].textContent, /^✓ All changes saved at .+\. Private until you publish\.$/);
+  assert.equal(bar().children[1].disabled, true);
+  await new Promise(resolve => setTimeout(resolve, 650));
+  assert.equal(f.calls.length, before + 1, 'the autosave timer was replaced, not doubled');
+  f.controller.stop();
+});

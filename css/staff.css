@@ -1462,3 +1462,13 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .divisions-publish-seasons legend { flex-basis: 100%; padding: 0; margin-bottom: 0.35rem; font-weight: 800; }
 .divisions-publish-seasons label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; }
 .divisions-publish-seasons input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--navy); }
+
+/* Divisions editor: Save changes sits at the right of the bottom bar, with when it last saved. */
+.divisions-save { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.85rem; margin-left: auto; }
+.divisions-save-state { font-size: 0.9rem; font-weight: 700; color: var(--muted, #4b5d73); }
+.divisions-save-state.is-saved { color: #1d5e2c; }
+.divisions-save-state.is-failed { color: #a1262f; }
+@media (max-width: 640px) {
+  .divisions-bottom > .button { flex: 1 1 40%; padding-inline: 0.5rem; }
+  .divisions-save { flex-basis: 100%; justify-content: space-between; margin-left: 0; }
+}
