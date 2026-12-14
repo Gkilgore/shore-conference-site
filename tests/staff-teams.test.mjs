@@ -15,6 +15,7 @@ class Element {
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children = items; }
   setAttribute(name, value) { this.attributes[name] = value; }
+  addEventListener(name, callback) { this['on' + name] = callback; }
   focus() {}
   querySelectorAll(selector) {
     if (this.id === 'team-form' && selector === '[name="level"]:checked') return this.levels.filter(level => level.checked);
@@ -55,6 +56,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
   const writes = [];
   const addedGames = [];
   const openedAssignments = [];
+  const finished = [];
   const seasonPosts = [];
   let seasonOffered = 1;
   const rpcs = [];
@@ -131,11 +133,15 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
   const context = vm.createContext({ document });
   vm.runInContext(readFileSync(new URL('../data/team-sports.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/publication-review.js', import.meta.url), 'utf8'), context);
+  vm.runInContext(readFileSync(new URL('../js/staff-assignment-bulk.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-teams.js', import.meta.url), 'utf8'), context);
   const controller = context.startStaffTeams(client, {
     currentSchool: () => ({ slug: 'marlboro' }),
     assignments: () => assignments,
     openAssignment: row => openedAssignments.push(row),
+    homeVenues: () => ['Marlboro Gym'],
+    venuesFor: slug => ({ 'colts-neck': ['Colts Neck Gym'], holmdel: ['Holmdel Gym', 'Holmdel Aux Gym'] })[slug] ?? [],
+    async finishAssignments(rows, posting) { finished.push({ rows: JSON.parse(JSON.stringify(rows)), posting }); return { failed: [] }; },
     games: () => games,
     groups: () => groups,
     states: () => ({ map: pending }),
@@ -146,7 +152,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     openGame() {}, addGame(team) { addedGames.push(team); }, reviewTeam() {}, unpublishTeam() {}, editCoach() {}, addCoach() {},
     async postSeason(...args) { seasonPosts.push(args); return seasonOffered; },
   });
-  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames, seasonPosts, openedAssignments,
+  return { controller, context, document, form, records: () => records, years: () => years, rpcs, writes, addedGames, seasonPosts, openedAssignments, finished,
     offer: count => { seasonOffered = count; },
     status: document.getElementById('teams-status') };
 }
@@ -548,11 +554,12 @@ test('conference assignments belong to their team and year, remain unposted and 
   openRow(app, 'Girls Varsity Tennis');
   assert.equal(findButton(teamPage(app), 'Remove from Fall ' + schoolYear).disabled, true);
   assert.equal(findButton(teamPage(app), 'Post schedule'), undefined);
-  findButton(teamPage(app), 'Finish assignment').onclick();
+  // The games are finished in one table; More details opens one in the full editor.
+  findButton(teamPage(app), 'More details').onclick();
   assert.equal(app.openedAssignments[0], assignment);
   assert.equal(app.writes.length, 0);
   assignments.forEach(row => { row.posted_at = '2026-12-12'; }); app.controller.render();
-  assert.equal(findButton(teamPage(app), 'Finish assignment'), undefined);
+  assert.equal(findButton(teamPage(app), 'More details'), undefined);
 });
 
 test('legacy assignments attach only to the matching sport, gender, level, season and year', async () => {
@@ -579,4 +586,48 @@ test('the controlled sport dropdown rejects typed variants and reuses legacy tea
   await app.form.onsubmit({ preventDefault() {} });
   assert.match(app.status.textContent, /conference list/);
   assert.equal(app.writes.length, 0);
+});
+
+test('a team’s conference games are finished in one table: fill home and away, then post the ready ones together', async () => {
+  const { schoolYear } = yearlySchool();
+  const record = { id: 'vb', school_id: 'marlboro', sport: 'Girls Volleyball', gender: 'Girls', level: 'Varsity', season: 'Fall' };
+  const doc = (id, date, side, opponent) => ({ id, posted_at: null, document: { team_id: 'vb', sport: 'Girls Volleyball', gender: 'Girls',
+    level: 'Varsity', season: 'Fall', game_date: schoolYear + '-' + date, home_away: side, opponent_school_id: opponent,
+    display_opponent: opponent, status: 'Scheduled', start_time: null, location: '' } });
+  const assignments = [doc('a1', '09-10', 'Home', 'colts-neck'), doc('a2', '09-08', 'Away', 'colts-neck'),
+    doc('a3', '09-14', 'Away', 'holmdel'), doc('a4', '09-16', 'Home', 'holmdel')];
+  const app = mount({ records: [record], years: [{ team_id: 'vb', season_year: schoolYear }], assignments });
+  await app.controller.load(); showSeason(app, 'Fall');
+  openRow(app, 'Girls Varsity Volleyball');
+  const table = descendants(teamPage(app)).find(item => item.className === 'staff-section assignment-table');
+  assert.ok(table, 'the table replaces the one-by-one list');
+  const inputs = descendants(table).filter(item => item.tag === 'input');
+  const rowInputs = inputs.filter(item => item.attributes['aria-label']);
+  const [timeOf, venueOf] = [index => rowInputs[index * 2], index => rowInputs[index * 2 + 1]];
+  // Rows run by date: 9/8 away (Colts Neck), 9/10 home, 9/14 away (Holmdel), 9/16 home.
+  assert.match(rowInputs[0].attributes['aria-label'], /Sep 8/);
+  // Locations start from the only venue on file: the school's for home games, Colts Neck's for that away game.
+  assert.deepEqual([0, 1, 2, 3].map(index => venueOf(index).value), ['Colts Neck Gym', 'Marlboro Gym', '', 'Marlboro Gym']);
+  const post = findButton(table, 'Post 0 games to school calendar');
+  assert.equal(post.disabled, true);
+  // All home games at 4:00 PM; all away games at 3:45 PM.
+  const fills = inputs.filter(item => !item.attributes['aria-label']);
+  fills[0].value = '16:00';
+  findButton(table, 'Apply to 2 home games').onclick();
+  fills[2].value = '15:45';
+  findButton(table, 'Apply to 2 away games').onclick();
+  assert.deepEqual([0, 1, 2, 3].map(index => timeOf(index).value), ['15:45', '16:00', '15:45', '16:00']);
+  // Holmdel has two gyms, so that away game still needs a location and is left out of posting.
+  const ready = findButton(table, 'Post 3 games to school calendar');
+  assert.equal(ready.disabled, false);
+  await ready.onclick();
+  assert.equal(app.finished.length, 1);
+  assert.equal(app.finished[0].posting, true);
+  assert.deepEqual(app.finished[0].rows.map(row => [row.assignment.id, row.document.start_time, row.document.location]),
+    [['a2', '15:45', 'Colts Neck Gym'], ['a1', '16:00', 'Marlboro Gym'], ['a4', '16:00', 'Marlboro Gym']]);
+  // Save privately keeps whatever was changed, complete or not.
+  venueOf(2).value = 'Holmdel Aux Gym'; venueOf(2).oninput();
+  await findButton(table, 'Save privately').onclick();
+  assert.equal(app.finished[1].posting, false);
+  assert.equal(app.finished[1].rows.length, 4);
 });

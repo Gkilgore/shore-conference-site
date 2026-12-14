@@ -151,6 +151,7 @@ function startStaffSchedule(client, invite) {
   const teams = startStaffTeams(client, {
     currentSchool,
     assignments: () => builderInbox.pending(), openAssignment,
+    homeVenues: () => venues.homeNames(), venuesFor: slug => venues.namesFor(slug), finishAssignments,
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
     links: () => overview.links(), coaches: () => null,
     schoolName: slug => schools.find(school => school.slug === slug)?.name,
@@ -1170,6 +1171,31 @@ function startStaffSchedule(client, invite) {
   }
 
   // partnerId: the other team's game when a Boys and Girls assignment posted both. Each game keeps its own email.
+  // A team's conference assignments saved together from its My Teams page. Posting saves each finished game, then
+  // posts all of them to the school calendar at once. No bus times are set here, so no transportation emails go out.
+  async function finishAssignments(rows, posting) {
+    const failed = [], ids = [];
+    for (const { assignment, document: doc } of rows) {
+      const { data, partner, error } = await builderInbox.save(assignment, { ...doc, school_id: selector.value }, posting);
+      if (stopped) return { failed };
+      if (error) failed.push(doc.game_date + (error.code === '40001' ? ' (changed elsewhere; reopen My Teams)' : ''));
+      else ids.push(data, partner);
+    }
+    let message;
+    if (posting && ids.filter(Boolean).length) {
+      const posted = await publication.post(ids.filter(Boolean));
+      if (stopped) return { failed };
+      const count = rows.length - failed.length;
+      message = !posted.ok ? 'Games saved, but they didn’t post. Choose Post schedule for this team.'
+        : count + (count === 1 ? ' game' : ' games') + ' posted to the school calendar.';
+    } else message = posting ? 'No games were posted.' : (rows.length - failed.length) + ' saved privately. They aren’t on a public calendar.';
+    feedback(message + (failed.length ? ' ' + failed.length + ' couldn’t be saved.' : ''));
+    await builderInbox.load();
+    await teams.load();
+    if (posting) await loadGames(undefined, false);
+    return { failed };
+  }
+
   async function finishGameSave(savedId, input, onEmailStart = () => {}, partnerId = null) {
     const ids = [savedId, partnerId].filter(Boolean);
     const posted = await publication.post(ids);
