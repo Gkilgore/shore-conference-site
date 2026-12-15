@@ -56,7 +56,12 @@ function startQuickChart(section, {
     const [, from, to] = /(\d{4})[_-](\d{4})/.exec(source) ?? [];
     return 'Original ' + (from ? from + '–' + to + ' ' : '') + season.toLowerCase() + ' chart (PDF)';
   };
-  const blankRow = sport => ({ sport, ...Object.fromEntries(chart.columns.map(([column]) => [column, ''])) });
+  const blankRow = (sport, format) => ({ sport, ...(format ? { format } : {}), ...Object.fromEntries(chart.columns.map(([column]) => [column, ''])) });
+  // A one-day event (gymnastics, cross country) is listed apart, with just its cut-off and championship date: its start
+  // is the same day (the finals date) and it has no middle rounds.
+  const oneDayColumns = [['cutoff', 'Cut-off'], ['finals', 'Championship']];
+  const isOneDay = entry => entry.format === 'one-day';
+  const columnsFor = entry => isOneDay(entry) ? oneDayColumns : chart.columns;
 
   // The published chart keeps the columns and PDF links built into the site; only seasons and their years change.
   const withSources = content => ({
@@ -149,7 +154,7 @@ function startQuickChart(section, {
         if (!name) found.push(where + ': every sport needs a name.');
         else if (names.has(name.toLowerCase())) found.push(where + ': ' + name + ' is listed twice.');
         names.add(name.toLowerCase());
-        for (const [column, label] of chart.columns) {
+        for (const [column, label] of columnsFor(entry)) {
           const items = itemsOf(entry[column]);
           if (items === 'N/A') continue;
           const at = where + ' · ' + (name || 'A sport') + ' · ' + label;
@@ -174,7 +179,9 @@ function startQuickChart(section, {
       label: year.label,
       sports: year.sports.map(entry => {
         const out = { sport: entry.sport.trim() };
+        if (isOneDay(entry)) out.format = 'one-day';
         for (const [column] of chart.columns) out[column] = filled(itemsOf(entry[column]));
+        if (isOneDay(entry)) Object.assign(out, { start: out.finals, round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
         const note = (entry.note ?? '').trim();
         if (note) {
           out.note = note;
@@ -314,8 +321,24 @@ function startQuickChart(section, {
     const actions = [];
     if ('note' in entry) actions.push(['Remove the note', () => { delete entry.note; delete entry.flag; }]);
     else actions.push(['Add a note', () => { entry.note = ''; entry.flag = 'Note'; focusNext = shown + ' note'; }]);
-    if (index > 0) actions.push(['Move up', () => year.sports.splice(index - 1, 0, ...year.sports.splice(index, 1))]);
-    if (index < year.sports.length - 1) actions.push(['Move down', () => year.sports.splice(index + 1, 0, ...year.sports.splice(index, 1))]);
+    // Moving swaps with the next sport in the same table.
+    const group = year.sports.map((item, at) => [item, at]).filter(([item]) => isOneDay(item) === isOneDay(entry)).map(([, at]) => at);
+    const place = group.indexOf(index);
+    const swap = other => { [year.sports[index], year.sports[other]] = [year.sports[other], year.sports[index]]; };
+    if (place > 0) actions.push(['Move up', () => swap(group[place - 1])]);
+    if (place < group.length - 1) actions.push(['Move down', () => swap(group[place + 1])]);
+    if (isOneDay(entry)) {
+      actions.push(['Give it full tournament rounds', () => {
+        delete entry.format;
+        for (const column of ['round2', 'round3', 'semifinals']) if (entry[column] === 'N/A') entry[column] = '';
+      }]);
+    } else {
+      actions.push(['Make it a one-day championship', () => {
+        entry.format = 'one-day';
+        entry.start = entry.finals;
+        Object.assign(entry, { round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
+      }]);
+    }
     actions.push(['Remove ' + shown, () => year.sports.splice(index, 1)]);
     const top = node('div', '', 'quick-sport-line');
     top.append(name, menu('More for ' + shown, actions, index + ':sport'));
@@ -340,7 +363,7 @@ function startQuickChart(section, {
       head.append(kind, note);
     }
     row.append(head);
-    for (const [column, label] of chart.columns) row.append(editCell(entry, column, label, index));
+    for (const [column, label] of columnsFor(entry)) row.append(editCell(entry, column, label, index));
     return row;
   }
 
@@ -352,7 +375,7 @@ function startQuickChart(section, {
     const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
     if (entry.note) name.append(mark());
     row.append(name);
-    for (const [column, label] of chart.columns) {
+    for (const [column, label] of columnsFor(entry)) {
       const value = entry[column];
       const cell = node('td');
       cell.dataset.label = label;
@@ -429,7 +452,7 @@ function startQuickChart(section, {
       const next = last.schoolYear + 1;
       yearTools.push(button('+ Start ' + yearLabel(next), 'button secondary quick-add-year', () => {
         // The new year starts with last year's sports in the same order, and no dates.
-        season.years.push({ schoolYear: next, label: yearLabel(next), sports: last.sports.map(entry => blankRow(entry.sport)) });
+        season.years.push({ schoolYear: next, label: yearLabel(next), sports: last.sports.map(entry => blankRow(entry.sport, entry.format)) });
         shownYear = next;
         touch();
         render();
@@ -448,21 +471,30 @@ function startQuickChart(section, {
       group('School year', season.years.map(item => [item.schoolYear, item.label]), shownYear, value => { shownYear = value; }, yearTools));
     parts.push(pickers);
 
-    const table = node('table', '', editing ? 'quick-table is-editing' : 'quick-table');
-    const caption = node('caption', season.season + ' ' + year.label);
-    caption.className = 'visually-hidden';
-    const headRow = node('tr');
-    const corner = node('th', 'Sport');
-    corner.scope = 'col';
-    headRow.append(corner, ...chart.columns.map(([, label]) => { const cell = node('th', label); cell.scope = 'col'; return cell; }));
-    const thead = node('thead');
-    thead.append(headRow);
-    const body = node('tbody');
-    year.sports.forEach((entry, index) => body.append(editing ? editRow(year, entry, index) : viewRow(entry)));
-    table.append(caption, thead, body);
-    const wrap = node('div', '', 'quick-wrap');
-    wrap.append(table);
-    parts.push(wrap);
+    // Sports with full tournament rounds, then one-day championships in their own short table.
+    const table = (entries, columns, title) => {
+      const element = node('table', '', 'quick-table' + (editing ? ' is-editing' : '') + (title ? ' is-one-day' : ''));
+      const caption = node('caption', season.season + ' ' + year.label + (title ? ' ' + title.toLowerCase() : ''));
+      caption.className = 'visually-hidden';
+      const headRow = node('tr');
+      const corner = node('th', 'Sport');
+      corner.scope = 'col';
+      headRow.append(corner, ...columns.map(([, label]) => { const cell = node('th', label); cell.scope = 'col'; return cell; }));
+      const thead = node('thead');
+      thead.append(headRow);
+      const body = node('tbody');
+      for (const [entry, index] of entries) body.append(editing ? editRow(year, entry, index) : viewRow(entry));
+      element.append(caption, thead, body);
+      const wrap = node('div', '', 'quick-wrap');
+      if (title) wrap.append(node('h5', title, 'quick-subhead'));
+      wrap.append(element);
+      return wrap;
+    };
+    const indexed = year.sports.map((entry, index) => [entry, index]);
+    const rounds = indexed.filter(([entry]) => !isOneDay(entry));
+    const oneDay = indexed.filter(([entry]) => isOneDay(entry));
+    if (rounds.length || !oneDay.length) parts.push(table(rounds, chart.columns));
+    if (oneDay.length) parts.push(table(oneDay, oneDayColumns, 'One-day championships'));
 
     if (editing) {
       parts.push(button('+ Add a sport', 'button secondary quick-add-sport', () => {
