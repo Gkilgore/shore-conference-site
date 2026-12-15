@@ -836,8 +836,9 @@ check('an AD gets five school settings tabs for one school, opening on logo, col
   get('settings-tab-branding').getAttribute('aria-selected') === 'true' && !get('branding-part').hidden && !get('settings-info').hidden &&
   !get('settings-branding').hidden && get('settings-venues').hidden && get('settings-social').hidden);
 get('settings-tab-opponents').click();
-check('Saved schools sits in School settings: add form and list, no tab of its own', !get('settings-opponents').hidden &&
-  !get('opponent-add-form').hidden && get('settings-opponents').contains(get('opponent-list')) && get('staff-opponents-tab').hidden);
+check('Saved schools sits in School settings: the AD’s own list, added from the game editor, no tab of its own', !get('settings-opponents').hidden &&
+  get('settings-opponents').contains(get('own-opponent-list')) && /Add as a new school/.test(get('settings-opponents').textContent) &&
+  get('staff-opponents-tab').hidden);
 get('settings-tab-venues').click();
 check('the venues tab shows only venues', get('settings-branding').hidden && !get('settings-venues').hidden && get('settings-social').hidden &&
   get('settings-tab-venues').getAttribute('aria-selected') === 'true');
