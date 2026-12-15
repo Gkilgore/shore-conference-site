@@ -460,8 +460,10 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    // Saved schools are one shared list: list admins see its master list here; ADs see their own in School settings.
-    opponentsTab.hidden = venuesTab.hidden = !listAdmin;
+    // Saved schools are one shared list: ADs see their own in School settings. The office's master-list tab is hidden for
+    // now (Alexa, December 15); showing it again is opponentsTab.hidden = !listAdmin. Venues stays for list admins.
+    opponentsTab.hidden = true;
+    venuesTab.hidden = !listAdmin;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -588,7 +590,7 @@ function startStaffSchedule(client, invite) {
   function selectSchool() {
     const showContact = canEdit && !transportationPanel.hidden;
     const showSettings = !settingsPanel.hidden;
-    const showOpponents = (canEdit || listAdmin) && !opponentsPanel.hidden;
+    const showOpponents = canEdit && !opponentsPanel.hidden;
     const showVenues = listAdmin && !venuesPanel.hidden;
     const showTournaments = !tournamentsPanel.hidden;
     const showCoaches = canEdit && !coachesPanel.hidden;
@@ -625,8 +627,10 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    // Saved schools are one shared list: list admins see its master list here; ADs see their own in School settings.
-    opponentsTab.hidden = venuesTab.hidden = !listAdmin;
+    // Saved schools are one shared list: ADs see their own in School settings. The office's master-list tab is hidden for
+    // now (Alexa, December 15); showing it again is opponentsTab.hidden = !listAdmin. Venues stays for list admins.
+    opponentsTab.hidden = true;
+    venuesTab.hidden = !listAdmin;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);
