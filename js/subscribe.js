@@ -171,7 +171,7 @@
     const byTeam = Boolean(school);
     document.getElementById('subscription-team-label').hidden = !byTeam;
     for (const name of ['sport', 'gender', 'level']) document.getElementById('subscription-' + name + '-label').hidden = byTeam || !conference;
-    if (!conference && !school) { status.textContent = 'Choose a school to get started.'; return; }
+    if (!conference && !school) { status.textContent = 'Choose a school.'; return; }
     status.textContent = 'Checking this calendar…';
     try {
       const base = { scope: fields.scope.value, ...(school ? { school } : {}) };

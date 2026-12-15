@@ -96,16 +96,15 @@ function startLimitedView(client, { layout, panel, tab = null, schoolName = slug
     // What full access adds, and the way to ask for it.
     const offer = node('section', '', 'limited-offer');
     offer.setAttribute('aria-label', 'Full access');
-    offer.append(node('h4', 'Let the platform do the work'));
+    offer.append(node('h4', 'Full access'));
     const list = node('ul');
-    for (const text of ['Finish all of these games at once: set your home time and gym once, and they post to your calendar',
-      'Your school’s full calendar, kept public for families and subscribed phones',
-      'Bus times, transportation sheets and reports in one place',
-      'Changes reach the conference calendar and your opponents automatically']) list.append(node('li', text));
+    for (const text of ['Post divisional games together with one home time and venue',
+      'Public school calendar and subscriptions',
+      'Bus times, transportation sheets and reports',
+      'Conference calendar matching']) list.append(node('li', text));
     offer.append(list);
     if (access?.request) {
-      offer.append(node('p', '✓ Request sent ' + stamp.format(new Date(access.request.requested_at)) +
-        '. The conference office will turn on full access.', 'limited-requested'));
+      offer.append(node('p', 'Request sent ' + stamp.format(new Date(access.request.requested_at)), 'limited-requested'));
     } else {
       const turnOn = node('button', sending ? 'Sending…' : 'Turn on full access', 'button primary');
       turnOn.type = 'button';
