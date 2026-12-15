@@ -1317,7 +1317,7 @@ textarea { display: block; resize: vertical; }
 /* School page tabs: label centered both ways in each tab. */
 #school-tabs .side-tab { place-items: center; text-align: center; }
 
-/* School page, Schedule tab: a tighter calendar under a framed filter bar. */
+/* School page, Schedule tab: the calendar fills the same column as its framed filter bar. */
 .school-calendar { display: grid; gap: 0.85rem; min-width: 0; }
 .school-calendar > * { margin: 0; min-width: 0; }
 .school-calendar h2 { font-size: 1.6rem; }
@@ -1328,7 +1328,6 @@ textarea { display: block; resize: vertical; }
 .school-calendar #calendar .fc-daygrid-day-frame { min-height: 4.75rem; }
 .school-calendar #calendar .fc-col-header-cell-cushion { padding-block: 0.3rem; }
 .school-calendar .calendar-footer { margin-top: 0; }
-@media (min-width: 840px) { .school-calendar #calendar { max-width: 62rem; } }
 
 /* School page, Social tab: accounts as framed tiles, posts in a two-column grid. */
 /* School info opens with the Teams tab's banner, joined to the fact card beneath it so they read as one piece. */
