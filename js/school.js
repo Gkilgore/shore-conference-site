@@ -146,7 +146,7 @@ function formatBusTime(time) {
   return (Number(hour) % 12 || 12) + ':' + minute + (Number(hour) < 12 ? ' AM' : ' PM');
 }
 
-// Shows the school's Live stream button beside Subscribe and Athletics site.
+// Shows the school's Live stream link under Subscribe and School's Athletic Site in the side column.
 async function showLiveStream(school) {
   const button = document.getElementById('school-stream-link');
   if (!button || typeof shoreSupabase === 'undefined' || !shoreSupabase.url || typeof liveStreamLink !== 'function') return;

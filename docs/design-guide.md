@@ -34,17 +34,21 @@ Hovers change the whole background to a different solid color, with no movement.
 - Plain nav link or white button: turns steel.
 - Navy (current) item: turns red.
 - Red main button: turns navy.
+
+Motion: a group of cards may ease in once as it first scrolls into view (a fade and a short rise, a beat apart, as the social media cards do). Nothing moves on hover, and nothing moves for visitors who ask for reduced motion. Plain CSS and a few lines of script do this; no animation library is loaded.
 - Clickable game in a calendar: turns navy with white text.
 
 ## Reuse these pieces
 
 - Buttons: `.button` with `.primary` (red), `.secondary` (white), or `.dark` (navy).
-- Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero`.
+- Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero` with `.school-masthead`: the logo, large and centered, with the school's name beneath (Greg, December 14). The school's links (Subscribe, its athletic site, live stream and NJ.com) sit under the tabs in the side column, and the Teams tab has no banner; a school photo shows only on School info.
 - Small uppercase labels: `.eyebrow`, or the label style used by `.filters`.
 - Form fields: plain `input`, `select`, and `textarea` are already styled. Wrap rows of fields in `.filters`.
 - Game lists: `.game-list`.
 - Pop-ups: `<dialog class="game-details">`. A pop-up with a title bar and a body that scrolls uses the viewer's frame: one bar (name, then square symbol buttons such as Close ×) joined to the body by a 1px steel line (see `.sport-season-dialog` in `sport.html`).
 - Lists of rows: give the list `gap: 1px` over a steel background with white rows, so the lines between rows are the gaps (see `.sport-team` and `.sport-timetable`). Never a border on each row's top.
+- Tables of teams: a bar in the school's color names the group in large type, a light header row labels the columns, and each row keeps every cell so the columns line up (see `.team-season` on school pages: two columns of teams on wide screens, one line per team on phones). Links to other sites are plain words, such as See on NJ.com, not unexplained icons.
+- School cards: a full 1px frame and a solid bar in the school's color, never a colored stripe on one side (see `.social-card`).
 - Stepping through years or choices: the stepper, ‹ select › in one frame under a visible label (`sportStepper` in `js/sport-years.js`, styled as `.sport-stepper`). Each arrow is named for where it goes ("Show 2025"); at an end it pales and is marked unavailable, and the keyboard stays on it.
 - Results: the TV-style scorebug, `.sport-scorebug` (a paper status bar over one row per team or person, joined by 1px steel lines, the winner bold); `.sport-winner` is one champion's card. Navy marks the one in view.
 - Public pages with sub-pages: `.side-layout` with `.side-tabs` on the left and one `.panel` per tab on the right (see `resources.html`). Lists of saved files use `.doc-list`.

@@ -68,9 +68,13 @@ const handle = createHandler(async options => ({ schools, games, tournament_game
   updates: options.scope === 'school' ? updates : [],
   tournaments: [{ id: tournamentId, document: tournament }, { id: soccerId, document: soccer }] }));
 const socialAccounts = [
-  { school_id: 'marlboro', platform: 'instagram', url: 'https://www.instagram.com/instagram/' },
-  { school_id: 'marlboro', platform: 'facebook', url: 'https://www.facebook.com/facebook' },
-  { school_id: 'marlboro', platform: 'x', url: 'https://x.com/X' },
+  // Marlboro has three teams' accounts, so its School info tab shows the team cards: two with Instagram previews
+  // (and their other accounts under them) and one with an X account only.
+  { school_id: 'marlboro', platform: 'instagram', url: 'https://www.instagram.com/instagram/', account_name: 'Boys soccer' },
+  { school_id: 'marlboro', platform: 'x', url: 'https://x.com/X', account_name: 'Boys soccer' },
+  { school_id: 'marlboro', platform: 'instagram', url: 'https://www.instagram.com/nasa/', account_name: 'Football' },
+  { school_id: 'marlboro', platform: 'facebook', url: 'https://www.facebook.com/facebook', account_name: 'Football' },
+  { school_id: 'marlboro', platform: 'x', url: 'https://x.com/NASA', account_name: 'School athletics' },
   { school_id: 'colts-neck', platform: 'instagram', url: 'https://www.instagram.com/nasa/' },
   { school_id: 'shore-regional', platform: 'facebook', url: 'https://www.facebook.com/profile.php?id=1234567890' },
 ];
@@ -107,10 +111,19 @@ createServer(async (req, res) => {
       ]));
       return;
     }
+    // Marlboro has a saved live stream, so its side column shows the Live stream link.
+    if (url.pathname === '/rest/v1/school_live_streams') {
+      const only = url.searchParams.get('school_id')?.replace(/^eq\./, '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(only === 'marlboro' ? [{ url: 'https://www.nfhsnetwork.com/schools/marlboro' }] : []));
+      return;
+    }
     if (url.pathname === '/rest/v1/school_social_accounts') {
       const only = url.searchParams.get('school_id')?.replace(/^eq\./, '');
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(socialAccounts.filter(row => !only || row.school_id === only)));
+      // Pages like Supabase: the loader asks again from the next offset until a page comes back empty.
+      const offset = Number(url.searchParams.get('offset')) || 0;
+      res.end(JSON.stringify(socialAccounts.filter(row => !only || row.school_id === only).slice(offset, offset + 500)));
       return;
     }
     if (url.pathname === '/js/supabase-config.js') {

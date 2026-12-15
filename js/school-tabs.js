@@ -1,4 +1,4 @@
-// School page tabs: Teams (the opening tab, with the school's big logo), Schedule, School info. One panel shows at a
+// School page tabs: Teams (the opening tab), Schedule, School info. One panel shows at a
 // time, chosen by the address (#info). School info also holds the school's social media, between the address and
 // Next games.
 (() => {

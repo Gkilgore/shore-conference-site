@@ -66,53 +66,102 @@ function schoolTeamYear(events, sport, year, today) {
   return nextYear > year ? nextYear : year;
 }
 
+function schoolHiddenText(text) {
+  const span = document.createElement('span');
+  span.className = 'visually-hidden';
+  span.textContent = text;
+  return span;
+}
+
+// A label in a season's header row. Screen readers skip the row: each link says what it is.
+function schoolColumnLabel(text) {
+  const label = document.createElement('span');
+  label.className = 'team-column-label';
+  label.textContent = text;
+  return label;
+}
+
+function schoolDivisionAnchor(division) {
+  const tag = document.createElement('a');
+  tag.className = 'team-division-link';
+  tag.href = division.href;
+  tag.append(schoolHiddenText('Division '), division.name);
+  // Opens the sport's divisions in a pop-up over the Teams tab, so closing it leaves the visitor here. The link
+  // still goes to the Divisions page for a new tab (Ctrl or middle click) or if the pop-up can't open.
+  if (division.key && typeof startDivisionDialog === 'function') {
+    tag.setAttribute('aria-haspopup', 'dialog');
+    tag.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      schoolDivisionDialog ??= startDivisionDialog();
+      if (schoolDivisionDialog.openByKey(division.key, division.name, tag)) event.preventDefault();
+    });
+  }
+  return tag;
+}
+
+// A plain See on NJ.com link (just NJ.com where a row is narrow). It opens the team's own NJ.com page or, when NJ.com
+// has none, the school's; the hidden words say which, and also title the viewer it opens in.
+function schoolCoverageLink(coverage, school, name) {
+  const schoolPage = coverage.url === njcomSchoolUrl(school);
+  const link = document.createElement('a');
+  link.href = coverage.url;
+  link.className = 'team-coverage-link';
+  link.title = schoolPage ? 'The school’s NJ.com page' : 'The team’s NJ.com page';
+  const see = document.createElement('span');
+  see.className = 'team-see';
+  see.textContent = 'See on\u00a0'; // A plain space would be dropped at the end of the link's first part.
+  link.append(schoolHiddenText(name + ': '), see, 'NJ.com', ...(schoolPage ? [schoolHiddenText(' (school page)')] : []));
+  return link;
+}
+
+// Each season is a table: a bar with the season's name, a header row labelling the columns, then one line per team.
+// A column shows only when some team has something in it, and every line keeps its cells (empty or not) so the
+// columns line up.
 function renderSchoolSports(directory, teams, school, year, sample, linkYear = () => year) {
+  const rows = teams.map(({ sport, offering }) => ({ sport, name: [sport.gender, sport.sport].filter(Boolean).join(' '),
+    division: schoolTeamDivision(school, sport, year), coverage: njcomCoverageLink(school, sport, offering, year) }));
+  const columns = [rows.some(row => row.division) && 'Division', rows.some(row => row.coverage) && 'NJ.com'].filter(Boolean);
+  directory.className = ['school-teams', columns.includes('Division') && 'has-division',
+    columns.includes('NJ.com') && 'has-coverage'].filter(Boolean).join(' ');
   const groups = [];
   for (const season of seasonOrder) {
-    const listed = teams.filter(({ sport }) => sport.season === season);
+    const listed = rows.filter(({ sport }) => sport.season === season);
     if (!listed.length) continue;
     const group = document.createElement('section');
     group.className = 'team-season';
     const heading = document.createElement('h3');
+    heading.className = 'team-season-name';
     heading.textContent = season;
+    // Wide screens show the teams in two columns, so the header row repeats its labels over the second one. The link
+    // column needs no label: its links say NJ.com.
+    const head = document.createElement('div');
+    head.className = 'team-head';
+    head.setAttribute('aria-hidden', 'true');
+    for (const repeat of [false, true]) {
+      const line = document.createElement('div');
+      line.className = repeat ? 'team-line team-line-repeat' : 'team-line';
+      line.append(schoolColumnLabel('Team'), ...columns.map(column =>
+        column === 'Division' ? schoolColumnLabel('Division') : document.createElement('span')));
+      head.append(line);
+    }
     const list = document.createElement('ul');
     list.className = 'team-rows';
-    for (const { sport, offering } of listed) {
+    // Two columns read down, then across; the first column takes the extra team.
+    list.style?.setProperty('--rows', String(Math.ceil(listed.length / 2)));
+    for (const { sport, name, division, coverage } of listed) {
       const row = document.createElement('li');
+      row.className = 'team-line';
       const link = document.createElement('a');
-      const name = [sport.gender, sport.sport].filter(Boolean).join(' ');
       link.className = 'team-schedule-link';
       link.textContent = name;
       link.setAttribute('aria-label', name + ' schedule');
       link.href = schoolSportAddress(school.school_id, linkYear(sport), sport.sport_key, sample);
       row.append(link);
-      const coverage = njcomCoverageLink(school, sport, offering, year);
-      if (coverage) {
-        const news = schoolCoverageAnchor(coverage, name);
-        news.className = 'team-coverage-link button secondary';
-        row.append(news);
-      }
-      const division = schoolTeamDivision(school, sport, year);
-      if (division) {
-        const tag = document.createElement('a');
-        tag.className = 'team-division-link';
-        tag.href = division.href;
-        tag.textContent = 'Division ' + division.name;
-        // Opens the sport's divisions in a pop-up over the Teams tab, so closing it leaves the visitor here. The link
-        // still goes to the Divisions page for a new tab (Ctrl or middle click) or if the pop-up can't open.
-        if (division.key && typeof startDivisionDialog === 'function') {
-          tag.setAttribute('aria-haspopup', 'dialog');
-          tag.addEventListener('click', event => {
-            if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            schoolDivisionDialog ??= startDivisionDialog();
-            if (schoolDivisionDialog.openByKey(division.key, division.name, tag)) event.preventDefault();
-          });
-        }
-        row.append(tag);
-      }
+      if (columns.includes('Division')) row.append(division ? schoolDivisionAnchor(division) : document.createElement('span'));
+      if (columns.includes('NJ.com')) row.append(coverage ? schoolCoverageLink(coverage, school, name) : document.createElement('span'));
       list.append(row);
     }
-    group.append(heading, list);
+    group.append(heading, head, list);
     groups.push(group);
   }
   directory.replaceChildren(...groups);

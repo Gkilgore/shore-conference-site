@@ -85,7 +85,7 @@ test('the team row labels school-wide NJ.com coverage when a season link is unav
   const [schedule, news] = p.at('school-sports-list').anchors();
   assert.equal(schedule['aria-label'], 'Boys Baseball schedule');
   assert.equal(news.href, p.at('njcom-home').href);
-  assert.equal(news.children[0], 'NJ.com school coverage');
+  assert.equal(news.children.map(part => typeof part === 'string' ? part : part.textContent).join(''), 'Boys Baseball: See on\u00a0NJ.com (school page)');
   assert.equal(p.at('njcom-team').anchors()[0].href, p.at('njcom-home').href);
 });
 

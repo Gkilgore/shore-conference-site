@@ -22,7 +22,7 @@ Home is blocked by NJ.com, so the tournament bracket IDs get collected from work
 
 ## Done
 
-- School pages: NJ.com sports button, School sports list and Coverage link. These open in the shared viewer, like Live bracket.
+- School pages: NJ.com coverage link in the side column, the Teams list's NJ.com buttons and the Coverage link. These open in the shared viewer, like Live bracket.
 - Production Supabase (ShoreConfNJSite): `njcom_links` migration applied (version 20261211045039).
 - Loaded on 2026-12-11: 47 schools, 29 sports, 2,557 team-season rows. Ocean Academy is not on NJ.com, so it has no row.
   - 19 schools (Holmdel through Ocean Township, alphabetically) use the team list from their NJ.com school page.

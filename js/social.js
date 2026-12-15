@@ -1,6 +1,7 @@
 // Shows school social media beneath the upcoming games, including a conference-wide option on Home.
 // Posts stay on the platform. This site saves only each account's link and loads Instagram's own embed when
-// the section is about to scroll into view. Facebook and X are shown as links.
+// the section is about to scroll into view. Each team gets one card: its Instagram preview, then its Facebook and X
+// accounts as links. Teams with no Instagram account get a smaller card after the previews.
 async function loadSocialRows(school) {
   if (typeof shoreSupabase === 'undefined' || !shoreSupabase.url) return [];
   const query = 'select=school_id,platform,url,account_name' + (school ? '&school_id=eq.' + encodeURIComponent(school) : '');
@@ -133,6 +134,24 @@ function autoScrollSocial(list, controls, ready = () => true) {
   };
 }
 
+// Cards ease in the first time they come into view, a beat apart. Skipped when the visitor asks for less motion.
+function revealSocialCards(cards) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (reduced || typeof IntersectionObserver !== 'function' || !cards.length) return () => {};
+  const watch = new IntersectionObserver(entries => {
+    entries.filter(entry => entry.isIntersecting).forEach((entry, index) => {
+      entry.target.style?.setProperty('--reveal-delay', index * 90 + 'ms');
+      entry.target.classList.toggle('is-waiting', false);
+      watch.unobserve?.(entry.target);
+    });
+  }, { threshold: 0.1 });
+  for (const card of cards) {
+    card.classList.toggle('is-waiting', true);
+    watch.observe(card);
+  }
+  return () => watch.disconnect();
+}
+
 function renderSocialAccounts(host, accounts) {
   stopSocialScrolling.forEach(stop => stop());
   stopSocialScrolling = [];
@@ -142,38 +161,69 @@ function renderSocialAccounts(host, accounts) {
     if (text) element.textContent = text;
     return element;
   };
-  const accountName = account => (account.schoolName ? account.schoolName + ' · ' : '') + account.name;
-  const linkGroups = [];
-  const scrollGroups = [];
-  for (const platform of ['facebook', 'x']) {
-    const group = accounts.filter(account => account.platform === platform);
-    if (!group.length) continue;
-    const links = node('ul', 'social-links');
-    if (group.length >= 4) {
-      links.classList.add('social-scroll');
-      links.setAttribute('tabindex', '0');
-      links.setAttribute('aria-label', group[0].label + ' accounts');
+  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
+  // A card framed in its school's color, with a bar naming the team (and its school on Home's conference view). On a
+  // school page the color is the page's; on Home, each school's.
+  const makeCard = (account, className) => {
+    const card = node('div', className);
+    const color = directory[account.school]?.color;
+    if (/^#[0-9a-f]{6}$/i.test(color ?? '')) {
+      card.style?.setProperty('--embed-color', color);
+      if (typeof readableInk === 'function') card.style?.setProperty('--embed-ink', readableInk(color));
     }
-    for (const account of group) {
-      const link = node('a', 'button secondary', accountName(account) + ' · ' + account.label + ' ' + account.handle);
+    const head = node('div', 'social-card-head');
+    head.append(node('p', 'social-card-title', (account.schoolName ? account.schoolName + ' · ' : '') + account.name));
+    card.append(head);
+    return card;
+  };
+  // One row per account: the platform, then the handle.
+  const accountRows = list => {
+    const rows = node('ul', 'social-card-links');
+    for (const account of list) {
+      const link = node('a');
       link.href = account.url;
       link.target = '_blank';
       link.rel = 'noopener';
-      link.append(node('span', 'visually-hidden', ' (opens in a new tab)'));
+      link.append(node('span', 'social-platform', account.label), node('span', 'social-handle', account.handle),
+        node('span', 'visually-hidden', ' (opens in a new tab)'));
       const item = node('li');
       item.append(link);
-      links.append(item);
+      rows.append(item);
     }
-    linkGroups.push(links);
-    if (group.length >= 4) {
-      const controls = node('div', 'social-scroll-controls');
-      linkGroups.push(controls);
-      scrollGroups.push([links, controls]);
-    }
+    return rows;
+  };
+  const teams = new Map();
+  for (const account of accounts) {
+    const key = (account.school ?? '') + '\n' + account.name;
+    if (!teams.has(key)) teams.set(key, []);
+    teams.get(key).push(account);
   }
-  document.getElementById('social-links').replaceChildren(...linkGroups);
-  const instagramAccounts = accounts.filter(account => account.platform === 'instagram');
-  const scrollInstagram = instagramAccounts.length >= 4;
+  const frames = [];
+  const linkCards = [];
+  for (const team of teams.values()) {
+    const others = team.filter(account => account.platform !== 'instagram');
+    const instagram = team.filter(account => account.platform === 'instagram');
+    if (!instagram.length) {
+      const card = makeCard(team[0], 'social-card is-links');
+      card.append(accountRows(others));
+      linkCards.push(card);
+      continue;
+    }
+    instagram.forEach((account, index) => {
+      const frame = makeCard(account, 'social-card social-embed');
+      // Each card holds its space before Instagram's frame arrives, filled with a soft wash of the school's color,
+      // so the page doesn't jump as previews load.
+      const slot = node('div', 'social-embed-slot');
+      const status = node('p', 'social-note social-embed-placeholder', 'Loading Instagram…');
+      status.setAttribute('role', 'status');
+      slot.append(status);
+      frame.append(slot);
+      if (index === 0 && others.length) frame.append(accountRows(others));
+      frames.push({ frame, slot, status, instagram: account });
+    });
+  }
+  document.getElementById('social-links').replaceChildren(...linkCards);
+  const scrollInstagram = frames.length >= 4;
   const instagramControls = document.getElementById('social-instagram-controls');
   instagramControls.hidden = !scrollInstagram;
   instagramControls.replaceChildren();
@@ -182,33 +232,16 @@ function renderSocialAccounts(host, accounts) {
     host.setAttribute('tabindex', '0');
     host.setAttribute('role', 'region');
     host.setAttribute('aria-label', 'Instagram accounts');
-    scrollGroups.push([host, instagramControls]);
   } else {
     host.removeAttribute('tabindex');
     host.removeAttribute('role');
     host.removeAttribute('aria-label');
   }
   host.scrollLeft = 0;
-  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : {};
-  const frames = instagramAccounts.map(instagram => {
-    const frame = node('div', 'social-embed');
-    // Each card holds its space before Instagram's frame arrives, filled with a soft wash of the school's color,
-    // so the page doesn't jump as previews load. On a school page the color is the page's; on Home, each school's.
-    const color = directory[instagram.school]?.color;
-    if (/^#[0-9a-f]{6}$/i.test(color ?? '')) frame.style?.setProperty('--embed-color', color);
-    // One short line: the school (or account) name, then the handle. Instagram's own card shows the rest.
-    const title = node('p', 'social-card-title', (instagram.schoolName || instagram.name) + ' ' + instagram.handle);
-    const slot = node('div', 'social-embed-slot');
-    const status = node('p', 'social-note social-embed-placeholder', 'Loading Instagram…');
-    status.setAttribute('role', 'status');
-    slot.append(status);
-    frame.append(title, slot);
-    return { frame, slot, status, instagram };
-  });
   host.replaceChildren(...frames.map(item => item.frame));
+  stopSocialScrolling.push(revealSocialCards([...frames.map(item => item.frame), ...linkCards]));
   let instagramReady = !frames.length;
-  stopSocialScrolling = scrollGroups.map(([list, controls]) =>
-    autoScrollSocial(list, controls, () => list !== host || instagramReady));
+  if (scrollInstagram) stopSocialScrolling.push(autoScrollSocial(host, instagramControls, () => instagramReady));
 
   if (frames.length) {
     let active = true;
