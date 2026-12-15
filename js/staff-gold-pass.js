@@ -12,7 +12,10 @@ const goldPassCriteria = [
   ['Other', 'Others as approved by the Executive Committee.'],
 ];
 
-function startGoldPass(client, section, { currentSchool = () => null, adName = () => '' } = {}) {
+// officeView: the dashboard is in the conference office's view (not a school's). The database also answers "manager" for
+// anyone who may record decisions, which includes a site admin or office member who is also a school's AD; in a school's
+// view they still get that school's form, so the view decides which screen shows, not the account.
+function startGoldPass(client, section, { currentSchool = () => null, adName = () => '', officeView = () => !currentSchool(), previewing = () => false } = {}) {
   if (!section) return { load() {}, reset() {} };
   const day = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -67,8 +70,9 @@ function startGoldPass(client, section, { currentSchool = () => null, adName = (
         ? 'Gold Pass applications open once the database update is applied.'
         : 'Gold Pass applications could not load. Refresh to try again.';
     } else {
-      applications = data.applications ?? [];
-      manager = Boolean(data.manager);
+      manager = Boolean(data.manager) && officeView();
+      // A school's view lists only that school's applications, even for an account that can see every school's.
+      applications = (data.applications ?? []).filter(application => manager || !school || application.school_id === school.slug);
     }
     render();
   }
@@ -253,6 +257,7 @@ function startGoldPass(client, section, { currentSchool = () => null, adName = (
     }
     if (manager) parts.push(...reviewList());
     else if (currentSchool()) {
+      if (previewing()) parts.push(node('p', 'You’re previewing ' + currentSchool().name + '’s view. Only the school’s athletic director can submit an application.', 'gold-message'));
       parts.push(node('h5', 'New application', 'gold-subhead'), applyForm());
       const returnTo = node('p', 'Goes to Joshua Aronowitz, CAA, Shore Conference Secretary.', 'gold-return');
       parts.push(returnTo);

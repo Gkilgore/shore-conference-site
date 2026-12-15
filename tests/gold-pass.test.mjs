@@ -20,7 +20,7 @@ const application = (extra = {}) => ({ id: 'a1', school_id: 'colts-neck', school
   service_details: 'Head football coach at Colts Neck, 2008 to 2026.', ad_name: 'Colts AD', principal_name: 'Dr. Lee',
   submitted_by: 'ad@colts.test', submitted_at: '2026-12-15T15:00:00Z', decision_date: null, decision_comments: null, ...extra });
 
-function mount({ manager = false, rows = [], fail = null } = {}) {
+function mount({ manager = false, rows = [], fail = null, office = manager, previewing = false } = {}) {
   const calls = [];
   let data = rows;
   const client = { rpc: async (name, args) => {
@@ -36,7 +36,9 @@ function mount({ manager = false, rows = [], fail = null } = {}) {
   const context = vm.createContext({ document, Intl, Date, Option: class { constructor(text, value) { this.textContent = text; this.value = value; this.children = []; } } });
   vm.runInContext(readFileSync(new URL('../js/staff-gold-pass.js', import.meta.url), 'utf8') + '\nthis.start = startGoldPass;', context);
   const section = new Element('section');
-  const gold = context.start(client, section, { currentSchool: () => ({ slug: 'colts-neck', name: 'Colts Neck' }), adName: () => 'Colts AD' });
+  // The dashboard passes no school in the conference office's view.
+  const gold = context.start(client, section, { currentSchool: () => office ? null : { slug: 'colts-neck', name: 'Colts Neck' },
+    adName: () => 'Colts AD', officeView: () => office, previewing: () => previewing });
   return { gold, section, calls };
 }
 const fill = section => {
@@ -113,4 +115,24 @@ test('the office sees waiting applications and records the Executive Committee d
   assert.deepEqual(f.calls.find(call => call.name === 'decide_gold_pass_application').args,
     { p_id: 'a1', p_status: 'approved', p_decision_date: '2026-12-10', p_comments: '', p_expected_revision: 1 });
   assert.ok(texts(f.section).some(text => /^Decision recorded for Pat Coach/.test(text)));
+});
+
+test('someone who is both office staff and a school’s AD gets the AD form in the school’s view, with only that school’s applications', async () => {
+  const other = application({ id: 'a2', school_id: 'marlboro', school_name: 'Marlboro', applicant_name: 'Sam Trainer' });
+  const f = mount({ manager: true, office: false, rows: [application(), other] });
+  await f.gold.load();
+  assert.deepEqual(f.calls[0], { name: 'read_gold_pass_applications', args: { p_school: 'colts-neck' } });
+  assert.ok(form(f.section), 'the application form shows');
+  assert.equal(byName(f.section, 'school_district').value, 'Colts Neck');
+  assert.ok(texts(f.section).includes('Pat Coach'), 'their school’s application is listed');
+  assert.equal(texts(f.section).includes('Sam Trainer'), false, 'other schools’ applications stay in the office view');
+  assert.equal(all(f.section).some(item => item.textContent === 'Record decision'), false, 'no office decision form');
+  assert.equal(texts(f.section).some(text => /previewing/.test(text)), false);
+});
+
+test('a site admin previewing a school sees the AD form with a note that only the school’s AD can submit', async () => {
+  const f = mount({ manager: true, office: false, previewing: true });
+  await f.gold.load();
+  assert.ok(form(f.section));
+  assert.ok(texts(f.section).includes('You’re previewing Colts Neck’s view. Only the school’s athletic director can submit an application.'));
 });
