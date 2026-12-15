@@ -6,6 +6,7 @@ const staffAccessKey = access => access.role + ':' + (access.school_id ?? '');
 function staffAccessLabel(access) {
   if (access.role === 'site_admin') return 'Site admin';
   if (access.role === 'conference_office') return 'Conference admin';
+  if (access.role === 'scheduler') return 'Conference scheduling';
   return (access.schools?.name || access.school_id || 'School') + ' AD';
 }
 

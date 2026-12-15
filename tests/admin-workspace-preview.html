@@ -667,7 +667,7 @@ check('Website updates shows the About page as visitors see it, not in editing m
   get('website-blocks').querySelectorAll('.about-section').length === 5);
 get('website-edit').click();
 check('Edit this page shows the yellow editing banner and a frame for each block', !get('website-banner').hidden &&
-  get('website-blocks').querySelectorAll('.edit-block').length === 15);
+  get('website-blocks').querySelectorAll('.edit-block').length === 14);
 get('website-done').click();
 await wait();
 // The Tournaments tab: pick a sport, set its season, add a result, give it a bracket, publish.

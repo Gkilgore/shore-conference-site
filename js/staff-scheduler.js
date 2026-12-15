@@ -1,39 +1,33 @@
-// Adds links for the signed-in person's other assignments alongside the active staff tools.
+// A person with more than one kind of staff access (for example a school's AD who is also a conference admin) gets a
+// Working as switch at the top of the sidebar: one choice per access, the active one marked. The sidebar shows only the
+// active access's tabs; choosing another opens that workspace. Someone with one access sees no switch.
 function drawStaffNavigation(rows, active, leave) {
-  const schoolNav = document.getElementById('staff-other-schools');
+  const switcher = document.getElementById('staff-other-schools');
   const officeNav = document.getElementById('staff-other-office');
   const heading = document.getElementById('staff-group-title');
-  const group = row => row.role === 'ad' ? row.schools?.name || row.school_id
-    : row.role === 'site_admin' ? 'Site administration' : 'Conference';
-  schoolNav.replaceChildren(); officeNav.replaceChildren();
-  heading.textContent = group(active);
-  heading.hidden = rows.length === 1;
-  for (const row of rows.filter(row => row !== active)) {
-    const school = row.role === 'ad';
-    const nav = school ? schoolNav : officeNav;
-    const label = document.createElement('strong');
-    label.className = 'staff-nav-heading'; label.textContent = group(row); nav.append(label);
-    const links = school ? (row.schools?.platform_access === false
-      ? [['schedule','Conference schedules'], ['ad-resources','AD Resources']]
-      : [['schedule','Schedule'], ['teams','My Teams'], ['transportation','Transportation'], ['reports','Reports'],
-        ['settings','School settings'], ['saved-schedules','Saved schedules'], ['ad-resources','AD Resources']])
-      : [['committee','Schedule Builder'], ['saved-schedules','Saved schedules']];
-    if (!school && row.role !== 'scheduler') {
-      links.push(['schedule','Schools'], ['divisions','Divisions'], ['access','Staff access'], ['ad-resources','AD Resources']);
-      if (row.role === 'conference_office') links.push(['tournament-pages','Tournaments'], ['website','Website updates']);
-    }
-    for (const [hash, name] of links) {
-      const link = document.createElement('a');
-      link.className = 'staff-tab'; link.textContent = name;
-      link.href = 'admin.html?workspace=' + encodeURIComponent(staffAccessKey(row)) + '#' + hash;
-      link.onclick = event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); leave(() => location.assign(link.href));
-      };
-      nav.append(link);
-    }
+  switcher.replaceChildren(); officeNav.replaceChildren();
+  officeNav.hidden = heading.hidden = true;
+  switcher.hidden = rows.length < 2;
+  if (switcher.hidden) return;
+  switcher.setAttribute('aria-label', 'Working as');
+  const title = document.createElement('strong');
+  title.className = 'staff-nav-heading'; title.textContent = 'Working as';
+  const choices = document.createElement('div');
+  choices.className = 'staff-role-switch';
+  for (const row of rows) {
+    const link = document.createElement('a');
+    link.className = 'staff-role-choice';
+    link.textContent = staffAccessLabel(row);
+    link.href = 'admin.html?workspace=' + encodeURIComponent(staffAccessKey(row));
+    if (row === active) link.setAttribute('aria-current', 'true');
+    link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (row !== active) leave(() => location.assign(link.href));
+    };
+    choices.append(link);
   }
-  schoolNav.hidden = !schoolNav.childElementCount; officeNav.hidden = !officeNav.childElementCount;
+  switcher.append(title, choices);
 }
 
 // A scheduler works only with the builder and the signed-in person's own saves.
