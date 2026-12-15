@@ -502,8 +502,9 @@ function mountStaffSchedule(role) {
 for(const role of ['conference_office','site_admin','ad'])test('normal staff entrypoint routes '+role+' through the Tournaments tab and cleans up',async()=>{
   const {el,stop,calls,starts,settle}=mountStaffSchedule(role);await settle();
   assert.equal(el('staff-tournaments-panel').hidden,true);
-  assert.equal(el('staff-tournaments-tab').hidden,role === 'ad');
-  if (role === 'ad') {
+  // Bracket Builder is hidden for every view for now (December 15); a hidden tab opens nothing and loads nothing.
+  assert.equal(el('staff-tournaments-tab').hidden,true);
+  if (true) {
     await el('staff-tournaments-tab').click();
     assert.equal(el('staff-tournaments-panel').hidden,true);
     assert.equal(calls.some(call => call.name === 'list_tournaments'),false);

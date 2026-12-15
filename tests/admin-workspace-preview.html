@@ -331,7 +331,8 @@ for (const [tab, panel] of [['staff-schedule-tab','staff-schedule-panel'], ['sta
   check(panel + ' no page overflow', document.documentElement.scrollWidth <= innerWidth);
   check(panel + ' SC logo', get('workspace-logo').src.endsWith('/shore-conference.svg') && !get('workspace-logo').hidden);
 }
-check('one Schedule tab: the calendar and the old team table are merged', get('staff-schedule-tab').textContent === 'Schedule' && !get('staff-games-tab') && !get('staff-games-panel'));
+// In the conference view (a site admin's own, or the office) the tab is Schools: a school's schedule and its settings.
+check('one Schedule tab: the calendar and the old team table are merged', get('staff-schedule-tab').textContent === (get('view-as').value && get('view-as').value !== 'office' ? 'Schedule' : 'Schools') && !get('staff-games-tab') && !get('staff-games-panel'));
 get('staff-access-search').value = 'marlboro';
 const controls = ['email', 'name', 'role', 'school', 'submit'].map(id => get('staff-access-' + id).getBoundingClientRect());
 check('access controls aligned on desktop', innerWidth < 1100 || controls.every(box => Math.abs(box.bottom - controls[0].bottom) < 1));
@@ -637,15 +638,25 @@ get('view-as').value = 'office';
 get('view-as').dispatchEvent(new Event('change'));
 await wait();
 check('conference admin sees only school info, social media and live stream in school settings, for every school',
-  !get('staff-settings-tab').hidden && get('schedule-school').options.length === 3 &&
+  get('staff-settings-tab').hidden && get('staff-schedule-tab').textContent === 'Schools' && !get('office-school-switch').hidden &&
+  get('office-school-switch').querySelector('[data-show="settings"]').getAttribute('aria-pressed') === 'true' &&
+  get('schedule-school').options.length === 3 &&
   !get('settings-branding').hidden && get('branding-part').hidden && !get('settings-info').hidden && get('settings-venues').hidden &&
   !get('settings-tab-branding').hidden && get('settings-tab-venues').hidden && get('settings-tab-opponents').hidden &&
   !get('settings-tab-social').hidden && !get('settings-tab-stream').hidden);
 get('settings-tab-social').click();
 check('conference admin can open social media in school settings', !get('settings-social').hidden && socialItems().length === 0);
+get('office-school-switch').querySelector('[data-show="schedule"]').click();
+await wait();
+check('the Schools switch moves to the school’s schedule and back', !get('staff-schedule-panel').hidden && get('staff-settings-panel').hidden &&
+  get('staff-schedule-tab').getAttribute('aria-current') === 'true' && !get('office-school-switch').hidden);
+get('office-school-switch').querySelector('[data-show="settings"]').click();
+await wait();
+check('School settings opens from the switch under the Schools tab', !get('staff-settings-panel').hidden &&
+  get('staff-schedule-tab').getAttribute('aria-current') === 'true');
 check('conference admin sees Website updates', !get('staff-website-tab').hidden);
-check('conference admin sees Bracket Builder; Documents stays in Website updates',
-  !get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
+check('conference admin: Bracket Builder is hidden for now; Documents stays in Website updates',
+  get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
 check('conference admin has no Reports tab (school schedules are read-only there)', get('staff-reports-tab').hidden);
 get('staff-website-tab').click();
 await wait();
