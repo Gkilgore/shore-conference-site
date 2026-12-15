@@ -1573,6 +1573,32 @@ function startStaffSchedule(client, invite) {
     document.getElementById('staff-divisions-title').focus();
   };
 
+  // AD Resources tabs, like School settings: Conference Tournament Quick Chart and Gold Pass Application, one at a time.
+  const adResourcesSections = ['quick-chart', 'gold-pass'];
+  function showAdResourcesSection(name) {
+    for (const section of adResourcesSections) {
+      const tab = document.getElementById('ad-resources-tab-' + section);
+      if (!tab) continue;
+      const selected = section === name;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      document.getElementById(section).hidden = !selected;
+    }
+    if (name === 'gold-pass') goldPass.load();
+  }
+  for (const section of adResourcesSections) {
+    const tab = document.getElementById('ad-resources-tab-' + section);
+    if (!tab) continue;
+    tab.onclick = () => showAdResourcesSection(section);
+    tab.onkeydown = event => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const next = adResourcesSections[(adResourcesSections.indexOf(section) + (event.key === 'ArrowRight' ? 1 : -1) + adResourcesSections.length) % adResourcesSections.length];
+      showAdResourcesSection(next);
+      document.getElementById('ad-resources-tab-' + next).focus();
+      event.preventDefault();
+    };
+  }
+
   function openAdResources() {
     hidePanels();
     // In an Off school's view, the Conference schedules page gives way too.
@@ -1584,7 +1610,7 @@ function startStaffSchedule(client, invite) {
     selector.parentElement.hidden = conferenceView();
     addGame.hidden = true;
     quickChart.render();
-    goldPass.load();
+    showAdResourcesSection('quick-chart');
     document.getElementById('ad-resources-title').focus();
   }
 

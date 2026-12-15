@@ -52,7 +52,7 @@ function startQuickChart(section, { chart = typeof shoreQuickChart !== 'undefine
     source.href = season.source;
     source.target = '_blank';
     source.rel = 'noopener';
-    head.append(node('h4', 'Quick Chart'), source);
+    head.append(node('h4', 'Conference Tournament Quick Chart', 'visually-hidden'), source);
     const parts = [head, node('p', 'Cut-off dates and tournament rounds for each season, from the conference’s Quick Charts.', 'staff-hint')];
 
     const pickers = node('div', '', 'quick-pickers');
