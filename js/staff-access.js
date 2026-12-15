@@ -11,6 +11,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
   let accounts = [], actorRole = null, editing = null, pending = null;
   let requestNumber = 0, busy = false, saving = false, active = true;
   // Using the platform: each school's On/Off switch, above the people list (js/staff-platform-access.js).
+  const schedulerAccess = typeof startSchedulerAccess === 'function' ? startSchedulerAccess(client) : null;
   const platform = typeof startPlatformAccess === 'function' ? startPlatformAccess(client, get('platform')) : { load() {}, reset() {} };
   const allowed = value => value === 'site_admin' || value === 'conference_office';
   const normalized = value => String(value || '').trim().toLowerCase();
@@ -63,6 +64,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
 
   function reset() {
     requestNumber++;
+    schedulerAccess?.reset();
     platform.reset();
     accounts = [];
     actorRole = null;
@@ -185,6 +187,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
       return false;
     }
     actorRole = data.actor_role;
+    if (actorRole === 'site_admin') schedulerAccess?.load();
     accounts = data.accounts;
     render();
     panel.hidden = false;

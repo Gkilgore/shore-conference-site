@@ -447,6 +447,7 @@ function startStaffSchedule(client, invite) {
   function selectView() {
     savedSchedules.reset();
     const choice = isSiteAdmin ? preview.value : '';
+    document.getElementById('workspace').classList.toggle('is-role-preview', Boolean(choice));
     const schoolId = choice.startsWith('ad:') ? choice.slice(3) : invite.school_id;
     const role = viewRole = choice === 'office' ? 'conference_office' : choice.startsWith('ad:') ? 'ad' : invite.role;
     accessTab.hidden = !mayManageAccess || Boolean(choice);
@@ -456,7 +457,7 @@ function startStaffSchedule(client, invite) {
     tournamentsTab.hidden = true;
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
-    savedSchedulesTab.hidden = false;
+    savedSchedulesTab.hidden = choice.startsWith('ad:');
     // Meets is hidden for now (Alexa, December 15). Its code and database stay, so showing it again is this one line:
     // meetsTab.hidden = !conferenceView();
     meetsTab.hidden = true;
@@ -470,7 +471,7 @@ function startStaffSchedule(client, invite) {
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) || (tournamentPagesTab.hidden && !tournamentPagesPanel.hidden) ||
-      (meetsTab.hidden && !meetsPanel.hidden) ||
+      (meetsTab.hidden && !meetsPanel.hidden) || (savedSchedulesTab.hidden && !savedSchedulesPanel.hidden) ||
       (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
@@ -1979,6 +1980,7 @@ function startStaffSchedule(client, invite) {
   // Switching to another of the person's access (Working as) asks first when a game or bus sheet is unsaved.
   const stopWorkspace = () => {
     stopped = true;
+    document.getElementById('workspace').classList.remove('is-role-preview');
     limitedView.hide();
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);

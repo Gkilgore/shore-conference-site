@@ -80,6 +80,7 @@
   <script defer src="js/njcom-links.js"></script>
   <script defer src="js/staff-njcom.js"></script>
   <script defer src="js/staff-roles.js"></script>
+  <script defer src="js/staff-scheduler.js"></script>
   <script defer src="js/admin.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -130,15 +131,15 @@
           <p class="eyebrow" id="workspace-role"></p>
           <h1 id="workspace-title"></h1>
           <p id="workspace-account"></p>
-          <label id="role-switch" class="staff-role-switch" hidden>Working as
-            <select id="role-switch-select"></select>
-          </label>
+
         </div>
         <a id="public-page-link" class="button secondary" target="_blank" rel="noopener" hidden>View public page</a>
       </header>
       <div class="staff-layout">
         <aside class="staff-sidebar" aria-label="Dashboard controls">
+          <nav id="staff-other-schools" class="staff-nav" aria-label="School tools" data-all-ads hidden></nav>
           <nav class="staff-nav" aria-label="Staff dashboard">
+            <strong class="staff-nav-heading" id="staff-group-title" data-all-ads hidden></strong>
             <!-- data-all-ads: shown to every AD, including one whose school is off the platform (who sees only these). -->
             <button id="staff-conference-schedules-tab" class="staff-tab" type="button" data-all-ads hidden>Conference schedules</button>
             <button id="staff-ad-resources-tab" class="staff-tab" type="button" data-all-ads hidden>AD Resources</button>
@@ -160,6 +161,7 @@
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
+          <nav id="staff-other-office" class="staff-nav" aria-label="Conference tools" data-all-ads hidden></nav>
           <div>
             <label for="schedule-school">School</label>
             <select id="schedule-school"></select>
@@ -897,6 +899,11 @@
             <h3 id="staff-access-title" tabindex="-1">Staff access</h3>
             <p id="staff-access-status" role="status" aria-live="polite"></p>
             <div id="staff-access-panel" hidden>
+              <section id="scheduler-access" class="staff-section" hidden>
+                <h4>Conference scheduling</h4>
+                <form class="filters"><label>Invited email<input type="email" required maxlength="254"></label><button class="button secondary">Grant scheduling access</button></form>
+                <ul></ul><p role="status"></p>
+              </section>
               <!-- Using the platform: each school's On/Off switch and any requests for full access. -->
               <section id="staff-access-platform" class="staff-section platform-access" aria-label="Using the platform" hidden></section>
               <section class="staff-section" aria-labelledby="staff-access-add-title">

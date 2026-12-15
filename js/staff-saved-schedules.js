@@ -27,7 +27,7 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
     return { local:true, localId:saved.shared?.id ?? null, state:'draft', document:saved, created_by_email:owner() };
   }
   function render() {
-    scope.textContent = canManageAll() ? 'All shared schedule saves. Browser drafts are for this account on this device.' : 'Only schedule saves you created. School schedule building is coming later.';
+    scope.textContent = canManageAll() ? 'All shared schedule saves. Browser drafts are for this account on this device.' : canBuild() ? 'Your schedule saves.' : 'Only schedule saves you created. School schedule building is coming later.';
     const local = browserRow(), query = search.value.trim().toLowerCase();
     const shown = [...(local ? [local] : []), ...records].filter(row =>
       (canManageAll() || row.created_by_email === owner()) && row.state === state.value &&

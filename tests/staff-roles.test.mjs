@@ -20,13 +20,13 @@ test('a person with one access opens it, as before', () => {
   assert.equal(orderStaffAccess(office)[0].role, 'conference_office');
 });
 
-test('the highest access opens first, unless this device last chose another the person still has', () => {
+test('school tools open first and office bookmarks select a verified office assignment', () => {
   const rows = orderStaffAccess([shore, office]);
   assert.deepEqual(rows.map(row => row.role), ['conference_office', 'ad']);
-  assert.equal(chooseStaffAccess(rows, null).role, 'conference_office');
+  assert.equal(chooseStaffAccess(rows, null).role, 'ad');
   assert.equal(chooseStaffAccess(rows, 'ad:shore-regional').role, 'ad');
-  // A saved choice they no longer hold falls back to the highest.
-  assert.equal(chooseStaffAccess(rows, 'ad:marlboro').role, 'conference_office');
+  assert.equal(chooseStaffAccess(rows, null, 'divisions'), office);
+  assert.equal(chooseStaffAccess(rows, 'ad:marlboro').role, 'ad');
 });
 
 test('unknown roles are ignored, and no access means none to open', () => {
@@ -34,10 +34,17 @@ test('unknown roles are ignored, and no access means none to open', () => {
   assert.equal(chooseStaffAccess(orderStaffAccess(null), null), null);
 });
 
-test('Working as names each access plainly', () => {
+test('The sidebar names each access plainly', () => {
   assert.equal(staffAccessLabel(office), 'Conference admin');
   assert.equal(staffAccessLabel({ role: 'site_admin' }), 'Site admin');
   assert.equal(staffAccessLabel(shore), 'Shore Regional AD');
   assert.equal(staffAccessKey(shore), 'ad:shore-regional');
   assert.equal(staffAccessKey(office), 'conference_office:');
+});
+
+test('a scheduler link can only select a held assignment', () => {
+  const scheduler = {role:'scheduler', email:shore.email};
+  assert.equal(chooseStaffAccess([shore,scheduler], null, 'committee'), scheduler);
+  assert.equal(chooseStaffAccess([shore], 'scheduler:', 'committee'), shore);
+  assert.equal(chooseStaffAccess([shore,scheduler], 'ad:shore-regional', 'saved-schedules'), shore);
 });

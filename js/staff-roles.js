@@ -1,5 +1,4 @@
-// Staff who hold more than one access (say, conference admin and a school's AD) work in one at a time.
-// The database allows everything any of their access allows; the dashboard shows one workspace, picked here.
+// Resolve sidebar destinations against the signed-in person's verified assignments.
 const staffRoleOrder = { site_admin: 0, conference_office: 1, ad: 2 };
 
 const staffAccessKey = access => access.role + ':' + (access.school_id ?? '');
@@ -17,7 +16,15 @@ function orderStaffAccess(rows) {
     .sort((a, b) => staffRoleOrder[a.role] - staffRoleOrder[b.role] || staffAccessLabel(a).localeCompare(staffAccessLabel(b)));
 }
 
-// The access to open: the one last chosen on this device if they still have it, otherwise the highest.
-function chooseStaffAccess(rows, savedKey) {
-  return rows.find(access => staffAccessKey(access) === savedKey) ?? rows[0] ?? null;
+// Explicit links carry the assignment. Older bookmarks carry just a tab name.
+function chooseStaffAccess(rows, requested, tab = '') {
+  const explicit = rows.find(row => staffAccessKey(row) === requested);
+  if (explicit) return explicit;
+  const office = rows.find(row => row.role === 'conference_office') ?? rows.find(row => row.role === 'site_admin');
+  if (['committee','saved-schedules'].includes(tab)) {
+    const builder = office ?? rows.find(row => row.role === 'scheduler');
+    if (builder) return builder;
+  }
+  if (office && ['divisions','website','tournament-pages','access'].includes(tab)) return office;
+  return rows.find(row => row.role === 'ad') ?? rows[0] ?? null;
 }

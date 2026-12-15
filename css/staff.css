@@ -1358,13 +1358,6 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* The sheet scrolls sideways inside its frame on phones instead of widening the section. */
 #bus-section, #bus-section > *, #bus-section .report-result { min-width: 0; max-width: 100%; }
 
-/* Working as: people with more than one access (say, conference admin and a school's AD) switch workspaces here. */
-.staff-role-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem;
-  font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
-.staff-role-switch[hidden] { display: none; }
-.staff-role-switch select { width: auto; max-width: 100%; min-width: 0; min-height: 2.4rem;
-  font-size: 0.95rem; font-weight: 600; text-transform: none; letter-spacing: normal; }
-
 /* Game or scrimmage, in the game editor beside Home or away. */
 .game-type-field { display: grid; gap: 0.3rem; flex: 0 0 auto; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .game-type-field .copy-toggle label { display: block; flex: none; font-size: 0.95rem; text-transform: none; letter-spacing: normal; }
@@ -1710,3 +1703,14 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 
 /* Conference office: the Schedule / School settings switch under its Schools tab. */
 .office-school-switch { margin-bottom: 0.75rem; }
+
+/* The active tools and the person's other assignments share the staff sidebar. */
+.staff-nav[hidden], .staff-nav-heading[hidden] { display: none; }
+.is-role-preview :is(#staff-other-schools, #staff-other-office, #staff-group-title) { display: none; }
+.staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: white; }
+.staff-nav a.staff-tab { display: block; text-decoration: none; }
+.staff-layout.is-limited .staff-sidebar > nav[data-all-ads] > * { display: block !important; }
+.staff-layout.is-scheduler .staff-sidebar > div,
+.staff-layout.is-scheduler .staff-nav[aria-label="Staff dashboard"] > :not(#staff-group-title, #staff-committee-tab, #staff-saved-schedules-tab),
+.staff-layout.is-scheduler .staff-content > :not(#staff-committee-panel, #staff-saved-schedules-panel),
+.staff-layout.is-scheduler #combined-sports { display: none; }
