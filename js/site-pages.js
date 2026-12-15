@@ -31,14 +31,11 @@ const aboutDefaultBlocks = [
   { type: 'paragraph', text: 'Conference leaders and school representatives oversee the organization. Eligibility follows NJSIAA rules; the constitution and conference rules govern conference operations.' },
   { type: 'heading', text: 'Official documents' },
   { type: 'link', text: 'Shore Conference Constitution', href: 'assets/documents/SC_Constitution_2024_.pdf', note: 'Revised June 2024 · latest revision verified in the saved conference records' },
-  { type: 'paragraph', parts: [
-    { text: 'Browse conference documents', href: '#documents' },
-    { text: 'for the governing text, leadership information and other saved resources.' }] },
   { type: 'cards', items: [
     { title: 'Schools', text: 'Games, venues and bus times for each school.', href: 'schools.html' },
     { title: 'Calendar', text: 'Games between member schools.', href: 'calendar.html' },
     { title: 'Subscribe', text: 'Put a team’s schedule on your phone.', href: 'subscribe.html' },
-    { title: 'Documents', text: 'Constitution, leadership and award forms.', href: '#documents' }] },
+    { title: 'Tournaments', text: 'Brackets, results and past champions.', href: 'tournaments.html' }] },
 ];
 
 // What each block is called in the editor, and a blank one to add.

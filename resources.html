@@ -41,13 +41,14 @@
     </div>
   </header>
   <main id="main">
-    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg"><div class="wrap"><h1>Information</h1><p>The conference, its history and documents.</p></div></section>
+    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg"><div class="wrap"><h1>Information</h1><p>The conference, its history and its Hall of Fame.</p></div></section>
     <div class="wrap section side-layout">
       <nav class="side-tabs" aria-label="Conference information">
         <a class="side-tab" href="#about">About</a>
         <a class="side-tab" href="#history">History</a>
-        <a class="side-tab" href="#documents">Documents</a>
-        <a class="side-tab" href="#archive">Archive</a>
+        <a class="side-tab" href="#hall-of-fame">Shore Conference Athletic Hall of Fame</a>
+        <!-- Documents and Archive are hidden for now (Alexa, December 15): no tab, and their sections stay hidden below.
+             To show one again, put its link back here and take hidden off its section. -->
       </nav>
       <div class="side-panels">
         <section class="panel" id="about" aria-labelledby="about-title">
@@ -91,13 +92,12 @@
           <section class="about-section" aria-labelledby="about-documents-title">
             <h3 id="about-documents-title">Official documents</h3>
             <p><a href="assets/documents/SC_Constitution_2024_.pdf">Shore Conference Constitution</a> <span class="doc-meta">Revised June 2024 · latest revision verified in the saved conference records</span></p>
-            <p><a href="#documents">Browse conference documents</a> for the governing text, leadership information and other saved resources.</p>
           </section>
           <ul class="about-next" aria-label="Where to go next">
             <li><a href="schools.html"><strong>Schools</strong><span>Games, venues and bus times for each school.</span></a></li>
             <li><a href="calendar.html"><strong>Calendar</strong><span>Games between member schools.</span></a></li>
             <li><a href="subscribe.html"><strong>Subscribe</strong><span>Put a team’s schedule on your phone.</span></a></li>
-            <li><a href="#documents"><strong>Documents</strong><span>Constitution, leadership and award forms.</span></a></li>
+            <li><a href="tournaments.html"><strong>Tournaments</strong><span>Brackets, results and past champions.</span></a></li>
           </ul>
         </section>
         <section class="panel article history" id="history" aria-labelledby="history-title">
@@ -257,12 +257,16 @@
           </details>
           </section>
         </section>
-        <section class="panel" id="documents" aria-labelledby="documents-title">
+        <section class="panel hall-of-fame" id="hall-of-fame" aria-labelledby="hall-of-fame-title">
+          <h2 id="hall-of-fame-title">Shore Conference Athletic Hall of Fame</h2>
+          <p class="coming-soon">Coming soon!</p>
+        </section>
+        <section class="panel" id="documents" aria-labelledby="documents-title" hidden>
           <h2 id="documents-title">Documents</h2>
           <p>Check each file’s date; a newer edition may exist.</p>
           <ul id="documents-list" class="doc-list"><noscript><li>Turn on JavaScript to see the documents.</li></noscript></ul>
         </section>
-        <section class="panel" id="archive" aria-labelledby="archive-title">
+        <section class="panel" id="archive" aria-labelledby="archive-title" hidden>
           <h2 id="archive-title">Archive</h2>
           <div id="archive-list" class="panel-list"><noscript><p>Turn on JavaScript to see the archive.</p></noscript></div>
         </section>

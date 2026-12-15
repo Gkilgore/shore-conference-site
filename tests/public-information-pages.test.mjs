@@ -33,7 +33,8 @@ test('resources urls are labeled Information in every masthead', () => {
   assert.match(page, /aria-label="Conference information"/);
 });
 test('old addresses keep their Information panel targets', () => {
-  for (const [page, target] of [['about', 'resources.html'], ['inside', 'resources.html#documents']]) {
+  // Documents is hidden for now, so its old address opens the Information page on About.
+  for (const [page, target] of [['about', 'resources.html'], ['inside', 'resources.html']]) {
     const html = read(page + '.html');
     assert.ok(html.includes('url=' + target + '"'), page);
     assert.match(html, /is now under Information\./, page);
@@ -55,7 +56,7 @@ test('About identifies the conference without overclaiming membership', () => {
   assert.doesNotMatch(about, /theshoreconference\.com/i);
 });
 test('About next steps use stable internal destinations', () => {
-  for (const href of ['schools.html', 'calendar.html', 'subscribe.html', '#documents', '#history']) {
+  for (const href of ['schools.html', 'calendar.html', 'subscribe.html', 'tournaments.html', '#history']) {
     assert.ok(about.includes('href="' + href + '"'), href);
   }
 });

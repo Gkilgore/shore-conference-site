@@ -61,7 +61,8 @@ test('pages that link to saved PDFs send them through the viewer', () => {
   for (const script of ['data/document-archive.js', 'js/document-archive.js', 'js/document.js']) assert.ok(viewer.includes(script), script);
   assert.doesNotMatch(viewer, /document-links\.js/);
   const page = read('resources.html');
-  assert.ok(page.includes('href="#archive"') && page.includes('id="archive"') && page.includes('id="archive-list"'));
+  // The Archive tab is hidden for now; its section and list stay on the page for the archive script.
+  assert.ok(page.includes('id="archive"') && page.includes('id="archive-list"'));
   assert.ok(page.indexOf('js/document-archive.js') < page.indexOf('js/resources.js'), 'new files are added before the tabs are drawn');
 });
 test('the document template passes its own check', () => {

@@ -38,11 +38,18 @@ test('public resource records link to saved copies, with edition labels and revi
   }
 });
 test('the old addresses forward to their Resources tab', () => {
-  for (const [page, target] of [['about', 'resources.html'], ['inside', 'resources.html#documents']]) {
+  for (const [page, target] of [['about', 'resources.html'], ['inside', 'resources.html']]) {
     assert.ok(read(page + '.html').includes('url=' + target + '"'), page);
   }
   const page = read('resources.html');
-  for (const id of ['about', 'history', 'documents']) {
+  for (const id of ['about', 'history', 'hall-of-fame']) {
     assert.ok(page.includes('href="#' + id + '"') && page.includes('id="' + id + '"'), id);
   }
+  // Documents and Archive are hidden for now: no tab, and their sections stay on the page, hidden, for the lists' scripts.
+  for (const id of ['documents', 'archive']) {
+    assert.ok(!page.includes('href="#' + id + '"'), id + ' has no tab or link');
+    assert.match(page, new RegExp('<section class="panel" id="' + id + '"[^>]* hidden>'), id + ' is hidden');
+  }
+  assert.match(page, /<a class="side-tab" href="#hall-of-fame">Shore Conference Athletic Hall of Fame<\/a>/);
+  assert.match(page, /<p class="coming-soon">Coming soon!<\/p>/);
 });
