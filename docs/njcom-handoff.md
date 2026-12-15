@@ -40,5 +40,7 @@ Home is blocked by NJ.com, so the tournament bracket IDs get collected from work
    Skip the `current` 2027 sample seasons. Only 11 sports have tournament pages: soccer, volleyball, field hockey,
    basketball, wrestling, swimming and ice hockey.
 2. **Spring 2026-27 links.** Once NJ.com opens spring 2026-27 pages, add 2026 rows for spring teams. Until then, in the
-   current-year view, spring teams link to the school's NJ.com homepage.
+   current-year view, spring teams link to their 2025-26 team page (any team with no page listed for the year shown
+   links to its most recent listed season; fixed 2026-12-14 after Greg found golf, lacrosse and track opening the
+   school homepage). Checked by Greg: `boysgolf` and `girlslacrosse` addresses match NJ.com.
 3. Greg will hand-check the assumed links. To turn a wrong one off, use the site-admin editor (Website updates → NJ.com coverage).

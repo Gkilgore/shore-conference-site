@@ -89,6 +89,17 @@ test('the team row labels school-wide NJ.com coverage when a season link is unav
   assert.equal(p.at('njcom-team').anchors()[0].href, p.at('njcom-home').href);
 });
 
+test('a team with no NJ.com page listed for this school year links to its latest season, not the school homepage', async () => {
+  // Spring teams: last spring's row and an any-year row, with nothing yet for the new school year.
+  const p = page('', [{...offering, academic_year_start: 2025}, {...offering, academic_year_start: null}]);
+  await p.start();
+  const [, news] = p.at('school-sports-list').anchors();
+  assert.equal(news.href, p.at('njcom-home').href + '/baseball/season/2025-2026');
+  assert.equal(news.children.map(part => typeof part === 'string' ? part : part.textContent).join(''),
+    'Boys Baseball: See on\u00a0NJ.com (2025–26 season)');
+  assert.equal(news.title, 'The team’s 2025–26 NJ.com page');
+});
+
 test('disabled links, another school’s offering and an unlisted team never create external links', async () => {
   for (const [rows, schoolRow] of [
     [[{...offering, enabled:false}], school],
