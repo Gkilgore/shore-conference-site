@@ -60,7 +60,10 @@ function startStaffSchedule(client, invite) {
   const adResourcesTab = document.getElementById('staff-ad-resources-tab');
   const adResourcesPanel = document.getElementById('staff-ad-resources-panel');
   const goldPass = typeof startGoldPass === 'function' && adResourcesPanel
-    ? startGoldPass(client, document.getElementById('gold-pass'), { currentSchool: () => conferenceView() ? null : currentSchool(), adName: () => invite.name ?? '' })
+    ? startGoldPass(client, document.getElementById('gold-pass'), {
+      currentSchool: () => conferenceView() ? null : currentSchool(), adName: () => invite.name ?? '',
+      officeView: () => conferenceView(), previewing: () => isSiteAdmin && Boolean(preview.value),
+    })
     : { load() {}, reset() {} };
   // The conference office and site admins (not while previewing an AD) edit the Quick Chart in place.
   const quickChart = typeof startQuickChart === 'function'
