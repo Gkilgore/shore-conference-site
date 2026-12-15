@@ -237,7 +237,7 @@ function startGoldPass(client, section, { currentSchool = () => null, adName = (
   }
 
   function render() {
-    const parts = [node('h4', 'Gold Pass'),
+    const parts = [node('h4', 'Gold Pass Application', 'visually-hidden'),
       node('p', manager ? 'Applications from every school. Record the Executive Committee’s decision on each; the school’s AD sees it right away.'
         : 'Apply for a Shore Conference Gold Pass for someone at your school. The conference secretary brings each application to the Executive Committee, and its decision shows here.', 'staff-hint')];
     const criteria = node('details', '', 'gold-criteria');
