@@ -1,6 +1,6 @@
 // A person with more than one kind of staff access (for example a school's AD who is also a conference admin) gets a
-// Working as switch at the top of the sidebar: one choice per access, the active one marked. The sidebar shows only the
-// active access's tabs; choosing another opens that workspace. Someone with one access sees no switch.
+// Working as drop-down at the top of the sidebar, one option per access. The sidebar shows only the active access's
+// tabs; choosing another opens that workspace. Someone with one access sees no drop-down.
 function drawStaffNavigation(rows, active, leave) {
   const switcher = document.getElementById('staff-other-schools');
   const officeNav = document.getElementById('staff-other-office');
@@ -10,24 +10,28 @@ function drawStaffNavigation(rows, active, leave) {
   switcher.hidden = rows.length < 2;
   if (switcher.hidden) return;
   switcher.setAttribute('aria-label', 'Working as');
-  const title = document.createElement('strong');
-  title.className = 'staff-nav-heading'; title.textContent = 'Working as';
-  const choices = document.createElement('div');
-  choices.className = 'staff-role-switch';
+  const picker = document.createElement('div');
+  picker.className = 'staff-role-picker';
+  const label = document.createElement('label');
+  label.htmlFor = 'staff-role-select';
+  label.textContent = 'Working as';
+  const select = document.createElement('select');
+  select.id = 'staff-role-select';
   for (const row of rows) {
-    const link = document.createElement('a');
-    link.className = 'staff-role-choice';
-    link.textContent = staffAccessLabel(row);
-    link.href = 'admin.html?workspace=' + encodeURIComponent(staffAccessKey(row));
-    if (row === active) link.setAttribute('aria-current', 'true');
-    link.onclick = event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (row !== active) leave(() => location.assign(link.href));
-    };
-    choices.append(link);
+    const option = document.createElement('option');
+    option.value = staffAccessKey(row);
+    option.textContent = staffAccessLabel(row);
+    option.selected = row === active;
+    select.append(option);
   }
-  switcher.append(title, choices);
+  select.onchange = () => {
+    const chosen = select.value;
+    // Unsaved work can stop the move; the drop-down then shows the current workspace again.
+    select.value = staffAccessKey(active);
+    leave(() => location.assign('admin.html?workspace=' + encodeURIComponent(chosen)));
+  };
+  picker.append(label, select);
+  switcher.append(picker);
 }
 
 // A scheduler works only with the builder and the signed-in person's own saves.
