@@ -457,7 +457,8 @@ function startStaffSchedule(client, invite) {
     tournamentsTab.hidden = true;
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
-    savedSchedulesTab.hidden = choice.startsWith('ad:');
+    // Saved schedules holds Schedule Builder saves, which only the conference view builds; a school's view doesn't get it.
+    savedSchedulesTab.hidden = !conferenceView();
     // Meets is hidden for now (Alexa, December 15). Its code and database stay, so showing it again is this one line:
     // meetsTab.hidden = !conferenceView();
     meetsTab.hidden = true;

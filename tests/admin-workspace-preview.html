@@ -297,9 +297,9 @@ if (divisionPreview.has('divisions')) {
   checkSaved('site admin sees every unfinished shared save',get('saved-schedules-list').children.length===3);
   checkSaved('sent work is absent from unfinished saves',!get('saved-schedules-list').textContent.includes('Sent.'));
   get('view-as').value='ad:marlboro';get('view-as').dispatchEvent(new Event('change'));await settleSaved();
+  checkSaved('a school view has no Saved schedules or Schedule Builder tab',get('staff-saved-schedules-tab').hidden&&get('staff-committee-tab').hidden);
   get('staff-saved-schedules-tab').click();await settleSaved();
-  checkSaved('AD sees only their own save',get('saved-schedules-list').children.length===1&&get('saved-schedules-list').textContent.includes('admin@example.org'));
-  checkSaved('AD builder stays unavailable',get('staff-committee-tab').hidden&&!get('saved-schedules-list').textContent.includes('Continue'));
+  checkSaved('the hidden Saved schedules tab opens nothing',get('staff-saved-schedules-panel').hidden);
   get('view-as').value='office';get('view-as').dispatchEvent(new Event('change'));await settleSaved();
   get('staff-saved-schedules-tab').click();await settleSaved();
   checkSaved('conference admin sees all unfinished saves',get('saved-schedules-list').children.length===3);
