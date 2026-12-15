@@ -318,3 +318,39 @@ test('wrestling’s Friday-to-Saturday championship saves as a span with Friday 
   assert.deepEqual([wrestling.format, wrestling.start, wrestling.finals, wrestling.semifinals], ['one-day', '2027-01-22', '2027-01-22/2027-01-23', 'N/A']);
   assert.equal(text(cell(section, 'Wrestling', 'Championship')), 'Fri–Sat Jan 22–23');
 });
+
+test('the office marks a multi-day sport Play by or Play on; it shows under the name with a key, and carries to next year', async () => {
+  const { section, view, calls } = mountWith();
+  await view.loaded();
+  button(section, 'Edit chart').onclick();
+  edit(section, 'Boys Soccer');
+  const choice = label => all(panel(section)).find(item => item.tag === 'button' && item.textContent === label);
+  assert.equal(choice('Not set').attributes['aria-pressed'], 'true', 'the charts don’t say, so it starts unset');
+  choice('Play by').onclick();
+  assert.equal(choice('Play by').attributes['aria-pressed'], 'true');
+  edit(section, 'Field Hockey');
+  choice('Play on').onclick();
+  edit(section, 'Gymnastics');
+  assert.equal(choice('Play by'), undefined, 'one-day championships have no rounds to play by');
+  // A new school year copies the year before it.
+  button(section, '2027–28').onclick();
+  edit(section, 'Boys Soccer');
+  choice('Play by').onclick();
+  button(section, '+ Start 2028–29').onclick();
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const fall = calls[1][1].p_content.seasons.find(item => item.season === 'Fall');
+  const sport = (schoolYear, name) => fall.years.find(item => item.schoolYear === schoolYear).sports.find(item => item.sport === name);
+  assert.equal(sport(2026, 'Boys Soccer').play, 'by');
+  assert.equal(sport(2026, 'Field Hockey').play, 'on');
+  assert.equal(sport(2026, 'Girls Soccer').play, undefined);
+  assert.equal(sport(2028, 'Boys Soccer').play, 'by', 'a new school year keeps the setting');
+  button(section, '2026–27').onclick();
+  const soccer = all(section).find(item => item.tag === 'th' && item.scope === 'row' && item.textContent === 'Boys Soccer');
+  assert.equal(text(soccer), 'Boys SoccerPlay by');
+  const key = text(all(section).find(item => item.className === 'quick-play-key'));
+  assert.match(key, /Play by each round must be finished by its date\./);
+  assert.match(key, /Play on each round is played on its date\./);
+  button(section, 'Winter').onclick();
+  assert.equal(all(section).some(item => item.className === 'quick-play-key'), false, 'no key when no sport uses it');
+});

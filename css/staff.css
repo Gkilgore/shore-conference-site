@@ -1641,6 +1641,13 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-subhead { margin: 0.35rem 0 0.4rem; font-size: 1rem; }
 /* One-day championships (gymnastics, cross country): sport, cut-off and championship only, so the table stays narrow. */
 .quick-table.is-one-day { width: min(100%, 36rem); }
+/* Play by / Play on: a small tag under a multi-day sport's name, explained in a key under the table. */
+.quick-play { display: table; margin-top: 0.25rem; padding: 0.05rem 0.45rem; border: 1px solid var(--navy); color: var(--navy); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.quick-play-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: -0.35rem 0 0; color: var(--muted, #4b5d73); font-size: 0.9rem; }
+.quick-play-key .quick-play { display: inline-block; margin: 0; }
+.quick-play-choice { display: grid; gap: 0.35rem; justify-items: start; }
+.quick-play-choice .quick-caption { margin: 0; }
+.quick-play-hint { color: var(--muted, #4b5d73); font-size: 0.85rem; }
 .quick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-left: auto; }
 /* Edit chart (conference office and site admins): the chart stays as ADs see it, with an Edit button by each sport.
    The open sport's row is outlined and a roomy panel opens right under it: big date boxes, the weekday spelled out,
