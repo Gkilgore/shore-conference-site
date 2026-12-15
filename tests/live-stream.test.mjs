@@ -40,9 +40,9 @@ test('the database keeps one public link per school, edited by the same staff as
   }
 });
 
-test('the Live stream button sits beside Subscribe and Athletics site; the staff tab sits in School settings', () => {
+test('the Live stream link sits under Subscribe and School’s Athletic Site in the side column; the staff tab sits in School settings', () => {
   const school = read('school.html');
-  const actions = school.match(/<div class="actions">([\s\S]*?)<\/div>/)[1];
+  const actions = school.match(/<nav class="school-links"[^>]*>([\s\S]*?)<\/nav>/)[1];
   assert.ok(actions.indexOf('subscribe-calendar') < actions.indexOf('school-site-link'));
   assert.ok(actions.indexOf('school-site-link') < actions.indexOf('id="school-stream-link"'));
   assert.match(actions, /id="school-stream-link"[^>]*target="_blank" rel="noopener" hidden>Live stream</);

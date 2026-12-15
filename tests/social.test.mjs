@@ -209,7 +209,7 @@ async function mountPublicHome(saved) {
   return elements;
 }
 
-test('all schools shows only Instagram while individual schools keep their X and Facebook links', async () => {
+test('all schools shows only Instagram while individual schools keep their X and Facebook links in the team card', async () => {
   const elements = await mountPublicHome([
     { school_id: 'marlboro', platform: 'x', url: 'https://x.com/marlboroad' },
     { school_id: 'marlboro', platform: 'facebook', url: 'https://facebook.com/marlboro' },
@@ -227,15 +227,20 @@ test('all schools shows only Instagram while individual schools keep their X and
   assert.equal(elements['social-more'].href, 'schools.html');
   assert.equal(elements['social-links'].children.length, 0);
   assert.equal(elements['social-accounts'].children.length, 4);
-  assert.ok(elements['social-accounts'].children.every(frame => /Marlboro|Colts Neck|Shore Regional/.test(frame.children[0].textContent)));
+  assert.ok(elements['social-accounts'].children.every(frame => /^(Marlboro|Colts Neck|Shore Regional) · School athletics$/.test(frame.children[0].children[0].textContent)));
   elements['social-school'].value = 'marlboro';
   elements['social-school'].onchange();
   assert.equal(elements['social-school-link'].textContent, 'Marlboro');
   assert.equal(elements['social-more'].href, 'school.html?school=marlboro#social');
-  assert.equal(elements['social-links'].children.length, 2);
-  assert.match(elements['social-links'].children[0].children[0].children[0].textContent, /Facebook/);
-  assert.match(elements['social-links'].children[1].children[0].children[0].textContent, / X /);
-  assert.doesNotMatch(elements['social-links'].children[0].children[0].children[0].textContent, /^Marlboro ·/);
+  // One team (no name saved means School athletics): two Instagram previews, with Facebook and X under the first.
+  assert.equal(elements['social-links'].children.length, 0);
+  const [first, second] = elements['social-accounts'].children;
+  assert.equal(elements['social-accounts'].children.length, 2);
+  assert.equal(first.children[0].children[0].textContent, 'School athletics');
+  const rows = first.children[2].children.map(item => item.children[0].children.map(part => part.textContent).join(' '));
+  assert.match(rows[0], /^Facebook marlboro /);
+  assert.match(rows[1], /^X @marlboroad /);
+  assert.equal(second.children.length, 2, 'the other accounts show once');
   elements['social-school'].value = '';
   elements['social-school'].onchange();
   assert.equal(elements['social-links'].children.length, 0);
@@ -251,7 +256,9 @@ test('all schools explains when there are no Instagram accounts but still offers
   assert.equal(elements['social-accounts'].children.length, 0);
   elements['social-school'].value = 'marlboro';
   elements['social-school'].onchange();
-  assert.match(elements['social-links'].children[0].children[0].children[0].textContent, / X /);
+  const [card] = elements['social-links'].children;
+  assert.equal(card.children[0].children[0].textContent, 'School athletics');
+  assert.match(card.children[1].children[0].children[0].children.map(part => part.textContent).join(' '), /^X @marlboroad /);
 });
 
 test('public accounts wait for Instagram embeds, move smoothly, and reset when schools change', async () => {
@@ -330,34 +337,35 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   Object.assign(instagramAccounts[0], { schoolName: 'Marlboro', school: 'marlboro' });
   publicPage.render(host, [...instagramAccounts, ...accounts('facebook', 4), ...accounts('x', 3)]);
   assert.equal(host.children.length, 4);
-  assert.match(host.children[0].children[0].textContent, /^Marlboro @team0$/);
+  assert.equal(host.children[0].children[0].children[0].textContent, 'Marlboro · Team 0');
   assert.equal(host.children[0].styles['--embed-color'], '#1f3a6b', 'the placeholder takes the school color');
   assert.equal(host.children[1].styles['--embed-color'], undefined, 'without a school it uses the page color');
   assert.equal(host.classList.contains('social-scroll'), true);
   assert.equal(host.attributes.tabindex, '0');
   assert.equal(elements['social-instagram-controls'].hidden, false);
-  const [facebook, facebookControls, x] = elements['social-links'].children;
-  const facebookButton = facebookControls.children[1];
-  assert.equal(facebook.classList.contains('social-scroll'), true);
-  assert.equal(facebook.children.length, 4);
-  assert.equal(x.classList.contains('social-scroll'), false);
-  assert.equal(x.children.length, 3);
-  assert.equal(timers.size, 2);
+  // Teams 1 to 3 keep their Facebook and X accounts in their preview card; Team 0's other accounts were saved without
+  // the school, so they form a team card of their own after the previews.
+  assert.equal(host.children[0].children.length, 2);
+  assert.equal(host.children[1].children[2].children.length, 2);
+  assert.equal(host.children[3].children[2].children.length, 1);
+  assert.equal(elements['social-links'].children.length, 1);
+  assert.equal(elements['social-links'].children[0].children[1].children.length, 2);
+  assert.equal(timers.size, 1, 'only the Instagram previews slide');
 
   host.clientWidth = 300;
   host.scrollWidth = 600;
   host.scrollLeft = 0;
   host.children[0].offsetLeft = 0;
   host.children[1].offsetLeft = 100;
-  const tickInstagram = [...timers.values()][1];
+  const tickInstagram = [...timers.values()][0];
   tickInstagram();
   assert.equal(host.scrollLeft, 0, 'automatic movement waits until embeds finish loading');
   assert.equal(near.target, host, 'the whole strip loads when it approaches the viewport');
   const firstNear = near;
   near.callback([{ isIntersecting: true }]);
   assert.equal(watchers.length, 4);
-  // Each card: the name line, then a slot holding the school-color placeholder and Instagram's quote.
-  assert.equal(host.children.every(frame => frame.children.length === 2 && frame.children[1].children.length === 2), true);
+  // Each card: the name bar, then a slot holding the school-color placeholder and Instagram's quote.
+  assert.equal(host.children.every(frame => frame.children[1].className === 'social-embed-slot' && frame.children[1].children.length === 2), true);
   assert.equal(host.children[0].children[1].className, 'social-embed-slot');
   assert.equal(host.children[0].children[1].children[0].className, 'social-note social-embed-placeholder');
   script.onload();
@@ -421,20 +429,10 @@ test('public accounts wait for Instagram embeds, move smoothly, and reset when s
   assert.equal(host.attributes.tabindex, undefined);
   assert.equal(host.scrollLeft, 0);
   assert.equal(elements['social-instagram-controls'].hidden, true);
-  assert.equal(timers.size, 1);
+  assert.equal(timers.size, 0, 'three previews stay still');
   assert.equal(firstNear.disconnected, true);
-  assert.equal(facebookButton.events.click, undefined);
-  const [xScroller, xControls] = elements['social-links'].children;
-  assert.equal(xScroller.classList.contains('social-scroll'), true);
-  assert.match(xControls.children[1].textContent, /^Play/);
-  xScroller.clientWidth = 300;
-  xScroller.scrollWidth = 600;
-  xScroller.scrollLeft = 0;
-  xControls.children[0].events.click();
-  assert.equal(xScroller.scrollLeft, 300);
-  assert.equal(xScroller.lastScroll.behavior, 'auto');
-  [...timers.values()][0]();
-  assert.equal(xScroller.scrollLeft, 300);
+  assert.equal(host.children[0].children[2].children.length, 1, 'each X account joins its team card');
+  assert.equal(elements['social-links'].children.length, 1, 'a team with no Instagram gets a card of its own');
 
   reduced = false;
   publicPage.render(host, accounts('instagram', 4));

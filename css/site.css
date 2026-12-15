@@ -340,11 +340,7 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .school-hero .hero-copy { margin-block: 0.3rem 0; font-size: 1rem; }
 .school-hero h1 em { font-style: normal; color: var(--school-accent); }
 @media (max-width: 640px) {
-  /* Two short buttons share one row under the school name. */
-  .school-hero .actions { flex-basis: 100%; flex-wrap: nowrap; gap: 0.5rem; }
-  .school-hero .actions .button { flex: 1 1 0; min-width: 0; min-height: 2.5rem; padding: 0.35rem 0.6rem; font-size: 0.92rem; white-space: nowrap; }
-  .school-hero .actions:has(#njcom-home:not([hidden])) { flex-wrap: wrap; }
-  .school-hero .actions:has(#njcom-home:not([hidden])) .button { flex: 1 1 8rem; }
+  .school-hero .actions { flex-basis: 100%; }
 }
 #school-logo {
   flex: none;
@@ -352,9 +348,12 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
   height: auto;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
-.school-hero .primary { background: var(--school-accent); border-color: var(--school-accent); color: var(--accent-ink); }
-.school-hero .primary:is(:hover, :focus-visible) { background: var(--paper); border-color: var(--paper); color: var(--ink); }
 .school-hero .secondary { border-color: white; }
+/* School pages center their header: the school's logo, large, with its name beneath. */
+.school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
+.school-masthead .school-name { flex: none; }
+.school-masthead #school-logo { width: clamp(5rem, 12vw, 8rem); }
+.school-masthead .actions { flex-basis: auto; justify-content: center; }
 /* The conference calendar page lists upcoming games right under the calendar. */
 .section + .upcoming-after-calendar { padding-top: 0; }
 /* The calendar leads the school page; the next games follow it. */
@@ -369,44 +368,12 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 /* School info: a large photo with its caption bar, then big fact cells, all in one steel-lined frame. */
 .school-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); border: var(--frame); }
 .school-info[hidden] { display: none; }
-/* The school's big logo (or photo) at the top of the Teams tab, with the teams below it. It is half the height of
-   the School info banner, so the team list starts on the first screen and visitors can see there is more below. */
-.school-hero-card + .school-sports { margin-top: clamp(1rem, 2.5vw, 1.5rem); }
-.school-hero-card .info-hero-stage > img, .school-hero-card .info-hero-stage.is-logo { aspect-ratio: 42 / 9; min-height: 7rem; max-height: 15rem; }
-.school-hero-card .info-hero-stage.is-logo {
-  /* Depth for the logo banner: a lighter glow of the school color behind the logo, deepening toward the edges and
-     the bottom, the top bar's faint repeating logos (fading out behind the big logo), and a thin stripe in the
-     school's accent color along the bottom. */
-  background: radial-gradient(ellipse 60% 90% at 50% 45%, color-mix(in srgb, var(--school-color) 72%, white) 0%,
-    var(--school-color) 62%, color-mix(in srgb, var(--school-color) 80%, black) 100%);
-  box-shadow: inset 0 -1.5rem 2rem -1.25rem rgb(0 0 0 / 0.35);
-  border-bottom: 5px solid var(--school-accent);
-}
-.school-hero-card .info-hero-stage.is-logo > img {
-  position: relative;
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
-    drop-shadow(0 0.4rem 0.6rem rgb(0 0 0 / 0.35));
-}
-.school-hero-card .logo-wall {
-  --wall-cell: 3.25rem;
-  --wall-height: 3.25rem;
-  --wall-gap: 1.75rem;
-  gap: 1.1rem;
-  opacity: 0.18;
-  -webkit-mask-image: radial-gradient(ellipse 38% 70% at 50% 50%, transparent 40%, #000 100%);
-  mask-image: radial-gradient(ellipse 38% 70% at 50% 50%, transparent 40%, #000 100%);
-}
-.school-hero-card .logo-wall img {
-  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
-}
-.school-hero-card .logo-wall[data-logo-background="white"] img { filter: grayscale(1) invert(1); }
+/* The school's photo at the top of the School info tab: a short, wide banner joined to the card of facts beneath. */
+.school-hero-card .info-hero-stage > img { aspect-ratio: 42 / 9; min-height: 7rem; max-height: 15rem; }
 .school-hero-card .info-hero figcaption { padding: 0.6rem 1rem; font-size: clamp(0.95rem, 2vw, 1.1rem); }
 .info-hero { margin: 0; background: white; }
 .info-hero-stage { background: var(--school-color); }
 .info-hero-stage > img { display: block; width: 100%; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; object-fit: cover; }
-/* width: 100% keeps the logo box inside a phone screen (its minimum height would otherwise widen it). */
-.info-hero-stage.is-logo { display: grid; place-items: center; width: 100%; aspect-ratio: 21 / 9; min-height: 14rem; max-height: 30rem; }
-.info-hero-stage.is-logo > img { width: auto; height: 62%; min-height: 0; aspect-ratio: auto; object-fit: contain; filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 .info-hero figcaption { padding: 0.9rem 1.25rem; background: var(--school-color); color: var(--school-ink); font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 700; text-align: center; text-wrap: balance; }
 .info-hero figcaption[hidden] { display: none; }
 .info-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); }
@@ -419,21 +386,63 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .info-address { white-space: pre-line; }
 .info-big { font-size: 1.5rem !important; font-weight: 800; line-height: 1.2 !important; }
 .info-contact { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; font-size: 1.05rem; }
-.school-sports .section-heading .filters { flex: 0 1 12rem; margin: 0; }
-/* Teams: one framed column per season, a school-colored title bar, then one white row per team. */
-.school-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; align-items: start; }
-.team-season { display: grid; gap: 1px; background: var(--steel); border: var(--frame); }
-.team-season h3 { margin: 0; padding: 0.75rem 1rem; background: var(--school-color); color: var(--school-ink); font-size: 1.2rem; }
-.team-tiles { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
-.team-tiles li { display: flex; flex-wrap: wrap; align-items: stretch; background: white; }
-.team-tile-name { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; padding: 0.8rem 1rem; font-size: 1.05rem; font-weight: 700; text-decoration: none; color: var(--ink); }
-.team-tile-name:is(:hover, :focus-visible) { background: var(--hover); }
-.team-tile-name .sport-icon { width: 1.5em; height: 1.5em; margin-right: 0.65rem; }
-.team-tile-news { align-self: center; flex: none; min-height: 2.25rem; margin: 0 0.75rem; padding: 0.25rem 0.7rem; font-size: 0.85rem; white-space: nowrap; }
-/* The division sits on its own line under the team, as a full-width bar that opens that division's list. */
-.team-tile-division { display: flex; flex: 1 0 100%; align-items: baseline; gap: 0.6rem; padding: 0.5rem 1rem; background: var(--paper); font-weight: 800; text-decoration: none; color: var(--ink); }
-.team-tile-division span { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.team-tile-division:is(:hover, :focus-visible) { background: var(--hover); }
+/* School team directory: each season is one framed table. A bar in the school's color names the season, a light
+   header row labels the columns, and each team is one line: the team (its schedule), its division and a See on
+   NJ.com link. The division column takes a share of the spare width, so it sits near the names instead of at the
+   far edge. A wide Teams tab shows two columns of teams, read down and then across. */
+.school-sports { container-type: inline-size; }
+.school-sports .section-heading { align-items: center; }
+.school-sports .section-heading .filters { margin: 0; padding: 0; background: transparent; border: 0; }
+.school-teams { --division-column: 6rem; --coverage-width: 3.5rem; --team-columns: minmax(0, 1fr); display: grid; gap: 1.5rem; }
+.school-teams.has-division { --team-columns: minmax(0, 1fr) var(--division-column); }
+.school-teams.has-coverage { --team-columns: minmax(0, 1fr) var(--coverage-width); }
+.school-teams.has-division.has-coverage { --team-columns: minmax(0, 1fr) var(--division-column) var(--coverage-width); }
+.team-season { display: grid; gap: 1px; min-width: 0; background: var(--steel); border: var(--frame); }
+.team-season-name { margin: 0; padding: 0.5rem 0.65rem; background: var(--school-color); color: var(--school-ink); font-size: 1.4rem; font-weight: 800; line-height: 1.15; }
+.team-head { display: grid; gap: 1px; }
+.team-line { display: grid; grid-template-columns: var(--team-columns); column-gap: 0.5rem; align-items: center; min-width: 0; padding: 0.15rem 0.5rem 0.15rem 0.3rem; }
+.team-head .team-line { padding-block: 0.4rem; background: var(--paper); }
+.team-line-repeat { display: none; }
+.team-column-label { padding-left: 0.35rem; color: var(--muted); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.team-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.team-rows li { background: white; }
+.team-rows a { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 2.75rem; padding: 0.25rem 0.35rem; color: var(--ink); }
+.team-rows a:is(:hover, :focus-visible) { background: var(--hover); }
+.team-schedule-link { justify-self: stretch; gap: 0.4rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; text-decoration: none; }
+.team-schedule-link::before {
+  content: ''; flex: none; width: 1.05em; height: 1.05em; background: currentColor;
+  mask: url('../assets/icons/team-calendar.svg') center / contain no-repeat;
+}
+.team-rows :is(.team-division-link, .team-coverage-link) { padding-inline: 0.3rem; font-size: 0.85rem; font-weight: 700; line-height: 1.2; text-decoration-color: var(--steel-dark); text-underline-offset: 0.2em; }
+.team-rows .team-division-link { justify-self: start; }
+.team-rows .team-coverage-link { justify-self: end; white-space: nowrap; }
+.team-see { display: none; }
+@container (min-width: 38rem) {
+  .school-teams { --division-column: minmax(5.5rem, 0.6fr); --coverage-width: 7rem; }
+  .team-see { display: inline; }
+  .team-schedule-link { gap: 0.5rem; }
+  .team-schedule-link::before { width: 1.15em; height: 1.15em; }
+  .team-rows :is(.team-division-link, .team-coverage-link) { padding-inline: 0.35rem; font-size: 0.9rem; }
+  .team-line { column-gap: 0.75rem; padding-inline: 0.5rem 0.75rem; }
+  .team-season-name { padding: 0.55rem 0.85rem; font-size: 1.6rem; }
+  .team-schedule-link { font-size: 1.1rem; }
+}
+/* Two columns of teams. The link shortens to NJ.com until each column has room for See on NJ.com. A one-team season
+   leaves the second column's labels out, and an odd count fills the last empty cell with white. */
+@container (min-width: 50rem) {
+  .school-teams { --coverage-width: 3.75rem; }
+  .team-see { display: none; }
+  .team-head, .team-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .team-line-repeat { display: grid; }
+  .team-season:has(.team-rows > li:only-child) .team-line-repeat { visibility: hidden; }
+  .team-rows { grid-template-rows: repeat(var(--rows, 1), auto); grid-auto-flow: column; }
+  .team-rows:has(> li:last-child:nth-child(odd))::after { content: ''; background: white; }
+  .team-schedule-link { font-size: 1.05rem; }
+}
+@container (min-width: 64rem) {
+  .school-teams { --coverage-width: 7rem; }
+  .team-see { display: inline; }
+}
 #njcom-team .button { min-height: 2.25rem; padding: 0.25rem 0.8rem; }
 
 /* Buttons: solid fills; hover swaps to a different solid color. */
@@ -1242,13 +1251,32 @@ textarea { display: block; resize: vertical; }
 .section + .social-section.section { margin-top: 0; padding-top: 0; }
 .social-section .filters label { flex: 0 1 16rem; }
 .social-school { margin: 0 0 0.75rem; font-size: 1.25rem; }
-/* Instagram previews: three across, sliding sideways when a school has four or more (see autoScrollSocial). Each card
-   reserves its space before Instagram's frame arrives, so nothing below it jumps. */
-.social-accounts { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; gap: 0.75rem; }
-.social-accounts:empty { display: none; }
-.social-embed { --embed-color: var(--school-color, var(--navy)); display: grid; align-content: start; min-width: 0; padding: clamp(0.75rem, 2.5vw, 1.1rem); background: white; border: var(--frame); border-top: 0.35rem solid var(--embed-color); }
-.social-embed[hidden] { display: none; }
-.social-embed-slot { position: relative; container-type: inline-size; }
+/* Social media: one card per team, framed in its school's color: a bar with the team's name, its Instagram preview,
+   then its Facebook and X accounts as rows. Teams with no Instagram account follow as smaller cards. Cards in a row
+   share one height, and each eases in once as it comes into view. Previews show three across, sliding sideways when
+   there are four or more (see autoScrollSocial); each reserves its space before Instagram's frame arrives. */
+.social-accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.social-accounts:empty, .social-link-cards:empty { display: none; }
+.social-link-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.social-link-cards > .social-note { grid-column: 1 / -1; margin: 0; }
+.social-card {
+  --embed-color: var(--school-color, var(--navy));
+  --embed-ink: var(--school-ink, #fff);
+  display: flex; flex-direction: column; gap: 1px; min-width: 0; background: var(--steel); border: 1px solid var(--embed-color);
+  transition: opacity 0.5s ease var(--reveal-delay, 0s), transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0s);
+}
+.social-card.is-waiting { opacity: 0; transform: translateY(1rem); }
+.social-scroll > .social-card.is-waiting { transform: none; }
+.social-card.is-links { background: white; }
+.social-card-head { display: flex; align-items: center; min-height: 3rem; padding: 0.55rem 0.9rem; background: var(--embed-color); color: var(--embed-ink); }
+.social-card-title { margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.05rem; font-weight: 700; }
+.social-card-links { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--steel); }
+.social-card-links a { display: flex; align-items: baseline; gap: 0.75rem; min-height: 2.75rem; padding: 0.7rem 0.9rem; background: white; color: var(--ink); text-decoration: none; }
+.social-card-links a:is(:hover, :focus-visible) { background: var(--hover); }
+.social-card-links a:focus-visible { outline-offset: -4px; }
+.social-platform { flex: none; width: 5.25rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.social-handle { min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.social-embed-slot { position: relative; flex: 1 1 auto; padding: 0.75rem; background: white; container-type: inline-size; }
 /* The reserved height follows the card's width, measured on the slot's own box, plus Instagram's header and footer
    (measured from real previews by learnInstagramHeight in js/social.js). */
 .social-embed-slot::before { content: ''; display: block; float: left; height: calc(min(100cqi, 540px) + var(--instagram-extra, 7.5rem)); }
@@ -1261,27 +1289,28 @@ textarea { display: block; resize: vertical; }
   color-mix(in srgb, var(--embed-color) 14%, white); animation: social-shimmer 1.8s ease-in-out infinite; }
 .social-embed.is-failed .social-embed-placeholder { animation: none; background: color-mix(in srgb, var(--embed-color) 10%, white); }
 @keyframes social-shimmer { from { background-position: 100% 0, 0 0; } to { background-position: -150% 0, 0 0; } }
-@media (prefers-reduced-motion: reduce) { .social-embed-placeholder { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .social-embed-placeholder { animation: none; }
+  .social-card { transition: none; }
+}
 /* Instagram's frame fades in over the placeholder once it has loaded; the raw quote it starts from never shows. */
 .social-embed-slot blockquote.instagram-media:not(.instagram-media-rendered) { visibility: hidden; }
 .social-embed-slot iframe { position: relative; opacity: 0; transition: opacity 0.3s ease; }
 .social-embed.is-loaded .social-embed-slot iframe { opacity: 1; }
-/* Instagram sets its own rounded frame on the embed; these keep it square and inside narrow phones. */
-.social-embed iframe { display: block; width: 100% !important; min-width: min(326px, 100%) !important; max-width: 540px !important; margin: 0 auto !important; border: var(--frame) !important; border-radius: 0 !important; box-shadow: none !important; }
+/* Instagram draws its own rounded, bordered frame; the card's frame replaces it, so previews of different heights
+   don't leave boxes ending at different lines. These also keep it inside narrow phones. */
+.social-embed iframe { display: block; width: 100% !important; min-width: min(326px, 100%) !important; max-width: 540px !important; margin: 0 auto !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 .social-embed blockquote { margin: 0; }
-.social-card-title { margin: 0 0 0.75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); font-weight: 700; }
-.social-links { display: flex; flex-wrap: wrap; gap: 0.65rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
-.social-links .button { overflow-wrap: anywhere; }
-.social-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 1.5rem) / 3); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.social-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 2rem) / 3); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .social-scroll::-webkit-scrollbar { display: none; }
-.social-links.social-scroll { gap: 0.75rem; margin-bottom: 0; }
-.social-links.social-scroll .button { width: 100%; }
 .social-scroll:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .social-scroll-controls { display: flex; justify-content: flex-end; gap: 0.4rem; margin: 0.5rem 0 0.75rem; }
 .social-scroll-button { min-width: 2.75rem; min-height: 2.75rem; padding: 0.3rem 0.7rem; }
 @media (max-width: 640px) {
   .social-scroll { grid-auto-columns: 85%; }
+  .social-accounts:not(.social-scroll) { grid-template-columns: minmax(0, 1fr); }
 }
+.social-scroll-controls[hidden] + .social-link-cards { margin-top: 1rem; }
 .social-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.75rem; }
 .social-note { margin: 0.75rem 0 0; font-size: 0.92rem; color: var(--muted); }
 .social-note[hidden] { display: none; }
@@ -1322,6 +1351,22 @@ textarea { display: block; resize: vertical; }
 
 /* School page tabs: label centered both ways in each tab. */
 #school-tabs .side-tab { place-items: center; text-align: center; }
+/* School page side column: the tabs, then the school's links in a second frame: Subscribe in the school's accent
+   color, then its athletics site, live stream and NJ.com pages. On phones Subscribe takes a row of its own and the
+   other links share the next one. */
+.school-side { display: grid; gap: 0.5rem; align-content: start; min-width: 0; }
+.school-links { display: flex; flex-wrap: wrap; gap: 1px; background: var(--steel); border: var(--frame); }
+.school-link { flex: 1 1 0; display: grid; place-items: center; min-width: 0; min-height: 2.75rem; padding: 0.4rem 0.5rem; background: white; color: var(--ink); font-size: 0.9rem; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; }
+.school-link[hidden] { display: none; }
+.school-link:is(:hover, :focus-visible) { background: var(--hover); }
+.school-link:focus-visible { outline-offset: -5px; }
+.school-link.is-main { flex-basis: 100%; background: var(--school-accent); color: var(--accent-ink); }
+.school-link.is-main:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
+@media (min-width: 840px) {
+  .school-side { gap: 1rem; }
+  .school-links { display: grid; }
+  .school-link { min-height: 3.25rem; font-size: 1.05rem; }
+}
 
 /* School page, Schedule tab: the calendar fills the same column as its framed filter bar. */
 .school-calendar { display: grid; gap: 0.85rem; min-width: 0; }
@@ -1340,25 +1385,7 @@ textarea { display: block; resize: vertical; }
 #info #school-info-hero:not([hidden]) + #school-info { margin-top: -2rem; border-top: 0; }
 #info .social-section { margin: 0; display: grid; gap: 1.25rem; }
 #info .social-section > * { margin: 0; min-width: 0; }
-/* One group of profile buttons per platform; the groups sit side by side with a gap, then the Instagram embeds. */
-#info #social-links:has(.social-links) { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; }
-#info .social-links:not(.social-scroll) { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem; margin: 0; }
-#info .social-links .button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 4rem; padding: 0.7rem 1.1rem; font-size: 1.05rem; text-align: left; }
-#info .social-accounts:not(.social-scroll) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
-#info .social-card-title { justify-self: stretch; padding-bottom: 0.6rem; border-bottom: var(--frame); }
-
-/* Teams, rebuilt: seasons stack full width, each team is a card with a school-color icon block, its division
-   in a tint of the school color, and the NJ.com button along the bottom. Cards fill each season evenly. */
-.school-teams { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-.team-season h3 { padding: 0.9rem 1.2rem; font-size: 1.4rem; letter-spacing: 0.02em; }
-.team-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-.team-tiles li { flex-direction: column; flex-wrap: nowrap; }
-.team-tile-name { flex: none; padding: 0.9rem 1rem; font-size: 1.15rem; }
-.team-tile-name .sport-icon { box-sizing: border-box; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0.6rem; margin-right: 0.9rem; background: var(--school-color); color: var(--school-ink); font-size: 1.3rem; font-weight: 800; line-height: 1; }
-.team-tile-division { order: 2; flex: none; background: color-mix(in srgb, var(--school-color) 14%, white); }
-.team-tile-news { order: 3; align-self: stretch; margin: 0.75rem; min-height: 2.5rem; text-align: center; }
-.team-tile-division + .team-tile-news, .team-tile-name + .team-tile-news { margin-top: 0.75rem; }
-.team-tiles li > :last-child:not(.team-tile-division) { margin-top: auto; }
+#info .social-accounts:not(.social-scroll) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
 
 /* School info on phones: centered, with the office and athletic director side by side under the address. */
 @media (max-width: 699px) {

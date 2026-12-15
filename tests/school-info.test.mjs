@@ -1,4 +1,5 @@
-// The school banner on the Teams and School info tabs: photo or big logo, with the AD's caption centered beneath.
+// The school photo banner on the School info tab: shown only once a photo loads, with the AD's caption centered beneath.
+// The header already shows the logo, so there is no logo banner and the Teams tab has none at all.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -13,29 +14,46 @@ class Element {
 }
 
 function page() {
-  const places = { 'school-hero': new Element('section'), 'school-info-hero': new Element('section'),
-    'school-logo': Object.assign(new Element('img'), { src: 'assets/logos/shore-regional.png' }) };
-  places['school-hero'].hidden = places['school-info-hero'].hidden = true;
+  const places = { 'school-info-hero': new Element('section') };
+  places['school-info-hero'].hidden = true;
   const context = vm.createContext({ document: { createElement: tag => new Element(tag), getElementById: id => places[id] ?? null,
     querySelector: () => null } });
   vm.runInContext(read('js/school-info.js'), context);
-  return { context, places };
+  return { context, place: places['school-info-hero'] };
 }
-const caption = hero => hero.children[0].children.find(child => child.tag === 'figcaption');
+const figure = place => place.children[0];
+const image = place => figure(place).children[0].children[0];
+const caption = place => figure(place).children.find(child => child.tag === 'figcaption');
 
-test('an AD’s caption shows under the school photo, and under the big logo when there is no photo', () => {
-  const { context, places } = page();
+test('the school photo shows once it loads, with the AD’s caption beneath', () => {
+  const { context, place } = page();
   context.showSchoolHero({ caption: '  Home of the Blue Devils  ', photo_path: 'shore.jpg' }, 'https://example.test/shore.jpg');
-  for (const id of ['school-hero', 'school-info-hero']) {
-    assert.equal(places[id].hidden, false, id + ' shows the banner');
-    assert.equal(caption(places[id]).textContent, 'Home of the Blue Devils');
-    assert.equal(caption(places[id]).hidden, false);
-  }
+  assert.equal(place.hidden, true, 'nothing shows before the photo arrives');
+  image(place).onload();
+  assert.equal(place.hidden, false);
+  assert.equal(image(place).src, 'https://example.test/shore.jpg');
+  assert.equal(caption(place).textContent, 'Home of the Blue Devils');
+  assert.equal(caption(place).hidden, false);
+  context.showSchoolHero({ caption: '   ' }, 'https://example.test/shore.jpg');
+  assert.equal(caption(place).hidden, true, 'no caption, no empty bar');
+});
+
+test('with no photo, or one that fails to load, there is no banner', () => {
+  const { context, place } = page();
   context.showSchoolHero({ caption: 'Home of the Blue Devils' }, '');
-  assert.equal(places['school-info-hero'].children[0].children[0].className, 'info-hero-stage is-logo');
-  assert.equal(caption(places['school-info-hero']).hidden, false, 'the caption also shows under the logo');
-  context.showSchoolHero({ caption: '   ' }, '');
-  assert.equal(caption(places['school-hero']).hidden, true, 'no caption, no empty bar');
+  assert.equal(place.hidden, true);
+  assert.equal(place.children.length, 0);
+  context.showSchoolHero({ caption: 'Home of the Blue Devils' }, 'assets/school-photos/shore-regional.jpg');
+  image(place).onerror();
+  assert.equal(place.hidden, true);
+  assert.equal(place.children.length, 0);
+});
+
+test('the Teams tab has no banner and the header centers the logo above the name', () => {
+  const school = read('school.html');
+  assert.doesNotMatch(school, /id="school-hero"/);
+  assert.match(school, /class="hero school-hero school-masthead"/);
+  assert.match(read('css/site.css'), /\.school-masthead \.hero-inner \{[^}]*flex-direction: column;/);
 });
 
 test('the caption is centered under the banner', () => {

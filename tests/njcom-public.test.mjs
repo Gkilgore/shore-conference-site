@@ -78,6 +78,17 @@ test('a year-specific exclusion wins over the default in either row order', () =
   }
 });
 
+test('the team row labels school-wide NJ.com coverage when a season link is unavailable', async () => {
+  const p = page('?year=2025&team=baseball', [{...offering, verification_status: 'missing'}]);
+  await p.start();
+  assert.equal(p.at('njcom-home').hidden, false);
+  const [schedule, news] = p.at('school-sports-list').anchors();
+  assert.equal(schedule['aria-label'], 'Boys Baseball schedule');
+  assert.equal(news.href, p.at('njcom-home').href);
+  assert.equal(news.children.map(part => typeof part === 'string' ? part : part.textContent).join(''), 'Boys Baseball: See on\u00a0NJ.com (school page)');
+  assert.equal(p.at('njcom-team').anchors()[0].href, p.at('njcom-home').href);
+});
+
 test('disabled links, another school’s offering and an unlisted team never create external links', async () => {
   for (const [rows, schoolRow] of [
     [[{...offering, enabled:false}], school],
