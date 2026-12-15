@@ -153,6 +153,7 @@
             <button id="staff-tournaments-tab" class="staff-tab" type="button" hidden>Bracket Builder</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
             <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
+            <button id="staff-tournament-pages-tab" class="staff-tab" type="button" hidden>Tournaments</button>
             <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
             <button id="staff-saved-schedules-tab" class="staff-tab" type="button" hidden>Saved schedules</button>
             <button id="staff-meets-tab" class="staff-tab" type="button" hidden>Meets</button>
@@ -726,6 +727,35 @@
             <p id="saved-schedules-status" role="status"></p>
             <ul id="saved-schedules-list" class="saved-schedules-list"></ul>
           </section>
+          <!-- Tournaments: each sport's public tournament page (this season's dates, site, regulations and bracket, and past
+               champions). The conference office's own tab; it used to be a section of Website updates. -->
+          <section id="staff-tournament-pages-panel" class="staff-panel website-panel" aria-labelledby="staff-tournament-pages-title" hidden>
+            <h3 id="staff-tournament-pages-title" tabindex="-1">Tournaments</h3>
+            <p class="staff-hint">Each sport's tournament page: this season's dates, site, regulations and bracket, and past champions.</p>
+            <div id="website-tournaments-editor" class="website-editor">
+              <div id="tournaments-banner" class="website-banner" role="region" aria-label="Editing tournaments">
+                <p class="website-banner-title" tabindex="-1">Editing tournaments</p>
+                <p>Your changes save as a private draft. Visitors keep seeing the current tournament pages until you press Publish changes.</p>
+                <div class="actions">
+                  <button id="tournaments-publish" class="button primary" type="button">Publish changes</button>
+                  <button id="tournaments-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                  <button id="tournaments-discard" class="button secondary" type="button">Discard all changes</button>
+                  <a class="button secondary" href="tournaments.html" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                </div>
+                <div id="tournaments-confirm" class="website-confirm" hidden></div>
+              </div>
+              <p id="tournaments-status" class="website-status" role="status" aria-live="polite"></p>
+              <section class="panel" aria-labelledby="website-tournaments-title">
+                <h2 id="website-tournaments-title" class="visually-hidden" tabindex="-1">Tournaments</h2>
+                <div id="tournaments-editor-body" class="divisions-picker tournament-editor"></div>
+              </section>
+              <details id="tournaments-versions" class="website-versions" hidden>
+                <summary>Past published versions</summary>
+                <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                <ul id="tournaments-version-list"></ul>
+              </details>
+            </div>
+          </section>
           <section id="staff-divisions-panel" class="staff-panel" aria-labelledby="staff-divisions-title" hidden>
             <h3 id="staff-divisions-title" tabindex="-1">Divisions</h3>
             <p class="staff-hint">Manage the conference alignments used throughout the website.</p>
@@ -765,7 +795,6 @@
               <nav class="side-tabs" aria-label="Information page sections">
                 <button id="website-tab-about" class="side-tab" type="button" aria-current="true">About</button>
                 <span class="side-tab is-soon">History <small>Coming soon</small></span>
-                <button id="website-tab-tournaments" class="side-tab" type="button">Tournaments</button>
                 <button id="website-tab-documents" class="side-tab" type="button">Documents</button>
                 <button id="website-tab-njcom" class="side-tab" type="button" hidden>NJ.com coverage</button>
                 <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
@@ -835,29 +864,6 @@
                 </div>
                 <!-- Tournaments: pick a sport, then set this season (dates, site, regulations, bracket), add a result, or fix
                      past champions. Changes are a private draft until Publish changes; uploaded PDFs post straight away. -->
-                <div id="website-tournaments-editor" class="website-editor" hidden>
-                  <div id="tournaments-banner" class="website-banner" role="region" aria-label="Editing tournaments">
-                    <p class="website-banner-title" tabindex="-1">Editing tournaments</p>
-                    <p>Your changes save as a private draft. Visitors keep seeing the current tournament pages until you press Publish changes.</p>
-                    <div class="actions">
-                      <button id="tournaments-publish" class="button primary" type="button">Publish changes</button>
-                      <button id="tournaments-undo" class="button secondary" type="button" disabled>Undo last change</button>
-                      <button id="tournaments-discard" class="button secondary" type="button">Discard all changes</button>
-                      <a class="button secondary" href="tournaments.html" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
-                    </div>
-                    <div id="tournaments-confirm" class="website-confirm" hidden></div>
-                  </div>
-                  <p id="tournaments-status" class="website-status" role="status" aria-live="polite"></p>
-                  <section class="panel" aria-labelledby="website-tournaments-title">
-                    <h2 id="website-tournaments-title" tabindex="-1">Tournaments</h2>
-                    <div id="tournaments-editor-body" class="divisions-picker tournament-editor"></div>
-                  </section>
-                  <details id="tournaments-versions" class="website-versions" hidden>
-                    <summary>Past published versions</summary>
-                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
-                    <ul id="tournaments-version-list"></ul>
-                  </details>
-                </div>
                 <div id="website-documents-editor" class="website-editor" hidden>
                   <p class="staff-hint">Upload alignments, entry forms, governance and other conference PDFs. A file shows on the public Information page (Documents and Archive) as soon as you upload it. Each sport’s rules and brackets are uploaded in Tournaments.</p>
                   <p id="document-status" role="status" aria-live="polite"></p>

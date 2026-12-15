@@ -1,4 +1,4 @@
-// Website updates, Tournaments: conference admins keep each sport's tournament pages up to date.
+// The Tournaments tab (conference office view): conference admins keep each sport's tournament pages up to date.
 //   1. Pick a sport, then its tournament (SCT, Coaches Cup, Kim Cole Cup).
 //   2. This season: dates, site, its regulations PDF (Information archive only; the public tournament pages show no
 //      rules, Greg, December 7) and the Bracket buttons (upload a PDF, or give the bracket a website).
@@ -34,7 +34,6 @@ function startStaffTournamentEditor(client) {
   const slug = 'sports';
   const get = id => document.getElementById(id);
   const editor = get('website-tournaments-editor');
-  const tab = get('website-tab-tournaments');
   const body = get('tournaments-editor-body');
   const status = get('tournaments-status');
   const confirmBox = get('tournaments-confirm');
@@ -43,7 +42,7 @@ function startStaffTournamentEditor(client) {
   const discardButton = get('tournaments-discard');
   const versions = get('tournaments-versions');
   const versionList = get('tournaments-version-list');
-  if (!editor || typeof shoreSportPages === 'undefined' || typeof cleanSportEdits !== 'function') return { load() {}, stop() {} };
+  if (!editor || typeof shoreSportPages === 'undefined' || typeof cleanSportEdits !== 'function') return { load() {}, open() {}, stop() {} };
 
   const missingSetup = 'Tournament changes need a database update before they can be saved. Ask the site admin to apply it.';
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -95,14 +94,10 @@ function startStaffTournamentEditor(client) {
     return schools[value]?.name ?? value;
   };
 
-  // ----- Website sections: this editor's tab hides About -----
-  tab.onclick = () => {
-    get('website-about-editor').hidden = true;
-    get('website-tab-about').removeAttribute('aria-current');
-    editor.hidden = false;
-    tab.setAttribute('aria-current', 'true');
+  // ----- Opening: the conference office's Tournaments tab loads the page the first time it opens -----
+  function open() {
     if (!loaded) load();
-  };
+  }
 
   // ----- Loading, and what a sport holds now -----
   async function load() {
@@ -712,6 +707,7 @@ function startStaffTournamentEditor(client) {
 
   return {
     load,
+    open,
     stop() {
       active = false;
       clearTimeout(saveTimer);

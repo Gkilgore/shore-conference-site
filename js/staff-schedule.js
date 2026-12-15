@@ -76,8 +76,11 @@ function startStaffSchedule(client, invite) {
   const divisionsTab = document.getElementById('staff-divisions-tab');
   const divisionsPanel = document.getElementById('staff-divisions-panel');
   const divisionsEditor = startStaffDivisions(client, { onPublished: () => startPublicDivisionEdits() });
-  // Its Tournaments side tab: each sport's season, regulations, bracket and past champions.
-  const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client) : { stop() {} };
+  // The Tournaments tab's editor: each sport's season, regulations, bracket and past champions.
+  const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client) : { open() {}, stop() {} };
+  // Tournaments: the conference office's own tab for each sport's tournament page (it used to sit in Website updates).
+  const tournamentPagesTab = document.getElementById('staff-tournament-pages-tab');
+  const tournamentPagesPanel = document.getElementById('staff-tournament-pages-panel');
   const status = document.getElementById('schedule-status');
   const list = document.getElementById('schedule-games');
   const calendarTarget = document.getElementById('calendar');
@@ -337,7 +340,7 @@ function startStaffSchedule(client, invite) {
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
   const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, 'bracket-builder': tournamentsTab, tournaments: tournamentsTab,
-    documents: documentsTab, divisions: divisionsTab, 'ad-resources': adResourcesTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
+    documents: documentsTab, divisions: divisionsTab, 'tournament-pages': tournamentPagesTab, 'ad-resources': adResourcesTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
@@ -459,13 +462,14 @@ function startStaffSchedule(client, invite) {
     meetsTab.hidden = true;
     divisionsTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
+    tournamentPagesTab.hidden = role !== 'conference_office';
     if (adResourcesTab) adResourcesTab.hidden = !['ad', 'conference_office', 'site_admin'].includes(role);
     goldPass.reset();
     quickChart.reset();
     labelScheduleTab();
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
-      (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) ||
+      (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) || (tournamentPagesTab.hidden && !tournamentPagesPanel.hidden) ||
       (meetsTab.hidden && !meetsPanel.hidden) ||
       (websiteTab.hidden && !websitePanel.hidden)) showSchedule(true);
     access.reset();
@@ -1285,7 +1289,7 @@ function startStaffSchedule(client, invite) {
   function hidePanels() {
     for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [venuesPanel, venuesTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
-      [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [meetsPanel, meetsTab], [websitePanel, websiteTab]]) {
+      [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [tournamentPagesPanel, tournamentPagesTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [meetsPanel, meetsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
       tab.removeAttribute('aria-current');
     }
@@ -1603,6 +1607,20 @@ function startStaffSchedule(client, invite) {
     document.getElementById('staff-meets-title').focus();
   };
 
+  tournamentPagesTab.onclick = () => {
+    if (tournamentPagesTab.hidden) return;
+    hidePanels();
+    tournamentPagesPanel.hidden = false;
+    tournamentPagesTab.setAttribute('aria-current', 'true');
+    selector.parentElement.hidden = true;
+    addGame.hidden = true;
+    publicLink.hidden = true;
+    title.textContent = 'Shore Conference';
+    applySchoolTheme(client, null);
+    conferenceTheme = true;
+    tournamentEditor.open();
+    document.getElementById('staff-tournament-pages-title').focus();
+  };
   divisionsTab.onclick = () => {
     if (divisionsTab.hidden || !conferenceView()) return;
     hidePanels();
@@ -1678,7 +1696,7 @@ function startStaffSchedule(client, invite) {
   // Choosing it hides the other sections; choosing any other section hides it again.
   const websiteDocumentsTab = document.getElementById('website-tab-documents');
   const websiteDocuments = document.getElementById('website-documents-editor');
-  const otherWebsiteSections = [['website-tab-about', 'website-about-editor'], ['website-tab-tournaments', 'website-tournaments-editor']];
+  const otherWebsiteSections = [['website-tab-about', 'website-about-editor']];
   document.getElementById('website-tab-about').onclick = () => {
     for (const [tab, editor] of otherWebsiteSections) {
       document.getElementById(editor).hidden = tab !== 'website-tab-about';
@@ -1980,6 +1998,9 @@ function startStaffSchedule(client, invite) {
     divisionsTab.hidden = true;
     divisionsPanel.hidden = true;
     tournamentEditor.stop();
+    tournamentPagesTab.onclick = null;
+    tournamentPagesTab.hidden = true;
+    tournamentPagesPanel.hidden = true;
     social.stop();
     liveStream.stop();
     schoolInfo.stop();

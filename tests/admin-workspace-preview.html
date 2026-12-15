@@ -276,10 +276,12 @@ if (divisionPreview.has('divisions')) {
   assertPreview('division editor is outside Website updates', get('staff-divisions-panel').contains(get('divisions-editor')) && !get('website-tab-divisions'));
   assertPreview('workspace address is divisions', location.hash === '#divisions');
   assertPreview('school picker is hidden for conference alignments', get('schedule-school').parentElement.hidden);
+  get('staff-tournament-pages-tab').click(); await settlePreview();
+  assertPreview('conference admin opens the Tournaments tab, outside Website updates', !get('staff-tournament-pages-panel').hidden &&
+    get('staff-website-panel').hidden && get('staff-tournament-pages-panel').contains(get('website-tournaments-editor')) && !get('website-tab-tournaments'));
   get('staff-website-tab').click(); await settlePreview();
-  get('website-tab-tournaments').click(); await settlePreview();
   get('website-tab-about').click();
-  assertPreview('Website About still opens after Tournaments', !get('website-about-editor').hidden && get('website-tournaments-editor').hidden);
+  assertPreview('Website About still opens after Tournaments', !get('website-about-editor').hidden && get('staff-tournament-pages-panel').hidden);
   get('staff-divisions-tab').click(); await settlePreview();
   if (divisionPreview.get('team')) [...get('divisions-picker').querySelectorAll('button')].find(button => button.textContent === 'Girls Tennis')?.click();
   assertPreview('no script errors', errors.length === 0);
@@ -668,13 +670,15 @@ check('Edit this page shows the yellow editing banner and a frame for each block
   get('website-blocks').querySelectorAll('.edit-block').length === 15);
 get('website-done').click();
 await wait();
-// Website updates, Tournaments: pick a sport, set its season, add a result, give it a bracket, publish.
+// The Tournaments tab: pick a sport, set its season, add a result, give it a bracket, publish.
 const later = () => new Promise(resolve => setTimeout(resolve, 700));
-get('website-tab-tournaments').click();
+check('Tournaments is its own tab in the conference office view, not a Website updates section',
+  !get('staff-tournament-pages-tab').hidden && !get('website-tab-tournaments'));
+get('staff-tournament-pages-tab').click();
 await wait();
 const tournamentsBody = get('tournaments-editor-body');
-check('Tournaments opens beside About with every sport to pick', !get('website-tournaments-editor').hidden &&
-  get('website-about-editor').hidden && get('staff-divisions-panel').hidden &&
+check('Tournaments opens with every sport to pick', !get('staff-tournament-pages-panel').hidden &&
+  get('staff-website-panel').hidden && get('staff-divisions-panel').hidden && location.hash === '#tournament-pages' &&
   tournamentsBody.querySelectorAll('.division-teams .button').length === 24);
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
@@ -759,9 +763,11 @@ get('tournaments-undo').click();
 get('tournaments-undo').click();
 await later();
 check('Undo takes the new tournament back out', hockeyDraft().length === 2 || !previewSitePages.sports?.draft?.sports?.['ice-hockey']);
+get('staff-website-tab').click();
+await wait();
 get('website-tab-about').click();
 await wait();
-check('About closes the Tournaments editor', get('website-tournaments-editor').hidden && !get('website-about-editor').hidden);
+check('Website updates opens About; Tournaments closes', get('staff-tournament-pages-panel').hidden && !get('website-about-editor').hidden);
 // Website updates → Documents: the conference PDF upload, as one more section.
 check('Documents is a working section in Website updates', get('website-tab-documents')?.tagName === 'BUTTON' &&
   get('website-documents-editor').contains(get('document-form')) && get('website-documents-editor').contains(get('document-list')));
@@ -769,13 +775,13 @@ get('website-tab-documents').click();
 await later();
 check('Documents opens the upload form and the uploaded files', !get('website-documents-editor').hidden &&
   get('website-tab-documents').getAttribute('aria-current') === 'true' && get('website-about-editor').hidden &&
-  get('website-tournaments-editor').hidden && get('document-form').elements.type.options.length > 1 &&
+  get('staff-tournament-pages-panel').hidden && get('document-form').elements.type.options.length > 1 &&
   get('document-list').textContent.includes('2027 Soccer Rules and Entry Information'));
 check('Website updates Documents no page overflow', document.documentElement.scrollWidth <= innerWidth);
-get('website-tab-tournaments').click();
+get('website-tab-about').click();
 await wait();
 check('another section closes Documents', get('website-documents-editor').hidden && !get('website-tab-documents').hasAttribute('aria-current') &&
-  !get('website-tournaments-editor').hidden);
+  !get('website-about-editor').hidden);
 get('website-tab-about').click();
 await wait();
 get('staff-settings-tab').click();
