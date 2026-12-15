@@ -184,17 +184,16 @@ button.staff-link { font-family: inherit; background: white; color: var(--ink); 
   padding: 1.4rem 1.5rem 1.3rem; overflow: hidden; background: var(--navy); color: white; border-bottom: 0.3rem solid var(--red); }
 .division-head::before { content: ''; position: absolute; inset: -1.5rem; opacity: 0.05; pointer-events: none;
   background: url(../assets/logos/shore-conference.svg) 0 0 / 9rem auto repeat; transform: rotate(-6deg); }
-/* Share the header width between the sport and its alignment count, leaving Close its own space. */
+/* Share the header width between the sport and season, leaving Close its own space. */
 .division-head-text { position: relative; flex: 1; min-width: 0; display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 0.4rem 1.5rem; align-items: center; }
-.game-details .division-head .eyebrow { grid-column: 1; margin: 0; color: #ffffffb3; }
-.game-details .division-head h2 { grid-column: 1; margin: 0; color: white; font-size: clamp(1.75rem, 4.5vw, 3rem); line-height: 1.1; overflow-wrap: anywhere; }
-.division-summary { grid-column: 2; grid-row: 1 / span 2; max-width: 18rem; margin: 0; color: #ffffffd9;
-  font-size: 1.08rem; line-height: 1.4; text-align: right; }
+.game-details .division-head .eyebrow { grid-column: 2; grid-row: 1; max-width: 18rem; margin: 0; color: #ffffffb3; text-align: right; }
+.game-details .division-head h2 { grid-column: 1; grid-row: 1; margin: 0; color: white; font-size: clamp(1.75rem, 4.5vw, 3rem); line-height: 1.1; overflow-wrap: anywhere; }
 .division-close { position: relative; flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0;
   border: 1px solid #ffffff66; background: transparent; color: white; font: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }
 .division-close:is(:hover, :focus-visible) { background: white; color: var(--navy); }
 .division-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem; background: var(--paper); }
+.division-notice { margin: 0 0 1rem; }
 .division-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin: 0; }
 .division-card { min-width: 0; background: white; border: var(--frame); scroll-margin: 1rem; transition: box-shadow 0.2s ease; }
 .division-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.85rem;
@@ -227,7 +226,8 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
   .game-details.division-details { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; box-shadow: none; }
   .division-head { padding: 1rem 1rem 0.95rem; }
   .division-head-text { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-  .division-summary { grid-column: 1; grid-row: auto; max-width: none; font-size: 0.98rem; text-align: left; }
+  .game-details .division-head .eyebrow { grid-column: 1; grid-row: auto; max-width: none; text-align: left; }
+  .game-details .division-head h2 { grid-row: auto; }
   .division-body { padding: 1rem; }
   .division-foot { padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); }
   .division-foot .button { flex: 1 1 auto; text-align: center; }
@@ -316,6 +316,7 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .intro-logo { width: clamp(8rem, 20vw, 12rem); height: auto; margin-bottom: 1rem; }
 .intro h1 { font-size: clamp(2rem, 5.5vw, 3.4rem); }
 .intro p { margin-top: 0.6rem; max-width: 46ch; color: var(--muted); }
+.intro p:empty { display: none; }
 .intro .actions { margin-top: 1rem; justify-content: center; }
 /* A tournament's game schedule (calendar.html from a sport page): the team over the name, then whether games are
    posted, framed so it is the first thing read. */

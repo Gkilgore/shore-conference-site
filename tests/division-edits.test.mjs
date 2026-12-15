@@ -43,7 +43,7 @@ test('the pop-up and school pages read the changed list', () => {
   applyDivisionEdits(lists, { lists: [{ key: 'boys-soccer-fall-2026', divisions: [{ name: 'Only', entries: ['shore-regional', 'Ocean Academy'] }], notes: ['Check Ocean Academy.'] }] });
   const boys = lists.find(list => divisionListKey(list) === 'boys-soccer-fall-2026');
   const breakdown = divisionBreakdown(boys, shoreSchools);
-  assert.equal(breakdown.summary, 'All 1 division, 2 teams.');
+  assert.equal(breakdown.summary, '');
   assert.equal(breakdown.divisions[0].members[0].name, 'Shore Regional');
   assert.equal(breakdown.divisions[0].members[1].schools.length, 0);
   assert.deepEqual([...breakdown.notes], ['Check Ocean Academy.']);

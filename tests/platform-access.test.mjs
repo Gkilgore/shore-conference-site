@@ -138,7 +138,7 @@ test('Turn on full access sends one request and then says it was sent', async ()
   await findButton(f.panel, 'Turn on full access').onclick();
   assert.deepEqual(JSON.parse(JSON.stringify(f.calls.at(-1))), { name: 'request_platform_access', args: { p_school: 'colts-neck' } });
   assert.equal(findButton(f.panel, 'Turn on full access'), undefined);
-  assert.ok(texts(f.panel).some(text => /^✓ Request sent December 14/.test(text)));
+  assert.ok(texts(f.panel).some(text => /^Request sent December 14/.test(text)));
   const again = limited({ requested_by: 'ad@colts.test', requested_at: '2026-12-14T15:00:00Z' });
   await again.view.show({ slug: 'colts-neck', name: 'Colts Neck' });
   assert.equal(findButton(again.panel, 'Turn on full access'), undefined, 'a sent request isn’t offered again');

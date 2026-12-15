@@ -160,23 +160,23 @@ test('the pop-up breakdown lists every division and team, linking each school an
   const breakdown = plain(divisionBreakdown(football, schools));
   assert.deepEqual(breakdown.divisions.map(division => division.name),
     ['A North', 'B North', 'C North', 'D North', 'A South', 'B South', 'C South']);
-  assert.equal(breakdown.summary, 'All 7 divisions, 42 teams.');
+  assert.equal(breakdown.summary, '');
   assert.deepEqual(breakdown.divisions[2].members.at(-1), { name: 'Red Bank Regional', schools: [{ slug: 'red-bank-regional', name: 'Red Bank Regional' }] });
   assert.deepEqual(breakdown.notes, []);
   const [wrestling] = find('Wrestling', 'Girls', 'Winter');
   const toms = plain(divisionBreakdown(wrestling, schools)).divisions[1].members.at(-1);
   assert.equal(toms.name, 'Toms River East / Toms River North / Toms River South');
   assert.deepEqual(toms.schools.map(school => school.slug), ['toms-river-east', 'toms-river-north', 'toms-river-south']);
-  assert.equal(divisionBreakdown(wrestling, schools).summary, 'All 2 divisions, 13 teams.', 'a combined entry is one team');
+  assert.equal(divisionBreakdown(wrestling, schools).divisions.flatMap(division => division.members).length, 13, 'a combined entry is one team');
   const [crossCountry] = find('Cross Country', 'Boys', 'Fall');
   const printed = plain(divisionBreakdown(crossCountry, schools)).divisions.flatMap(division => division.members)
     .find(member => member.name === '(Ocean Academy)');
   assert.deepEqual(printed, { name: '(Ocean Academy)', schools: [] });
   const partial = divisionBreakdown({ divisions: { 'A North': ['marlboro'] }, complete: true, allDivisions: false, reviewed: '2026-11-13' }, schools);
-  assert.match(partial.summary, /Only some divisions/);
+  assert.match(partial.summary, /Partial division list/);
   const namesOnly = divisionBreakdown({ divisions: { 'A North': ['marlboro'] }, complete: false, reviewed: '2026-11-13' }, schools);
   assert.equal(namesOnly.divisions[0].members, null);
-  assert.match(divisionBreakdown({ divisions: null }, schools).summary, /not copied/);
+  assert.match(divisionBreakdown({ divisions: null }, schools).summary, /Division list unavailable/);
 });
 
 test('typos are corrected when shown, and no typo note is left for a visitor', () => {

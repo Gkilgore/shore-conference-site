@@ -46,12 +46,10 @@ function divisionBreakdown(list, schools) {
     name,
     members: list.complete ? members.map(team) : null,
   }));
-  const teams = list.complete ? entries.reduce((total, [, members]) => total + members.length, 0) : 0;
-  let summary;
-  if (!entries.length) summary = 'Divisions are not copied here yet. The saved list has them all.';
-  else if (!list.complete) summary = 'Division names only. The saved list has the schools.';
-  else if (!list.allDivisions) summary = 'Only some divisions are copied here. The saved list has them all.';
-  else summary = 'All ' + entries.length + (entries.length === 1 ? ' division, ' : ' divisions, ') + teams + ' teams.';
+  let summary = '';
+  if (!entries.length) summary = 'Division list unavailable. See the source list.';
+  else if (!list.complete) summary = 'Schools not listed. See the source list.';
+  else if (!list.allDivisions) summary = 'Partial division list. See the source list.';
   return { divisions, summary, notes: list.notes || [], reviewed: list.reviewed };
 }
 
