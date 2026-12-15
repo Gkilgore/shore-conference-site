@@ -97,8 +97,8 @@ function startQuickChart(section, {
   let saving = false;
   let message = null;
   let focusNext = null;
-  // One menu open at a time; a redraw keeps it closed.
-  let openMenu = null;
+  // The sport open in Edit chart, by its entry in the copy being edited.
+  let openEntry = null;
 
   function load() {
     loadState = 'loading';
@@ -130,7 +130,7 @@ function startQuickChart(section, {
   function stopEditing() {
     editing = null;
     changed = false;
-    openMenu = null;
+    openEntry = null;
     render();
   }
   function cancel() {
@@ -235,129 +235,106 @@ function startQuickChart(section, {
     }
   }
 
-  // A small menu of actions on a cell or a sport. Each action changes the copy being edited and redraws.
-  function menu(label, actions, key) {
-    const details = node('details', '', 'quick-menu');
-    details.open = openMenu === key;
-    details.ontoggle = () => {
-      if (details.open) {
-        if (openMenu && openMenu !== key) for (const other of section.querySelectorAll?.('details.quick-menu[open]') ?? []) if (other !== details) other.open = false;
-        openMenu = key;
-      } else if (openMenu === key) openMenu = null;
-    };
-    const summary = node('summary', '⋯');
-    summary.setAttribute('aria-label', label);
-    summary.title = label;
-    const list = node('div', '', 'quick-menu-list');
-    for (const [text, act] of actions) list.append(button(text, 'quick-menu-item', () => { act(); openMenu = null; touch(); render(); }));
-    details.append(summary, list);
-    return details;
-  }
+  // Edit chart keeps the chart readable: each sport has an Edit button, and the open sport gets a roomy panel right under
+  // its row with every round's date. One sport is open at a time; its row in the chart updates as dates change.
+  const longDay = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
+  const act = (text, fn, className = 'quick-act') => button(text, className, () => { fn(); touch(); render(); });
+  const caption = text => node('span', text, 'quick-caption');
 
-  // A date box with the weekday beside it, so a Sunday stands out while typing.
-  function dateBox(value, label, onchange) {
-    const wrap = node('span', '', 'quick-date-box');
+  // A date box with the weekday spelled out under it, so a Sunday stands out while typing.
+  function dateBox(value, ariaLabel, title, onchange, refresh) {
+    const wrap = node('div', '', 'quick-date-box');
+    if (title) wrap.append(caption(title));
     const input = node('input');
     input.type = 'date';
     input.value = value ?? '';
-    input.setAttribute('aria-label', label);
-    const day = node('span', realDate(value) ? weekday.format(asDate(value)) : '', 'quick-day');
-    input.oninput = input.onchange = () => {
-      onchange(input.value);
-      day.textContent = realDate(input.value) ? weekday.format(asDate(input.value)) : '';
-      touch();
-    };
+    input.setAttribute('aria-label', ariaLabel);
+    const day = node('span', '', 'quick-weekday');
+    const show = () => { day.textContent = realDate(input.value) ? longDay.format(asDate(input.value)) : 'No date yet'; };
+    show();
+    input.oninput = input.onchange = () => { onchange(input.value); show(); touch(); refresh(); };
     wrap.append(input, day);
     return wrap;
   }
 
-  function editCell(entry, column, label, rowIndex) {
-    const cell = node('td', '', 'is-editing');
-    cell.dataset.label = label;
+  // One round: its name, its date box(es), and plain buttons for an end date, another date, N/A, a label or Clear.
+  function editField(entry, column, label, refresh) {
+    const field = node('div', '', 'quick-field');
+    field.dataset.label = label;
+    field.append(node('h6', label, 'quick-field-name'));
     const where = (entry.sport.trim() || 'New sport') + ' ' + label;
     const current = itemsOf(entry[column]);
     const set = items => { entry[column] = valueOf(items); };
-    const boxes = node('div', '', 'quick-cell-dates');
-    const actions = [];
+    const tools = node('div', '', 'quick-field-tools');
     if (current === 'N/A') {
-      boxes.append(node('span', 'N/A', 'quick-na'));
-      actions.push(['Use a date instead', () => set([])]);
+      field.append(node('p', 'N/A: no round this year', 'quick-na'));
+      tools.append(act('Use a date', () => set([])));
     } else {
-      // An empty cell still shows one box to type into.
+      // An empty round still shows one box to type into.
       const items = current.length ? current : [{ from: '', to: null }];
       items.forEach((item, index) => {
-        const line = node('div', '', 'quick-cell-line');
+        const line = node('div', '', 'quick-field-line');
         const nth = items.length > 1 ? ' date ' + (index + 1) : '';
-        line.append(dateBox(item.from, where + nth, value => { item.from = value; set(items); }));
-        if (item.to !== null) {
-          line.append(node('span', 'to', 'quick-to'), dateBox(item.to, where + nth + ' end', value => { item.to = value; set(items); }));
-        }
-        boxes.append(line);
+        const span = item.to !== null;
+        const title = span ? (items.length > 1 ? 'Date ' + (index + 1) + ' from' : 'From') : items.length > 1 ? 'Date ' + (index + 1) : '';
+        line.append(dateBox(item.from, where + nth, title, value => { item.from = value; set(items); }, refresh));
+        if (span) line.append(dateBox(item.to, where + nth + ' end', 'To', value => { item.to = value; set(items); }, refresh));
+        field.append(line);
       });
       const last = items.at(-1);
-      if (last.to === null) actions.push(['Add an end date', () => { last.to = ''; set(items); focusNext = where + (items.length > 1 ? ' date ' + items.length : '') + ' end'; }]);
-      else actions.push(['Remove the end date', () => { last.to = null; set(items); }]);
-      actions.push(['Add another date', () => { items.push({ from: '', to: null }); set(items); focusNext = where + ' date ' + items.length; }]);
-      if (items.length > 1) actions.push(['Remove the last date', () => { items.pop(); set(items); }]);
-      actions.push(['Mark N/A', () => set('N/A')]);
+      if (last.to === null) tools.append(act('+ End date', () => { last.to = ''; set(items); focusNext = where + (items.length > 1 ? ' date ' + items.length : '') + ' end'; }));
+      else tools.append(act('Remove end date', () => { last.to = null; set(items); }));
+      tools.append(act('+ Another date', () => { items.push({ from: '', to: null }); set(items); focusNext = where + ' date ' + items.length; }));
+      if (items.length > 1) tools.append(act('Remove last date', () => { items.pop(); set(items); }));
+      tools.append(act('Mark N/A', () => set('N/A')));
+      if (current.length) tools.append(act('Clear', () => set([])));
     }
     if (entry.labels && column in entry.labels) {
+      const box = node('label', '', 'quick-label-box');
       const input = node('input', '', 'quick-label-input');
       input.type = 'text';
       input.value = entry.labels[column];
-      input.placeholder = 'Label, like Prelim';
+      input.placeholder = 'Like Prelim';
       input.maxLength = 40;
       input.setAttribute('aria-label', where + ' label');
-      input.oninput = () => { entry.labels[column] = input.value; touch(); };
-      boxes.append(input);
-      actions.push(['Remove the label', () => { delete entry.labels[column]; if (!Object.keys(entry.labels).length) delete entry.labels; }]);
+      input.oninput = () => { entry.labels[column] = input.value; touch(); refresh(); };
+      box.append(caption('Label on this date'), input);
+      field.append(box);
+      tools.append(act('Remove label', () => { delete entry.labels[column]; if (!Object.keys(entry.labels).length) delete entry.labels; }));
     } else {
-      actions.push(['Add a label (like Prelim)', () => { entry.labels = { ...(entry.labels ?? {}), [column]: '' }; focusNext = where + ' label'; }]);
+      tools.append(act('+ Label', () => { entry.labels = { ...(entry.labels ?? {}), [column]: '' }; focusNext = where + ' label'; }));
     }
-    actions.push(['Clear', () => set([])]);
-    cell.append(boxes, menu('More for ' + where, actions, rowIndex + ':' + column));
-    return cell;
+    field.append(tools);
+    return field;
   }
 
-  function editRow(year, entry, index) {
-    const row = node('tr', '', 'is-editing');
-    const head = node('th');
-    head.scope = 'row';
+  function editPanel(year, entry, index, columns, refresh) {
+    const row = node('tr', '', 'quick-editor-row');
+    const cell = node('td', '', 'quick-editor-cell');
+    cell.colSpan = columns.length + 1;
+    const panel = node('div', '', 'quick-editor');
+    const shown = entry.sport.trim() || 'this sport';
+
+    const head = node('div', '', 'quick-editor-head');
+    const nameBox = node('label', '', 'quick-name-box');
     const name = node('input', '', 'quick-sport-input');
     name.type = 'text';
     name.value = entry.sport;
     name.maxLength = 60;
-    name.placeholder = 'Sport';
+    name.placeholder = 'Sport name';
     name.setAttribute('aria-label', 'Sport ' + (index + 1) + ' name');
-    name.oninput = () => { entry.sport = name.value; touch(); };
-    const shown = entry.sport.trim() || 'this sport';
-    const actions = [];
-    if ('note' in entry) actions.push(['Remove the note', () => { delete entry.note; delete entry.flag; }]);
-    else actions.push(['Add a note', () => { entry.note = ''; entry.flag = 'Note'; focusNext = shown + ' note'; }]);
-    // Moving swaps with the next sport in the same table.
-    const group = year.sports.map((item, at) => [item, at]).filter(([item]) => isOneDay(item) === isOneDay(entry)).map(([, at]) => at);
-    const place = group.indexOf(index);
-    const swap = other => { [year.sports[index], year.sports[other]] = [year.sports[other], year.sports[index]]; };
-    if (place > 0) actions.push(['Move up', () => swap(group[place - 1])]);
-    if (place < group.length - 1) actions.push(['Move down', () => swap(group[place + 1])]);
-    if (isOneDay(entry)) {
-      actions.push(['Give it full tournament rounds', () => {
-        delete entry.format;
-        for (const column of ['round2', 'round3', 'semifinals']) if (entry[column] === 'N/A') entry[column] = '';
-      }]);
-    } else {
-      actions.push(['Make it a one-day championship', () => {
-        entry.format = 'one-day';
-        // A bracket's first round is not a championship day: only the finals carry over.
-        entry.start = entry.finals;
-        Object.assign(entry, { round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
-      }]);
-    }
-    actions.push(['Remove ' + shown, () => year.sports.splice(index, 1)]);
-    const top = node('div', '', 'quick-sport-line');
-    top.append(name, menu('More for ' + shown, actions, index + ':sport'));
-    head.append(top);
+    name.oninput = () => { entry.sport = name.value; touch(); refresh(); };
+    nameBox.append(caption('Sport'), name);
+    head.append(nameBox, button('Done', 'button primary quick-done', () => { openEntry = null; render(); }));
+    panel.append(head);
+
+    const fields = node('div', '', 'quick-fields');
+    for (const [column, label] of columns) fields.append(editField(entry, column, label, refresh));
+    panel.append(fields);
+
     if ('note' in entry) {
+      const noteBox = node('div', '', 'quick-note-box');
+      const kindBox = node('label');
       const kind = node('select', '', 'quick-flag-input');
       kind.setAttribute('aria-label', shown + ' note type');
       for (const option of ['Note', 'Check', 'Tentative']) {
@@ -367,27 +344,63 @@ function startQuickChart(section, {
         kind.append(choice);
       }
       kind.onchange = () => { entry.flag = kind.value; touch(); };
+      kindBox.append(caption('Note type'), kind);
+      const textBox = node('label');
       const note = node('textarea', '', 'quick-note-input');
       note.rows = 2;
       note.maxLength = 300;
       note.value = entry.note;
       note.placeholder = 'What ADs should know';
       note.setAttribute('aria-label', shown + ' note');
-      note.oninput = () => { entry.note = note.value; touch(); };
-      head.append(kind, note);
+      note.oninput = () => { entry.note = note.value; touch(); refresh(); };
+      textBox.append(caption('Note for ADs (shows under the chart)'), note);
+      noteBox.append(kindBox, textBox);
+      panel.append(noteBox);
     }
-    row.append(head);
-    for (const [column, label] of columnsFor(entry)) row.append(editCell(entry, column, label, index));
+
+    const tools = node('div', '', 'quick-editor-tools');
+    if ('note' in entry) tools.append(act('Remove the note', () => { delete entry.note; delete entry.flag; }));
+    else tools.append(act('Add a note', () => { entry.note = ''; entry.flag = 'Note'; focusNext = shown + ' note'; }));
+    // Moving swaps with the next sport in the same table.
+    const group = year.sports.map((item, at) => [item, at]).filter(([item]) => isOneDay(item) === isOneDay(entry)).map(([, at]) => at);
+    const place = group.indexOf(index);
+    const swap = other => { [year.sports[index], year.sports[other]] = [year.sports[other], year.sports[index]]; };
+    if (place > 0) tools.append(act('Move up', () => swap(group[place - 1])));
+    if (place < group.length - 1) tools.append(act('Move down', () => swap(group[place + 1])));
+    if (isOneDay(entry)) {
+      tools.append(act('Give it full tournament rounds', () => {
+        delete entry.format;
+        for (const column of ['round2', 'round3', 'semifinals']) if (entry[column] === 'N/A') entry[column] = '';
+      }));
+    } else {
+      tools.append(act('Make it a one-day championship', () => {
+        entry.format = 'one-day';
+        // A bracket's first round is not a championship day: only the finals carry over.
+        entry.start = entry.finals;
+        Object.assign(entry, { round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
+      }));
+    }
+    tools.append(act('Remove ' + shown, () => { year.sports.splice(index, 1); openEntry = null; }, 'quick-act is-danger'));
+    panel.append(tools);
+    cell.append(panel);
+    row.append(cell);
     return row;
   }
 
   function viewRow(entry) {
-    const row = node('tr');
-    const name = node('th', entry.sport);
+    const row = node('tr', '', editing && entry === openEntry ? 'is-open' : '');
+    const name = node('th', editing ? entry.sport.trim() || 'New sport' : entry.sport);
     name.scope = 'row';
     // A * marks anything explained in the notes under the table, so every row stays the same height.
     const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
     if (entry.note) name.append(mark());
+    if (editing) {
+      const open = entry === openEntry;
+      const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
+      edit.setAttribute('aria-label', (open ? 'Close ' : 'Edit ') + (entry.sport.trim() || 'new sport'));
+      edit.setAttribute('aria-expanded', String(open));
+      name.append(edit);
+    }
     row.append(name);
     for (const [column, label] of columnsFor(entry)) {
       const value = valueIn(entry, column);
@@ -443,7 +456,7 @@ function startQuickChart(section, {
       ? ' Last updated by the conference office on ' + new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(chart.updatedAt)) + '.'
       : '';
     parts.push(node('p', editing
-      ? 'Type dates straight into the chart. Use ⋯ on a cell for an end date, a second date, N/A or a label, and on a sport for a note. Save changes posts the chart to every AD at once.'
+      ? 'Choose Edit beside a sport to change its dates. Save changes posts the chart to every AD at once.'
       : 'Cut-off dates and tournament rounds for each season, from the conference’s Quick Charts.' + updated, 'staff-hint'));
     if (loadState === 'failed' && mayEdit) parts.push(node('p', 'The latest saved chart could not be loaded, so this is the built-in chart. Reload the page to edit.', 'staff-hint quick-warning'));
 
@@ -453,7 +466,7 @@ function startQuickChart(section, {
       set.setAttribute('role', 'group');
       set.setAttribute('aria-label', label);
       for (const [value, text] of items) {
-        const choice = button(text, 'button secondary', () => { choose(value); openMenu = null; render(); });
+        const choice = button(text, 'button secondary', () => { choose(value); openEntry = null; render(); });
         choice.setAttribute('aria-pressed', String(value === current));
         set.append(choice);
       }
@@ -467,6 +480,7 @@ function startQuickChart(section, {
       yearTools.push(button('+ Start ' + yearLabel(next), 'button secondary quick-add-year', () => {
         // The new year starts with last year's sports in the same order, and no dates.
         season.years.push({ schoolYear: next, label: yearLabel(next), sports: last.sports.map(entry => blankRow(entry.sport, entry.format)) });
+        openEntry = null;
         shownYear = next;
         touch();
         render();
@@ -497,7 +511,15 @@ function startQuickChart(section, {
       const thead = node('thead');
       thead.append(headRow);
       const body = node('tbody');
-      for (const [entry, index] of entries) body.append(editing ? editRow(year, entry, index) : viewRow(entry));
+      for (const [entry, index] of entries) {
+        let row = viewRow(entry);
+        body.append(row);
+        if (editing && entry === openEntry) {
+          // Typing in the panel redraws just this sport's row, so focus stays in the box being typed in.
+          const refresh = () => { const next = viewRow(entry); row.replaceWith?.(next); row = next; };
+          body.append(editPanel(year, entry, index, columns, refresh));
+        }
+      }
       element.append(caption, thead, body);
       const wrap = node('div', '', 'quick-wrap');
       if (title) wrap.append(node('h5', title, 'quick-subhead'));
@@ -513,6 +535,7 @@ function startQuickChart(section, {
     if (editing) {
       parts.push(button('+ Add a sport', 'button secondary quick-add-sport', () => {
         year.sports.push(blankRow(''));
+        openEntry = year.sports.at(-1);
         focusNext = 'Sport ' + year.sports.length + ' name';
         touch();
         render();
@@ -573,7 +596,7 @@ function startQuickChart(section, {
   return {
     render,
     // A view change (a site admin previewing an AD) leaves edit mode without saving.
-    reset() { editing = null; changed = false; message = null; openMenu = null; },
+    reset() { editing = null; changed = false; message = null; openEntry = null; },
     editing: () => !!editing && changed,
     loaded: () => loading ?? Promise.resolve(),
   };
