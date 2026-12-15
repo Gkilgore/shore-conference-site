@@ -42,6 +42,8 @@ Rollback: re-create the function from `20261212131825_builder_school_teams.sql` 
 
 ## Meets
 
+**Hidden for now (Alexa, December 15).** The Meets tab no longer shows in the conference office view. The code, the `conference_meets` table and the calendar feed stay in place (no meets had been posted), so showing it again is one line in `selectView` in `js/staff-schedule.js`.
+
 **December 12 (Greg).**
 - **Who posts:** the conference office creates championships and other multi-school meets. They go straight onto the calendars, like tournaments. Schools do not confirm attendance; a meet such as the Shore Conference track championship happens regardless.
 - **Dual meets:** a dual meet between two schools is a matchup, so it is scheduled in Schedule Builder like a game, with any number of meetings.
