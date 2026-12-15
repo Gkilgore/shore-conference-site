@@ -72,9 +72,9 @@ Each tournament has a format:
   track, cross country, golf and gymnastics start on this format. It can be changed per tournament.
 
 The built-in history lives in `data/sport-pages.js`. The conference office changes it from the staff site:
-**Website updates → Tournaments** (conference admins and site admins), the same way it edits About and Divisions.
+the conference office's **Tournaments** tab (conference admins and site admins). It was a section of Website updates until December 15, when it became its own tab in the office sidebar, like Divisions.
 
-## Website updates → Tournaments
+## The Tournaments tab
 
 1. **Pick a sport**, then its tournament from the sport's own tournaments, by the names the conference uses
    (Handchen Cup, Dowd Cup, Coaches Cup…). A navy strip says which tournament every card below changes
@@ -175,7 +175,7 @@ year and see a styled version of the winners"), from `js/sport-years.js`:
 - the site, a one-line format summary, coach deadlines (entries, seeding meeting, forms), the day-by-day
   schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.
 
-**Brackets.** Upload the PDF from Website updates → Tournaments (or the Documents tab, with type Bracket, the
+**Brackets.** Upload the PDF from the Tournaments tab (or the Documents tab, with type Bracket, the
 sport, and the season's year in the title). Regulations PDFs go to the Information archive only. A file goes on the page of the
 tournament its title or description names, whatever the conference calls its tournaments; otherwise on the
 first tournament's page. A bracket can also be a website, such as NJ.com or TrackWrestling: it becomes the header band's

@@ -14,7 +14,8 @@ function startStaffNjcom(client, schools) {
   const el = name => document.getElementById('njcom-' + name);
   const tab = document.getElementById('website-tab-njcom');
   const panel = document.getElementById('website-njcom-editor');
-  const others = ['about', 'tournaments', 'documents'];
+  // The other Website updates sections (Tournaments has its own tab now).
+  const others = ['about', 'documents'];
   const listeners = new AbortController();
   const listen = (element, event, fn) => element.addEventListener(event, fn, { signal: listeners.signal });
   const say = message => { el('status').textContent = message; };
