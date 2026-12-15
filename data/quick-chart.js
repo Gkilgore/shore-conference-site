@@ -5,7 +5,8 @@
 // ("Prelim"). A note flags an entry for the conference office; flag says how ('Check' when it looks wrong, the
 // default, or 'Tentative' when the chart says so). Keep every value as the chart gives it; fix it only once the
 // office confirms. Sport names follow the division lists (the charts' fall "Tennis" is Girls Tennis, spring's Boys).
-// format: 'one-day' marks a sport whose whole tournament is one day (gymnastics, cross country): it is listed apart,
+// format: 'one-day' marks a sport whose whole tournament is one day (gymnastics, cross country,
+// winter track, bowling, swimming): it is listed apart,
 // with just its cut-off and championship (finals) date; its start is the same day and it has no middle rounds.
 const shoreQuickChart = {
   columns: [
@@ -49,28 +50,28 @@ const shoreQuickChart = {
       { schoolYear: 2025, label: '2025–26', sports: [
           { sport: 'Boys Basketball', cutoff: '2026-02-07', start: '2026-02-10', round2: '2026-02-12', round3: '2026-02-14', semifinals: '2026-02-18', finals: '2026-02-20/2026-02-22' },
           { sport: 'Girls Basketball', cutoff: '2026-02-07', start: '2026-02-10', round2: '2026-02-12', round3: '2026-02-14', semifinals: '2026-02-17', finals: '2026-02-20/2026-02-22' },
-          { sport: 'Winter Track', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Bowling', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Winter Track', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Bowling', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Ice Hockey', cutoff: '2026-01-30', start: '2026-02-05', round2: 'N/A', round3: 'N/A', semifinals: '2026-02-10', finals: '2026-02-12' },
-          { sport: 'Swimming', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Swimming', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Wrestling', cutoff: '2026-01-20', start: '2026-01-23', round2: '2026-01-24', round3: '2026-01-24', semifinals: '2026-01-24', finals: '2026-01-24' },
       ] },
       { schoolYear: 2026, label: '2026–27', sports: [
           { sport: 'Boys Basketball', cutoff: '2027-02-06', start: '2027-02-09', round2: '2027-02-11', round3: '2027-02-13', semifinals: '2027-02-17', finals: '2027-02-19/2027-02-21' },
           { sport: 'Girls Basketball', cutoff: '2027-02-06', start: '2027-02-09', round2: '2027-02-11', round3: '2027-02-13', semifinals: '2027-02-16', finals: '2027-02-19/2027-02-21' },
-          { sport: 'Winter Track', cutoff: '2027-01-26', start: '2027-01-28', round2: '', round3: '', semifinals: '', finals: '2027-01-28' },
-          { sport: 'Bowling', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Winter Track', format: 'one-day', cutoff: '2027-01-26', start: '2027-01-28', round2: '', round3: '', semifinals: '', finals: '2027-01-28' },
+          { sport: 'Bowling', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Ice Hockey', cutoff: '2027-01-29', start: '2027-02-04', round2: '2027-02-09', round3: '', semifinals: '', finals: '2027-02-11', flag: 'Tentative', note: 'The chart marks these dates tentative, pending a committee meeting.' },
-          { sport: 'Swimming', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Swimming', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Wrestling', cutoff: '2027-01-19', start: '2027-01-22', round2: '2027-01-23', round3: '2027-01-23', semifinals: '2027-01-23', finals: '2027-01-23' },
       ] },
       { schoolYear: 2027, label: '2027–28', sports: [
           { sport: 'Boys Basketball', cutoff: '2028-02-05', start: '2028-02-09', round2: '2028-02-10', round3: '2028-02-12', semifinals: '2028-02-16', finals: '2028-02-18/2028-02-20' },
           { sport: 'Girls Basketball', cutoff: '2028-02-05', start: '2028-02-09', round2: '2028-02-10', round3: '2028-02-12', semifinals: '2028-02-15', finals: '2028-02-18/2028-02-20' },
-          { sport: 'Winter Track', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Bowling', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Winter Track', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Bowling', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Ice Hockey', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Swimming', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Swimming', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Wrestling', cutoff: '2028-01-18', start: '2028-01-21', round2: '2028-01-22', round3: '2028-01-22', semifinals: '2028-01-22', finals: '2028-01-22' },
       ] },
     ] },

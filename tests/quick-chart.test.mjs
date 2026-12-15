@@ -75,10 +75,12 @@ test('every date reads the same way; a span of days stays on one line', () => {
   assert.match(notes(), /\* Ice Hockey · Tentative: The chart marks these dates tentative/);
   const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && text(item) === 'Ice Hockey*');
   assert.ok(hockey, 'Ice Hockey carries a * for its note');
-  assert.equal(cell(section, 'Bowling', 'Finals').textContent, 'Not set');
+  assert.equal(cell(section, 'Bowling', 'Championship').textContent, 'Not set');
   assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
-  const heads = all(section).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
-  assert.deepEqual(heads, ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
+  const [rounds, oneDay] = all(section).filter(item => item.tag === 'table');
+  const heads = table => all(table).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
+  assert.deepEqual(heads(rounds), ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
+  assert.deepEqual(heads(oneDay), ['Sport', 'Cut-off', 'Championship']);
 });
 
 test('seasons and years switch; names match the division lists; flags and labels stay', () => {
@@ -231,8 +233,13 @@ test('gymnastics and cross country sit in their own one-day table, with no N/A r
   assert.equal(all(section).find(item => item.className === 'quick-subhead').textContent, 'One-day championships');
   assert.equal(all(tables[0]).some(item => item.textContent === 'N/A'), false, 'no N/A left in the fall tournament table');
   assert.equal(text(cell(section, 'Cross Country', 'Championship')), 'Thu Oct 22');
-  // Winter has no one-day events, so it keeps one table.
+  // Winter's one-day events are track, bowling and swimming; spring has none, so it keeps one table.
   button(section, 'Winter').onclick();
+  const winter = all(section).filter(item => item.tag === 'table');
+  assert.deepEqual(sports(winter[0]), ['Boys Basketball', 'Girls Basketball', 'Ice Hockey', 'Wrestling']);
+  assert.deepEqual(sports(winter[1]), ['Winter Track', 'Bowling', 'Swimming']);
+  assert.equal(text(cell(section, 'Winter Track', 'Championship')), 'Thu Jan 28');
+  button(section, 'Spring').onclick();
   assert.equal(all(section).filter(item => item.tag === 'table').length, 1);
 });
 
