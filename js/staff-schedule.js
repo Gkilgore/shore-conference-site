@@ -111,6 +111,8 @@ function startStaffSchedule(client, invite) {
   const transportationTitle = document.getElementById('transportation-title');
   const settingsTab = document.getElementById('staff-settings-tab');
   const settingsPanel = document.getElementById('staff-settings-panel');
+  // The conference office's Schedule / School settings switch under its Schools tab.
+  const officeSwitch = document.getElementById('office-school-switch');
   const settingsTitle = document.getElementById('settings-title');
   // Social media links sit under School settings: every role can edit them, each for the schools Supabase allows.
   const social = startStaffSocial(client, { currentSchool: () => currentSchool() });
@@ -452,6 +454,7 @@ function startStaffSchedule(client, invite) {
     if (adResourcesTab) adResourcesTab.hidden = !['ad', 'conference_office', 'site_admin'].includes(role);
     goldPass.reset();
     quickChart.reset();
+    labelScheduleTab();
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||
       (committeeTab.hidden && !committeePanel.hidden) || (divisionsTab.hidden && !divisionsPanel.hidden) ||
@@ -625,7 +628,9 @@ function startStaffSchedule(client, invite) {
     reportsTab.hidden = !canEdit;
     reports.reset();
     busSheet.reset();
-    settingsTab.hidden = false;
+    // The conference office reaches School settings from the Schools tab.
+    settingsTab.hidden = conferenceView();
+    labelScheduleTab();
     // Saved schools and venues: each AD keeps their own in School settings. The office's tabs for every school's lists are
     // hidden for now (Alexa, December 15); showing them again is opponentsTab.hidden = venuesTab.hidden = !listAdmin.
     opponentsTab.hidden = venuesTab.hidden = true;
@@ -1279,6 +1284,8 @@ function startStaffSchedule(client, invite) {
     accessPanel.hidden = true;
     accessTab.removeAttribute('aria-current');
     if (adResourcesPanel) { adResourcesPanel.hidden = true; adResourcesTab.removeAttribute('aria-current'); }
+    // The Schools switch shows again only when Schedule or School settings opens in the office view.
+    if (officeSwitch) officeSwitch.hidden = true;
     // Once the tab that is opening has marked itself, record it in the address.
     Promise.resolve().then(syncAddress);
     access.reset();
@@ -1297,11 +1304,27 @@ function startStaffSchedule(client, invite) {
     hidePanels();
     schedulePanel.hidden = false;
     scheduleTab.setAttribute('aria-current', 'true');
+    placeOfficeSwitch(schedulePanel, 'schedule');
     filterForm.hidden = false;
     calendar?.updateSize();
     if (focus) refreshAssignments();
     if (focus) scheduleTitle.focus();
   }
+
+  // The conference office opens a school's schedule and its settings from one Schools tab, rarely; a switch at the top of
+  // each moves between them. Schools keep their two tabs.
+  function placeOfficeSwitch(panel, shown) {
+    if (!officeSwitch) return;
+    officeSwitch.hidden = !conferenceView();
+    if (officeSwitch.hidden) return;
+    // First thing in the content column on both sides: above the schedule's filters, above the settings heading.
+    (panel === schedulePanel ? filterForm : panel.querySelector?.('h3'))?.before?.(officeSwitch);
+    for (const choice of officeSwitch.querySelectorAll?.('button') ?? []) choice.setAttribute('aria-pressed', String(choice.dataset.show === shown));
+  }
+  for (const choice of officeSwitch?.querySelectorAll?.('button') ?? []) {
+    choice.onclick = () => choice.dataset.show === 'settings' ? openSettings(false) : showSchedule(false);
+  }
+  function labelScheduleTab() { scheduleTab.textContent = conferenceView() ? 'Schools' : 'Schedule'; }
 
   // Teams: the list, or the team that was open. Coaches load in the background and fill in when ready.
   function openTeams(focus = true) {
@@ -1449,7 +1472,9 @@ function startStaffSchedule(client, invite) {
     if (!selector.value) return;
     hidePanels();
     settingsPanel.hidden = false;
-    settingsTab.setAttribute('aria-current', 'true');
+    // In the conference office view, School settings sits under the Schools tab with the school's schedule.
+    (conferenceView() ? scheduleTab : settingsTab).setAttribute('aria-current', 'true');
+    placeOfficeSwitch(settingsPanel, 'settings');
     // Conference admins manage only school info, social media and live stream links; logo, colors, venues and saved
     // schools stay with the school. They still get the first section, showing just its School info part.
     document.getElementById('branding-part').hidden = !canEdit;

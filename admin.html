@@ -286,6 +286,12 @@
           </section>
           <section id="staff-schedule-panel" class="staff-panel" aria-labelledby="schedule-title">
             <h3 id="schedule-title" class="visually-hidden" tabindex="-1">School calendar</h3>
+            <!-- Conference office view: Schedule and School settings share one Schools tab; this switch moves between them
+                 (js/staff-schedule.js places it at the top of whichever one is open). -->
+            <div id="office-school-switch" class="quick-years office-school-switch" role="group" aria-label="Schools" hidden>
+              <button class="button secondary" type="button" data-show="schedule" aria-pressed="true">Schedule</button>
+              <button class="button secondary" type="button" data-show="settings" aria-pressed="false">School settings</button>
+            </div>
             <p id="schedule-feedback" role="status"></p>
             <!-- A short notice per divisional schedule the conference shared; the games themselves are finished in My Teams. -->
             <section id="builder-inbox" class="staff-section builder-inbox is-notice" hidden aria-labelledby="builder-inbox-title">
