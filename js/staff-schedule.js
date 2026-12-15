@@ -444,7 +444,9 @@ function startStaffSchedule(client, invite) {
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
     savedSchedulesTab.hidden = false;
-    meetsTab.hidden = !conferenceView();
+    // Meets is hidden for now (Alexa, December 15). Its code and database stay, so showing it again is this one line:
+    // meetsTab.hidden = !conferenceView();
+    meetsTab.hidden = true;
     divisionsTab.hidden = !conferenceView();
     websiteTab.hidden = role !== 'conference_office';
     if (adResourcesTab) adResourcesTab.hidden = !['ad', 'conference_office', 'site_admin'].includes(role);
