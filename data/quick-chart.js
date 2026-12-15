@@ -6,7 +6,7 @@
 // default, or 'Tentative' when the chart says so). Keep every value as the chart gives it; fix it only once the
 // office confirms. Sport names follow the division lists (the charts' fall "Tennis" is Girls Tennis, spring's Boys).
 // format: 'one-day' marks a sport whose whole tournament is one day (gymnastics, cross country,
-// winter track, bowling, swimming): it is listed apart,
+// winter track, bowling, swimming, spring track, golf): it is listed apart,
 // with just its cut-off and championship (finals) date; its start is the same day and it has no middle rounds.
 const shoreQuickChart = {
   columns: [
@@ -79,10 +79,10 @@ const shoreQuickChart = {
       { schoolYear: 2025, label: '2025–26', sports: [
           { sport: 'Baseball', cutoff: '2026-05-10', start: '2026-05-13', round2: '2026-05-16', round3: '2026-05-18', semifinals: '2026-05-21', finals: '' },
           { sport: 'Softball', cutoff: '2026-05-09', start: '2026-05-12', round2: '2026-05-14', round3: '2026-05-16', semifinals: '2026-05-18', finals: '2026-05-21' },
-          { sport: 'Spring Track', cutoff: '2026-05-18', start: '2026-05-20', round2: '', round3: '', semifinals: '', finals: '2026-05-26' },
+          { sport: 'Spring Track', format: 'one-day', cutoff: '2026-05-18', start: '2026-05-20', round2: '', round3: '', semifinals: '', finals: '2026-05-26' },
           { sport: 'Boys Volleyball', cutoff: '', start: '', round2: '2026-05-13', round3: '2026-05-15', semifinals: '2026-05-19', finals: '2026-05-21' },
-          { sport: 'Boys Golf', cutoff: 'N/A', start: '2026-04-22', round2: 'N/A', round3: 'N/A', semifinals: 'N/A', finals: '2026-04-22' },
-          { sport: 'Girls Golf', cutoff: '', start: '2026-04-20', round2: 'N/A', round3: 'N/A', semifinals: 'N/A', finals: '2026-04-20' },
+          { sport: 'Boys Golf', format: 'one-day', cutoff: 'N/A', start: '2026-04-22', round2: 'N/A', round3: 'N/A', semifinals: 'N/A', finals: '2026-04-22' },
+          { sport: 'Girls Golf', format: 'one-day', cutoff: '', start: '2026-04-20', round2: 'N/A', round3: 'N/A', semifinals: 'N/A', finals: '2026-04-20' },
           { sport: 'Boys Lacrosse', cutoff: '', start: '2026-05-16', round2: '2026-05-19', round3: '2026-05-21', semifinals: '2026-05-23', finals: '2026-05-25' },
           { sport: 'Girls Lacrosse', cutoff: '', start: '2026-05-16', round2: '2026-05-19', round3: '2026-05-21', semifinals: '2026-05-23', finals: '2026-05-25' },
           { sport: 'Boys Tennis', cutoff: '', start: '2026-05-05', round2: '2026-05-07', round3: '2026-05-11', semifinals: '2026-05-13', finals: '2026-05-15' },
@@ -90,10 +90,10 @@ const shoreQuickChart = {
       { schoolYear: 2026, label: '2026–27', sports: [
           { sport: 'Baseball', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Softball', cutoff: '2027-05-08', start: '2027-05-11', round2: '2027-05-13', round3: '2027-05-15', semifinals: '2027-05-17', finals: '2027-05-20' },
-          { sport: 'Spring Track', cutoff: '2027-05-13', start: '2027-05-15', round2: '', round3: '', semifinals: '', finals: '2027-05-15' },
+          { sport: 'Spring Track', format: 'one-day', cutoff: '2027-05-13', start: '2027-05-15', round2: '', round3: '', semifinals: '', finals: '2027-05-15' },
           { sport: 'Boys Volleyball', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Boys Golf', cutoff: '', start: '2027-04-26', round2: '', round3: '', semifinals: '', finals: '2027-04-26' },
-          { sport: 'Girls Golf', cutoff: '', start: '2027-04-28', round2: '', round3: '', semifinals: '', finals: '2027-04-28' },
+          { sport: 'Boys Golf', format: 'one-day', cutoff: '', start: '2027-04-26', round2: '', round3: '', semifinals: '', finals: '2027-04-26' },
+          { sport: 'Girls Golf', format: 'one-day', cutoff: '', start: '2027-04-28', round2: '', round3: '', semifinals: '', finals: '2027-04-28' },
           { sport: 'Boys Lacrosse', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '2027-05-18' },
           { sport: 'Girls Lacrosse', cutoff: '', start: '2027-05-08', round2: '', round3: '', semifinals: '', finals: '2027-05-18', labels: { start: 'Prelim' } },
           { sport: 'Boys Tennis', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
@@ -101,10 +101,10 @@ const shoreQuickChart = {
       { schoolYear: 2027, label: '2027–28', sports: [
           { sport: 'Baseball', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Softball', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Spring Track', cutoff: '2028-05-22', start: '2028-05-24', round2: '', round3: '', semifinals: '', finals: '2028-05-24' },
+          { sport: 'Spring Track', format: 'one-day', cutoff: '2028-05-22', start: '2028-05-24', round2: '', round3: '', semifinals: '', finals: '2028-05-24' },
           { sport: 'Boys Volleyball', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Boys Golf', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
-          { sport: 'Girls Golf', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Boys Golf', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
+          { sport: 'Girls Golf', format: 'one-day', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Boys Lacrosse', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Girls Lacrosse', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },
           { sport: 'Boys Tennis', cutoff: '', start: '', round2: '', round3: '', semifinals: '', finals: '' },

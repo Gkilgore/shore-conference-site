@@ -62,6 +62,14 @@ function startQuickChart(section, {
   const oneDayColumns = [['cutoff', 'Cut-off'], ['finals', 'Championship']];
   const isOneDay = entry => entry.format === 'one-day';
   const columnsFor = entry => isOneDay(entry) ? oneDayColumns : chart.columns;
+  // A one-day event's championship is its finals date; when the chart gives a different start day too (2025–26 spring
+  // track ran May 20 and May 26), both days show, so nothing on the chart is lost.
+  const championship = entry => {
+    const finals = entry.finals ?? '';
+    if (Array.isArray(finals) || !realDate(entry.start) || !realDate(finals) || entry.start === finals) return finals;
+    return [entry.start, finals];
+  };
+  const valueIn = (entry, column) => isOneDay(entry) && column === 'finals' ? championship(entry) : entry[column];
 
   // The published chart keeps the columns and PDF links built into the site; only seasons and their years change.
   const withSources = content => ({
@@ -111,6 +119,10 @@ function startQuickChart(section, {
   // Editing works on a copy of every season, so switching season or year keeps unsaved dates.
   function startEditing() {
     editing = copy({ seasons: chart.seasons });
+    // A one-day event edits its championship day(s) in one cell.
+    for (const season of editing.seasons) for (const year of season.years) for (const entry of year.sports) {
+      if (isOneDay(entry)) entry.finals = championship(entry);
+    }
     changed = false;
     message = null;
     render();
@@ -181,7 +193,8 @@ function startQuickChart(section, {
         const out = { sport: entry.sport.trim() };
         if (isOneDay(entry)) out.format = 'one-day';
         for (const [column] of chart.columns) out[column] = filled(itemsOf(entry[column]));
-        if (isOneDay(entry)) Object.assign(out, { start: out.finals, round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
+        // Its start is the first championship day.
+        if (isOneDay(entry)) Object.assign(out, { start: Array.isArray(out.finals) ? out.finals[0].split('/')[0] : out.finals.split('/')[0], round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
         const note = (entry.note ?? '').trim();
         if (note) {
           out.note = note;
@@ -335,6 +348,7 @@ function startQuickChart(section, {
     } else {
       actions.push(['Make it a one-day championship', () => {
         entry.format = 'one-day';
+        // A bracket's first round is not a championship day: only the finals carry over.
         entry.start = entry.finals;
         Object.assign(entry, { round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
       }]);
@@ -376,7 +390,7 @@ function startQuickChart(section, {
     if (entry.note) name.append(mark());
     row.append(name);
     for (const [column, label] of columnsFor(entry)) {
-      const value = entry[column];
+      const value = valueIn(entry, column);
       const cell = node('td');
       cell.dataset.label = label;
       const list = spans(value);
