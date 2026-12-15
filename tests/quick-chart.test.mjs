@@ -349,8 +349,8 @@ test('the office marks a multi-day sport Play by or Play on; it shows under the 
   button(section, '2026–27').onclick();
   const soccer = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Boys Soccer');
   assert.equal(text(soccer), 'Boys SoccerPlay by');
-  assert.ok(all(section).some(item => item.className === 'quick-play is-by'), 'Play by is shaded');
-  assert.ok(all(section).some(item => item.className === 'quick-play is-on'));
+  assert.ok(all(section).some(item => item.className === 'quick-play is-by'));
+  assert.ok(all(section).some(item => item.className === 'quick-play is-on'), 'Play on is shaded');
   const key = text(all(section).find(item => item.className === 'quick-play-key'));
   assert.match(key, /Play by each round must be finished by its date\./);
   assert.match(key, /Play on each round is played on its date\./);
