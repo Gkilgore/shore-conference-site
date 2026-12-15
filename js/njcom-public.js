@@ -1,20 +1,35 @@
 // Shows a school's sports by year. Its NJ.com links are plain links, like a sport page's Live bracket:
 // js/outside-links.js opens them in the shared viewer over the page.
 // A sport offered with no year applies to the current school year and the years after it, so a team whose next
-// season is posted still shows in that year's list.
+// season is posted still shows in that year's list. Each team also carries its newest listed season before this one
+// (previous), for when its page for this year isn't on NJ.com yet.
 function schoolSportsForYear(mappings, year, currentYear) {
   const chosen = new Map();
+  const previous = new Map();
   for (const row of mappings.offerings) {
     if (row.school_id !== mappings.school.school_id) continue;
     if (row.academic_year_start === year ||
       (row.academic_year_start === null && year >= currentYear && !chosen.has(row.sport_key))) {
       chosen.set(row.sport_key, row);
     }
+    if (Number.isInteger(row.academic_year_start) && row.academic_year_start < year && row.offered === true &&
+      !(previous.get(row.sport_key)?.academic_year_start > row.academic_year_start)) previous.set(row.sport_key, row);
   }
   return mappings.sports.flatMap(sport => {
     const offering = chosen.get(sport.sport_key);
-    return offering?.offered === true ? [{ sport, offering }] : [];
+    return offering?.offered === true ? [{ sport, offering, previous: previous.get(sport.sport_key) ?? null }] : [];
   }).sort((a, b) => a.sport.sport.localeCompare(b.sport.sport) || a.sport.gender.localeCompare(b.sport.gender));
+}
+
+// A team's NJ.com link for a school year. When NJ.com has no page listed for that year (spring teams until NJ.com
+// opens the new season), it opens the team's most recent season page instead of the school's NJ.com homepage.
+function schoolTeamCoverage(school, { sport, offering, previous }, year) {
+  const coverage = njcomCoverageLink(school, sport, offering, year);
+  if (!coverage || coverage.url !== njcomSchoolUrl(school) || !previous) return coverage;
+  const url = njcomSportUrl(school, sport, previous, previous.academic_year_start);
+  if (!url) return coverage;
+  const season = previous.academic_year_start + '–' + String(previous.academic_year_start + 1).slice(-2);
+  return { url, label: 'View ' + season + ' on NJ.com', season };
 }
 
 function schoolSportAddress(school, year, team, sample) {
@@ -99,18 +114,21 @@ function schoolDivisionAnchor(division) {
   return tag;
 }
 
-// A plain See on NJ.com link (just NJ.com where a row is narrow). It opens the team's own NJ.com page or, when NJ.com
-// has none, the school's; the hidden words say which, and also title the viewer it opens in.
+// A plain See on NJ.com link (just NJ.com where a row is narrow). It opens the team's own NJ.com page, its most recent
+// season's page, or, when NJ.com has none, the school's; the hidden words say which, and also title the viewer it
+// opens in.
 function schoolCoverageLink(coverage, school, name) {
   const schoolPage = coverage.url === njcomSchoolUrl(school);
   const link = document.createElement('a');
   link.href = coverage.url;
   link.className = 'team-coverage-link';
-  link.title = schoolPage ? 'The school’s NJ.com page' : 'The team’s NJ.com page';
+  link.title = schoolPage ? 'The school’s NJ.com page'
+    : coverage.season ? 'The team’s ' + coverage.season + ' NJ.com page' : 'The team’s NJ.com page';
   const see = document.createElement('span');
   see.className = 'team-see';
   see.textContent = 'See on\u00a0'; // A plain space would be dropped at the end of the link's first part.
-  link.append(schoolHiddenText(name + ': '), see, 'NJ.com', ...(schoolPage ? [schoolHiddenText(' (school page)')] : []));
+  const note = schoolPage ? ' (school page)' : coverage.season ? ' (' + coverage.season + ' season)' : '';
+  link.append(schoolHiddenText(name + ': '), see, 'NJ.com', ...(note ? [schoolHiddenText(note)] : []));
   return link;
 }
 
@@ -118,8 +136,8 @@ function schoolCoverageLink(coverage, school, name) {
 // A column shows only when some team has something in it, and every line keeps its cells (empty or not) so the
 // columns line up.
 function renderSchoolSports(directory, teams, school, year, sample, linkYear = () => year) {
-  const rows = teams.map(({ sport, offering }) => ({ sport, name: [sport.gender, sport.sport].filter(Boolean).join(' '),
-    division: schoolTeamDivision(school, sport, year), coverage: njcomCoverageLink(school, sport, offering, year) }));
+  const rows = teams.map(team => ({ sport: team.sport, name: [team.sport.gender, team.sport.sport].filter(Boolean).join(' '),
+    division: schoolTeamDivision(school, team.sport, year), coverage: schoolTeamCoverage(school, team, year) }));
   const columns = [rows.some(row => row.division) && 'Division', rows.some(row => row.coverage) && 'NJ.com'].filter(Boolean);
   directory.className = ['school-teams', columns.includes('Division') && 'has-division',
     columns.includes('NJ.com') && 'has-coverage'].filter(Boolean).join(' ');
@@ -207,7 +225,7 @@ async function startSchoolCoverage(schoolId, { sample, events: eventsReady = Pro
       lastYear = viewedYear;
     }
     const team = schoolSportInView(teams, view);
-    const coverage = team && njcomCoverageLink(mappings.school, team.sport, team.offering, viewedYear);
+    const coverage = team && schoolTeamCoverage(mappings.school, team, viewedYear);
     selected.replaceChildren();
     selected.hidden = !coverage;
     if (coverage) {
