@@ -419,21 +419,31 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .info-address { white-space: pre-line; }
 .info-big { font-size: 1.5rem !important; font-weight: 800; line-height: 1.2 !important; }
 .info-contact { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; font-size: 1.05rem; }
-.school-sports .section-heading .filters { flex: 0 1 12rem; margin: 0; }
-/* Teams: one framed column per season, a school-colored title bar, then one white row per team. */
-.school-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; align-items: start; }
-.team-season { display: grid; gap: 1px; background: var(--steel); border: var(--frame); }
-.team-season h3 { margin: 0; padding: 0.75rem 1rem; background: var(--school-color); color: var(--school-ink); font-size: 1.2rem; }
-.team-tiles { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
-.team-tiles li { display: flex; flex-wrap: wrap; align-items: stretch; background: white; }
-.team-tile-name { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; padding: 0.8rem 1rem; font-size: 1.05rem; font-weight: 700; text-decoration: none; color: var(--ink); }
-.team-tile-name:is(:hover, :focus-visible) { background: var(--hover); }
-.team-tile-name .sport-icon { width: 1.5em; height: 1.5em; margin-right: 0.65rem; }
-.team-tile-news { align-self: center; flex: none; min-height: 2.25rem; margin: 0 0.75rem; padding: 0.25rem 0.7rem; font-size: 0.85rem; white-space: nowrap; }
-/* The division sits on its own line under the team, as a full-width bar that opens that division's list. */
-.team-tile-division { display: flex; flex: 1 0 100%; align-items: baseline; gap: 0.6rem; padding: 0.5rem 1rem; background: var(--paper); font-weight: 800; text-decoration: none; color: var(--ink); }
-.team-tile-division span { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.team-tile-division:is(:hover, :focus-visible) { background: var(--hover); }
+/* School team directory: one season list, with independent schedule, division and coverage links. */
+.school-sports { container-type: inline-size; }
+.school-sports .section-heading { align-items: center; }
+.school-sports .section-heading .filters { margin: 0; padding: 0; background: transparent; border: 0; }
+.school-teams { display: grid; gap: 1.5rem; }
+.team-season { min-width: 0; }
+.team-season h3 { margin: 0 0 0.4rem; font-size: 1.25rem; line-height: 1.2; }
+.team-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--steel); border: var(--frame); }
+.team-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 0.3rem 0.6rem; background: white; }
+.team-rows a { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 2.75rem; padding: 0.25rem 0.45rem; color: var(--ink); overflow-wrap: anywhere; }
+.team-rows a:is(:hover, :focus-visible) { background: var(--hover); }
+.team-schedule-link { grid-column: 1; gap: 0.65rem; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
+.team-division-link, .team-coverage-link { gap: 0.35rem; font-size: 0.93rem; text-underline-offset: 0.18em; }
+.team-rows .team-division-link { grid-column: 1; justify-self: start; min-height: 2rem; margin-inline-start: 2.05rem; color: var(--muted); }
+.team-coverage-link { grid-column: 2; grid-row: 1; justify-self: end; }
+.team-schedule-link::before, .team-coverage-link::before {
+  content: ''; flex: none; width: 1.25em; height: 1.25em; background: currentColor;
+  mask: url('../assets/icons/team-calendar.svg') center / contain no-repeat;
+}
+.team-coverage-link::before { width: 1.1em; height: 1.1em; mask-image: url('../assets/icons/team-news.svg'); }
+@container (min-width: 38rem) {
+  .team-rows li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 6rem; padding: 0.25rem 0.75rem; }
+  .team-rows .team-division-link { grid-column: 2; grid-row: 1; min-height: 2.75rem; margin: 0; }
+  .team-coverage-link { grid-column: 3; }
+}
 #njcom-team .button { min-height: 2.25rem; padding: 0.25rem 0.8rem; }
 
 /* Buttons: solid fills; hover swaps to a different solid color. */
@@ -1346,19 +1356,6 @@ textarea { display: block; resize: vertical; }
 #info .social-links .button { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 4rem; padding: 0.7rem 1.1rem; font-size: 1.05rem; text-align: left; }
 #info .social-accounts:not(.social-scroll) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1rem; }
 #info .social-card-title { justify-self: stretch; padding-bottom: 0.6rem; border-bottom: var(--frame); }
-
-/* Teams, rebuilt: seasons stack full width, each team is a card with a school-color icon block, its division
-   in a tint of the school color, and the NJ.com button along the bottom. Cards fill each season evenly. */
-.school-teams { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-.team-season h3 { padding: 0.9rem 1.2rem; font-size: 1.4rem; letter-spacing: 0.02em; }
-.team-tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-.team-tiles li { flex-direction: column; flex-wrap: nowrap; }
-.team-tile-name { flex: none; padding: 0.9rem 1rem; font-size: 1.15rem; }
-.team-tile-name .sport-icon { box-sizing: border-box; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0.6rem; margin-right: 0.9rem; background: var(--school-color); color: var(--school-ink); font-size: 1.3rem; font-weight: 800; line-height: 1; }
-.team-tile-division { order: 2; flex: none; background: color-mix(in srgb, var(--school-color) 14%, white); }
-.team-tile-news { order: 3; align-self: stretch; margin: 0.75rem; min-height: 2.5rem; text-align: center; }
-.team-tile-division + .team-tile-news, .team-tile-name + .team-tile-news { margin-top: 0.75rem; }
-.team-tiles li > :last-child:not(.team-tile-division) { margin-top: auto; }
 
 /* School info on phones: centered, with the office and athletic director side by side under the address. */
 @media (max-width: 699px) {

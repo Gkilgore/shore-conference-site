@@ -68,6 +68,7 @@ function schoolTeamYear(events, sport, year, today) {
 
 function renderSchoolSports(directory, teams, school, year, sample, linkYear = () => year) {
   const groups = [];
+  const schoolCoverage = njcomSchoolUrl(school);
   for (const season of seasonOrder) {
     const listed = teams.filter(({ sport }) => sport.season === season);
     if (!listed.length) continue;
@@ -76,38 +77,22 @@ function renderSchoolSports(directory, teams, school, year, sample, linkYear = (
     const heading = document.createElement('h3');
     heading.textContent = season;
     const list = document.createElement('ul');
-    list.className = 'team-tiles';
+    list.className = 'team-rows';
     for (const { sport, offering } of listed) {
       const row = document.createElement('li');
       const link = document.createElement('a');
       const name = [sport.gender, sport.sport].filter(Boolean).join(' ');
-      link.className = 'team-tile-name';
-      const icon = typeof createSportIcon === 'function' ? createSportIcon(sport.sport) : null;
-      if (icon) link.append(icon);
-      else {
-        const initial = document.createElement('span');
-        initial.className = 'sport-icon';
-        initial.setAttribute('aria-hidden', 'true');
-        initial.textContent = sport.sport.charAt(0);
-        link.append(initial);
-      }
-      link.append(name);
+      link.className = 'team-schedule-link';
+      link.textContent = name;
+      link.setAttribute('aria-label', name + ' schedule');
       link.href = schoolSportAddress(school.school_id, linkYear(sport), sport.sport_key, sample);
       row.append(link);
-      const coverage = njcomCoverageLink(school, sport, offering, year);
-      if (coverage) {
-        const news = schoolCoverageAnchor(coverage, name);
-        news.className = 'button secondary team-tile-news';
-        row.append(news);
-      }
       const division = schoolTeamDivision(school, sport, year);
       if (division) {
         const tag = document.createElement('a');
-        tag.className = 'team-tile-division';
+        tag.className = 'team-division-link';
         tag.href = division.href;
-        const label = document.createElement('span');
-        label.textContent = 'Division';
-        tag.append(label, division.name);
+        tag.textContent = 'Division ' + division.name;
         // Opens the sport's divisions in a pop-up over the Teams tab, so closing it leaves the visitor here. The link
         // still goes to the Divisions page for a new tab (Ctrl or middle click) or if the pop-up can't open.
         if (division.key && typeof startDivisionDialog === 'function') {
@@ -119,6 +104,13 @@ function renderSchoolSports(directory, teams, school, year, sample, linkYear = (
           });
         }
         row.append(tag);
+      }
+      const coverage = njcomCoverageLink(school, sport, offering, year);
+      // The header already links to school-wide coverage. Only a team destination belongs in its row.
+      if (coverage && coverage.url !== schoolCoverage) {
+        const news = schoolCoverageAnchor({ url: coverage.url, label: 'NJ.com' }, name);
+        news.className = 'team-coverage-link';
+        row.append(news);
       }
       list.append(row);
     }
