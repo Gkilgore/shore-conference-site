@@ -345,7 +345,9 @@ function startStaffSchedule(client, invite) {
     const name = location.hash.slice(1) === 'opponents' && !listAdmin ? 'settings' : location.hash.slice(1);
     return name in addressTabs ? name : location.hash ? null : 'schedule';
   };
-  const currentTabName = () => Object.keys(addressTabs).find(name => addressTabs[name].getAttribute?.('aria-current'));
+  // School settings keeps its own address when the conference office opens it under the Schools tab.
+  const currentTabName = () => !settingsPanel.hidden ? 'settings'
+    : Object.keys(addressTabs).find(name => addressTabs[name].getAttribute?.('aria-current'));
   // Runs after a tab opens: adds the tab to the browser history unless the address already names it.
   function syncAddress() {
     if (!page || !addressReady || stopped) return;
@@ -359,6 +361,10 @@ function startStaffSchedule(client, invite) {
     if (!page || !addressReady || stopped) return;
     const name = addressName();
     const tab = name && addressTabs[name];
+    if (name === 'settings' && settingsTab.hidden && conferenceView()) {
+      if (currentTabName() !== 'settings') openSettings();
+      return;
+    }
     if (!tab || tab.hidden || tab.disabled || name === currentTabName()) return;
     if (location.hash === '#opponents' && (canEdit || listAdmin)) {
       openOpponents();
