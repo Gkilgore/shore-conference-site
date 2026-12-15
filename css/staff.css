@@ -1708,6 +1708,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .staff-nav[hidden], .staff-nav-heading[hidden] { display: none; }
 .is-role-preview :is(#staff-other-schools, #staff-other-office, #staff-group-title) { display: none; }
 .staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: white; }
+/* Working as: a drop-down like the School picker, for someone with more than one kind of staff access. */
+.staff-role-picker { display: grid; flex: 1 1 100%; gap: 0.3rem; padding: 0.75rem; border-bottom: var(--frame); background: white; }
+.staff-role-picker label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .staff-nav a.staff-tab { display: block; text-decoration: none; }
 .staff-layout.is-limited .staff-sidebar > nav[data-all-ads] > * { display: block !important; }
 .staff-layout.is-scheduler .staff-sidebar > div,
