@@ -1641,41 +1641,41 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-subhead { margin: 0.35rem 0 0.4rem; font-size: 1rem; }
 /* One-day championships (gymnastics, cross country): sport, cut-off and championship only, so the table stays narrow. */
 .quick-table.is-one-day { width: min(100%, 36rem); }
-.quick-table.is-one-day.is-editing { min-width: 0; width: min(100%, 30rem); }
 .quick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-left: auto; }
-/* Edit chart (conference office and site admins): each cell becomes date boxes, the weekday under each, and a ⋯ menu
-   in the cell's lower corner. The Sport column stays put while a narrow screen scrolls sideways. */
-.quick-table.is-editing { min-width: 46rem; }
-.quick-table.is-editing thead th:first-child { width: 8.5rem; }
-.quick-table.is-editing tbody :is(th, td) { height: auto; vertical-align: top; padding: 0.3rem; }
-.quick-table.is-editing :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 2; }
-.quick-table.is-editing tbody th { background: white; }
-.quick-table td.is-editing { position: relative; padding-bottom: 1.7rem; }
-.quick-cell-dates { display: grid; gap: 0.3rem; }
-.quick-cell-line { display: grid; gap: 0.1rem; }
-.quick-date-box { display: grid; }
-.quick-date-box input { width: 100%; min-width: 0; min-height: 2rem; padding: 0.15rem 0.15rem 0.15rem 0.25rem; border: 1px solid var(--line, #d6dde6); font: inherit; font-size: 0.75rem; letter-spacing: 0; }
-.quick-date-box input::-webkit-calendar-picker-indicator { width: 0.75rem; margin: 0; padding: 0; }
-.quick-date-box input::-webkit-datetime-edit { padding: 0; }
-.quick-date-box .quick-day { min-height: 1rem; padding-top: 0.1rem; font-size: 0.7rem; }
-.quick-to { color: var(--muted, #4b5d73); font-size: 0.75rem; }
-.quick-na { color: var(--muted, #4b5d73); font-style: italic; line-height: 2rem; }
-.quick-label-input, .quick-sport-input, .quick-note-input, .quick-flag-input { width: 100%; min-height: 2.2rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line, #d6dde6); font: inherit; font-size: 0.85rem; }
+/* Edit chart (conference office and site admins): the chart stays as ADs see it, with an Edit button by each sport.
+   The open sport's row is outlined and a roomy panel opens right under it: big date boxes, the weekday spelled out,
+   and plain buttons for everything else. */
+.quick-edit { display: block; margin-top: 0.3rem; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
+.quick-edit:is(:hover, :focus-visible), .quick-edit[aria-expanded="true"] { background: var(--navy); color: white; }
+.quick-table tr.is-open > :is(th, td) { background: #e8eef7; }
+.quick-table tr.quick-editor-row > td { height: auto; padding: 0; border-top: 3px solid var(--navy); }
+.quick-editor { display: grid; gap: 1rem; padding: 1rem 1.1rem 1.1rem; background: #f7f9fc; }
+.quick-editor-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem; }
+.quick-caption { display: block; margin-bottom: 0.25rem; color: var(--muted, #4b5d73); font-size: 0.8rem; font-weight: 700; }
+.quick-name-box { flex: 1 1 16rem; max-width: 24rem; }
+.quick-sport-input, .quick-label-input, .quick-note-input, .quick-flag-input, .quick-date-box input { width: 100%; min-height: 2.6rem; padding: 0.35rem 0.55rem; border: 1px solid #b8c4d3; background: white; font: inherit; font-size: 1rem; }
+.quick-sport-input { font-weight: 800; }
+.quick-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
+.quick-field { display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem 0.85rem; background: white; border: 1px solid var(--line, #d6dde6); }
+.quick-field-name { margin: 0; color: var(--navy); font-size: 0.95rem; letter-spacing: 0.02em; text-transform: uppercase; }
+.quick-field-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.quick-date-box { display: grid; gap: 0.15rem; }
+.quick-weekday { color: var(--muted, #4b5d73); font-size: 0.9rem; font-weight: 700; }
+.quick-na { margin: 0; color: var(--muted, #4b5d73); font-style: italic; }
+/* A round's extra choices are one quiet line of text buttons; the sport's own choices are buttons along the bottom. */
+.quick-field-tools { display: flex; flex-wrap: wrap; gap: 0.15rem 0.9rem; }
+.quick-field-tools .quick-act { padding: 0.15rem 0; border: 0; background: none; color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-decoration-color: #b8c4d3; text-underline-offset: 0.2em; cursor: pointer; }
+.quick-field-tools .quick-act:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+.quick-editor-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.quick-editor-tools .quick-act { padding: 0.35rem 0.7rem; border: 1px solid #b8c4d3; background: white; color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.quick-editor-tools .quick-act:is(:hover, :focus-visible) { border-color: var(--navy); background: var(--navy); color: white; }
+.quick-editor-tools .quick-act.is-danger { margin-left: auto; border-color: #d9a3a1; color: #8a1f1b; }
+.quick-editor-tools .quick-act.is-danger:is(:hover, :focus-visible) { border-color: #8a1f1b; background: #8a1f1b; color: white; }
 .quick-label-input { border-color: #e7c768; background: #fff8e1; }
-.quick-sport-line { display: flex; align-items: center; gap: 0.15rem; }
-.quick-sport-line .quick-menu summary { height: 2.2rem; }
-.quick-sport-input { font-weight: 800; font-size: 0.8rem; }
-.quick-note-input { margin-top: 0.3rem; resize: vertical; font-weight: 400; background: #fff8e1; border-color: #e7c768; }
-.quick-flag-input { margin-top: 0.3rem; width: auto; font-weight: 700; }
-.quick-menu { position: relative; }
-.quick-table td.is-editing > .quick-menu { position: absolute; right: 0.2rem; bottom: 0.2rem; }
-.quick-menu summary { display: grid; place-items: center; width: 1.7rem; height: 1.4rem; cursor: pointer; list-style: none; font-weight: 800; color: var(--muted, #4b5d73); }
-.quick-menu summary::-webkit-details-marker { display: none; }
-.quick-menu summary:is(:hover, :focus-visible), .quick-menu[open] summary { background: var(--navy); color: white; }
-.quick-menu-list { position: absolute; z-index: 5; top: 100%; right: 0; display: grid; min-width: 13rem; padding: 0.25rem 0; background: white; border: 1px solid var(--line, #d6dde6); box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 0.15); }
-.quick-sport-line .quick-menu-list { left: 0; right: auto; }
-.quick-menu-item { padding: 0.5rem 0.8rem; border: 0; background: none; text-align: left; font: inherit; font-size: 0.9rem; cursor: pointer; }
-.quick-menu-item:is(:hover, :focus-visible) { background: var(--paper, #f3f5f8); }
+.quick-note-box { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 0.75rem; }
+.quick-note-input { resize: vertical; background: #fff8e1; border-color: #e7c768; }
+.quick-flag-input { font-weight: 700; }
+.quick-editor-tools { padding-top: 0.75rem; border-top: 1px solid var(--line, #d6dde6); }
 .quick-add-sport { justify-self: start; }
 .quick-save-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem 0; background: var(--paper, #f3f5f8); border-top: 1px solid var(--line, #d6dde6); }
 .quick-save-state { color: var(--muted, #4b5d73); font-size: 0.9rem; }
@@ -1685,13 +1685,11 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-message.is-error { background: #fdecec; border-color: #d9534f; }
 .quick-warning { color: #8a1f1b; }
 @media (max-width: 700px) {
-  /* Phones: each sport is a card; each round is a row with its label, date box and ⋯ menu. */
-  .quick-table.is-editing { min-width: 0; }
-  .quick-table.is-editing tbody th { position: static; }
-  .quick-table td.is-editing { display: grid; grid-template-columns: minmax(0, 1fr) 2rem; align-items: start; gap: 0.25rem 0.4rem; padding: 0.45rem 0.5rem 0.5rem 0.75rem; }
-  .quick-table td.is-editing::before { grid-column: 1 / -1; }
-  .quick-table td.is-editing > .quick-menu { position: static; }
-  .quick-table td.is-editing .quick-menu summary { height: 2rem; }
-  .quick-date-box { grid-template-columns: minmax(0, 11rem) 2.2rem; align-items: center; gap: 0.5rem; }
-  .quick-date-box input { font-size: 0.9rem; }
+  /* Phones: the edit panel fills the sport's card; each round's box takes the full width. */
+  .quick-table td.quick-editor-cell { display: block; border-top: 0; }
+  .quick-table td.quick-editor-cell::before { content: none; }
+  .quick-editor { padding: 0.75rem; }
+  .quick-fields { grid-template-columns: minmax(0, 1fr); }
+  .quick-note-box { grid-template-columns: minmax(0, 1fr); }
+}
 }
