@@ -63,10 +63,13 @@ function startQuickChart(section, {
   const isOneDay = entry => entry.format === 'one-day';
   const columnsFor = entry => isOneDay(entry) ? oneDayColumns : chart.columns;
   // A one-day event's championship is its finals date; when the chart gives a different start day too (2025–26 spring
-  // track ran May 20 and May 26), both days show, so nothing on the chart is lost.
+  // track ran May 20 and May 26; wrestling starts Friday, finishes Saturday), both days show, so nothing is lost.
   const championship = entry => {
     const finals = entry.finals ?? '';
     if (Array.isArray(finals) || !realDate(entry.start) || !realDate(finals) || entry.start === finals) return finals;
+    // Back-to-back days (wrestling, Friday into Saturday) read as one span, like basketball finals.
+    const nextDay = new Date(asDate(entry.start).getTime() + 86400000).toISOString().slice(0, 10);
+    if (nextDay === finals) return entry.start + '/' + finals;
     return [entry.start, finals];
   };
   const valueIn = (entry, column) => isOneDay(entry) && column === 'finals' ? championship(entry) : entry[column];

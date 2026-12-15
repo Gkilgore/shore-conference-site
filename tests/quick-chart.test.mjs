@@ -245,8 +245,10 @@ test('gymnastics and cross country sit in their own one-day table, with no N/A r
   // Winter's one-day events are track, bowling and swimming; spring's are track and golf.
   button(section, 'Winter').onclick();
   const winter = all(section).filter(item => item.tag === 'table');
-  assert.deepEqual(sports(winter[0]), ['Boys Basketball', 'Girls Basketball', 'Ice Hockey', 'Wrestling']);
-  assert.deepEqual(sports(winter[1]), ['Winter Track', 'Bowling', 'Swimming']);
+  assert.deepEqual(sports(winter[0]), ['Boys Basketball', 'Girls Basketball', 'Ice Hockey']);
+  assert.deepEqual(sports(winter[1]), ['Winter Track', 'Bowling', 'Swimming', 'Wrestling']);
+  // Wrestling starts Friday and finishes Saturday on the chart; the two days read as one span.
+  assert.equal(text(cell(section, 'Wrestling', 'Championship')), 'Fri–Sat Jan 22–23');
   assert.equal(text(cell(section, 'Winter Track', 'Championship')), 'Thu Jan 28');
   button(section, 'Spring').onclick();
   const spring = all(section).filter(item => item.tag === 'table');
@@ -299,4 +301,20 @@ test('a one-day event with two championship days keeps both through an edit and 
   assert.deepEqual([track.start, track.finals, track.round2], ['2026-05-20', ['2026-05-20', '2026-05-26'], 'N/A']);
   assert.equal(text(cell(section, 'Spring Track', 'Championship')), 'Wed May 20 & Tue May 26');
   assert.equal(text(cell(section, 'Girls Golf', 'Cut-off')), 'Mon Apr 13');
+});
+
+test('wrestling’s Friday-to-Saturday championship saves as a span with Friday as its start', async () => {
+  const { section, view, calls } = mountWith();
+  await view.loaded();
+  button(section, 'Winter').onclick();
+  button(section, 'Edit chart').onclick();
+  edit(section, 'Wrestling');
+  assert.equal(field(section, 'Wrestling Championship').value, '2027-01-22');
+  assert.equal(field(section, 'Wrestling Championship end').value, '2027-01-23');
+  type(field(section, 'Wrestling Cut-off'), '2027-01-18');
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const wrestling = calls[1][1].p_content.seasons.find(item => item.season === 'Winter').years.find(item => item.schoolYear === 2026).sports.find(item => item.sport === 'Wrestling');
+  assert.deepEqual([wrestling.format, wrestling.start, wrestling.finals, wrestling.semifinals], ['one-day', '2027-01-22', '2027-01-22/2027-01-23', 'N/A']);
+  assert.equal(text(cell(section, 'Wrestling', 'Championship')), 'Fri–Sat Jan 22–23');
 });
