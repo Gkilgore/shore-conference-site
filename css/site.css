@@ -425,24 +425,25 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .school-sports .section-heading .filters { margin: 0; padding: 0; background: transparent; border: 0; }
 .school-teams { display: grid; gap: 1.5rem; }
 .team-season { min-width: 0; }
-.team-season h3 { margin: 0 0 0.4rem; font-size: 1.25rem; line-height: 1.2; }
+.team-season h3 { margin: 0; padding: 0.6rem 1rem; background: var(--school-color); color: var(--school-ink); font-size: 1.25rem; line-height: 1.2; }
 .team-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--steel); border: var(--frame); }
-.team-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 0.3rem 0.6rem; background: white; }
+.team-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.65rem; align-items: center; padding: 0.45rem 0.85rem; background: white; }
 .team-rows a { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 2.75rem; padding: 0.25rem 0.45rem; color: var(--ink); overflow-wrap: anywhere; }
 .team-rows a:is(:hover, :focus-visible) { background: var(--hover); }
-.team-schedule-link { grid-column: 1; gap: 0.65rem; font-size: 1.1rem; font-weight: 700; text-decoration: none; }
+.team-schedule-link { grid-column: 1 / -1; gap: 0.65rem; font-size: 1.18rem; font-weight: 700; text-decoration: none; }
 .team-division-link, .team-coverage-link { gap: 0.35rem; font-size: 0.93rem; text-underline-offset: 0.18em; }
-.team-rows .team-division-link { grid-column: 1; justify-self: start; min-height: 2rem; margin-inline-start: 2.05rem; color: var(--muted); }
-.team-coverage-link { grid-column: 2; grid-row: 1; justify-self: end; }
+.team-rows .team-division-link { justify-self: start; min-height: 2.25rem; color: var(--muted); }
+.team-rows .team-coverage-link { justify-self: start; min-height: 2.25rem; padding: 0.35rem 0.65rem; font-size: 0.88rem; }
 .team-schedule-link::before, .team-coverage-link::before {
   content: ''; flex: none; width: 1.25em; height: 1.25em; background: currentColor;
   mask: url('../assets/icons/team-calendar.svg') center / contain no-repeat;
 }
 .team-coverage-link::before { width: 1.1em; height: 1.1em; mask-image: url('../assets/icons/team-news.svg'); }
 @container (min-width: 38rem) {
-  .team-rows li { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 6rem; padding: 0.25rem 0.75rem; }
-  .team-rows .team-division-link { grid-column: 2; grid-row: 1; min-height: 2.75rem; margin: 0; }
-  .team-coverage-link { grid-column: 3; }
+  .team-rows li { grid-template-columns: minmax(0, 1.5fr) minmax(11rem, 1fr) minmax(0, 0.85fr); padding: 0.25rem 0.75rem; }
+  .team-schedule-link { grid-column: 1; }
+  .team-rows .team-division-link { grid-column: 3; grid-row: 1; min-height: 2.75rem; margin: 0; }
+  .team-coverage-link { grid-column: 2; grid-row: 1; }
 }
 #njcom-team .button { min-height: 2.25rem; padding: 0.25rem 0.8rem; }
 

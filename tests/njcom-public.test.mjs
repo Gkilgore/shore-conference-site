@@ -78,11 +78,14 @@ test('a year-specific exclusion wins over the default in either row order', () =
   }
 });
 
-test('school-wide coverage appears in the header while the directory links to team-specific coverage only', async () => {
+test('the team row labels school-wide NJ.com coverage when a season link is unavailable', async () => {
   const p = page('?year=2025&team=baseball', [{...offering, verification_status: 'missing'}]);
   await p.start();
   assert.equal(p.at('njcom-home').hidden, false);
-  assert.deepEqual(p.at('school-sports-list').anchors().map(a => a['aria-label']), ['Boys Baseball schedule']);
+  const [schedule, news] = p.at('school-sports-list').anchors();
+  assert.equal(schedule['aria-label'], 'Boys Baseball schedule');
+  assert.equal(news.href, p.at('njcom-home').href);
+  assert.equal(news.children[0], 'NJ.com school coverage');
   assert.equal(p.at('njcom-team').anchors()[0].href, p.at('njcom-home').href);
 });
 

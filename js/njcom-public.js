@@ -68,7 +68,6 @@ function schoolTeamYear(events, sport, year, today) {
 
 function renderSchoolSports(directory, teams, school, year, sample, linkYear = () => year) {
   const groups = [];
-  const schoolCoverage = njcomSchoolUrl(school);
   for (const season of seasonOrder) {
     const listed = teams.filter(({ sport }) => sport.season === season);
     if (!listed.length) continue;
@@ -87,6 +86,12 @@ function renderSchoolSports(directory, teams, school, year, sample, linkYear = (
       link.setAttribute('aria-label', name + ' schedule');
       link.href = schoolSportAddress(school.school_id, linkYear(sport), sport.sport_key, sample);
       row.append(link);
+      const coverage = njcomCoverageLink(school, sport, offering, year);
+      if (coverage) {
+        const news = schoolCoverageAnchor(coverage, name);
+        news.className = 'team-coverage-link button secondary';
+        row.append(news);
+      }
       const division = schoolTeamDivision(school, sport, year);
       if (division) {
         const tag = document.createElement('a');
@@ -104,13 +109,6 @@ function renderSchoolSports(directory, teams, school, year, sample, linkYear = (
           });
         }
         row.append(tag);
-      }
-      const coverage = njcomCoverageLink(school, sport, offering, year);
-      // The header already links to school-wide coverage. Only a team destination belongs in its row.
-      if (coverage && coverage.url !== schoolCoverage) {
-        const news = schoolCoverageAnchor({ url: coverage.url, label: 'NJ.com' }, name);
-        news.className = 'team-coverage-link';
-        row.append(news);
       }
       list.append(row);
     }
