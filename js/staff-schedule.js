@@ -448,7 +448,9 @@ function startStaffSchedule(client, invite) {
     const role = viewRole = choice === 'office' ? 'conference_office' : choice.startsWith('ad:') ? 'ad' : invite.role;
     accessTab.hidden = !mayManageAccess || Boolean(choice);
     // School previews do not have the conference bracket tools. Documents stay in Website updates.
-    tournamentsTab.hidden = !conferenceView();
+    // Bracket Builder is hidden from the conference office view for now (Alexa, December 15). Its code stays; showing it
+    // again is tournamentsTab.hidden = !conferenceView().
+    tournamentsTab.hidden = true;
     documentsTab.hidden = true;
     committeeTab.hidden = !conferenceView();
     savedSchedulesTab.hidden = false;
@@ -1532,7 +1534,8 @@ function startStaffSchedule(client, invite) {
   venuesTab.onclick = () => openVenues();
 
   function openTournaments(focus = true) {
-    if (!conferenceView()) return;
+    // Hidden for now: nothing opens it, not even an old #bracket-builder link.
+    if (!conferenceView() || tournamentsTab.hidden) return;
     hidePanels();
     tournamentsPanel.hidden = false;
     tournamentsTab.setAttribute('aria-current', 'true');
