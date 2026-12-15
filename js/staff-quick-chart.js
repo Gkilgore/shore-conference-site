@@ -56,7 +56,12 @@ function startQuickChart(section, {
     const [, from, to] = /(\d{4})[_-](\d{4})/.exec(source) ?? [];
     return 'Original ' + (from ? from + '–' + to + ' ' : '') + season.toLowerCase() + ' chart (PDF)';
   };
-  const blankRow = (sport, format) => ({ sport, ...(format ? { format } : {}), ...Object.fromEntries(chart.columns.map(([column]) => [column, ''])) });
+  const blankRow = (sport, format, play) => ({ sport, ...(format ? { format } : {}), ...(play ? { play } : {}),
+    ...Object.fromEntries(chart.columns.map(([column]) => [column, ''])) });
+  // A multi-day tournament's round dates are either play-by (finish the round by that date) or play-on (play it that
+  // day). The office sets it per sport; the charts don't say, so it starts unset.
+  const playKinds = { by: ['Play by', 'Play by: each round must be finished by its date.'], on: ['Play on', 'Play on: each round is played on its date.'] };
+  const playOf = entry => !isOneDay(entry) && playKinds[entry.play] ? entry.play : null;
   // A one-day event (gymnastics, cross country) is listed apart, with just its cut-off and championship date: its start
   // is the same day (the finals date) and it has no middle rounds.
   const oneDayColumns = [['cutoff', 'Cut-off'], ['finals', 'Championship']];
@@ -195,6 +200,7 @@ function startQuickChart(section, {
       sports: year.sports.map(entry => {
         const out = { sport: entry.sport.trim() };
         if (isOneDay(entry)) out.format = 'one-day';
+        if (playOf(entry)) out.play = entry.play;
         for (const [column] of chart.columns) out[column] = filled(itemsOf(entry[column]));
         // Its start is the first championship day.
         if (isOneDay(entry)) Object.assign(out, { start: Array.isArray(out.finals) ? out.finals[0].split('/')[0] : out.finals.split('/')[0], round2: 'N/A', round3: 'N/A', semifinals: 'N/A' });
@@ -331,6 +337,25 @@ function startQuickChart(section, {
     head.append(nameBox, button('Done', 'button primary quick-done', () => { openEntry = null; render(); }));
     panel.append(head);
 
+    if (!isOneDay(entry)) {
+      const play = node('div', '', 'quick-play-choice');
+      play.setAttribute('role', 'group');
+      play.setAttribute('aria-label', shown + ' round dates are');
+      play.append(caption('Round dates are'));
+      const choices = node('div', '', 'quick-years');
+      for (const [value, text] of [[null, 'Not set'], ['by', 'Play by'], ['on', 'Play on']]) {
+        const choice = button(text, 'button secondary', () => {
+          if (value) entry.play = value; else delete entry.play;
+          touch();
+          render();
+        });
+        choice.setAttribute('aria-pressed', String(playOf(entry) === value));
+        choices.append(choice);
+      }
+      play.append(choices, node('span', playOf(entry) ? playKinds[entry.play][1] : 'Shows under the sport’s name in the chart.', 'quick-play-hint'));
+      panel.append(play);
+    }
+
     const fields = node('div', '', 'quick-fields');
     for (const [column, label] of columns) fields.append(editField(entry, column, label, refresh));
     panel.append(fields);
@@ -392,11 +417,17 @@ function startQuickChart(section, {
 
   function viewRow(entry) {
     const row = node('tr', '', editing && entry === openEntry ? 'is-open' : '');
-    const name = node('th', editing ? entry.sport.trim() || 'New sport' : entry.sport);
+    const name = node('th');
     name.scope = 'row';
+    // The sport's name, with its Play by / Play on tag centered under it.
+    const label = node('span', '', 'quick-sport-label');
+    const title = node('span', editing ? entry.sport.trim() || 'New sport' : entry.sport, 'quick-sport-name');
+    label.append(title);
+    name.append(label);
     // A * marks anything explained in the notes under the table, so every row stays the same height.
     const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
-    if (entry.note) name.append(mark());
+    if (entry.note) title.append(mark());
+    if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play is-' + entry.play));
     if (editing) {
       const open = entry === openEntry;
       const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
@@ -482,7 +513,7 @@ function startQuickChart(section, {
       const next = last.schoolYear + 1;
       yearTools.push(button('+ Start ' + yearLabel(next), 'button secondary quick-add-year', () => {
         // The new year starts with last year's sports in the same order, and no dates.
-        season.years.push({ schoolYear: next, label: yearLabel(next), sports: last.sports.map(entry => blankRow(entry.sport, entry.format)) });
+        season.years.push({ schoolYear: next, label: yearLabel(next), sports: last.sports.map(entry => blankRow(entry.sport, entry.format, playOf(entry))) });
         openEntry = null;
         shownYear = next;
         touch();
@@ -533,6 +564,16 @@ function startQuickChart(section, {
     const rounds = indexed.filter(([entry]) => !isOneDay(entry));
     const oneDay = indexed.filter(([entry]) => isOneDay(entry));
     if (rounds.length || !oneDay.length) parts.push(table(rounds, chart.columns));
+    // A key for Play by / Play on, only when a sport in the chart uses one.
+    const plays = Object.keys(playKinds).filter(kind => rounds.some(([entry]) => playOf(entry) === kind));
+    if (plays.length) {
+      const key = node('p', '', 'quick-play-key');
+      plays.forEach((kind, at) => {
+        if (at) key.append(' ');
+        key.append(node('span', playKinds[kind][0], 'quick-play is-' + kind), ' ' + playKinds[kind][1].split(': ')[1]);
+      });
+      parts.push(key);
+    }
     if (oneDay.length) parts.push(table(oneDay, oneDayColumns, 'One-day championships'));
 
     if (editing) {
