@@ -427,7 +427,7 @@ function startQuickChart(section, {
     // A * marks anything explained in the notes under the table, so every row stays the same height.
     const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
     if (entry.note) title.append(mark());
-    if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play'));
+    if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play is-' + entry.play));
     if (editing) {
       const open = entry === openEntry;
       const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
@@ -570,7 +570,7 @@ function startQuickChart(section, {
       const key = node('p', '', 'quick-play-key');
       plays.forEach((kind, at) => {
         if (at) key.append(' ');
-        key.append(node('span', playKinds[kind][0], 'quick-play'), ' ' + playKinds[kind][1].split(': ')[1]);
+        key.append(node('span', playKinds[kind][0], 'quick-play is-' + kind), ' ' + playKinds[kind][1].split(': ')[1]);
       });
       parts.push(key);
     }
