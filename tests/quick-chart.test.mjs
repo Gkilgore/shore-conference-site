@@ -52,7 +52,8 @@ function mount(day) {
   view.render();
   return section;
 }
-const cell = (section, sport, label) => all(section).find(item => item.tag === 'tr' && item.children[0]?.textContent === sport)
+const sportOf = th => th && all(th).find(item => item.className === 'quick-sport-name')?.textContent;
+const cell = (section, sport, label) => all(section).find(item => item.tag === 'tr' && sportOf(item.children[0]) === sport)
   ?.children.find(item => item.dataset?.label === label);
 
 const pressed = section => all(section).filter(item => item.attributes['aria-pressed'] === 'true').map(item => item.textContent);
@@ -235,7 +236,7 @@ test('gymnastics and cross country sit in their own one-day table, with no N/A r
   const section = mount('2026-10-20');
   const tables = all(section).filter(item => item.tag === 'table');
   assert.equal(tables.length, 2);
-  const sports = table => all(table).filter(item => item.tag === 'th' && item.scope === 'row').map(item => item.textContent);
+  const sports = table => all(table).filter(item => item.tag === 'th' && item.scope === 'row').map(sportOf);
   assert.deepEqual(sports(tables[0]), ['Boys Soccer', 'Girls Soccer', 'Girls Tennis', 'Girls Volleyball', 'Field Hockey']);
   assert.deepEqual(sports(tables[1]), ['Gymnastics', 'Cross Country']);
   assert.deepEqual(all(tables[1]).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent), ['Sport', 'Cut-off', 'Championship']);
@@ -346,7 +347,7 @@ test('the office marks a multi-day sport Play by or Play on; it shows under the 
   assert.equal(sport(2026, 'Girls Soccer').play, undefined);
   assert.equal(sport(2028, 'Boys Soccer').play, 'by', 'a new school year keeps the setting');
   button(section, '2026–27').onclick();
-  const soccer = all(section).find(item => item.tag === 'th' && item.scope === 'row' && item.textContent === 'Boys Soccer');
+  const soccer = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Boys Soccer');
   assert.equal(text(soccer), 'Boys SoccerPlay by');
   const key = text(all(section).find(item => item.className === 'quick-play-key'));
   assert.match(key, /Play by each round must be finished by its date\./);

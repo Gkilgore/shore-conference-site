@@ -417,13 +417,17 @@ function startQuickChart(section, {
 
   function viewRow(entry) {
     const row = node('tr', '', editing && entry === openEntry ? 'is-open' : '');
-    const name = node('th', editing ? entry.sport.trim() || 'New sport' : entry.sport);
+    const name = node('th');
     name.scope = 'row';
+    // The sport's name, with its Play by / Play on tag centered under it.
+    const label = node('span', '', 'quick-sport-label');
+    const title = node('span', editing ? entry.sport.trim() || 'New sport' : entry.sport, 'quick-sport-name');
+    label.append(title);
+    name.append(label);
     // A * marks anything explained in the notes under the table, so every row stays the same height.
     const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
-    if (entry.note) name.append(mark());
-    // Play by / Play on sits under the sport's name.
-    if (playOf(entry)) name.append(node('span', playKinds[entry.play][0], 'quick-play'));
+    if (entry.note) title.append(mark());
+    if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play'));
     if (editing) {
       const open = entry === openEntry;
       const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
