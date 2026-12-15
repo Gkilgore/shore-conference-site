@@ -460,10 +460,9 @@ function startStaffSchedule(client, invite) {
     access.reset();
     const school = schools.find(item => item.slug === schoolId);
     canEdit = role !== 'conference_office';
-    // Saved schools are one shared list: ADs see their own in School settings. The office's master-list tab is hidden for
-    // now (Alexa, December 15); showing it again is opponentsTab.hidden = !listAdmin. Venues stays for list admins.
-    opponentsTab.hidden = true;
-    venuesTab.hidden = !listAdmin;
+    // Saved schools and venues: each AD keeps their own in School settings. The office's tabs for every school's lists are
+    // hidden for now (Alexa, December 15); showing them again is opponentsTab.hidden = venuesTab.hidden = !listAdmin.
+    opponentsTab.hidden = venuesTab.hidden = true;
     roleLabel.textContent = roleLabels[role];
     title.textContent = roleLabels[role];
     account.textContent = choice ? '' : signedInAccount;
@@ -591,7 +590,7 @@ function startStaffSchedule(client, invite) {
     const showContact = canEdit && !transportationPanel.hidden;
     const showSettings = !settingsPanel.hidden;
     const showOpponents = canEdit && !opponentsPanel.hidden;
-    const showVenues = listAdmin && !venuesPanel.hidden;
+    const showVenues = !venuesTab.hidden && !venuesPanel.hidden;
     const showTournaments = !tournamentsPanel.hidden;
     const showCoaches = canEdit && !coachesPanel.hidden;
     const showTeams = canEdit && !teamsPanel.hidden;
@@ -627,10 +626,9 @@ function startStaffSchedule(client, invite) {
     reports.reset();
     busSheet.reset();
     settingsTab.hidden = false;
-    // Saved schools are one shared list: ADs see their own in School settings. The office's master-list tab is hidden for
-    // now (Alexa, December 15); showing it again is opponentsTab.hidden = !listAdmin. Venues stays for list admins.
-    opponentsTab.hidden = true;
-    venuesTab.hidden = !listAdmin;
+    // Saved schools and venues: each AD keeps their own in School settings. The office's tabs for every school's lists are
+    // hidden for now (Alexa, December 15); showing them again is opponentsTab.hidden = venuesTab.hidden = !listAdmin.
+    opponentsTab.hidden = venuesTab.hidden = true;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
     if (showContact) openTransportation(false);
