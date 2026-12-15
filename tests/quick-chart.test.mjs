@@ -94,7 +94,8 @@ test('seasons and years switch; names match the division lists; flags and labels
   button(section, '2025–26').onclick();
   assert.equal(text(cell(section, 'Cross Country', 'Cut-off')), 'Tue Oct 14 & Thu Oct 16');
   button(section, '2027–28').onclick();
-  assert.equal(cell(section, 'Gymnastics', '2nd round').textContent, 'N/A');
+  assert.equal(text(cell(section, 'Gymnastics', 'Championship')), 'Sat Oct 30');
+  assert.equal(cell(section, 'Gymnastics', '2nd round'), undefined, 'one-day events have no rounds');
   assert.equal(cell(section, 'Girls Tennis', 'Finals').textContent, 'Not set');
 });
 
@@ -206,9 +207,8 @@ test('a half-finished date, a nameless sport or a failed save keeps the office i
   const problems = text(all(section).find(item => item.className === 'quick-message is-error'));
   assert.match(problems, /Fall 2026–27 · Boys Soccer · Finals: pick an end date, or remove it\./);
   assert.match(problems, /Fall 2026–27: every sport needs a name\./);
-  const rows = all(section).filter(item => item.tag === 'tr' && item.className === 'is-editing');
-  const last = rows.at(-1);
-  all(last.children[0]).find(item => item.tag === 'button' && item.textContent.startsWith('Remove ')).onclick();
+  const added = all(section).find(item => item.tag === 'tr' && field(item, 'Sport 8 name'));
+  all(added.children[0]).find(item => item.tag === 'button' && item.textContent.startsWith('Remove ')).onclick();
   const soccerNow = all(section).find(item => item.tag === 'tr' && field(item, 'Boys Soccer Finals'));
   all(soccerNow.children.find(item => item.dataset?.label === 'Finals')).find(item => item.tag === 'button' && item.textContent === 'Remove the end date').onclick();
   button(section, 'Save changes').onclick();
@@ -218,4 +218,42 @@ test('a half-finished date, a nameless sport or a failed save keeps the office i
   assert.ok(button(section, 'Save changes'), 'still editing');
   button(section, 'Cancel').onclick();
   assert.equal(text(cell(section, 'Boys Soccer', 'Finals')), before, 'Cancel puts the saved chart back');
+});
+
+test('gymnastics and cross country sit in their own one-day table, with no N/A rounds', async () => {
+  const section = mount('2026-10-20');
+  const tables = all(section).filter(item => item.tag === 'table');
+  assert.equal(tables.length, 2);
+  const sports = table => all(table).filter(item => item.tag === 'th' && item.scope === 'row').map(item => item.textContent);
+  assert.deepEqual(sports(tables[0]), ['Boys Soccer', 'Girls Soccer', 'Girls Tennis', 'Girls Volleyball', 'Field Hockey']);
+  assert.deepEqual(sports(tables[1]), ['Gymnastics', 'Cross Country']);
+  assert.deepEqual(all(tables[1]).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent), ['Sport', 'Cut-off', 'Championship']);
+  assert.equal(all(section).find(item => item.className === 'quick-subhead').textContent, 'One-day championships');
+  assert.equal(all(tables[0]).some(item => item.textContent === 'N/A'), false, 'no N/A left in the fall tournament table');
+  assert.equal(text(cell(section, 'Cross Country', 'Championship')), 'Thu Oct 22');
+  // Winter has no one-day events, so it keeps one table.
+  button(section, 'Winter').onclick();
+  assert.equal(all(section).filter(item => item.tag === 'table').length, 1);
+});
+
+test('the office can move a sport between the tables; one-day events save their start as the championship day', async () => {
+  const { section, view, calls } = mountWith();
+  await view.loaded();
+  button(section, 'Edit chart').onclick();
+  type(field(section, 'Gymnastics Championship'), '2026-10-31');
+  const tennis = all(section).find(item => item.tag === 'tr' && field(item, 'Girls Tennis Finals'));
+  all(tennis.children[0]).find(item => item.tag === 'button' && item.textContent === 'Make it a one-day championship').onclick();
+  const tables = all(section).filter(item => item.tag === 'table');
+  assert.ok(all(tables[1]).some(item => item.attributes?.['aria-label'] === 'Girls Tennis Championship'));
+  const crossCountry = all(section).find(item => item.tag === 'tr' && field(item, 'Cross Country Championship'));
+  all(crossCountry.children[0]).find(item => item.tag === 'button' && item.textContent === 'Give it full tournament rounds').onclick();
+  assert.ok(field(section, 'Cross Country 2nd round'), 'cross country now has rounds to fill in');
+  type(field(section, 'Cross Country 2nd round'), '2026-10-24');
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const sports = calls[1][1].p_content.seasons[0].years.find(item => item.schoolYear === 2026).sports;
+  const by = name => sports.find(item => item.sport === name);
+  assert.deepEqual([by('Gymnastics').format, by('Gymnastics').start, by('Gymnastics').finals, by('Gymnastics').round2], ['one-day', '2026-10-31', '2026-10-31', 'N/A']);
+  assert.deepEqual([by('Girls Tennis').format, by('Girls Tennis').start, by('Girls Tennis').semifinals], ['one-day', '2026-10-01', 'N/A']);
+  assert.deepEqual([by('Cross Country').format, by('Cross Country').round2, by('Cross Country').round3], [undefined, '2026-10-24', '']);
 });
