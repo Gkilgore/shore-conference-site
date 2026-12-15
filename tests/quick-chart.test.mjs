@@ -97,3 +97,125 @@ test('seasons and years switch; names match the division lists; flags and labels
   assert.equal(cell(section, 'Gymnastics', '2nd round').textContent, 'N/A');
   assert.equal(cell(section, 'Girls Tennis', 'Finals').textContent, 'Not set');
 });
+
+// Edit chart: the conference office types dates in and Save changes publishes them for every AD.
+function mountWith({ published = null, canEdit = true, fail = false } = {}) {
+  const calls = [];
+  const client = {
+    async rpc(name, args) {
+      calls.push([name, JSON.parse(JSON.stringify(args))]);
+      if (fail && name !== 'read_site_page') return { error: { message: 'Only conference admins can update the website.' } };
+      return { data: name === 'read_site_page' ? published : '2026-12-15T12:00:00Z', error: null };
+    },
+  };
+  const ctx = vm.createContext({ document: { createElement: tag => new Element(tag) }, Intl, Date, JSON, Promise, shoreQuickChart: context.chart });
+  vm.runInContext(read('js/staff-quick-chart.js') + '\nthis.start = startQuickChart;', ctx);
+  const section = new Element('section');
+  const view = ctx.start(section, { today: () => new Date('2026-10-20T12:00:00'), client, canEdit: () => canEdit, confirmDiscard: () => true });
+  view.render();
+  return { section, view, calls };
+}
+const inputs = section => all(section).filter(item => item.tag === 'input' || item.tag === 'textarea');
+const field = (section, label) => inputs(section).find(item => item.attributes['aria-label'] === label);
+const type = (item, value) => { item.value = value; item.oninput(); };
+
+test('ADs see no Edit chart button; the office edits once the saved chart has loaded', async () => {
+  const ad = mountWith({ canEdit: false });
+  await ad.view.loaded();
+  assert.equal(button(ad.section, 'Edit chart'), undefined);
+  const office = mountWith();
+  await office.view.loaded();
+  assert.deepEqual(office.calls[0], ['read_site_page', { p_slug: 'quick-chart' }]);
+  assert.ok(button(office.section, 'Edit chart'));
+  assert.equal(all(office.section).find(item => item.tag === 'a').textContent, 'Original 2025–2028 fall chart (PDF)');
+});
+
+test('a published chart replaces the built-in one and says when the office last changed it', async () => {
+  const published = JSON.parse(JSON.stringify({ seasons: chart.seasons.map(({ source, ...season }) => season), updatedAt: '2026-12-10T15:00:00Z' }));
+  published.seasons[0].years[1].sports[0].finals = '2026-11-14';
+  const { section, view } = mountWith({ published, canEdit: false });
+  await view.loaded();
+  assert.equal(text(cell(section, 'Boys Soccer', 'Finals')), 'Sat Nov 14');
+  assert.match(text(section), /Last updated by the conference office on December 10, 2026\./);
+  assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Fall.pdf');
+});
+
+test('typing a date and saving publishes the whole chart at once', async () => {
+  const { section, view, calls } = mountWith();
+  await view.loaded();
+  button(section, 'Edit chart').onclick();
+  assert.equal(button(section, 'Save changes').disabled, true);
+  type(field(section, 'Boys Soccer Finals'), '2026-11-15');
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const [save, publish] = calls.slice(1);
+  assert.equal(save[0], 'save_site_page_draft');
+  assert.equal(save[1].p_slug, 'quick-chart');
+  const fall = save[1].p_content.seasons.find(item => item.season === 'Fall');
+  const soccer = fall.years.find(item => item.schoolYear === 2026).sports.find(item => item.sport === 'Boys Soccer');
+  assert.equal(soccer.finals, '2026-11-15');
+  assert.equal(fall.source, undefined, 'PDF links stay in the site');
+  assert.ok(save[1].p_content.updatedAt);
+  assert.deepEqual(publish, ['publish_site_page', { p_slug: 'quick-chart' }]);
+  assert.equal(button(section, 'Save changes'), undefined, 'back to the chart');
+  assert.equal(text(cell(section, 'Boys Soccer', 'Finals')), 'Sun Nov 15');
+  assert.match(text(section), /Every AD sees the new chart now/);
+});
+
+test('an end date, N/A, a note and a new school year all save in the chart’s own format', async () => {
+  const { section, view, calls } = mountWith();
+  await view.loaded();
+  button(section, 'Edit chart').onclick();
+  const tennis = all(section).find(item => item.tag === 'tr' && field(item, 'Girls Tennis Finals'));
+  const finalsCell = tennis.children.find(item => item.dataset?.label === 'Finals');
+  all(finalsCell).find(item => item.tag === 'button' && item.textContent === 'Add an end date').onclick();
+  type(field(section, 'Girls Tennis Finals'), '2026-11-06');
+  type(field(section, 'Girls Tennis Finals end'), '2026-11-07');
+  const gym = all(section).find(item => item.tag === 'tr' && field(item, 'Gymnastics Cut-off'));
+  all(gym.children.find(item => item.dataset?.label === 'Cut-off')).find(item => item.tag === 'button' && item.textContent === 'Mark N/A').onclick();
+  all(gym.children[0]).find(item => item.tag === 'button' && item.textContent === 'Add a note').onclick();
+  type(field(section, 'Gymnastics note'), 'No cut-off this year.');
+  button(section, '+ Start 2028–29').onclick();
+  assert.deepEqual(pressed(section), ['Fall', '2028–29']);
+  type(field(section, 'Boys Soccer Cut-off'), '2028-10-10');
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const fall = calls[1][1].p_content.seasons.find(item => item.season === 'Fall');
+  const year = schoolYear => fall.years.find(item => item.schoolYear === schoolYear).sports;
+  assert.equal(year(2026).find(item => item.sport === 'Girls Tennis').finals, '2026-11-06/2026-11-07');
+  const gymnastics = year(2026).find(item => item.sport === 'Gymnastics');
+  assert.equal(gymnastics.cutoff, 'N/A');
+  assert.equal(gymnastics.note, 'No cut-off this year.');
+  assert.equal(gymnastics.flag, 'Note');
+  assert.deepEqual(fall.years.at(-1).label, '2028–29');
+  assert.deepEqual(year(2028).map(item => item.sport), year(2027).map(item => item.sport));
+  assert.equal(year(2028)[0].cutoff, '2028-10-10');
+  assert.equal(year(2028)[1].cutoff, '');
+});
+
+test('a half-finished date, a nameless sport or a failed save keeps the office in the editor', async () => {
+  const { section, view, calls } = mountWith({ fail: true });
+  await view.loaded();
+  const before = text(cell(section, 'Boys Soccer', 'Finals'));
+  button(section, 'Edit chart').onclick();
+  const soccer = all(section).find(item => item.tag === 'tr' && field(item, 'Boys Soccer Finals'));
+  all(soccer.children.find(item => item.dataset?.label === 'Finals')).find(item => item.tag === 'button' && item.textContent === 'Add an end date').onclick();
+  button(section, '+ Add a sport').onclick();
+  button(section, 'Save changes').onclick();
+  assert.equal(calls.length, 1, 'nothing is sent');
+  const problems = text(all(section).find(item => item.className === 'quick-message is-error'));
+  assert.match(problems, /Fall 2026–27 · Boys Soccer · Finals: pick an end date, or remove it\./);
+  assert.match(problems, /Fall 2026–27: every sport needs a name\./);
+  const rows = all(section).filter(item => item.tag === 'tr' && item.className === 'is-editing');
+  const last = rows.at(-1);
+  all(last.children[0]).find(item => item.tag === 'button' && item.textContent.startsWith('Remove ')).onclick();
+  const soccerNow = all(section).find(item => item.tag === 'tr' && field(item, 'Boys Soccer Finals'));
+  all(soccerNow.children.find(item => item.dataset?.label === 'Finals')).find(item => item.tag === 'button' && item.textContent === 'Remove the end date').onclick();
+  button(section, 'Save changes').onclick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(calls[1][0], 'save_site_page_draft');
+  assert.match(text(all(section).find(item => item.className === 'quick-message is-error')), /The chart was not saved: Only conference admins/);
+  assert.ok(button(section, 'Save changes'), 'still editing');
+  button(section, 'Cancel').onclick();
+  assert.equal(text(cell(section, 'Boys Soccer', 'Finals')), before, 'Cancel puts the saved chart back');
+});
