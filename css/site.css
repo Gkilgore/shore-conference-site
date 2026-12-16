@@ -1164,7 +1164,7 @@ textarea { display: block; resize: vertical; }
 }
 /* End of Information stories. */
 /* Information → Shore Conference Athletic Hall of Fame: a placeholder until the Hall of Fame page is ready. */
-.hall-of-fame .coming-soon { margin: 0.5rem 0 0; color: var(--navy); font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 800; line-height: 1.1; }
+.site-callout, .hall-of-fame .coming-soon { margin: 0.5rem 0 0; color: var(--navy); font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 800; line-height: 1.1; }
 
 /* One framed line under the filters: the selected team's division and its official source. */
 .team-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.9rem; margin-block: 0.75rem; padding: 0.5rem 0.75rem; background: var(--paper); border: var(--frame); font-size: 0.95rem; }

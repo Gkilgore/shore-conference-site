@@ -782,6 +782,27 @@ get('website-tab-about').click();
 await wait();
 check('another section closes Documents', get('website-documents-editor').hidden && !get('website-tab-documents').hasAttribute('aria-current') &&
   !get('website-about-editor').hidden);
+// Website updates follows the public Information page: its three sections in order, then the staff tools.
+check('Website updates lists the Information page sections, then Other tools',
+  [...document.querySelectorAll('.website-tabs > :not([hidden])')].map(item => item.textContent.trim()).slice(0, 5).join('|') ===
+  'About|History|Shore Conference Athletic Hall of Fame|Other tools|Documents');
+check('About shows as visitors see it, without a visible extra heading', get('website-about-title').classList.contains('visually-hidden'));
+get('website-tab-history').click();
+await later();
+check('History shows the public History section, with editing coming soon', !get('website-history-editor').hidden &&
+  get('website-about-editor').hidden && Boolean(get('website-history-page').querySelector('#history .history-timeline')) &&
+  get('website-history-editor').querySelector('.website-toolbar button').disabled);
+get('website-tab-hall-of-fame').click();
+await later();
+check('Hall of Fame shows its Coming soon! as visitors see it', !get('website-hall-of-fame-editor').hidden && get('website-history-editor').hidden &&
+  get('hof-blocks').textContent.includes('Coming soon!'));
+get('hof-edit').click();
+await wait();
+check('Hall of Fame edits like About', !get('hof-banner').hidden && get('hof-blocks').querySelectorAll('.edit-block').length === 1);
+get('hof-done').click();
+await later();
+get('website-tab-about').click();
+await wait();
 get('website-tab-about').click();
 await wait();
 get('staff-settings-tab').click();

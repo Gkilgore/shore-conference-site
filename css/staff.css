@@ -1171,10 +1171,23 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-page { margin: 0; padding: 0; }
 /* The staff panel's own h3 style must not reach the page: section headings look as they do for visitors. */
 #staff-website-panel .website-page h3 { margin: 0 0 0.5rem; font-size: 1.17em; font-weight: 700; letter-spacing: normal; }
-.website-page .side-tab.is-soon { color: var(--muted); cursor: default; }
-.website-page .side-tab small { display: block; font-size: 0.75rem; font-weight: 600; }
+/* The Information page's sections as a row of tabs above the page (so the page keeps the width visitors see), then
+   the staff tools after an "Other tools" label. */
+.website-tabs { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1px; margin-bottom: 1rem; border: var(--frame); background: var(--steel); }
+.website-tab { flex: 1 1 auto; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; background: white; color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+.website-tab:is(:hover, :focus-visible) { background: var(--school-accent); color: var(--accent-ink); }
+.website-tab[aria-current="true"] { background: var(--school-color); color: var(--school-ink); }
+.website-tab:focus-visible { outline-offset: -5px; outline-color: white; }
+.website-tab[hidden] { display: none; }
+.website-tab.is-tool { flex: 0 1 auto; font-size: 0.85rem; color: var(--muted); }
+.website-tabs-divider { display: flex; align-items: center; padding: 0 0.75rem; background: var(--paper); color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.website-sections { display: grid; min-width: 0; }
+@media (max-width: 700px) {
+  .website-tabs-divider { flex-basis: 100%; padding: 0.35rem 0.75rem; }
+  .website-tab.is-tool { flex: 1 1 auto; }
+}
 .website-blocks { display: grid; gap: 1.25rem; }
-.website-panel.is-editing .website-blocks { gap: 0; }
+.website-editor.is-editing .website-blocks { gap: 0; }
 /* Editing frames. */
 .edit-block-holder { display: grid; }
 .edit-block { display: grid; gap: 0.75rem; padding: 0 0.85rem 0.85rem; border: 2px solid var(--school-color); background: white; }
@@ -1205,8 +1218,6 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-versions ul { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .website-versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border: var(--frame); background: white; }
 
-/* Website updates side tabs are buttons here (About, Divisions). */
-.website-page button.side-tab { border: 0; font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
 .website-editor { display: grid; gap: 0.75rem; min-width: 0; }
 
 /* Divisions editor: one sport at a time; each division a framed card with its schools. */

@@ -71,6 +71,9 @@ function startStaffSchedule(client, invite) {
     : { render() {}, reset() {} };
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
+  // Its Shore Conference Athletic Hall of Fame section: edited the same way as About, as its own site page.
+  const hallOfFame = startStaffWebsite(client, { slug: 'hall-of-fame', prefix: 'hof', editorId: 'website-hall-of-fame-editor',
+    defaults: typeof hallOfFameDefaultBlocks !== 'undefined' ? hallOfFameDefaultBlocks : [] });
   const njcom = startStaffNjcom(client, () => schools);
   // Conference-wide alignments live in their own sidebar workspace.
   const divisionsTab = document.getElementById('staff-divisions-tab');
@@ -1694,30 +1697,47 @@ function startStaffSchedule(client, invite) {
   }
   websiteTab.onclick = openWebsite;
   if (adResourcesTab) adResourcesTab.onclick = openAdResources;
-  // Website updates → Documents: the conference PDF upload (formerly the Documents tab) as one more section.
-  // Choosing it hides the other sections; choosing any other section hides it again.
-  const websiteDocumentsTab = document.getElementById('website-tab-documents');
-  const websiteDocuments = document.getElementById('website-documents-editor');
-  const otherWebsiteSections = [['website-tab-about', 'website-about-editor']];
-  document.getElementById('website-tab-about').onclick = () => {
-    for (const [tab, editor] of otherWebsiteSections) {
-      document.getElementById(editor).hidden = tab !== 'website-tab-about';
-      document.getElementById(tab).toggleAttribute('aria-current', tab === 'website-tab-about');
+  // Website updates sections: the Information page's About, History and Hall of Fame (as visitors see them), then the
+  // Documents upload. One shows at a time. NJ.com coverage (js/staff-njcom.js) opens and closes itself beside them.
+  const websiteSections = ['about', 'history', 'hall-of-fame', 'documents'];
+  let hallOfFameLoaded = false;
+  let historyLoaded = false;
+  function showWebsiteSection(name) {
+    for (const section of websiteSections) {
+      const tab = document.getElementById('website-tab-' + section);
+      document.getElementById('website-' + section + '-editor').hidden = section !== name;
+      if (section === name) tab.setAttribute('aria-current', 'true');
+      else tab.removeAttribute('aria-current');
     }
-  };
-  websiteDocumentsTab.onclick = () => {
-    for (const [tab, editor] of otherWebsiteSections) {
-      document.getElementById(tab).removeAttribute('aria-current');
-      document.getElementById(editor).hidden = true;
+    if (name === 'documents') documents.load();
+    if (name === 'history') loadHistory();
+    if (name === 'hall-of-fame' && !hallOfFameLoaded) { hallOfFameLoaded = true; hallOfFame.load(); }
+  }
+  for (const section of websiteSections) document.getElementById('website-tab-' + section).onclick = () => showWebsiteSection(section);
+  // History is the public section itself, copied from resources.html, so it always matches what visitors see.
+  async function loadHistory() {
+    if (historyLoaded) return;
+    const status = document.getElementById('website-history-status');
+    const target = document.getElementById('website-history-page');
+    status.textContent = 'Loading the History section…';
+    try {
+      const html = await fetch('resources.html', { cache: 'no-cache' }).then(response => response.ok ? response.text() : Promise.reject());
+      const history = new DOMParser().parseFromString(html, 'text/html').getElementById('history');
+      if (!history) throw new Error('missing');
+      history.hidden = false;
+      // Links leave the staff view in a new tab; the era links move within the section.
+      for (const link of history.querySelectorAll('a[href]')) {
+        if (link.getAttribute('href').startsWith('#')) continue;
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
+      target.replaceChildren(document.importNode(history, true));
+      historyLoaded = true;
+      status.textContent = '';
+    } catch {
+      status.textContent = 'The History section could not load. Use Open the public page to see it.';
     }
-    websiteDocuments.hidden = false;
-    websiteDocumentsTab.setAttribute('aria-current', 'true');
-    documents.load();
-  };
-  for (const [tab] of otherWebsiteSections) document.getElementById(tab).addEventListener('click', () => {
-    websiteDocuments.hidden = true;
-    websiteDocumentsTab.removeAttribute('aria-current');
-  });
+  }
 
   async function openStaffAccess() {
     if (!mayManageAccess || accessTab.hidden) return;
@@ -2069,7 +2089,8 @@ function startStaffSchedule(client, invite) {
     documentsTab.onclick = null;
     websiteTab.onclick = null;
     if (adResourcesTab) adResourcesTab.onclick = null;
-    websiteDocumentsTab.onclick = null;
+    for (const section of websiteSections) document.getElementById('website-tab-' + section).onclick = null;
+    hallOfFame.stop();
     tournamentsTab.onclick = null;
     tournamentsTab.disabled = false;
     accessTab.onclick = null;

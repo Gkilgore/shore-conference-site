@@ -47,7 +47,11 @@ const sitePageBlockTypes = {
   facts: { label: 'Fact boxes', blank: () => ({ type: 'facts', items: [{ title: 'A fact', text: '' }] }) },
   cards: { label: 'Link cards', blank: () => ({ type: 'cards', items: [{ title: 'Title', text: 'Description.', href: '' }] }) },
   intro: { label: 'Introduction with logo', blank: () => ({ type: 'intro', standfirst: 'Lead sentence.', paragraphs: [] }) },
+  callout: { label: 'Big text', blank: () => ({ type: 'callout', text: 'Big text' }) },
 };
+
+// Information → Shore Conference Athletic Hall of Fame, as built into resources.html, for the editor to start from.
+const hallOfFameDefaultBlocks = [{ type: 'callout', text: 'Coming soon!' }];
 
 // A paragraph is pieces of plain words and linked words. An older paragraph saved as one text is one piece.
 function paragraphParts(block) {
@@ -141,6 +145,9 @@ function renderSitePage(container, blocks, options = {}) {
       built = node('p');
       built.append(anchor(block.text, block.href));
       if (block.note) built.append(' ', node('span', block.note, 'doc-meta'));
+    } else if (block.type === 'callout') {
+      // One short line in large type, like the Hall of Fame's "Coming soon!".
+      built = node('p', block.text, 'coming-soon site-callout');
     } else if (block.type === 'list') {
       built = node('ul', '', 'about-principles');
       for (const item of block.items ?? []) {
