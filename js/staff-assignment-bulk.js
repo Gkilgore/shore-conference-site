@@ -3,8 +3,10 @@
 // locations start from the opponent's venue when it has only one, and home locations from the school's when it has
 // only one. Save keeps the details private; Post sends every complete row to the school calendar together. A row's
 // More details opens the full game editor (bus times, notes) for that one game.
+// existingGames: this team's own games. A conference game on a day the team already plays is flagged on its row (the
+// conference sends regardless; the AD fixes it here) and can't be posted until one of the two moves or is removed.
 function buildAssignmentTable({ assignments, homeVenues = () => [], venuesFor = () => [], schoolName = () => '',
-  finish = async () => ({ saved: 0, posted: 0, failed: [] }), openOne = () => {} }) {
+  finish = async () => ({ saved: 0, posted: 0, failed: [] }), openOne = () => {}, existingGames = [] }) {
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined && text !== null) element.textContent = text;
@@ -21,12 +23,29 @@ function buildAssignmentTable({ assignments, homeVenues = () => [], venuesFor = 
     const options = doc.home_away === 'Home' ? homeVenues() : venuesFor(doc.opponent_school_id);
     return options.length === 1 ? options[0] : '';
   };
+  const clashesFor = doc => existingGames.filter(game => game.game_date === doc.game_date && game.status !== 'Canceled');
+  const clock = value => {
+    if (!value) return 'time TBD';
+    const [hour, minute] = String(value).split(':').map(Number);
+    return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+  };
+  const existingLabel = game => (game.home_away === 'Home' ? 'vs. ' : '@ ') +
+    (schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent') + ' (' + clock(game.start_time) + ')';
   const rows = ordered.map(assignment => ({ assignment, doc: assignment.document,
-    time: time(assignment.document.start_time), location: startingVenue(assignment.document) }));
+    time: time(assignment.document.start_time), location: startingVenue(assignment.document), clashes: clashesFor(assignment.document) }));
+  const clashing = rows.filter(row => row.clashes.length);
 
   const host = node('section', undefined, 'staff-section assignment-table');
   host.append(node('h4', 'Conference schedule to finish'),
     node('p', 'Set the time and location for each game, then post them to your school calendar together. Use the bars to fill every home or away game at once; any row can still be changed.', 'staff-hint'));
+  if (clashing.length) {
+    const notice = node('p', '', 'assignment-clash-notice');
+    notice.setAttribute('role', 'note');
+    notice.append(node('strong', clashing.length === 1 ? '1 conference game lands on a day this team already plays.'
+      : clashing.length + ' conference games land on days this team already plays.'),
+      ' Each is marked below. Move or remove one of the two games before posting it.');
+    host.append(notice);
+  }
 
   // ----- Fill bars -----
   const lists = new Map();
@@ -78,6 +97,10 @@ function buildAssignmentTable({ assignments, homeVenues = () => [], venuesFor = 
     const game = node('td', undefined, 'assignment-game');
     game.append(node('span', doc.home_away, 'home-away-badge is-' + String(doc.home_away).toLowerCase()), ' ',
       node('strong', (doc.home_away === 'Home' ? 'vs. ' : '@ ') + opponentOf(doc)));
+    if (row.clashes.length) {
+      line.classList.add('has-clash');
+      game.append(node('span', 'You already have a game this day: ' + row.clashes.map(existingLabel).join(', '), 'assignment-clash'));
+    }
     row.timeInput = timeInput(row.time);
     row.timeInput.setAttribute('aria-label', 'Start time, ' + date.textContent + ' ' + opponentOf(doc));
     row.venueInput = node('input');
@@ -116,19 +139,22 @@ function buildAssignmentTable({ assignments, homeVenues = () => [], venuesFor = 
     row.time = row.timeInput.value;
     row.location = row.venueInput.value.trim();
   }
-  const ready = row => Boolean(row.time && row.location);
+  const ready = row => Boolean(row.time && row.location) && !row.clashes.length;
   const changed = row => row.time !== time(row.doc.start_time) || row.location !== (row.doc.location || '');
   function refresh() {
     for (const row of rows) {
-      row.state.textContent = ready(row) ? 'Ready' : !row.time && !row.location ? 'Needs time and location' : !row.time ? 'Needs time' : 'Needs location';
+      row.state.textContent = row.clashes.length ? 'Clashes with a game' : ready(row) ? 'Ready'
+        : !row.time && !row.location ? 'Needs time and location' : !row.time ? 'Needs time' : 'Needs location';
       row.state.className = 'assignment-state ' + (ready(row) ? 'is-ready' : 'is-missing');
     }
     const count = rows.filter(ready).length;
     post.textContent = 'Post ' + count + ' ' + (count === 1 ? 'game' : 'games') + ' to school calendar';
     post.disabled = !count;
     save.disabled = !rows.some(changed);
+    const unfinished = rows.length - count - clashing.length;
     status.textContent = count === rows.length ? 'Every game is ready to post.'
-      : (rows.length - count) + ' of ' + rows.length + ' still need a time or location.';
+      : [unfinished ? unfinished + ' of ' + rows.length + ' still need a time or location.' : '',
+        clashing.length ? clashing.length + ' clash with a game this team already has.' : ''].filter(Boolean).join(' ');
   }
   function fill(side, values) {
     for (const row of rows.filter(item => item.doc.home_away === side)) {
