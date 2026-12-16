@@ -1,29 +1,33 @@
-// Website updates tab: conference admins edit the public Information page (About first) in place.
+// Website updates tab: conference admins edit a section of the public Information page in place: About, and the
+// Shore Conference Athletic Hall of Fame (each its own site page; prefix names its elements in admin.html).
 // The page shows exactly as visitors see it. Editing mode frames each block with plain buttons (Edit, Move up,
 // Move down, Remove) and "+ Add here" between blocks. Changes save as a private draft; Publish changes makes them
 // public. Undo steps back one change; past published versions can be restored as the draft.
-function startStaffWebsite(client) {
-  const slug = 'about';
-  const panel = document.getElementById('staff-website-panel');
-  const container = document.getElementById('website-blocks');
-  const status = document.getElementById('website-status');
-  const banner = document.getElementById('website-banner');
-  const toolbar = document.getElementById('website-toolbar');
-  const confirmBox = document.getElementById('website-confirm');
-  const editButton = document.getElementById('website-edit');
-  const publishButton = document.getElementById('website-publish');
-  const publishViewButton = document.getElementById('website-publish-view');
-  const undoButton = document.getElementById('website-undo');
-  const discardButton = document.getElementById('website-discard');
-  const doneButton = document.getElementById('website-done');
-  const versions = document.getElementById('website-versions');
-  const versionList = document.getElementById('website-version-list');
+function startStaffWebsite(client, {
+  slug = 'about', prefix = 'website', editorId = 'website-about-editor',
+  defaults = typeof aboutDefaultBlocks !== 'undefined' ? aboutDefaultBlocks : [],
+} = {}) {
+  const get = name => document.getElementById(prefix + '-' + name);
+  const panel = document.getElementById(editorId);
+  const container = get('blocks');
+  const status = get('status');
+  const banner = get('banner');
+  const toolbar = get('toolbar');
+  const confirmBox = get('confirm');
+  const editButton = get('edit');
+  const publishButton = get('publish');
+  const publishViewButton = get('publish-view');
+  const undoButton = get('undo');
+  const discardButton = get('discard');
+  const doneButton = get('done');
+  const versions = get('versions');
+  const versionList = get('version-list');
   if (!panel || !container) return { load() {}, stop() {} };
 
   const missingSetup = 'Website updates need a database update before changes can be saved. Ask the site admin to apply it.';
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const copy = value => JSON.parse(JSON.stringify(value));
-  let blocks = copy(aboutDefaultBlocks);
+  let blocks = copy(defaults);
   let page = null;           // What the server returned: draft, published, versions.
   let ready = false;         // The database has the website functions.
   let hasDraft = false;
@@ -45,7 +49,7 @@ function startStaffWebsite(client) {
     ready = !error;
     page = error ? null : data;
     hasDraft = Boolean(page?.draft);
-    blocks = copy(page?.draft?.blocks ?? page?.published?.blocks ?? aboutDefaultBlocks);
+    blocks = copy(page?.draft?.blocks ?? page?.published?.blocks ?? defaults);
     undoStack = [];
     openEditor = pendingRemove = adding = null;
     describe();
@@ -275,6 +279,10 @@ function startStaffWebsite(client) {
       }, [['Add a card', () => ({ title: '', text: '', href: '' })]]);
       form.append(items.node);
       read = () => ({ type: 'cards', items: items.read().filter(item => item.title) });
+    } else if (block.type === 'callout') {
+      const text = field('Big text', block.text);
+      form.append(text.label);
+      read = () => ({ type: 'callout', text: text.input.value.trim() });
     } else if (block.type === 'intro') {
       const standfirst = field('Lead sentence (large text)', block.standfirst, { multiline: true });
       const paragraphs = itemRows(block.paragraphs ?? [], text => {
@@ -303,6 +311,7 @@ function startStaffWebsite(client) {
   function blockProblem(block) {
     const links = [];
     if (block.type === 'heading' && !block.text) return 'Type the heading, or use Remove to take it off the page.';
+    if (block.type === 'callout' && !block.text) return 'Type the big text, or use Remove to take it off the page.';
     if (block.type === 'paragraph') {
       if (!block.parts.length) return 'Add some words, or use Remove to take the paragraph off the page.';
       links.push(...block.parts.filter(part => part.href !== undefined));

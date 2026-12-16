@@ -55,6 +55,14 @@
     renderSitePage(body, page.blocks);
     about.replaceChildren(about.querySelector('h2'), ...body.childNodes);
   });
+  // The Hall of Fame the same way: once published from Website Updates, it replaces the built-in "Coming soon!".
+  if (typeof loadPublishedSitePage === 'function') loadPublishedSitePage('hall-of-fame').then(page => {
+    const hallOfFame = document.getElementById('hall-of-fame');
+    if (!page || !hallOfFame) return;
+    const body = document.createElement('div');
+    renderSitePage(body, page.blocks);
+    hallOfFame.replaceChildren(hallOfFame.querySelector('h2'), ...body.childNodes);
+  });
   // A published About page may still link to #divisions; that tab is now its own page.
   addEventListener('hashchange', () => location.hash === '#divisions' ? location.replace('divisions.html') : show());
   addEventListener('popstate', () => show());

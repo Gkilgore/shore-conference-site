@@ -793,16 +793,18 @@
                until Publish changes. The yellow banner marks editing mode so it is never mistaken for viewing. -->
           <section id="staff-website-panel" class="staff-panel website-panel" aria-labelledby="website-title" hidden>
             <h3 id="website-title" tabindex="-1">Website updates</h3>
-            <p class="staff-hint">Change what visitors see on the public site. Choose a section on the left.</p>
-            <div class="side-layout website-page">
-              <nav class="side-tabs" aria-label="Information page sections">
-                <button id="website-tab-about" class="side-tab" type="button" aria-current="true">About</button>
-                <span class="side-tab is-soon">History <small>Coming soon</small></span>
-                <button id="website-tab-documents" class="side-tab" type="button">Documents</button>
-                <button id="website-tab-njcom" class="side-tab" type="button" hidden>NJ.com coverage</button>
-                <span class="side-tab is-soon">Archive <small>Coming soon</small></span>
+            <p class="staff-hint">The public Information page, exactly as visitors see it. Choose a section, then Edit this page to change it.</p>
+            <div class="website-page">
+              <!-- The Information page's own tabs first, in the same order as for visitors, then staff-only tools. -->
+              <nav class="website-tabs" aria-label="Information page sections">
+                <button id="website-tab-about" class="website-tab" type="button" aria-current="true">About</button>
+                <button id="website-tab-history" class="website-tab" type="button">History</button>
+                <button id="website-tab-hall-of-fame" class="website-tab" type="button">Shore Conference Athletic Hall of Fame</button>
+                <span class="website-tabs-divider" aria-hidden="true">Other tools</span>
+                <button id="website-tab-documents" class="website-tab is-tool" type="button">Documents</button>
+                <button id="website-tab-njcom" class="website-tab is-tool" type="button" hidden>NJ.com coverage</button>
               </nav>
-              <div class="side-panels">
+              <div class="website-sections">
                 <section id="website-njcom-editor" class="website-editor panel" aria-labelledby="njcom-title" hidden>
                   <h2 id="njcom-title" tabindex="-1">NJ.com coverage</h2>
                   <p id="njcom-status" class="website-status" role="status" aria-live="polite"></p>
@@ -856,13 +858,54 @@
                   </div>
                   <p id="website-status" class="website-status" role="status" aria-live="polite"></p>
                   <section class="panel" aria-labelledby="website-about-title">
-                    <h2 id="website-about-title">About the conference</h2>
+                    <!-- As on the public page, the tab names this section, so its heading is for screen readers only. -->
+                    <h2 id="website-about-title" class="visually-hidden">About the conference</h2>
                     <div id="website-blocks" class="website-blocks"></div>
                   </section>
                   <details id="website-versions" class="website-versions" hidden>
                     <summary>Past published versions</summary>
                     <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
                     <ul id="website-version-list"></ul>
+                  </details>
+                </div>
+                <!-- History: the public section itself, copied from resources.html when it opens. Editing comes later. -->
+                <div id="website-history-editor" class="website-editor" hidden>
+                  <p class="staff-hint">This is the History section exactly as visitors see it. Editing History is coming soon.</p>
+                  <div class="website-toolbar">
+                    <button class="button primary" type="button" disabled>Edit this page (coming soon)</button>
+                    <a class="button secondary" href="resources.html#history" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                  </div>
+                  <p id="website-history-status" class="website-status" role="status" aria-live="polite"></p>
+                  <div id="website-history-page" class="website-history"></div>
+                </div>
+                <!-- Shore Conference Athletic Hall of Fame: edited like About (js/staff-website.js, prefix "hof"). -->
+                <div id="website-hall-of-fame-editor" class="website-editor" hidden>
+                  <p class="staff-hint">This is the Hall of Fame section exactly as visitors see it. Choose Edit this page to change it.</p>
+                  <div id="hof-banner" class="website-banner" role="region" aria-label="Editing mode" hidden>
+                    <p class="website-banner-title" tabindex="-1">Editing mode</p>
+                    <p>You are changing the public website. Your changes save as a private draft. Visitors see nothing new until you press Publish changes.</p>
+                    <div class="actions">
+                      <button id="hof-publish" class="button primary" type="button">Publish changes</button>
+                      <button id="hof-undo" class="button secondary" type="button" disabled>Undo last change</button>
+                      <button id="hof-discard" class="button secondary" type="button">Discard all changes</button>
+                      <button id="hof-done" class="button secondary" type="button">Done editing</button>
+                    </div>
+                    <div id="hof-confirm" class="website-confirm" hidden></div>
+                  </div>
+                  <div id="hof-toolbar" class="website-toolbar">
+                    <button id="hof-edit" class="button primary" type="button">Edit this page</button>
+                    <button id="hof-publish-view" class="button secondary" type="button" hidden>Publish changes</button>
+                    <a class="button secondary" href="resources.html#hall-of-fame" target="_blank" rel="noopener">Open the public page<span class="visually-hidden"> (opens in a new tab)</span></a>
+                  </div>
+                  <p id="hof-status" class="website-status" role="status" aria-live="polite"></p>
+                  <section class="panel hall-of-fame" aria-labelledby="website-hall-of-fame-title">
+                    <h2 id="website-hall-of-fame-title">Shore Conference Athletic Hall of Fame</h2>
+                    <div id="hof-blocks" class="website-blocks"></div>
+                  </section>
+                  <details id="hof-versions" class="website-versions" hidden>
+                    <summary>Past published versions</summary>
+                    <p class="staff-hint">Restoring puts that version back as your draft. It goes public only when you publish.</p>
+                    <ul id="hof-version-list"></ul>
                   </details>
                 </div>
                 <!-- Tournaments: pick a sport, then set this season (dates, site, regulations, bracket), add a result, or fix
