@@ -61,6 +61,7 @@
   <script defer src="js/staff-meets.js"></script>
   <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-combined-sports.js"></script>
+  <script defer src="js/staff-same-day.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-platform-access.js"></script>
   <script defer src="js/staff-limited.js"></script>
@@ -1114,6 +1115,17 @@
       <div class="actions">
         <button id="discard-confirm" class="button primary" type="button">Discard changes</button>
         <form method="dialog"><button class="button secondary" autofocus>Keep editing</button></form>
+      </div>
+    </dialog>
+    <!-- Asked before saving a game when the same team already has one that day (js/staff-same-day.js). -->
+    <dialog id="same-day-dialog" class="game-details" aria-labelledby="same-day-title">
+      <h2 id="same-day-title">This team already has a game that day</h2>
+      <p id="same-day-summary"></p>
+      <ul id="same-day-list" class="same-day-list"></ul>
+      <p>Two games in one day can be right, like a doubleheader. If this one was entered by mistake, go back and change it.</p>
+      <div class="actions">
+        <button id="same-day-confirm" class="button primary" type="button">Save anyway</button>
+        <form method="dialog"><button class="button secondary" autofocus>Go back</button></form>
       </div>
     </dialog>
     <dialog id="delete-game-dialog" class="game-details" aria-labelledby="delete-game-title">

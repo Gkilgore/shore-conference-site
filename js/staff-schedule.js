@@ -1802,6 +1802,36 @@ function startStaffSchedule(client, invite) {
     if (open) teamForm.querySelector('input, select')?.focus();
   };
   scheduleTab.onclick = () => showSchedule(true);
+  // Same team, same day: a warning before saving, not a block (a doubleheader or a tournament is real).
+  const sameDayDialog = document.getElementById('same-day-dialog');
+  const longDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const clockLabel = time => {
+    if (!time) return 'Time TBD';
+    const [hour, minute] = String(time).split(':').map(Number);
+    return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+  };
+  function confirmSameDay(input) {
+    const matches = typeof findSameDayGames === 'function' ? findSameDayGames(allGames, input) : [];
+    if (!matches.length || !sameDayDialog?.showModal) return Promise.resolve(true);
+    const team = [input.gender, input.level, staffSport({ sport: input.sport, gender: input.gender })].filter(Boolean).join(' ');
+    document.getElementById('same-day-summary').textContent = team + ' already has ' +
+      (matches.length === 1 ? 'a game' : matches.length + ' games') + ' on ' + longDate.format(new Date(input.game_date + 'T12:00:00Z')) + ':';
+    const time = input.start_time ? String(input.start_time).slice(0, 5) : null;
+    document.getElementById('same-day-list').replaceChildren(...matches.map(game => {
+      const item = document.createElement('li');
+      const sameTime = time && game.start_time && String(game.start_time).slice(0, 5) === time;
+      item.append(Object.assign(document.createElement('strong'), { textContent: clockLabel(game.start_time) }), ' · ' + gameName(game));
+      if (sameTime) item.append(Object.assign(document.createElement('span'), { className: 'same-day-flag', textContent: 'Same start time' }));
+      return item;
+    }));
+    return new Promise(resolve => {
+      let saved = false;
+      document.getElementById('same-day-confirm').onclick = () => { saved = true; sameDayDialog.close(); };
+      sameDayDialog.onclose = () => { sameDayDialog.onclose = null; resolve(saved); };
+      sameDayDialog.showModal();
+    });
+  }
+
   // Deleting is for mistakes. The public copy is removed right after the delete succeeds.
   const deleteDialog = document.getElementById('delete-game-dialog');
   const deleteStatus = document.getElementById('delete-game-status');
@@ -1892,6 +1922,12 @@ function startStaffSchedule(client, invite) {
     input.school_id = selector.value;
     input.id = activeGame?.id ?? null;
     input.revision = activeGame?.revision ?? null;
+    // The same team already playing that day: ask before saving (Save anyway, or Go back to fix it).
+    if (!(await confirmSameDay(input))) {
+      fields.game_date.focus();
+      return;
+    }
+    if (stopped) return;
     saveButton.disabled = saveAnother.disabled = postAssignment.disabled = true;
     const fieldsets = form.querySelectorAll('fieldset');
     fieldsets.forEach(fieldset => fieldset.disabled = true);
