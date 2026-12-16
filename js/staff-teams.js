@@ -411,7 +411,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     // The conference's games for this team, finished together: times and locations in one table (js/staff-assignment-bulk.js).
     if (team.assignments?.length) {
       parts.push(buildAssignmentTable({ assignments: team.assignments, homeVenues, venuesFor, schoolName,
-        finish: finishAssignments, openOne: openAssignment }));
+        finish: finishAssignments, openOne: openAssignment, existingGames: team.games ?? [] }));
     }
     const misses = unmatched(team);
     if (misses.length) {
