@@ -1117,12 +1117,21 @@
         <form method="dialog"><button class="button secondary" autofocus>Keep editing</button></form>
       </div>
     </dialog>
-    <!-- Asked before saving a game when the same team already has one that day (js/staff-same-day.js). -->
+    <!-- Asked before saving a game when the same team already has one that day, or another home game is at the same
+         venue within an hour (js/staff-same-day.js). Either part shows only when it applies. -->
     <dialog id="same-day-dialog" class="game-details" aria-labelledby="same-day-title">
-      <h2 id="same-day-title">This team already has a game that day</h2>
-      <p id="same-day-summary"></p>
-      <ul id="same-day-list" class="same-day-list"></ul>
-      <p>Two games in one day can be right, like a doubleheader. If this one was entered by mistake, go back and change it.</p>
+      <h2 id="same-day-title">Check this game before saving</h2>
+      <section id="same-day-team" hidden>
+        <h3 class="same-day-heading">This team already has a game that day</h3>
+        <p id="same-day-summary"></p>
+        <ul id="same-day-list" class="same-day-list"></ul>
+      </section>
+      <section id="same-day-venue" hidden>
+        <h3 class="same-day-heading">The venue is already booked within an hour</h3>
+        <p id="same-day-venue-summary"></p>
+        <ul id="same-day-venue-list" class="same-day-list"></ul>
+      </section>
+      <p>Two games in one day or back-to-back on one field can be right. If this one was entered by mistake, go back and change it.</p>
       <div class="actions">
         <button id="same-day-confirm" class="button primary" type="button">Save anyway</button>
         <form method="dialog"><button class="button secondary" autofocus>Go back</button></form>

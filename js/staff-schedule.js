@@ -1810,20 +1810,34 @@ function startStaffSchedule(client, invite) {
     const [hour, minute] = String(time).split(':').map(Number);
     return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
   };
+  // One box for both checks: the same team that day, and the same home venue within an hour (any team).
   function confirmSameDay(input) {
-    const matches = typeof findSameDayGames === 'function' ? findSameDayGames(allGames, input) : [];
-    if (!matches.length || !sameDayDialog?.showModal) return Promise.resolve(true);
-    const team = [input.gender, input.level, staffSport({ sport: input.sport, gender: input.gender })].filter(Boolean).join(' ');
-    document.getElementById('same-day-summary').textContent = team + ' already has ' +
-      (matches.length === 1 ? 'a game' : matches.length + ' games') + ' on ' + longDate.format(new Date(input.game_date + 'T12:00:00Z')) + ':';
+    const sameTeam = typeof findSameDayGames === 'function' ? findSameDayGames(allGames, input) : [];
+    const listed = new Set(sameTeam);
+    const sameVenue = (typeof findVenueConflicts === 'function' ? findVenueConflicts(allGames, input) : []).filter(game => !listed.has(game));
+    if ((!sameTeam.length && !sameVenue.length) || !sameDayDialog?.showModal) return Promise.resolve(true);
+    const day = longDate.format(new Date(input.game_date + 'T12:00:00Z'));
     const time = input.start_time ? String(input.start_time).slice(0, 5) : null;
-    document.getElementById('same-day-list').replaceChildren(...matches.map(game => {
+    const rows = games => games.map(game => {
       const item = document.createElement('li');
       const sameTime = time && game.start_time && String(game.start_time).slice(0, 5) === time;
       item.append(Object.assign(document.createElement('strong'), { textContent: clockLabel(game.start_time) }), ' · ' + gameName(game));
       if (sameTime) item.append(Object.assign(document.createElement('span'), { className: 'same-day-flag', textContent: 'Same start time' }));
       return item;
-    }));
+    });
+    const team = [input.gender, input.level, staffSport({ sport: input.sport, gender: input.gender })].filter(Boolean).join(' ');
+    document.getElementById('same-day-team').hidden = !sameTeam.length;
+    document.getElementById('same-day-summary').textContent = team + ' already has ' +
+      (sameTeam.length === 1 ? 'a game' : sameTeam.length + ' games') + ' on ' + day + ':';
+    document.getElementById('same-day-list').replaceChildren(...rows(sameTeam));
+    document.getElementById('same-day-venue').hidden = !sameVenue.length;
+    document.getElementById('same-day-venue-summary').textContent = String(input.location).trim() + ' has ' +
+      (sameVenue.length === 1 ? 'another game' : sameVenue.length + ' other games') + ' within an hour of ' + clockLabel(input.start_time) + ' on ' + day + ':';
+    document.getElementById('same-day-venue-list').replaceChildren(...rows(sameVenue));
+    // One part: its own heading says it, so the box takes that as its title.
+    document.getElementById('same-day-title').textContent = sameTeam.length && sameVenue.length ? 'Check this game before saving'
+      : sameTeam.length ? 'This team already has a game that day' : 'This venue is already booked within an hour';
+    for (const heading of sameDayDialog.querySelectorAll('.same-day-heading')) heading.hidden = !(sameTeam.length && sameVenue.length);
     return new Promise(resolve => {
       let saved = false;
       document.getElementById('same-day-confirm').onclick = () => { saved = true; sameDayDialog.close(); };
@@ -1922,7 +1936,7 @@ function startStaffSchedule(client, invite) {
     input.school_id = selector.value;
     input.id = activeGame?.id ?? null;
     input.revision = activeGame?.revision ?? null;
-    // The same team already playing that day: ask before saving (Save anyway, or Go back to fix it).
+    // The same team already playing that day, or the home venue booked within an hour: ask before saving.
     if (!(await confirmSameDay(input))) {
       fields.game_date.focus();
       return;
