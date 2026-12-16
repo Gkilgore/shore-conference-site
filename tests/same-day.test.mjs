@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const context = vm.createContext({});
-vm.runInContext(readFileSync(new URL('../js/staff-same-day.js', import.meta.url), 'utf8') + ';this.find = findSameDayGames;', context);
+vm.runInContext(readFileSync(new URL('../js/staff-same-day.js', import.meta.url), 'utf8') + ';this.find = findSameDayGames; this.venue = findVenueConflicts;', context);
 const find = (games, input) => JSON.parse(JSON.stringify(context.find(games, input))).map(game => game.id);
 
 const soccer = { sport: 'Soccer', gender: 'Boys', level: 'Varsity' };
@@ -43,4 +43,37 @@ test('the dashboard loads the check and asks before saving', () => {
   assert.match(admin, />Save anyway</);
   const schedule = readFileSync(new URL('../js/staff-schedule.js', import.meta.url), 'utf8');
   assert.match(schedule, /if \(!\(await confirmSameDay\(input\)\)\)/);
+});
+
+// The same home venue booked within an hour, for any team.
+const venueIds = (games, input) => JSON.parse(JSON.stringify(context.venue(games, input))).map(game => game.id);
+const turf = 'Feeney Turf Field';
+const home = (id, start_time, extra = {}) => game(id, { home_away: 'Home', location: turf, start_time, teams: { sport: 'Field Hockey', gender: 'Girls', level: 'Varsity' }, ...extra });
+const booking = (extra = {}) => input({ home_away: 'Home', location: turf, start_time: '16:00', ...extra });
+
+test('another team at the same home venue within an hour is a double booking, at any level', () => {
+  const games = [home(1, '15:30:00'), home(2, '17:00:00', { teams: { sport: 'Soccer', gender: 'Boys', level: 'JV' } }), home(3, '17:01:00'), home(4, '14:59:00')];
+  assert.deepEqual(venueIds(games, booking()), [1, 2], 'within 60 minutes either side, inclusive; 61 minutes apart is fine');
+});
+
+test('back-to-back games more than an hour apart, other venues and away games are fine', () => {
+  const games = [home(1, '14:00:00'), home(2, '16:00:00', { location: 'Main Gym' }), home(3, '16:00:00', { home_away: 'Away' })];
+  assert.deepEqual(venueIds(games, booking()), []);
+  assert.deepEqual(venueIds([home(1, '16:00:00')], booking({ home_away: 'Away' })), [], 'an away game is at another school’s venue');
+});
+
+test('the venue name compares without case or extra spaces; TBD times, canceled games and the game itself are skipped', () => {
+  assert.deepEqual(venueIds([home(1, '16:30:00', { location: '  feeney   turf field ' })], booking()), [1]);
+  assert.deepEqual(venueIds([home(1, null)], booking()), [], 'a TBD time cannot be compared');
+  assert.deepEqual(venueIds([home(1, '16:00:00')], booking({ start_time: null })), []);
+  assert.deepEqual(venueIds([home(1, '16:00:00', { status: 'Canceled' }), home(2, '16:00:00', { status: 'Postponed' })], booking()), []);
+  assert.deepEqual(venueIds([home(1, '16:00:00')], booking({ id: 1 })), []);
+  assert.deepEqual(venueIds([home(1, '16:00:00')], booking({ status: 'Canceled' })), []);
+});
+
+test('one box carries both warnings, each shown only when it applies', () => {
+  const admin = readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  for (const id of ['same-day-team', 'same-day-venue', 'same-day-venue-list']) assert.match(admin, new RegExp('id="' + id + '"'));
+  const schedule = readFileSync(new URL('../js/staff-schedule.js', import.meta.url), 'utf8');
+  assert.match(schedule, /findVenueConflicts\(allGames, input\)/);
 });
