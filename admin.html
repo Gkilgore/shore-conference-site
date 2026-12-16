@@ -67,6 +67,7 @@
   <script defer src="js/staff-limited.js"></script>
   <script defer src="data/quick-chart.js"></script>
   <script defer src="js/staff-quick-chart.js"></script>
+  <script defer src="js/staff-sct-rules.js"></script>
   <script defer src="js/staff-gold-pass.js"></script>
   <script defer src="js/staff-access.js"></script>
   <script defer src="js/document-archive.js"></script>
@@ -179,9 +180,12 @@
             <!-- One section at a time, like School settings; AD Resources always opens on the Quick Chart. -->
             <div class="settings-tabs" role="tablist" aria-label="AD Resources sections">
               <button id="ad-resources-tab-quick-chart" class="settings-tab" type="button" role="tab" aria-controls="quick-chart" aria-selected="true">Conference Tournament Quick Chart</button>
+              <button id="ad-resources-tab-sct-rules" class="settings-tab" type="button" role="tab" aria-controls="sct-rules" aria-selected="false" tabindex="-1">SCT Rules and Regulations</button>
               <button id="ad-resources-tab-gold-pass" class="settings-tab" type="button" role="tab" aria-controls="gold-pass" aria-selected="false" tabindex="-1">Gold Pass Application</button>
             </div>
             <section id="quick-chart" class="staff-section quick-chart" role="tabpanel" aria-labelledby="ad-resources-tab-quick-chart"></section>
+            <!-- SCT Rules and Regulations: staff only (js/staff-sct-rules.js), never on the public site. -->
+            <section id="sct-rules" class="staff-section sct-rules" role="tabpanel" aria-labelledby="ad-resources-tab-sct-rules" hidden></section>
             <section id="gold-pass" class="staff-section gold-pass" role="tabpanel" aria-labelledby="ad-resources-tab-gold-pass" hidden></section>
           </section>
           <button id="staff-filters-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="staff-filters">Filters</button>

@@ -657,6 +657,21 @@ await wait();
 check('School settings opens from the switch under the Schools tab', !get('staff-settings-panel').hidden &&
   get('staff-schedule-tab').getAttribute('aria-current') === 'true');
 check('conference admin sees Website updates', !get('staff-website-tab').hidden);
+// AD Resources → SCT Rules and Regulations: each season's sports, as on Divisions, and a pop-up per sport.
+get('staff-ad-resources-tab').click();
+await wait();
+get('ad-resources-tab-sct-rules').click();
+await wait();
+check('SCT Rules and Regulations sits between the Quick Chart and Gold Pass, with each season’s sports',
+  [...document.querySelectorAll('#staff-ad-resources-panel .settings-tab')].map(tab => tab.textContent.trim()).join('|') ===
+    'Conference Tournament Quick Chart|SCT Rules and Regulations|Gold Pass Application' &&
+  !get('sct-rules').hidden && get('quick-chart').hidden && get('sct-rules').querySelectorAll('.eyebrow').length === 3 &&
+  get('sct-rules').querySelectorAll('.division-teams button').length > 20);
+get('sct-rules').querySelector('.division-teams button').click();
+const sctDialog = document.querySelector('.sct-rules-details');
+check('a sport opens its rules pop-up', sctDialog?.open && sctDialog.textContent.includes('Coming soon'));
+sctDialog?.close();
+get('ad-resources-tab-quick-chart').click();
 check('conference admin: Bracket Builder is hidden for now; Documents stays in Website updates',
   get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);
 check('conference admin has no Reports tab (school schedules are read-only there)', get('staff-reports-tab').hidden);
