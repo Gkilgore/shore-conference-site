@@ -66,6 +66,8 @@ function startStaffSchedule(client, invite) {
     })
     : { load() {}, reset() {} };
   // The conference office and site admins (not while previewing an AD) edit the Quick Chart in place.
+  // SCT Rules and Regulations: each season's sports, a pop-up per sport (staff only).
+  const sctRules = typeof startSctRules === 'function' ? startSctRules(document.getElementById('sct-rules')) : { render() {} };
   const quickChart = typeof startQuickChart === 'function'
     ? startQuickChart(document.getElementById('quick-chart'), { client, canEdit: () => conferenceView() })
     : { render() {}, reset() {} };
@@ -1642,7 +1644,7 @@ function startStaffSchedule(client, invite) {
   };
 
   // AD Resources tabs, like School settings: Conference Tournament Quick Chart and Gold Pass Application, one at a time.
-  const adResourcesSections = ['quick-chart', 'gold-pass'];
+  const adResourcesSections = ['quick-chart', 'sct-rules', 'gold-pass'];
   function showAdResourcesSection(name) {
     for (const section of adResourcesSections) {
       const tab = document.getElementById('ad-resources-tab-' + section);
@@ -1653,6 +1655,7 @@ function startStaffSchedule(client, invite) {
       document.getElementById(section).hidden = !selected;
     }
     if (name === 'gold-pass') goldPass.load();
+    if (name === 'sct-rules') sctRules.render();
   }
   for (const section of adResourcesSections) {
     const tab = document.getElementById('ad-resources-tab-' + section);
