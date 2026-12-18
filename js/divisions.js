@@ -25,9 +25,14 @@
     const wantedKey = asked ? divisionListKey(liveDivisionListFor(asked, all)) : wanted.get('team');
     const groups = liveDivisionGroups(all);
     document.getElementById('division-teams').replaceChildren(...groups.flatMap(group => {
-      const buttons = node('div', '', 'division-teams');
+      const buttons = node('div', '', 'season-tiles');
       buttons.append(...group.teams.map(team => {
-        const button = node('button', team.label, 'button secondary');
+        const count = Object.keys(team.list.divisions || {}).length;
+        let details = count === 1 ? '1 division' : count + ' divisions';
+        if (!count) details = 'List unavailable';
+        else if (!team.list.allDivisions || !team.list.complete) details = 'Partial list';
+        const button = node('button', '', 'button secondary season-tile');
+        button.append(node('span', team.label), node('small', details));
         button.type = 'button';
         button.setAttribute('aria-haspopup', 'dialog');
         button.addEventListener('click', () => openDivisions(team, group.label, button));
@@ -37,7 +42,7 @@
         }
         return button;
       }));
-      return [node('h3', group.label, 'eyebrow'), buttons];
+      return [node('h2', group.label, 'eyebrow'), buttons];
     }));
   }
   draw();
