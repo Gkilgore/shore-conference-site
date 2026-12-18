@@ -21,6 +21,8 @@
   <script defer src="js/site-pages.js"></script>
   <script defer src="js/resources.js"></script>
   <script defer src="js/history-timeline.js"></script>
+  <script defer src="data/history-photos.js"></script>
+  <script defer src="js/history-photos.js"></script>
   <script defer src="js/document-links.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -101,8 +103,7 @@
           </ul>
         </section>
         <section class="panel article history" id="history" aria-labelledby="history-title">
-          <!-- Every entry is backed by a source in the list at the end. Keep entries to one or two sentences; add the source
-               with the entry. Archival photos go in an era as <figure class="era-figure"> with a caption and credit. -->
+          <!-- Timeline sources are listed at the end. Photo sources and credits come from data/history-photos.js. -->
           <header class="history-intro">
             <p class="eyebrow">1936 – 2026</p>
             <h2 id="history-title">History</h2>
@@ -127,6 +128,11 @@
               <li><a href="#history-record">Sources</a></li>
             </ol>
           </nav>
+          <section class="chapter" aria-labelledby="history-before-title">
+            <h3 id="history-before-title">Before the conference</h3>
+            <p class="chapter-lead">By the late 1920s, Shore schools were already competing across town lines.</p>
+            <div class="history-photos history-photo-pair" data-history-photos="before-conference" hidden></div>
+          </section>
           <div class="eras">
             <section class="era" id="era-1930s" aria-labelledby="era-1930s-title">
               <header class="era-marker">
@@ -205,6 +211,7 @@
           </div>
           <section class="chapter history-people" id="history-athletes" aria-labelledby="history-athletes-title">
             <h3 id="history-athletes-title">Notable athletes</h3>
+            <div class="history-photos history-photo-profile" data-history-photos="athletes" hidden></div>
             <ol class="history-athletes">
               <li><p class="athlete-name">Jack Arden</p><p class="athlete-meta">Basketball · <a href="school.html?school=lakewood">Lakewood</a> · 1950s</p><p class="athlete-note">First New Jersey player to score 2,000 career points (2,003 in 1958).</p></li>
               <li><p class="athlete-name">Al Leiter</p><p class="athlete-meta">Baseball · <a href="school.html?school=central-regional">Central Regional</a> · Class of 1984</p><p class="athlete-note">Major League pitcher; NJSIAA Hall of Fame.</p></li>
