@@ -20,7 +20,7 @@
     const pages = typeof shoreSportPages === 'undefined' ? {} : shoreSportPages;
     const groups = tournamentTileGroups(shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
     host.replaceChildren(...groups.flatMap(group => {
-      const tiles = node('div', '', 'division-teams tournament-tiles');
+      const tiles = node('div', '', 'season-tiles');
       tiles.append(...group.tiles.map(tile => {
         // A sport with nothing entered yet still opens its page, but reads "Coming soon" on a gray tile. Rules files
         // stay off the public pages, so only a bracket counts: a saved bracket file, or a bracket website or PDF the
@@ -31,7 +31,7 @@
         const empty = !champions && !brackets;
         const meta = empty ? 'Coming soon' : champions ? 'Champions' : 'Brackets';
         const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug),
-          'button secondary tournament-tile' + (empty ? ' is-empty' : ''));
+          'button secondary season-tile' + (empty ? ' is-empty' : ''));
         element.append(node('span', tile.label), node('small', meta));
         return element;
       }));
