@@ -1123,10 +1123,12 @@ textarea { display: block; resize: vertical; }
 .milestone.is-key .milestone-mark { top: 1.3rem; left: calc(-2rem - 1px); }
 .milestone.is-key p:not(.milestone-date) { font-size: 1.2rem; line-height: 1.5; }
 
-/* Archival photos, when the conference has them: one per era, with a caption and credit. */
-.era-figure { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; }
-.era-figure img { width: 100%; height: auto; filter: grayscale(0.15) contrast(1.02); border: var(--frame); }
-.era-figure figcaption { color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+/* History photos keep the proportions and tones of the archival images. */
+.history-photos { display: grid; gap: 1rem; }
+.history-photos .photo { min-width: 0; margin: 0; align-self: start; }
+.history-photos figcaption { display: grid; align-content: center; gap: 0.4rem; padding: 0.85rem 1rem; }
+.history-photo-title { color: var(--ink); font-size: 1.05rem; }
+.history-photo-credit { font-size: 0.85rem; }
 
 /* Athletes and the record. */
 .history .chapter > h3 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
@@ -1151,6 +1153,8 @@ textarea { display: block; resize: vertical; }
   .about-principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .about-next { grid-template-columns: repeat(2, 1fr); }
   .history-athletes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .history-photo-profile .photo { grid-template-columns: min(42%, 19rem) minmax(0, 1fr); }
   /* The decade stays pinned beside its milestones while they scroll. */
   .era { grid-template-columns: 13rem minmax(0, 1fr); }
   .era-marker { align-self: start; position: sticky; top: calc(var(--masthead-height, 0px) + 4.5rem); }

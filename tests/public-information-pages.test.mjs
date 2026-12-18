@@ -1,7 +1,8 @@
 // Tests Home and the Information page (resources.html): labels, old addresses, and the About and History copy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const mastheadPages = ['index', 'resources', 'archive', 'calendar', 'admin', 'school', 'schools', 'subscribe', 'tournament', 'tournaments', 'divisions', 'sport', 'document'];
 // One tab's markup: from its opening tag to the next panel.
@@ -83,9 +84,28 @@ test('History is a short sourced list with the original record linked', () => {
   for (const name of ['Christie Pearce Rampone', 'Al Leiter', 'Frank Molinaro']) assert.ok(history.includes(name), name);
   assert.ok(!history.includes('Bob Verga'), 'St. Rose was not a member during his school years');
 });
-test('Information pages show no photos except the conference logo', () => {
-  assert.doesNotMatch(about + history, /<figure/i);
-  assert.equal((about + history).match(/<img /g).length, 1, 'only the conference logo');
+test('About retains its conference logo and photo slots belong to History', () => {
+  assert.doesNotMatch(about, /<figure|data-history-photos/i);
+  assert.equal((about.match(/<img /g) ?? []).length, 1, 'conference logo');
+  const dataScript = page.indexOf('src="data/history-photos.js"');
+  assert.ok(dataScript >= 0 && page.indexOf('src="js/history-photos.js"') > dataScript);
+  assert.match(history, /data-history-photos="before-conference"/);
+  assert.match(history, /data-history-photos="athletes"/);
+});
+test('History photo metadata identifies cleared local images and their sources', () => {
+  const photos = runInNewContext(read('data/history-photos.js') + '\nshoreHistoryPhotos');
+  assert.ok(photos.length > 0);
+  assert.equal(new Set(photos.map(photo => photo.id)).size, photos.length);
+  for (const photo of photos) {
+    assert.ok(history.includes('data-history-photos="' + photo.placement + '"'), photo.id);
+    assert.match(photo.imageSrc, /^assets\/history\/[\w-]+\.webp$/);
+    assert.ok(existsSync(new URL('../' + photo.imageSrc, import.meta.url)), photo.imageSrc);
+    assert.ok(photo.width > 0 && photo.height > 0, photo.id);
+    assert.ok(photo.alt && photo.caption && photo.credit && photo.sourceLabel, photo.id);
+    assert.match(photo.sourceUrl, /^https:\/\//);
+    assert.ok(['public-domain-us', 'licensed', 'permission-granted'].includes(photo.rightsStatus), photo.id);
+    if (photo.rightsStatus === 'licensed') assert.ok(photo.license && photo.licenseUrl, photo.id);
+  }
 });
 test('History keeps its key verified milestones', () => {
   for (const fact of ['February 1936', 'girls’ sports', 'Four divisions', '27 schools']) {
@@ -104,7 +124,9 @@ test('Information layouts use the shared design system', () => {
     assert.ok(rules.includes('.' + name), name + ' is styled');
     assert.ok(page.includes(name), name + ' is used');
   }
-  for (const variable of ['--red', '--steel', '--paper', '--frame']) assert.ok(rules.includes('var(' + variable + ')'), variable);
+  for (const variable of ['--red', '--steel', '--paper']) assert.ok(rules.includes('var(' + variable + ')'), variable);
+  assert.match(css, /\.photo \{[^}]*border: var\(--frame\)/);
+  assert.match(rules, /\.history-photos \.photo \{/);
   assert.doesNotMatch(rules, /border-radius|box-shadow|border-(left|right|top|bottom)|#[0-9a-f]{3,6}\b|::(before|after)/i);
   for (const old of ['about-top', 'about-links', 'photo-slot', 'spread']) {
     assert.doesNotMatch(css + page + read('index.html'), new RegExp('\\.' + old + '\\b|class="[^"]*' + old), old + ' is gone');
