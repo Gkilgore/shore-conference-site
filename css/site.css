@@ -1323,12 +1323,12 @@ textarea { display: block; resize: vertical; }
 .season-tile { flex-direction: column; gap: 0.1rem; line-height: 1.2; text-align: center; }
 .season-tile small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 .season-tile:is(:hover, :focus-visible) small { color: var(--ink); }
-/* Seasons read as centered headings, and each season's tiles stay centered, including a short last row. */
+/* Center the season headings and tile rows, with room for up to five tiles per row. */
 .season-tile-list .eyebrow { margin: 1rem 0 0; color: var(--red); font-size: 0.95rem; letter-spacing: 0.14em; text-align: center; }
 .season-tiles { --tile-width: 9.5rem; --tile-gap: 0.5rem;
+  width: min(100%, calc(5 * var(--tile-width) + 4 * var(--tile-gap))); margin-inline: auto;
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--tile-gap); }
 .season-tiles .button { flex: 0 1 var(--tile-width); }
-#division-teams .season-tiles { width: min(100%, calc(5 * var(--tile-width) + 4 * var(--tile-gap))); margin-inline: auto; }
 .season-tile.is-empty { background: var(--paper); border-color: var(--steel); color: var(--muted); }
 .season-tile.is-empty:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
 /* List rows: the details line (bus first, then early dismissal and venue) on its own line under the opponent. */
