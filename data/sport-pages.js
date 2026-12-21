@@ -1653,7 +1653,7 @@ const shoreSportPages = {
               ['3200 Meter Run', 'Eric Baldwin', 'howell', '10:43.90'],
               ['110 Meter Hurdles', 'Essien Plummer', 'neptune', '14.12'],
               ['400 Meter Hurdles', 'Alexander Rivera', 'freehold-township', '55.87'],
-              ['4x400 Meter Relay', '', ''],
+              ['4x400 Meter Relay', '', 'christian-brothers-academy', '3:22.69'],
               ['High Jump', '', ''],
               ['Long Jump', '', ''],
               ['Triple Jump', '', ''],
