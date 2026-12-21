@@ -1782,4 +1782,37 @@ const shoreSportPages = {
       },
     ],
   },
+  'boys-volleyball': {
+    name: 'Boys Volleyball',
+    season: 'Spring',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Tournament',
+        short: 'SCT',
+        // Finals, newest first, from 2009 (Alexa, December 21, 2026). The 2009 and 2010 scores, marked unverified, are
+        // left out.
+        history: [
+          { season: '2026', champion: 'saint-john-vianney', runnerUp: 'southern-regional', score: '3–2 (25–23, 20–25, 28–26, 21–25, 24–22)' },
+          { season: '2025', champion: 'southern-regional', runnerUp: 'marlboro', score: '2–1' },
+          { season: '2024', champion: 'southern-regional', runnerUp: 'howell', score: '2–0 (25–22, 25–21)' },
+          { season: '2023', champion: 'southern-regional', runnerUp: 'howell', score: '2–0' },
+          { season: '2022', champion: 'southern-regional', runnerUp: 'howell', score: '2–0' },
+          { season: '2021', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–1' },
+          { season: '2020', note: 'Canceled (COVID-19)' },
+          { season: '2019', champion: 'southern-regional', runnerUp: 'howell', score: '2–0 (25–20, 25–17)' },
+          { season: '2018', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–1' },
+          { season: '2017', champion: 'southern-regional', runnerUp: 'wall-township', score: '2–0' },
+          { season: '2016', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–0' },
+          { season: '2015', champion: 'christian-brothers-academy', runnerUp: 'southern-regional', score: '2–0 (25–21, 25–21)' },
+          { season: '2014', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–0' },
+          { season: '2013', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–1' },
+          { season: '2012', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–0' },
+          { season: '2011', champion: 'southern-regional', runnerUp: 'christian-brothers-academy', score: '2–1' },
+          { season: '2010', champion: 'southern-regional', runnerUp: 'christian-brothers-academy' },
+          { season: '2009', champion: 'southern-regional', runnerUp: 'christian-brothers-academy' },
+        ],
+      },
+    ],
+  },
 };
