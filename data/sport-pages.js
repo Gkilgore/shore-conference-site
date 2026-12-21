@@ -1648,7 +1648,7 @@ const shoreSportPages = {
               ['100 Meter Dash', 'Logan Burbank', 'middletown-south', '11.02'],
               ['200 Meter Dash', 'Marc-Jerry Delia', 'toms-river-north', '22.25'],
               ['400 Meter Dash', 'Dekari Carter', 'saint-john-vianney', '49.69'],
-              ['800 Meter Run', '', ''],
+              ['800 Meter Run', 'Tahj Wilson', 'toms-river-north', '1:56.13'],
               ['1600 Meter Run', '', ''],
               ['3200 Meter Run', '', ''],
               ['110 Meter Hurdles', '', ''],
