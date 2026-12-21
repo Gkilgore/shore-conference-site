@@ -1659,7 +1659,7 @@ const shoreSportPages = {
               ['Triple Jump', 'Lukas Lundh', 'holmdel', '47-4'],
               ['Pole Vault', 'Jason Lin', 'jackson-township', '14-0'],
               ['Discus', 'Jacob Humphrey', 'toms-river-east', '167-0'],
-              ['Javelin', '', ''],
+              ['Javelin', 'Carmine Florio', 'rumson-fair-haven-regional', '183-1'],
               ['Shot Put', '', ''],
             ] },
           { season: '2025', champion: 'toms-river-north', score: '131' },
