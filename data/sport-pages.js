@@ -1689,7 +1689,7 @@ const shoreSportPages = {
               ['3200 Meter Run', 'Keelyn Cole', 'jackson-township', '11:32.50'],
               ['100 Meter Hurdles', 'Eva Gonzalez', 'marlboro', '15.41'],
               ['400 Meter Hurdles', 'Makayla Currie', 'colts-neck', '1:04.34'],
-              ['4x400 Meter Relay', '', ''],
+              ['4x400 Meter Relay', '', 'southern-regional', '4:00.56'],
               ['High Jump', '', ''],
               ['Long Jump', '', ''],
               ['Triple Jump', '', ''],
