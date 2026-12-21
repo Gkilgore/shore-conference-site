@@ -1627,4 +1627,38 @@ const shoreSportPages = {
       },
     ],
   },
+  track: {
+    name: 'Track',
+    season: 'Spring',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Boys Shore Conference Championship',
+        short: 'Boys',
+        format: 'points',
+        // Boys team champions with their points, newest first, from 2023 (Alexa, December 21, 2026). Runners-up are left
+        // off at Alexa's request.
+        history: [
+          { season: '2026', champion: 'christian-brothers-academy', score: '99' },
+          { season: '2025', champion: 'toms-river-north', score: '131' },
+          { season: '2024', champion: 'toms-river-north', score: '119' },
+          { season: '2023', champion: 'christian-brothers-academy', score: '103' },
+        ],
+      },
+      {
+        key: 'girls-sct',
+        name: 'Girls Shore Conference Championship',
+        short: 'Girls',
+        format: 'points',
+        // Girls team champions with their points, newest first, from 2023 (Alexa, December 21, 2026). Runners-up are left
+        // off at Alexa's request.
+        history: [
+          { season: '2026', champion: 'southern-regional', score: '105' },
+          { season: '2025', champion: 'point-pleasant-borough', score: '57' },
+          { season: '2024', champion: 'rumson-fair-haven-regional', score: '64' },
+          { season: '2023', champion: 'toms-river-north', score: '105' },
+        ],
+      },
+    ],
+  },
 };
