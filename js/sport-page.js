@@ -120,10 +120,16 @@ function sportTeam(value) {
 }
 
 // What a tournament calls its individual honors. Wrestling crowns champions by weight class; swimming names
-// event winners (tournament.individualWords overrides any of these; showCount: false drops the number from links).
+// event winners (tournament.individualWords overrides any of these, and may add headingMany, the plural heading; showCount: false drops the number from links).
 function sportWords(tournament) {
   return { heading: 'Individual champions', people: 'champions', title: 'title', titles: 'titles', bySchool: 'Titles by school',
     repeat: 'More than one title', classes: 'weight classes', ...tournament.individualWords };
+}
+
+// The heading for a year's honors, plural when the year has more than one and the words give a plural (golf's
+// co-medalists: "2026 medalists").
+function sportHeading(words, count) {
+  return (count > 1 && words.headingMany ? words.headingMany : words.heading).toLowerCase();
 }
 
 // "No. 3 seed" when a result records the seed, else nothing.
@@ -259,7 +265,8 @@ function sportHonorsText(tournament, row) {
 // title was decided. A year with a runner-up or co-champion shows the scorebug instead.
 function sportResultLine(tournament, row) {
   if (row.runnerUp || row.coChampion) return '';
-  if (tournament.format === 'points') return row.score ? row.score + ' points' : '';
+  // A team's points, or for golf its strokes (tournament.scoreUnit).
+  if (tournament.format === 'points') return row.score ? row.score + ' ' + (tournament.scoreUnit ?? 'points') : '';
   return row.detail ? 'Team title at the ' + row.detail.toLowerCase() : '';
 }
 
@@ -363,7 +370,7 @@ function buildIndividualsBanner(tournament, latest) {
   const text = sportNode('div', '', 'sport-champion-text');
   const words = sportWords(tournament);
   text.append(sportNode('p', String(latest.season), 'eyebrow'));
-  const name = sportNode('h2', latest.individuals.length + ' ' + words.heading.toLowerCase());
+  const name = sportNode('h2', latest.individuals.length + ' ' + sportHeading(words, latest.individuals.length));
   name.id = 'sport-champion-name';
   text.append(name);
   // The school with the most titles is named under the year's champions (js/sport-years.js).
@@ -612,7 +619,8 @@ function buildHistory(tournament, rows, openYear, state = {}, yearHref = null) {
   const honorsLabel = hasFormat ? 'Format'
     : hasHonors ? { mvp: 'MVP', team: 'All-tournament team', individuals: sportWords(tournament).heading }[tournament.honors] : null;
   const table = sportNode('table', '', 'sport-table');
-  const scoreLabel = tournament.format === 'points' ? 'Points' : 'Score';
+  // Golf's team total is strokes, so it names its own column (tournament.scoreLabel).
+  const scoreLabel = tournament.scoreLabel ?? (tournament.format === 'points' ? 'Points' : 'Score');
   // Runner-up and score columns show once at least one year has them (a list of champions alone has neither).
   const hasChampion = rows.some(row => row.champion);
   const hasRunnerUp = rows.some(row => row.runnerUp);
@@ -831,7 +839,7 @@ function fillYear(body, tournament, row) {
   // The final as the same scorebug the banner uses; without a second team, the points stay a plain fact.
   const bug = sportScorebug(tournament, row);
   const facts = sportNode('dl', '', 'sport-facts');
-  if (!bug && row.score) facts.append(sportNode('dt', tournament.format === 'points' ? 'Points' : 'Final score'), sportNode('dd', row.score));
+  if (!bug && row.score) facts.append(sportNode('dt', tournament.scoreLabel ?? (tournament.format === 'points' ? 'Points' : 'Final score')), sportNode('dd', row.score));
   if (row.date) facts.append(sportNode('dt', 'Date'), sportNode('dd', sportDate(row.date)));
   if (row.detail) facts.append(sportNode('dt', 'Format'), sportNode('dd', row.detail));
   if (row.highlight) facts.append(sportNode('dt', 'Note'), sportNode('dd', row.highlight));

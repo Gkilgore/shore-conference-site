@@ -223,7 +223,7 @@ function buildYearView(tournament, rows, view, go) {
     const buttons = buildStageLinks({ season: row.season, links: row.links }, 'after', tournament.files);
     links.replaceChildren(...(buttons ? [buttons] : []));
     links.hidden = !buttons;
-    heading.textContent = row.season + ' ' + words.heading.toLowerCase();
+    heading.textContent = row.season + ' ' + sportHeading(words, row.individuals.length);
     meta.textContent = sportMostTitles(tournament, row.individuals);
     meta.hidden = !meta.textContent;
     const chosen = sportEventKey(view.event);
@@ -235,7 +235,7 @@ function buildYearView(tournament, rows, view, go) {
     }));
     if (announce) {
       const who = row.champion ? [row.champion, row.coChampion].filter(Boolean).map(sportSchoolName).join(' and ')
-        : row.individuals.length + ' ' + words.heading.toLowerCase();
+        : row.individuals.length + ' ' + sportHeading(words, row.individuals.length);
       status.textContent = row.season + ': ' + who + (who.endsWith('.') ? '' : '.');
     }
   }
