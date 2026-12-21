@@ -1635,6 +1635,7 @@ const shoreSportPages = {
         key: 'sct',
         name: 'Shore Conference Tournament',
         short: 'SCT',
+        about: 'First held in 1983.',
         // Finals, newest first, from 2011 (Alexa, December 21, 2026). The 2023 score, marked unverified, is left out.
         history: [
           { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'marlboro', score: '4–1' },
