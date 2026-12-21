@@ -165,8 +165,12 @@ let savedBuilds = [
   {id:'saved-legacy',revision:1,state:'draft',created_by_email:null,updated_at:'2026-12-10T12:00:00Z',document:{...savedDocument,setup:{...savedDocument.setup,sport:'Basketball',division:'A South'}}},
   {id:'sent-master',revision:1,state:'sent',created_by_email:'office@example.org',updated_at:'2026-12-09T12:00:00Z',document:savedDocument},
 ];
+// SCT Rules and Regulations uploads (js/staff-sct-rules.js): the listing rows and the files sent.
+const sctRuleRows = [];
+const sctRuleUploads = [];
 const client = {
-  storage: {from: () => ({upload: async () => ({}), remove: async () => ({})})},
+  storage: {from: bucket => ({upload: async (path, file) => { if (bucket === 'sct-rules') sctRuleUploads.push({path, file}); return {}; },
+    remove: async () => ({})})},
   functions: {invoke: async (name, options) => { transportationEmails.push({name,options}); return {data:{sent:true}}; }},
   from(table) {
     if (table === 'schedule_builds') {
@@ -193,13 +197,18 @@ const client = {
       return query;
     }
     const result = {data: table === 'schools' ? schools : table === 'opponent_directory' ? opponentDirectory
-      : table === 'conference_documents' ? documents
+      : table === 'conference_documents' ? documents : table === 'sct_rule_documents' ? sctRuleRows
       : table === 'games' ? previewGames : table === 'teams' ? listedTeams : []};
     // An uploaded document gets an id back, as Supabase returns for insert(...).select('id').single().
     let inserted = null;
     const query = {then: callback => Promise.resolve(inserted ?? result).then(callback)};
     for (const name of ['select','order','eq','maybeSingle','delete','single']) query[name] = () => query;
-    query.insert = row => { if (table === 'conference_documents') inserted = {data:{id:'preview-doc-' + (++uploadCount)}, row}; return query; };
+    query.insert = row => {
+      if (table === 'conference_documents') inserted = {data:{id:'preview-doc-' + (++uploadCount)}, row};
+      if (table === 'sct_rule_documents') { sctRuleRows.push({...row, id:'00000000-0000-4000-8000-' + String(sctRuleRows.length + 1).padStart(12, '0'),
+        added:'2026-12-21T15:00:00Z'}); inserted = {error:null}; }
+      return query;
+    };
     return query;
   },
   async rpc(name, args) {
@@ -670,6 +679,22 @@ check('SCT Rules and Regulations sits between the Quick Chart and Gold Pass, wit
 get('sct-rules').querySelector('.division-teams button').click();
 const sctDialog = document.querySelector('.sct-rules-details');
 check('a sport opens its rules pop-up', sctDialog?.open && sctDialog.textContent.includes('Coming soon'));
+// The conference office uploads the sport's PDF from the pop-up; the tile is marked and the file opens in the viewer.
+const sctForm = sctDialog?.querySelector('.sct-rules-upload');
+check('the conference office view can upload a rules PDF', Boolean(sctForm) && sctForm.textContent.includes('Upload PDF'));
+if (sctForm) {
+  const files = new DataTransfer();
+  files.items.add(new File(['%PDF-1.4 preview'], '2027 SCT Soccer Rules.pdf', {type:'application/pdf'}));
+  sctForm.elements.file.files = files.files;
+  sctForm.requestSubmit();
+  for (let tries = 0; tries < 20 && !sctDialog.querySelector('.sct-rules-file'); tries++) await wait();
+}
+const sctView = sctDialog?.querySelector('.sct-rules-file a');
+check('an uploaded PDF shows in its pop-up and opens in the document viewer',
+  sctRuleUploads.length === 1 && /^[a-z0-9-]+\/[0-9a-f-]{36}\.pdf$/.test(sctRuleUploads[0].path) &&
+  sctView?.getAttribute('href') === 'document.html?sct=' + sctRuleRows[0]?.id && sctView.target === '_blank' &&
+  sctDialog.textContent.includes('2027 SCT Soccer Rules') && sctDialog.textContent.includes('Replace PDF') &&
+  get('sct-rules').querySelector('.division-teams .has-rules .sct-rules-tag')?.textContent === 'PDF posted');
 sctDialog?.close();
 get('ad-resources-tab-quick-chart').click();
 check('conference admin: Bracket Builder is hidden for now; Documents stays in Website updates',
@@ -694,7 +719,8 @@ await wait();
 const tournamentsBody = get('tournaments-editor-body');
 check('Tournaments opens with every sport to pick', !get('staff-tournament-pages-panel').hidden &&
   get('staff-website-panel').hidden && get('staff-divisions-panel').hidden && location.hash === '#tournament-pages' &&
-  tournamentsBody.querySelectorAll('.division-teams .button').length === 24);
+  // 23: every sport with a tournament; Flag Football has none for now (js/resource-lists.js).
+  tournamentsBody.querySelectorAll('.division-teams .button').length === 23);
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
 const cards = () => [...tournamentsBody.querySelectorAll('.tournament-card')];

@@ -66,8 +66,11 @@ function startStaffSchedule(client, invite) {
     })
     : { load() {}, reset() {} };
   // The conference office and site admins (not while previewing an AD) edit the Quick Chart in place.
-  // SCT Rules and Regulations: each season's sports, a pop-up per sport (staff only).
-  const sctRules = typeof startSctRules === 'function' ? startSctRules(document.getElementById('sct-rules')) : { render() {} };
+  // SCT Rules and Regulations: each season's sports, a pop-up per sport (staff only). The conference office view
+  // uploads each sport's rules PDF; everyone else opens it.
+  const sctRules = typeof startSctRules === 'function'
+    ? startSctRules(document.getElementById('sct-rules'), { client, canEdit: () => conferenceView() })
+    : { render() {}, reset() {} };
   const quickChart = typeof startQuickChart === 'function'
     ? startQuickChart(document.getElementById('quick-chart'), { client, canEdit: () => conferenceView() })
     : { render() {}, reset() {} };
@@ -473,6 +476,7 @@ function startStaffSchedule(client, invite) {
     if (adResourcesTab) adResourcesTab.hidden = !['ad', 'conference_office', 'site_admin'].includes(role);
     goldPass.reset();
     quickChart.reset();
+    sctRules.reset();
     labelScheduleTab();
     njcom.setAccess(isSiteAdmin && role === 'conference_office');
     if ((tournamentsTab.hidden && !tournamentsPanel.hidden) || (documentsTab.hidden && !documentsPanel.hidden) ||

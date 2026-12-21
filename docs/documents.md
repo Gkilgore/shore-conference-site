@@ -82,3 +82,14 @@ The public pages read the table when they load and add those files to the ones s
 Either way works and both show in the same places. The staff tab is for the conference office and needs no deploy. The import tool keeps the file in the repository, which suits files Greg adds himself and wants under version control.
 
 Division lists are different: an uploaded alignment PDF shows in the Archive, but the schools on the Divisions tab are still typed into `data/conference-resources.js` by Greg.
+
+## SCT Rules and Regulations PDFs (staff only)
+
+Added December 21, 2026 (Alexa). Each sport's Shore Conference Tournament rules PDF lives on its tile in **AD Resources → SCT Rules and Regulations** on the staff page. These are not public.
+
+- **Who uploads:** the conference office and site admins only, in the conference office view. A sport's pop-up has **Upload PDF** (or **Replace PDF** once one is posted). PDF only, up to 10 MB; the first bytes must read `%PDF`.
+- **Who views:** any signed-in staff account (ADs, the conference office, site admins). The tile shows **PDF posted**, and **View PDF** opens the file in the site's document viewer, `document.html?sct=<id>`, in a new tab so the staff page stays put. The viewer loads the staff sign-in library only for these files and opens the PDF through a signed link that lasts an hour. Signed out, it asks the visitor to sign in on the staff page.
+- **Replacing:** a new upload replaces the old one on the tile. Every earlier upload is kept and listed under **Earlier uploads** in the pop-up for the office. Nothing is edited or removed from the list.
+- **Where they live:** the `sct_rule_documents` table (one row per upload, newest shown) and the private `sct-rules` storage bucket, in one folder per sport (`boys-soccer/<random id>.pdf`). The rules are in `supabase/migrations/20261221120000_sct_rule_documents.sql`, with a permission test in `supabase/tests/sct-rule-documents.sql`. **Applied and permission-tested on December 21, 2026** in project `jrtcyihpdrcnhxgproyw` (recorded there as `20261221201013`); the test rolled back its fixtures.
+- **Code:** `js/staff-sct-rules.js` (tiles, pop-up, upload) and the `?sct=` part of `js/document.js` (viewer).
+

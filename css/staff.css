@@ -1741,6 +1741,17 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .sct-rules-details .division-body { display: grid; align-content: start; gap: 0.5rem; padding: 1.25rem 1.5rem 1.5rem; }
 .sct-rules-soon { margin: 0; color: var(--navy); font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; line-height: 1.1; }
 .sct-rules-note { margin: 0; color: var(--muted, #4b5d73); }
+.sct-rules-picker .has-rules { display: grid; justify-items: center; gap: 0.25rem; }
+.sct-rules-tag { padding: 0.05rem 0.4rem; background: var(--navy); color: white; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase; }
+.sct-rules-file { display: grid; justify-items: start; gap: 0.5rem; }
+.sct-rules-file-name { margin: 0; color: var(--navy); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.sct-rules-upload { display: grid; justify-items: start; gap: 0.5rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--steel); }
+.sct-rules-upload label { display: grid; gap: 0.35rem; font-weight: 700; }
+.sct-rules-upload .staff-hint { margin: 0; }
+.sct-rules-status { margin: 0; font-weight: 700; }
+.sct-rules-status:empty { display: none; }
+.sct-rules-earlier-title { margin: 0.75rem 0 0; font-size: 1rem; }
+.sct-rules-earlier { display: grid; gap: 0.35rem; margin: 0; padding-left: 1.1rem; }
 
 /* A conference game on a day the team already plays: flagged for the AD to fix before posting. */
 .assignment-clash-notice { margin: 0; padding: 0.6rem 0.85rem; border: 1px solid #e7c768; background: #fff8e1; }
