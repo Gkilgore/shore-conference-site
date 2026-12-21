@@ -1649,7 +1649,7 @@ const shoreSportPages = {
               ['200 Meter Dash', 'Marc-Jerry Delia', 'toms-river-north', '22.25'],
               ['400 Meter Dash', 'Dekari Carter', 'saint-john-vianney', '49.69'],
               ['800 Meter Run', 'Tahj Wilson', 'toms-river-north', '1:56.13'],
-              ['1600 Meter Run', '', ''],
+              ['1600 Meter Run', 'Maguire Hartnett', 'christian-brothers-academy', '4:23.88'],
               ['3200 Meter Run', '', ''],
               ['110 Meter Hurdles', '', ''],
               ['400 Meter Hurdles', '', ''],
