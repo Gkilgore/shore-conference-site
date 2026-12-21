@@ -75,6 +75,7 @@ test('tournament tiles follow the division sports and pick up each sport’s fil
   assert.equal(tile('Baseball').page, true);
   assert.equal(tile('Softball').page, true);
   assert.equal(tile('Boys Golf').page, true);
+  assert.equal(tile('Girls Golf').page, true);
   assert.equal(tile('Boys Lacrosse').page, false);
   // A soccer file with no gender in its title belongs to both soccer teams; a girls' volleyball file only to girls.
   assert.equal(tile('Boys Soccer').files.length, 1);

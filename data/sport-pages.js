@@ -1488,4 +1488,41 @@ const shoreSportPages = {
       },
     ],
   },
+  'girls-golf': {
+    name: 'Girls Golf',
+    season: 'Spring',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Tournament',
+        short: 'SCT',
+        format: 'points',
+        scoreLabel: 'Team score',
+        scoreUnit: 'strokes',
+        singleEvent: true,
+        honors: 'individuals',
+        individualWords: { heading: 'Individual champion', headingMany: 'Individual champions', people: 'champions', title: 'title',
+          titles: 'titles', bySchool: 'Titles by school', repeat: 'More than one title', classes: 'events', showCount: false },
+        // Team champions (team score where known) and individual champions with their scores, newest first, from 2016
+        // (Alexa, December 21, 2026). Runners-up and courses are left off at Alexa's request, as are scores marked
+        // unverified in the source (2017 to 2019 team scores, 2017 and 2018 individual scores).
+        history: [
+          { season: '2026', champion: 'trinity-hall', score: '364',
+            individuals: [['Individual champion', 'Tsai Yan (Diane) Chiang', 'holmdel', '71']] },
+          { season: '2025', champion: 'southern-regional', score: '376',
+            individuals: [['Individual champion', 'Kashish Malik', 'marlboro', '74', 'Won a tiebreaker over Ruby Haloukas, Howell']] },
+          { season: '2024', champion: 'holmdel', score: '358', individuals: [['Individual champion', 'Sirina Ganne', 'holmdel', '72']] },
+          { season: '2023', champion: 'holmdel', score: '368', individuals: [['Individual champion', 'Sirina Ganne', 'holmdel', '74', 'Won a playoff']] },
+          { season: '2022', champion: 'trinity-hall', score: '386', individuals: [['Individual champion', 'Kashish Malik', 'marlboro', '79']] },
+          { season: '2021', champion: 'trinity-hall', score: '427',
+            individuals: [['Individual champion', 'Peyton Cerminaro', 'howell', '92', 'Won a playoff over Jessica Brehm, Rumson-Fair Haven']] },
+          { season: '2020', note: 'Canceled (COVID-19)' },
+          { season: '2019', champion: 'holmdel', individuals: [['Individual champion', 'Sophia Taverna', 'holmdel', '77']] },
+          { season: '2018', champion: 'holmdel', individuals: [['Individual champion', 'Sophia Taverna', 'holmdel']] },
+          { season: '2017', champion: 'holmdel', individuals: [['Individual champion', 'Sophia Taverna', 'holmdel']] },
+          { season: '2016', champion: 'red-bank-catholic', score: '343', individuals: [['Individual champion', 'Nicole Totland', 'red-bank-catholic', '77']] },
+        ],
+      },
+    ],
+  },
 };
