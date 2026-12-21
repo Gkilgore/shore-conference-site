@@ -74,6 +74,7 @@ test('tournament tiles follow the division sports and pick up each sport’s fil
   assert.equal(tile('Girls Basketball').page, true);
   assert.equal(tile('Baseball').page, true);
   assert.equal(tile('Softball').page, true);
+  assert.equal(tile('Boys Golf').page, true);
   assert.equal(tile('Boys Lacrosse').page, false);
   // A soccer file with no gender in its title belongs to both soccer teams; a girls' volleyball file only to girls.
   assert.equal(tile('Boys Soccer').files.length, 1);
@@ -125,6 +126,12 @@ test('every sport gets a page: entered history plus its saved files on the right
 test('a champion with no second team keeps one plain line; any runner-up or co-champion gets the scorebug', () => {
   assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell', score: '212' })"), '212 points');
   assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell' })"), '');
+  // Golf's team total is strokes.
+  assert.equal(run("sportResultLine({ format: 'points', scoreUnit: 'strokes' }, { champion: 'howell', score: '312' })"), '312 strokes');
+  // Golf's co-champions make the heading plural; one champion keeps it singular.
+  assert.equal(run("sportHeading({ heading: 'Individual champion', headingMany: 'Individual champions' }, 2)"), 'individual champions');
+  assert.equal(run("sportHeading({ heading: 'Individual champion', headingMany: 'Individual champions' }, 1)"), 'individual champion');
+  assert.equal(run("sportHeading({ heading: 'Individual champions' }, 3)"), 'individual champions');
   assert.equal(run("sportResultLine({ format: 'final' }, { champion: 'howell', detail: 'Individual tournament' })"),
     'Team title at the individual tournament');
   assert.equal(run("sportResultLine({ format: 'final' }, { season: '2026', champion: 'manasquan', runnerUp: 'neptune', score: '50–40' })"), '',

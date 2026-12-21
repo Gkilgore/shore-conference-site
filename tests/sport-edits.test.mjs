@@ -78,3 +78,17 @@ test('a past year keeps its own links, and unsafe ones are dropped', () => {
     { bracket: 'https://highschoolsports.nj.com/x', bracketLabel: 'Bracket on NJ.com' });
   assert.equal(row({ bracket: 'javascript:alert(1)' }), undefined);
 });
+
+test('office changes keep golf\'s score and course words, a tie for second and the course', () => {
+  const golf = clean({ sports: { 'boys-golf': { tournaments: [{ key: 'sct', name: 'Shore Conference Tournament', format: 'points',
+    scoreLabel: 'Team score', scoreUnit: 'strokes', siteLabel: 'Course', singleEvent: true, individualWords: { heading: 'Medalist', headingMany: 'Medalists' },
+    history: [{ season: '2026', champion: 'christian-brothers-academy', runnerUp: 'ranney-school', coRunnerUp: 'wall-township',
+      score: '312–318', site: ' Charleston  Springs ' }] }] } } })['boys-golf'].tournaments[0];
+  assert.equal(golf.scoreLabel, 'Team score');
+  assert.equal(golf.scoreUnit, 'strokes');
+  assert.equal(golf.siteLabel, 'Course');
+  assert.equal(golf.singleEvent, true);
+  assert.equal(golf.individualWords.headingMany, 'Medalists');
+  assert.equal(golf.history[0].coRunnerUp, 'wall-township');
+  assert.equal(golf.history[0].site, 'Charleston Springs');
+});

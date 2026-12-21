@@ -50,11 +50,11 @@ function sportEditRow(row) {
   const clean = { season };
   const champion = sportEditSchool(row.champion);
   if (champion) clean.champion = champion;
-  for (const field of ['coChampion', 'runnerUp']) {
+  for (const field of ['coChampion', 'runnerUp', 'coRunnerUp']) {
     const school = sportEditSchool(row[field]);
     if (school) clean[field] = school;
   }
-  for (const field of ['score', 'highlight', 'detail']) {
+  for (const field of ['score', 'highlight', 'detail', 'site']) {
     const text = sportEditText(row[field], 160);
     if (text) clean[field] = text;
   }
@@ -135,13 +135,15 @@ function sportEditTournament(tournament) {
   const clean = { key, name, short: sportEditText(tournament.short, 40) || name };
   if (['final', 'points'].includes(tournament.format)) clean.format = tournament.format;
   if (['mvp', 'team', 'individuals'].includes(tournament.honors)) clean.honors = tournament.honors;
-  for (const [field, max] of [['about', 400], ['recordsNote', 300]]) {
+  if (tournament.singleEvent === true) clean.singleEvent = true;
+  // Golf's words for its score and course (scoreLabel, scoreUnit, siteLabel) stay with the office's copy too.
+  for (const [field, max] of [['about', 400], ['recordsNote', 300], ['scoreLabel', 40], ['scoreUnit', 40], ['siteLabel', 40]]) {
     const text = sportEditText(tournament[field], max);
     if (text) clean[field] = text;
   }
   if (tournament.individualWords && typeof tournament.individualWords === 'object') {
     const words = {};
-    for (const field of ['heading', 'people', 'title', 'titles', 'bySchool', 'repeat', 'classes']) {
+    for (const field of ['heading', 'headingMany', 'people', 'title', 'titles', 'bySchool', 'repeat', 'classes']) {
       const text = sportEditText(tournament.individualWords[field], 40);
       if (text) words[field] = text;
     }

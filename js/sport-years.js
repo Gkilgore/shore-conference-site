@@ -223,7 +223,7 @@ function buildYearView(tournament, rows, view, go) {
     const buttons = buildStageLinks({ season: row.season, links: row.links }, 'after', tournament.files);
     links.replaceChildren(...(buttons ? [buttons] : []));
     links.hidden = !buttons;
-    heading.textContent = row.season + ' ' + words.heading.toLowerCase();
+    heading.textContent = row.season + ' ' + sportHeading(words, row.individuals.length);
     meta.textContent = sportMostTitles(tournament, row.individuals);
     meta.hidden = !meta.textContent;
     const chosen = sportEventKey(view.event);
@@ -235,7 +235,7 @@ function buildYearView(tournament, rows, view, go) {
     }));
     if (announce) {
       const who = row.champion ? [row.champion, row.coChampion].filter(Boolean).map(sportSchoolName).join(' and ')
-        : row.individuals.length + ' ' + words.heading.toLowerCase();
+        : row.individuals.length + ' ' + sportHeading(words, row.individuals.length);
       status.textContent = row.season + ': ' + who + (who.endsWith('.') ? '' : '.');
     }
   }
@@ -250,19 +250,23 @@ function buildByEvent(tournament, rows, view, go) {
   const kind = sportEventWords(tournament);
   const years = sportIndividualYears(rows);
   const events = sportEventOrder(tournament, rows);
+  // A tournament marked singleEvent (golf): no event picker, and the section is simply the individual champions
+  // ("Individual champions"), always showing titles by school and repeat winners.
+  const single = tournament.singleEvent === true;
   const section = sportNode('section', '', 'sport-events');
   section.id = 'sport-events';
   section.setAttribute('aria-labelledby', 'sport-events-title');
   const head = sportNode('div', '', 'sport-section-head');
   const titles = sportNode('div');
-  const heading = sportNode('h2', kind.heading);
+  const plural = words.headingMany ?? (/s$/.test(words.heading) ? words.heading : words.heading + 's');
+  const heading = sportNode('h2', single ? plural : kind.heading);
   heading.id = 'sport-events-title';
   const meta = sportNode('p', '', 'doc-meta');
   titles.append(heading, meta);
   const stepper = sportStepper({ id: 'sport-events', label: kind.label, choices: [['', kind.all], ...events.map(event => [event, event])],
     back: -1, ends: ['Show previous ' + kind.one, 'Show next ' + kind.one], name: event => event || kind.all.toLowerCase(),
     pick: event => go({ event }, { announce: 'events' }) });
-  head.append(titles, stepper.field);
+  head.append(titles, ...(single ? [] : [stepper.field]));
   const body = sportNode('div', '', 'sport-events-body');
   const status = sportNode('p', '', 'visually-hidden');
   status.setAttribute('role', 'status');
@@ -272,11 +276,11 @@ function buildByEvent(tournament, rows, view, go) {
 
   function show(announce = false) {
     stepper.set(view.event);
-    if (!view.event) {
+    if (!view.event || single) {
       const champions = rows.flatMap(row => (row.individuals ?? []).map(([event, name, school]) => ({ season: String(row.season), event, name, school })));
       meta.textContent = words.showCount === false ? years.length + (years.length === 1 ? ' tournament, ' : ' tournaments, ') + range(years) + '.'
         : champions.length + ' ' + words.titles + ' in ' + years.length + (years.length === 1 ? ' tournament, ' : ' tournaments, ') + range(years) + '.';
-      body.replaceChildren(sportEventSummary(words, champions));
+      body.replaceChildren(sportEventSummary(words, champions, single));
     } else {
       const champions = sportEventChampions(rows, view.event);
       const seasons = champions.map(({ row }) => String(row.season));
@@ -298,14 +302,14 @@ function buildByEvent(tournament, rows, view, go) {
       parts.push(grid);
       body.replaceChildren(...parts);
     }
-    if (announce) status.textContent = (view.event || kind.all) + ': ' + meta.textContent;
+    if (announce) status.textContent = (single ? plural : view.event || kind.all) + ': ' + meta.textContent;
   }
   show();
   return { element: section, show, pick: stepper.select };
 }
 
 // Every weight at once: titles by school, and the people who won more than one title.
-function sportEventSummary(words, champions) {
+function sportEventSummary(words, champions, single = false) {
   const bySchool = new Map();
   for (const item of champions) bySchool.set(sportTeam(item.school).key, (bySchool.get(sportTeam(item.school).key) ?? 0) + 1);
   const schools = sportNode('ol', '', 'sport-count-list');
@@ -328,7 +332,7 @@ function sportEventSummary(words, champions) {
     const who = sportNode('span');
     who.append(sportNode('strong', list[0].name), ' ' + [...new Set(list.map(entry => sportSchoolName(entry.school)))].join(' / '));
     item.append(who, sportNode('span', list.length + ' ' + words.titles + ': '
-      + list.map(entry => entry.season + ' (' + entry.event + ')').sort().join(', ')));
+      + list.map(entry => single ? entry.season : entry.season + ' (' + entry.event + ')').sort().join(', ')));
     people.append(item);
   }
   const columns = sportNode('div', '', 'sport-individual-columns');
