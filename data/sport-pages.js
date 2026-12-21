@@ -1681,7 +1681,7 @@ const shoreSportPages = {
         history: [
           { season: '2026', champion: 'southern-regional', score: '105',
             individuals: [
-              ['100 Meter Dash', '', ''],
+              ['100 Meter Dash', 'Kara Davis', 'southern-regional', '12.18'],
               ['200 Meter Dash', '', ''],
               ['400 Meter Dash', '', ''],
               ['800 Meter Run', '', ''],
