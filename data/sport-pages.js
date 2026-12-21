@@ -1669,16 +1669,14 @@ const shoreSportPages = {
           { season: '2023', champion: 'christian-brothers-academy', score: '103' },
         ],
         // Meet records as of June 30, 2026 (Alexa, December 21, 2026; year set only), in the order of the events. The 200 and
-        // 110 hurdles each list two marks, without the wind-aided label (Alexa); the old javelin record stands beside the new one.
+        // 110 hurdles keep only the faster mark, without the wind-aided label (Alexa); the old javelin record has its own row.
         records: [
           { event: '100 Meter Dash', time: '10.45', holder: 'Cole Cramer', school: 'southern-regional', date: '2024' },
-          { event: '200 Meter Dash', time: '21.48', holder: 'Nigel Mitchel', school: 'red-bank-regional', date: '2019' },
           { event: '200 Meter Dash', time: '21.01', holder: 'Cole Cramer', school: 'southern-regional', date: '2024' },
           { event: '400 Meter Dash', time: '47.58', holder: 'Charles Cox', school: 'monmouth-regional', date: '2006' },
           { event: '800 Meter Run', time: '1:52.58', holder: 'Jack Falkowski', school: 'christian-brothers-academy', date: '2024' },
           { event: '1600 Meter Run', time: '4:11.8', holder: 'Tom Fischer', school: 'manalapan', date: '1982' },
           { event: '3200 Meter Run', time: '9:01.90', holder: 'Devin Hart', school: 'point-pleasant-borough', date: '2019' },
-          { event: '110 Meter Hurdles', time: '13.89', holder: 'Camryn Thomas', school: 'toms-river-north', date: '2025' },
           { event: '110 Meter Hurdles', time: '13.80', holder: 'Mamadi Diawara', school: 'toms-river-north', date: '2025' },
           { event: '400 Meter Hurdles', time: '52.31', holder: 'Emanuel Mayers', school: 'lakewood', date: '2007' },
           { event: '4x400 Meter Relay', time: '3:16.9', holder: '', school: 'asbury-park', date: '1984' },
