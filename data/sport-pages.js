@@ -18,6 +18,7 @@
 //   scoreLabel, scoreUnit  Optional words for a points tournament's team score: golf's is 'Team score' in 'strokes'.
 //   coRunnerUp, site  Optional on a history row: a second school tied for runner-up, and where the year was played
 //            (siteLabel on the tournament names that column: golf's is 'Course').
+//   singleEvent  Optional: true when individual champions have no events (golf), so there is no event picker.
 //
 // A school is a directory slug, a printed name for a school not in the directory ('Hoffman'), or
 // { school: slug, name: 'Red Bank' } when it won under an older name. key joins two printed names into one
@@ -1449,6 +1450,7 @@ const shoreSportPages = {
         scoreLabel: 'Team score',
         scoreUnit: 'strokes',
         siteLabel: 'Course',
+        singleEvent: true,
         honors: 'individuals',
         individualWords: { heading: 'Individual champion', headingMany: 'Individual champions', people: 'champions', title: 'title',
           titles: 'titles', bySchool: 'Titles by school', repeat: 'More than one title', classes: 'events', showCount: false },

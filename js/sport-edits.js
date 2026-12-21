@@ -135,6 +135,7 @@ function sportEditTournament(tournament) {
   const clean = { key, name, short: sportEditText(tournament.short, 40) || name };
   if (['final', 'points'].includes(tournament.format)) clean.format = tournament.format;
   if (['mvp', 'team', 'individuals'].includes(tournament.honors)) clean.honors = tournament.honors;
+  if (tournament.singleEvent === true) clean.singleEvent = true;
   // Golf's words for its score and course (scoreLabel, scoreUnit, siteLabel) stay with the office's copy too.
   for (const [field, max] of [['about', 400], ['recordsNote', 300], ['scoreLabel', 40], ['scoreUnit', 40], ['siteLabel', 40]]) {
     const text = sportEditText(tournament[field], max);

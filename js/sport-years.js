@@ -250,9 +250,9 @@ function buildByEvent(tournament, rows, view, go) {
   const kind = sportEventWords(tournament);
   const years = sportIndividualYears(rows);
   const events = sportEventOrder(tournament, rows);
-  // One event only (golf, cross country, gymnastics' all-around): no event picker, and the section is simply the
-  // individual champions ("Individual champions"), always showing titles by school and repeat winners.
-  const single = events.length <= 1;
+  // A tournament marked singleEvent (golf): no event picker, and the section is simply the individual champions
+  // ("Individual champions"), always showing titles by school and repeat winners.
+  const single = tournament.singleEvent === true;
   const section = sportNode('section', '', 'sport-events');
   section.id = 'sport-events';
   section.setAttribute('aria-labelledby', 'sport-events-title');
