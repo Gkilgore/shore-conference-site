@@ -17,7 +17,7 @@
 //            The column shows once a year has one.
 //   scoreLabel, scoreUnit  Optional words for a points tournament's team score: golf's is 'Team score' in 'strokes'.
 //   coRunnerUp, site  Optional on a history row: a second school tied for runner-up, and where the year was played
-//            (siteLabel on the tournament names that column: golf's is 'Course').
+//            (siteLabel on the tournament names that column, e.g. 'Course'). No page uses these yet.
 //   singleEvent  Optional: true when individual champions have no events (golf), so there is no event picker.
 //
 // A school is a directory slug, a printed name for a school not in the directory ('Hoffman'), or
@@ -1449,40 +1449,39 @@ const shoreSportPages = {
         format: 'points',
         scoreLabel: 'Team score',
         scoreUnit: 'strokes',
-        siteLabel: 'Course',
         singleEvent: true,
         honors: 'individuals',
         individualWords: { heading: 'Individual champion', headingMany: 'Individual champions', people: 'champions', title: 'title',
           titles: 'titles', bySchool: 'Titles by school', repeat: 'More than one title', classes: 'events', showCount: false },
-        // Team champions and runners-up with their scores in strokes (champion first, or the winning margin), the
-        // individual champions with their scores, and the course, newest first, from 2015 (Alexa, December 21, 2026). Parts marked
-        // unverified in the source are left out: the 2018 and 2024 runners-up and the 2019 scores. 2026 had co-champions
-        // and a tie for second; Bobby Weise's 2017 score is given only as 73 or better.
+        // Team champions (team score where known) and individual champions with their scores, newest first, from 2015
+        // (Alexa, December 21, 2026), in the Girls Golf format: runners-up and courses are left off, as are parts marked
+        // unverified in the source (the 2019 team score). 2015 and 2017 have
+        // only a winning margin, so no team score. 2026 had co-champions; Bobby Weise's 2017 score is given only
+        // as 73 or better.
         history: [
-          { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'ranney-school', coRunnerUp: 'wall-township', score: '312–318',
-            site: 'Charleston Springs', individuals: [
-              ['Individual champion', 'Justin Creekmore', 'rumson-fair-haven-regional', '72', 'Co-champion'],
-              ['Individual champion', 'Samson Landers', 'ranney-school', '72', 'Co-champion']] },
-          { season: '2025', champion: 'christian-brothers-academy', runnerUp: 'holmdel', score: '300–309', site: 'Charleston Springs',
+          { season: '2026', champion: 'christian-brothers-academy', score: '312', individuals: [
+            ['Individual champion', 'Justin Creekmore', 'rumson-fair-haven-regional', '72', 'Co-champion'],
+            ['Individual champion', 'Samson Landers', 'ranney-school', '72', 'Co-champion']] },
+          { season: '2025', champion: 'christian-brothers-academy', score: '300',
             individuals: [['Individual champion', 'Mailon Kent', 'point-pleasant-borough', '68']] },
-          { season: '2024', champion: 'ranney-school', score: '305', site: 'Charleston Springs',
+          { season: '2024', champion: 'ranney-school', score: '305',
             individuals: [['Individual champion', 'John Welch', 'ranney-school', '71', 'Won a 1-hole playoff']] },
-          { season: '2023', champion: 'wall-township', runnerUp: 'christian-brothers-academy', score: '299–302', site: 'Charleston Springs',
+          { season: '2023', champion: 'wall-township', score: '299',
             individuals: [['Individual champion', 'Eric Castner', 'colts-neck', '69']] },
-          { season: '2022', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: '307–334', site: 'Charleston Springs',
+          { season: '2022', champion: 'christian-brothers-academy', score: '307',
             individuals: [['Individual champion', 'Ethan Lee', 'christian-brothers-academy', '69']] },
-          { season: '2021', champion: 'christian-brothers-academy', runnerUp: 'wall-township', score: '303–310', site: 'Charleston Springs',
+          { season: '2021', champion: 'christian-brothers-academy', score: '303',
             individuals: [['Individual champion', 'Ethan Lee', 'christian-brothers-academy', '69']] },
           { season: '2020', note: 'Canceled (COVID-19)' },
-          { season: '2019', champion: 'christian-brothers-academy', runnerUp: 'toms-river-north', site: 'Charleston Springs',
+          { season: '2019', champion: 'christian-brothers-academy',
             individuals: [['Individual champion', 'Brendan Hansen', 'christian-brothers-academy', '69', 'Won a 4-hole playoff']] },
-          { season: '2018', champion: 'christian-brothers-academy', score: '298', site: 'Charleston Springs',
+          { season: '2018', champion: 'christian-brothers-academy', score: '298',
             individuals: [['Individual champion', 'Jack Wall', 'christian-brothers-academy', '72', 'Won a 3-hole playoff']] },
-          { season: '2017', champion: 'christian-brothers-academy', runnerUp: 'saint-rose', score: 'Won by 6', site: 'Eagle Ridge',
+          { season: '2017', champion: 'christian-brothers-academy',
             individuals: [['Individual champion', 'Bobby Weise', 'freehold-township', '73 or better']] },
-          { season: '2016', champion: 'christian-brothers-academy', runnerUp: 'saint-rose', score: '297–313', site: 'Charleston Springs',
+          { season: '2016', champion: 'christian-brothers-academy', score: '297',
             individuals: [['Individual champion', 'Chris Gotterup', 'christian-brothers-academy', '69']] },
-          { season: '2015', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: 'Won by 2', site: 'Eagle Ridge',
+          { season: '2015', champion: 'christian-brothers-academy',
             individuals: [['Individual champion', 'Perry Litwin', 'rumson-fair-haven-regional', '72']] },
         ],
       },
