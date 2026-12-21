@@ -1692,7 +1692,7 @@ const shoreSportPages = {
               ['4x400 Meter Relay', '', 'southern-regional', '4:00.56'],
               ['High Jump', 'Addison Johnson', 'southern-regional', '5-6'],
               ['Long Jump', 'Addison Johnson', 'southern-regional', '17-11'],
-              ['Triple Jump', '', ''],
+              ['Triple Jump', 'Addison Johnson', 'southern-regional', '38-10.25'],
               ['Pole Vault', '', ''],
               ['Discus', '', ''],
               ['Javelin', '', ''],
