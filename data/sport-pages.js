@@ -1813,6 +1813,19 @@ const shoreSportPages = {
           { season: '2009', champion: 'southern-regional', runnerUp: 'christian-brothers-academy' },
         ],
       },
+      {
+        key: 'kim-cole-cup',
+        name: 'Kim Cole Cup',
+        short: 'Kim Cole Cup',
+        siteLabel: 'Date and venue',
+        // Finals, newest first, with the date and venue (Alexa, December 21, 2026).
+        history: [
+          { season: '2026', champion: 'wall-township', runnerUp: 'toms-river-north', score: '2–0', date: '2026-05-21',
+            site: 'Georgian Court University' },
+          { season: '2025', champion: 'lacey-township', runnerUp: 'christian-brothers-academy', score: '2–0', date: '2025-05-22',
+            site: 'Georgian Court University' },
+        ],
+      },
     ],
   },
 };

@@ -793,7 +793,8 @@ function buildHistory(tournament, rows, openYear, state = {}, yearHref = null) {
         tr.append(honors);
       }
       if (hasSite) {
-        const site = sportNode('td', row.site || '—');
+        // The day it was played leads, when known ("May 21, 2026 · Georgian Court University").
+        const site = sportNode('td', [row.date ? sportDate(row.date) : '', row.site].filter(Boolean).join(' · ') || '—');
         site.dataset.label = siteLabel;
         tr.append(site);
       }
