@@ -1650,7 +1650,7 @@ const shoreSportPages = {
               ['400 Meter Dash', 'Dekari Carter', 'saint-john-vianney', '49.69'],
               ['800 Meter Run', 'Tahj Wilson', 'toms-river-north', '1:56.13'],
               ['1600 Meter Run', 'Maguire Hartnett', 'christian-brothers-academy', '4:23.88'],
-              ['3200 Meter Run', '', ''],
+              ['3200 Meter Run', 'Eric Baldwin', 'howell', '10:43.90'],
               ['110 Meter Hurdles', '', ''],
               ['400 Meter Hurdles', '', ''],
               ['4x400 Meter Relay', '', ''],
