@@ -1636,10 +1636,32 @@ const shoreSportPages = {
         name: 'Boys Shore Conference Championship',
         short: 'Boys',
         format: 'points',
+        honors: 'individuals',
+        individualWords: { heading: 'Event winners', people: 'winners', title: 'win', titles: 'wins', bySchool: 'Wins by school',
+          repeat: 'More than one win', classes: 'events', showCount: false },
         // Boys team champions with their points, newest first, from 2023 (Alexa, December 21, 2026). Runners-up are left
-        // off at Alexa's request.
+        // off at Alexa's request. Event winners are [event, winner or relay, school, mark, note]; the 2026 events are
+        // listed with their winners still to be entered.
         history: [
-          { season: '2026', champion: 'christian-brothers-academy', score: '99' },
+          { season: '2026', champion: 'christian-brothers-academy', score: '99',
+            individuals: [
+              ['100 Meter Dash', 'Logan Burbank', 'middletown-south', '11.02'],
+              ['200 Meter Dash', '', ''],
+              ['400 Meter Dash', '', ''],
+              ['800 Meter Run', '', ''],
+              ['1600 Meter Run', '', ''],
+              ['3200 Meter Run', '', ''],
+              ['110 Meter Hurdles', '', ''],
+              ['400 Meter Hurdles', '', ''],
+              ['4x400 Meter Relay', '', ''],
+              ['High Jump', '', ''],
+              ['Long Jump', '', ''],
+              ['Triple Jump', '', ''],
+              ['Pole Vault', '', ''],
+              ['Discus', '', ''],
+              ['Javelin', '', ''],
+              ['Shot Put', '', ''],
+            ] },
           { season: '2025', champion: 'toms-river-north', score: '131' },
           { season: '2024', champion: 'toms-river-north', score: '119' },
           { season: '2023', champion: 'christian-brothers-academy', score: '103' },
@@ -1650,10 +1672,32 @@ const shoreSportPages = {
         name: 'Girls Shore Conference Championship',
         short: 'Girls',
         format: 'points',
+        honors: 'individuals',
+        individualWords: { heading: 'Event winners', people: 'winners', title: 'win', titles: 'wins', bySchool: 'Wins by school',
+          repeat: 'More than one win', classes: 'events', showCount: false },
         // Girls team champions with their points, newest first, from 2023 (Alexa, December 21, 2026). Runners-up are left
-        // off at Alexa's request.
+        // off at Alexa's request. Event winners are [event, winner or relay, school, mark, note]; the 2026 events are
+        // listed with their winners still to be entered.
         history: [
-          { season: '2026', champion: 'southern-regional', score: '105' },
+          { season: '2026', champion: 'southern-regional', score: '105',
+            individuals: [
+              ['100 Meter Dash', '', ''],
+              ['200 Meter Dash', '', ''],
+              ['400 Meter Dash', '', ''],
+              ['800 Meter Run', '', ''],
+              ['1600 Meter Run', '', ''],
+              ['3200 Meter Run', '', ''],
+              ['100 Meter Hurdles', '', ''],
+              ['400 Meter Hurdles', '', ''],
+              ['4x400 Meter Relay', '', ''],
+              ['High Jump', '', ''],
+              ['Long Jump', '', ''],
+              ['Triple Jump', '', ''],
+              ['Pole Vault', '', ''],
+              ['Discus', '', ''],
+              ['Javelin', '', ''],
+              ['Shot Put', '', ''],
+            ] },
           { season: '2025', champion: 'point-pleasant-borough', score: '57' },
           { season: '2024', champion: 'rumson-fair-haven-regional', score: '64' },
           { season: '2023', champion: 'toms-river-north', score: '105' },

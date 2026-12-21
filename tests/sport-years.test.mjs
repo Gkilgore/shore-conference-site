@@ -346,6 +346,18 @@ test('golf (singleEvent) has no event picker: just its individual champions; cro
   assert.deepEqual(xc, ['Champions by event', true]);
 });
 
+test('a track event listed before its winner is entered says so, and is not counted for any school', () => {
+  at('https://example.org/sport.html?sport=track');
+  const result = json(`(() => {
+    const card = sportWinnerCard(['100 Meter Dash', '', ''], { label: '100 Meter Dash', hidden: '', href: '#', data: ['viewEvent', 'x'], id: 'x' });
+    const summary = sportEventSummary({ bySchool: 'Wins by school', repeat: 'More than one win', titles: 'wins' },
+      [{ season: '2026', event: '100 Meter Dash', name: '', school: '' }]);
+    return [textOf(find(card, byClass('is-pending'))), textOf(summary)];
+  })()`);
+  assert.equal(result[0], 'Winner not entered yet');
+  assert.equal(result[1], 'Wins by schoolNone yet.More than one winNone yet.');
+});
+
 test('in Past champions, a year with individual champions links to that year on the page', () => {
   const rows = json(`(() => {
     const tournament = ${tournament('boys-wrestling')};

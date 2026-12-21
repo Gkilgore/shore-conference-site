@@ -122,8 +122,10 @@ function sportWinnerCard(entry, { label, hidden, href, data, id, current }) {
     if (!winner) team.append(sportNode('span', 'Runner-up: ', 'visually-hidden'));
     const schoolName = value ? sportSchoolName(value) : '';
     const relay = Boolean(who) && who.includes(',');
-    const [first, second] = !who ? [schoolName, ''] : relay ? [schoolName, who] : [who, schoolName];
-    team.append(sportNode('span', first, 'sport-winner-name'));
+    // An event listed before its winner is entered (track's 2026 events) says so, in the muted style.
+    const pending = !who && !schoolName;
+    const [first, second] = pending ? ['Winner not entered yet', ''] : !who ? [schoolName, ''] : relay ? [schoolName, who] : [who, schoolName];
+    team.append(sportNode('span', first, 'sport-winner-name' + (pending ? ' is-pending' : '')));
     if (second) team.append(sportNode('span', second, 'sport-winner-school'));
     card.append(square, team);
     if (hasMark) card.append(sportNode('span', time ?? '', 'sport-scorebug-score sport-winner-mark' + (winner ? ' is-winner' : '')));
@@ -311,7 +313,7 @@ function buildByEvent(tournament, rows, view, go) {
 // Every weight at once: titles by school, and the people who won more than one title.
 function sportEventSummary(words, champions, single = false) {
   const bySchool = new Map();
-  for (const item of champions) bySchool.set(sportTeam(item.school).key, (bySchool.get(sportTeam(item.school).key) ?? 0) + 1);
+  for (const item of champions.filter(entry => entry.school)) bySchool.set(sportTeam(item.school).key, (bySchool.get(sportTeam(item.school).key) ?? 0) + 1);
   const schools = sportNode('ol', '', 'sport-count-list');
   for (const [key, count] of [...bySchool].sort((a, b) => b[1] - a[1] || sportKeyName(a[0]).localeCompare(sportKeyName(b[0])))) {
     const item = sportNode('li');
@@ -337,7 +339,7 @@ function sportEventSummary(words, champions, single = false) {
   }
   const columns = sportNode('div', '', 'sport-individual-columns');
   const left = sportNode('div');
-  left.append(sportNode('h3', words.bySchool), schools);
+  left.append(sportNode('h3', words.bySchool), schools.children.length ? schools : sportNode('p', 'None yet.', 'doc-meta'));
   const right = sportNode('div');
   right.append(sportNode('h3', words.repeat), repeat.length ? people : sportNode('p', 'None yet.', 'doc-meta'));
   columns.append(left, right);
