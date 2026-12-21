@@ -1656,7 +1656,7 @@ const shoreSportPages = {
               ['4x400 Meter Relay', '', 'christian-brothers-academy', '3:22.69'],
               ['High Jump', 'Patrick Brown', 'neptune', '6-6'],
               ['Long Jump', 'Peter Gallina', 'red-bank-regional', '23-7.5'],
-              ['Triple Jump', '', ''],
+              ['Triple Jump', 'Lukas Lundh', 'holmdel', '47-4'],
               ['Pole Vault', '', ''],
               ['Discus', '', ''],
               ['Javelin', '', ''],
