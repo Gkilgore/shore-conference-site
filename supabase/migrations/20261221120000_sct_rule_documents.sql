@@ -1,3 +1,4 @@
+-- Applied and permission-tested in project jrtcyihpdrcnhxgproyw on 2026-12-21 (recorded there as 20261221201013).
 -- SCT Rules and Regulations PDFs: one sport's Shore Conference Tournament rules, uploaded by the conference office
 -- (conference admins and site admins) from AD Resources → SCT Rules and Regulations (Alexa, December 21, 2026).
 -- These are for staff only, not the public: only signed-in staff (any access in public.users) can read the list
