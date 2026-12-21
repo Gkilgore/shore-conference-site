@@ -1683,7 +1683,7 @@ const shoreSportPages = {
             individuals: [
               ['100 Meter Dash', 'Kara Davis', 'southern-regional', '12.18'],
               ['200 Meter Dash', 'Skylar Carpenter', 'jackson-township', '24.78'],
-              ['400 Meter Dash', '', ''],
+              ['400 Meter Dash', 'Olivia Russell', 'brick-township', '56.55'],
               ['800 Meter Run', '', ''],
               ['1600 Meter Run', '', ''],
               ['3200 Meter Run', '', ''],
