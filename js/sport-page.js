@@ -127,7 +127,7 @@ function sportWords(tournament) {
 }
 
 // The heading for a year's honors, plural when the year has more than one and the words give a plural (golf's
-// co-medalists: "2026 medalists").
+// co-champions: "2026 individual champions").
 function sportHeading(words, count) {
   return (count > 1 && words.headingMany ? words.headingMany : words.heading).toLowerCase();
 }

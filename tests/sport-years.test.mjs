@@ -325,6 +325,20 @@ test('Champions by weight lists every weight at first, then one weight year by y
   assert.equal(swim('girls-swimming', '50 Freestyle')[1], 'Known winners, 2023 to 2025.', 'the years a winner is known');
 });
 
+test('a tournament with one event (golf) has no event picker: just its individual champions', () => {
+  at('https://example.org/sport.html?sport=boys-golf');
+  const result = json(`(() => {
+    const tournament = ${tournament('boys-golf')};
+    const built = buildByEvent(tournament, tournament.history, { year: '', event: 'Individual champion' }, () => {});
+    return [textOf(find(built.element, byId('sport-events-title'))), Boolean(find(built.element, byId('sport-events-pick'))),
+      findAll(built.element, node => node.tag === 'h3').map(textOf), textOf(find(built.element, byClass('sport-team')))];
+  })()`);
+  assert.equal(result[0], 'Individual champions');
+  assert.equal(result[1], false);
+  assert.deepEqual(result[2], ['Titles by school', 'More than one title']);
+  assert.match(result[3], /2 titles: 2021, 2022$/);
+});
+
 test('in Past champions, a year with individual champions links to that year on the page', () => {
   const rows = json(`(() => {
     const tournament = ${tournament('boys-wrestling')};

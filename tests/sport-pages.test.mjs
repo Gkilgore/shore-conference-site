@@ -128,9 +128,9 @@ test('a champion with no second team keeps one plain line; any runner-up or co-c
   assert.equal(run("sportResultLine({ format: 'points' }, { champion: 'howell' })"), '');
   // Golf's team total is strokes.
   assert.equal(run("sportResultLine({ format: 'points', scoreUnit: 'strokes' }, { champion: 'howell', score: '312' })"), '312 strokes');
-  // Co-medalists make the heading plural; one medalist keeps it singular.
-  assert.equal(run("sportHeading({ heading: 'Medalist', headingMany: 'Medalists' }, 2)"), 'medalists');
-  assert.equal(run("sportHeading({ heading: 'Medalist', headingMany: 'Medalists' }, 1)"), 'medalist');
+  // Golf's co-champions make the heading plural; one champion keeps it singular.
+  assert.equal(run("sportHeading({ heading: 'Individual champion', headingMany: 'Individual champions' }, 2)"), 'individual champions');
+  assert.equal(run("sportHeading({ heading: 'Individual champion', headingMany: 'Individual champions' }, 1)"), 'individual champion');
   assert.equal(run("sportHeading({ heading: 'Individual champions' }, 3)"), 'individual champions');
   assert.equal(run("sportResultLine({ format: 'final' }, { champion: 'howell', detail: 'Individual tournament' })"),
     'Team title at the individual tournament');
