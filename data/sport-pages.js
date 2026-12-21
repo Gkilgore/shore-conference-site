@@ -1646,7 +1646,7 @@ const shoreSportPages = {
           { season: '2026', champion: 'christian-brothers-academy', score: '99',
             individuals: [
               ['100 Meter Dash', 'Logan Burbank', 'middletown-south', '11.02'],
-              ['200 Meter Dash', '', ''],
+              ['200 Meter Dash', 'Marc-Jerry Delia', 'toms-river-north', '22.25'],
               ['400 Meter Dash', '', ''],
               ['800 Meter Run', '', ''],
               ['1600 Meter Run', '', ''],
