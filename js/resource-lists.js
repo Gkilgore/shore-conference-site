@@ -58,7 +58,9 @@ function divisionBreakdown(list, schools) {
 // sport; when its title also says Boys or Girls it belongs to that team only, otherwise to every team in the sport.
 // Sports with division lists but no conference tournament: no tile, no sport page and no editor entry. Another
 // conference changes this one line.
-const sportsWithoutTournament = ['football'];
+// Sports with no Shore Conference Tournament, so no tile on Tournaments: football, and flag football for now (Alexa,
+// December 21, 2026).
+const sportsWithoutTournament = ['football', 'flag-football'];
 
 function tournamentSportSlug(label) {
   return label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
