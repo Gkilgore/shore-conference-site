@@ -1559,6 +1559,17 @@ const shoreSportPages = {
           { season: '2005', champion: 'christian-brothers-academy', runnerUp: 'manasquan', score: '15–5' },
         ],
       },
+      {
+        key: 'coaches-cup',
+        name: 'Coaches Cup',
+        short: 'Coaches Cup',
+        // Championship results, 2024 to 2026, newest first (Alexa, December 21, 2026).
+        history: [
+          { season: '2026', champion: 'brick-memorial', runnerUp: 'middletown-north', score: '8–4' },
+          { season: '2025', champion: 'brick-memorial', runnerUp: 'toms-river-north', score: '11–1' },
+          { season: '2024', champion: 'barnegat', runnerUp: 'brick-memorial', score: '6–5' },
+        ],
+      },
     ],
   },
 };
