@@ -1310,11 +1310,11 @@ const shoreSportPages = {
         key: 'sct',
         name: 'Shore Conference Tournament',
         short: 'SCT',
-        about: 'Played since 1980.',
+        about: 'First held in 1980.',
         // Complete championship results, 1980 to 2026, newest first (Alexa, December 21, 2026). "Unverified" is the
         // source's word for a score or runner-up not yet confirmed; 2021's runner-up is unverified, so it has none.
-        // 1983's champion is listed as Toms River and counts as Toms River South. Jackson Memorial and Jackson Liberty
-        // are not in the school directory, so they show as printed.
+        // 1983's champion is Toms River, a single high school then, kept separate from Toms River South (Alexa). Toms
+        // River, Jackson Memorial and Jackson Liberty are not in the school directory, so they show as printed.
         history: [
           { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: '12–0 (6 inn.)' },
           { season: '2025', champion: 'brick-memorial', runnerUp: 'red-bank-catholic', score: '8–7' },
@@ -1359,7 +1359,7 @@ const shoreSportPages = {
           { season: '1986', champion: 'marlboro', runnerUp: 'toms-river-south', score: '7–2' },
           { season: '1985', champion: 'freehold-township', runnerUp: 'red-bank-catholic', score: '8–0' },
           { season: '1984', champion: 'Jackson Memorial', runnerUp: 'toms-river-south', score: '14–4' },
-          { season: '1983', champion: { school: 'toms-river-south', name: 'Toms River' }, runnerUp: 'middletown-south', score: '13–7' },
+          { season: '1983', champion: 'Toms River', runnerUp: 'middletown-south', score: '13–7' },
           { season: '1982', champion: 'middletown-north', runnerUp: 'toms-river-south', score: '4–0' },
           { season: '1981', champion: 'middletown-south', runnerUp: 'toms-river-south', score: '5–3' },
           { season: '1980', champion: 'central-regional', runnerUp: 'toms-river-south', score: '7–6' },
