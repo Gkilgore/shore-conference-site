@@ -1614,6 +1614,17 @@ const shoreSportPages = {
           { season: '1998', champion: 'red-bank-catholic', runnerUp: 'toms-river-east', score: '9–7' },
         ],
       },
+      {
+        key: 'coaches-cup',
+        name: 'Coaches Cup',
+        short: 'Coaches Cup',
+        // Championship results, 2024 to 2026, newest first (Alexa, December 21, 2026).
+        history: [
+          { season: '2026', champion: 'red-bank-catholic', runnerUp: 'toms-river-south', score: '13–10' },
+          { season: '2025', champion: 'freehold-township', runnerUp: 'toms-river-south', score: '16–15' },
+          { season: '2024', champion: 'lacey-township', runnerUp: 'howell', score: '8–7' },
+        ],
+      },
     ],
   },
 };
