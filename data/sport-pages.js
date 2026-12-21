@@ -1660,7 +1660,7 @@ const shoreSportPages = {
               ['Pole Vault', 'Jason Lin', 'jackson-township', '14-0'],
               ['Discus', 'Jacob Humphrey', 'toms-river-east', '167-0'],
               ['Javelin', 'Carmine Florio', 'rumson-fair-haven-regional', '183-1'],
-              ['Shot Put', '', ''],
+              ['Shot Put', 'Jaxon Ellis', 'brick-memorial', '59-7'],
             ] },
           { season: '2025', champion: 'toms-river-north', score: '131' },
           { season: '2024', champion: 'toms-river-north', score: '119' },
