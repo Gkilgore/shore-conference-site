@@ -371,6 +371,7 @@
 .sport-winner .sport-record { flex: none; align-self: center; margin-right: 0.7rem; }
 .sport-winner .sport-scorebug-team { display: grid; align-content: center; gap: 0.1rem; }
 .sport-winner-name { font-weight: inherit; }
+.sport-winner-name.is-pending { color: var(--muted); font-style: italic; font-weight: 400; }
 .sport-winner-school { color: var(--muted); font-size: 0.85rem; font-weight: 500; }
 .sport-winner .sport-winner-mark { padding-inline: 0.7rem; font-size: 1rem; }
 .sport-winner.is-current .sport-scorebug-status { background: var(--navy); color: white; }
