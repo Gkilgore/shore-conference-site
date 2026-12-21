@@ -1627,4 +1627,34 @@ const shoreSportPages = {
       },
     ],
   },
+  'boys-tennis': {
+    name: 'Boys Tennis',
+    season: 'Spring',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Tournament',
+        short: 'SCT',
+        // Finals, newest first, from 2011 (Alexa, December 21, 2026). The 2023 score, marked unverified, is left out.
+        history: [
+          { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'marlboro', score: '4–1' },
+          { season: '2025', champion: 'christian-brothers-academy', runnerUp: 'marlboro', score: '4–1' },
+          { season: '2024', champion: 'marlboro', runnerUp: 'christian-brothers-academy', score: '5–0' },
+          { season: '2023', champion: 'marlboro', runnerUp: 'rumson-fair-haven-regional' },
+          { season: '2022', champion: 'marlboro', runnerUp: 'ranney-school', score: '5–0' },
+          { season: '2021', champion: 'marlboro', runnerUp: 'rumson-fair-haven-regional', score: '3–2' },
+          { season: '2020', note: 'Canceled (COVID-19)' },
+          { season: '2019', champion: 'marlboro', runnerUp: 'holmdel', score: '5–0' },
+          { season: '2018', champion: 'holmdel', runnerUp: 'christian-brothers-academy', score: '3–2' },
+          { season: '2017', champion: 'marlboro', runnerUp: 'christian-brothers-academy', score: '3–2' },
+          { season: '2016', champion: 'holmdel', runnerUp: 'christian-brothers-academy', score: '5–0' },
+          { season: '2015', champion: 'holmdel', runnerUp: 'christian-brothers-academy', score: '4–1' },
+          { season: '2014', champion: 'holmdel', runnerUp: 'marlboro', score: '3–2' },
+          { season: '2013', champion: 'holmdel', runnerUp: 'marlboro', score: '5–0' },
+          { season: '2012', champion: 'holmdel', runnerUp: 'christian-brothers-academy', score: '5–0' },
+          { season: '2011', champion: 'holmdel', runnerUp: 'marlboro', score: '5–0' },
+        ],
+      },
+    ],
+  },
 };
