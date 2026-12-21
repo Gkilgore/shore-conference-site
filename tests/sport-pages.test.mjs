@@ -78,6 +78,7 @@ test('tournament tiles follow the division sports and pick up each sport’s fil
   assert.equal(tile('Girls Golf').page, true);
   assert.equal(tile('Boys Lacrosse').page, true);
   assert.equal(tile('Girls Lacrosse').page, true);
+  assert.equal(tile('Track').page, true);
   assert.equal(tile('Boys Volleyball').page, false);
   // A soccer file with no gender in its title belongs to both soccer teams; a girls' volleyball file only to girls.
   assert.equal(tile('Boys Soccer').files.length, 1);
@@ -121,7 +122,10 @@ test('every sport gets a page: entered history plus its saved files on the right
   const volleyball = page('girls-volleyball');
   assert.deepEqual(volleyball.tournaments.map(item => item.key), ['sct', 'kim-cole-cup']);
   const track = page('track');
-  assert.deepEqual(track.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 0]]);
+  assert.deepEqual(track.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'points', 4], ['girls-sct', 'points', 4]]);
+  // A sport with no entered history still gets a page with an empty tab.
+  const volleyball2 = page('boys-volleyball');
+  assert.deepEqual(volleyball2.tournaments.map(item => [item.key, item.format, item.history.length]), [['sct', 'final', 0]]);
   assert.equal(page('girls-basketball').tournaments[0].format, 'final');
   assert.equal(page('not-a-sport'), null);
 });
