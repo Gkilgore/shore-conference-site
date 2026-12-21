@@ -16,6 +16,8 @@
 //            on the page). A sixth item, [name, school, time], is that weight's runner-up when one is known.
 //            The column shows once a year has one.
 //   scoreLabel, scoreUnit  Optional words for a points tournament's team score: golf's is 'Team score' in 'strokes'.
+//   coRunnerUp, site  Optional on a history row: a second school tied for runner-up, and where the year was played
+//            (siteLabel on the tournament names that column: golf's is 'Course').
 //
 // A school is a directory slug, a printed name for a school not in the directory ('Hoffman'), or
 // { school: slug, name: 'Red Bank' } when it won under an older name. key joins two printed names into one
@@ -1446,27 +1448,40 @@ const shoreSportPages = {
         format: 'points',
         scoreLabel: 'Team score',
         scoreUnit: 'strokes',
+        siteLabel: 'Course',
         honors: 'individuals',
         individualWords: { heading: 'Medalist', headingMany: 'Medalists', people: 'medalists', title: 'medal', titles: 'medals',
           bySchool: 'Medalists by school', repeat: 'More than one medal', classes: 'events', showCount: false },
-        // Team champions (team score where known) and medalists (score where known), newest first, from 2012 (Alexa,
-        // December 21, 2026). Years marked unverified in the source leave that part out: the 2012 and 2013 team
-        // champions and the 2015, 2017, 2019, 2022 and 2023 medalists. 2026 had co-medalists.
+        // Team champions and runners-up with their scores in strokes (champion first, or the winning margin), the
+        // medalists with their scores, and the course, newest first, from 2012 (Alexa, December 21, 2026). Parts marked
+        // unverified in the source are left out: the 2012 and 2013 champions, the 2018 and 2024 runners-up and the 2019
+        // scores. 2026 had co-medalists and a tie for second; Bobby Weise's 2017 score is given only as 73 or better.
         history: [
-          { season: '2026', champion: 'christian-brothers-academy', score: '312', individuals: [
-            ['Medalist', 'Justin Creekmore', 'rumson-fair-haven-regional', '72', 'Co-medalist'],
-            ['Medalist', 'Samson Landers', 'ranney-school', '72', 'Co-medalist']] },
-          { season: '2025', champion: 'christian-brothers-academy', score: '300', individuals: [['Medalist', 'Mailon Kent', 'point-pleasant-borough', '68']] },
-          { season: '2024', champion: 'ranney-school', score: '305', individuals: [['Medalist', 'John Welch', 'ranney-school', '71', 'Won a 1-hole playoff']] },
-          { season: '2023', champion: 'wall-township', score: '307' },
-          { season: '2022', champion: 'christian-brothers-academy' },
-          { season: '2021', champion: 'christian-brothers-academy', individuals: [['Medalist', 'Ethan Lee', 'christian-brothers-academy', '69']] },
+          { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'ranney-school', coRunnerUp: 'wall-township', score: '312–318',
+            site: 'Charleston Springs', individuals: [
+              ['Medalist', 'Justin Creekmore', 'rumson-fair-haven-regional', '72', 'Co-medalist'],
+              ['Medalist', 'Samson Landers', 'ranney-school', '72', 'Co-medalist']] },
+          { season: '2025', champion: 'christian-brothers-academy', runnerUp: 'holmdel', score: '300–309', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Mailon Kent', 'point-pleasant-borough', '68']] },
+          { season: '2024', champion: 'ranney-school', score: '305', site: 'Charleston Springs',
+            individuals: [['Medalist', 'John Welch', 'ranney-school', '71', 'Won a 1-hole playoff']] },
+          { season: '2023', champion: 'wall-township', runnerUp: 'christian-brothers-academy', score: '299–302', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Eric Castner', 'colts-neck', '69']] },
+          { season: '2022', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: '307–334', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Ethan Lee', 'christian-brothers-academy', '69']] },
+          { season: '2021', champion: 'christian-brothers-academy', runnerUp: 'wall-township', score: '303–310', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Ethan Lee', 'christian-brothers-academy', '69']] },
           { season: '2020', note: 'Canceled (COVID-19)' },
-          { season: '2019', champion: 'christian-brothers-academy' },
-          { season: '2018', champion: 'christian-brothers-academy', score: '298', individuals: [['Medalist', 'Jack Wall', 'christian-brothers-academy', '72', 'Won a 3-hole playoff']] },
-          { season: '2017', champion: 'christian-brothers-academy' },
-          { season: '2016', champion: 'christian-brothers-academy', individuals: [['Medalist', 'Chris Gotterup', 'christian-brothers-academy']] },
-          { season: '2015', champion: 'christian-brothers-academy' },
+          { season: '2019', champion: 'christian-brothers-academy', runnerUp: 'toms-river-north', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Brendan Hansen', 'christian-brothers-academy', '69', 'Won a 4-hole playoff']] },
+          { season: '2018', champion: 'christian-brothers-academy', score: '298', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Jack Wall', 'christian-brothers-academy', '72', 'Won a 3-hole playoff']] },
+          { season: '2017', champion: 'christian-brothers-academy', runnerUp: 'saint-rose', score: 'Won by 6', site: 'Eagle Ridge',
+            individuals: [['Medalist', 'Bobby Weise', 'freehold-township', '73 or better']] },
+          { season: '2016', champion: 'christian-brothers-academy', runnerUp: 'saint-rose', score: '297–313', site: 'Charleston Springs',
+            individuals: [['Medalist', 'Chris Gotterup', 'christian-brothers-academy', '69']] },
+          { season: '2015', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: 'Won by 2', site: 'Eagle Ridge',
+            individuals: [['Medalist', 'Perry Litwin', 'rumson-fair-haven-regional', '72']] },
           { season: '2014', champion: 'christian-brothers-academy', score: '283', individuals: [['Medalist', 'Dawson Jones', 'howell']] },
           { season: '2013', individuals: [['Medalist', 'Jerry Wall', 'christian-brothers-academy']] },
           { season: '2012', individuals: [['Medalist', 'Vince Palazzolo', 'christian-brothers-academy']] },
