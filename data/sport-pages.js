@@ -1693,7 +1693,7 @@ const shoreSportPages = {
               ['High Jump', 'Addison Johnson', 'southern-regional', '5-6'],
               ['Long Jump', 'Addison Johnson', 'southern-regional', '17-11'],
               ['Triple Jump', 'Addison Johnson', 'southern-regional', '38-10.25'],
-              ['Pole Vault', '', ''],
+              ['Pole Vault', 'Caressa Florio', 'rumson-fair-haven-regional', '11-0'],
               ['Discus', '', ''],
               ['Javelin', '', ''],
               ['Shot Put', '', ''],
