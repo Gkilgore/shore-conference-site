@@ -1657,7 +1657,7 @@ const shoreSportPages = {
               ['High Jump', 'Patrick Brown', 'neptune', '6-6'],
               ['Long Jump', 'Peter Gallina', 'red-bank-regional', '23-7.5'],
               ['Triple Jump', 'Lukas Lundh', 'holmdel', '47-4'],
-              ['Pole Vault', '', ''],
+              ['Pole Vault', 'Jason Lin', 'jackson-township', '14-0'],
               ['Discus', '', ''],
               ['Javelin', '', ''],
               ['Shot Put', '', ''],
