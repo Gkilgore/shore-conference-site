@@ -1311,8 +1311,8 @@ const shoreSportPages = {
         name: 'Shore Conference Tournament',
         short: 'SCT',
         about: 'First held in 1980.',
-        // Complete championship results, 1980 to 2026, newest first (Alexa, December 21, 2026). "Unverified" is the
-        // source's word for a score not yet confirmed. 2021 confirmed by Alexa: Red Bank Catholic over Jackson Memorial.
+        // Complete championship results, 1980 to 2026, newest first (Alexa, December 21, 2026). The 2016 to 2018 scores
+        // and the 2021 runner-up and score, first sent as unverified, were confirmed by Alexa the same day.
         // 1983's champion is Toms River, a single high school then, kept separate from Toms River South (Alexa). Toms
         // River, Jackson Memorial and Jackson Liberty are not in the school directory, so they show as printed.
         history: [
@@ -1324,9 +1324,9 @@ const shoreSportPages = {
           { season: '2021', champion: 'red-bank-catholic', runnerUp: 'Jackson Memorial', score: '5–2' },
           { season: '2020', note: 'Canceled (COVID-19)' },
           { season: '2019', champion: 'red-bank-catholic', runnerUp: 'manalapan', score: '5–0' },
-          { season: '2018', champion: 'toms-river-north', runnerUp: 'central-regional', score: 'Unverified' },
-          { season: '2017', champion: 'toms-river-north', runnerUp: 'red-bank-catholic', score: 'Unverified' },
-          { season: '2016', champion: 'christian-brothers-academy', runnerUp: 'middletown-south', score: 'Unverified' },
+          { season: '2018', champion: 'toms-river-north', runnerUp: 'central-regional', score: '4–0' },
+          { season: '2017', champion: 'toms-river-north', runnerUp: 'red-bank-catholic', score: '5–0' },
+          { season: '2016', champion: 'christian-brothers-academy', runnerUp: 'middletown-south', score: '2–0' },
           { season: '2015', champion: 'christian-brothers-academy', runnerUp: 'red-bank-catholic', score: '4–0' },
           { season: '2014', champion: 'christian-brothers-academy', runnerUp: 'barnegat', score: '2–0' },
           { season: '2013', champion: 'toms-river-north', runnerUp: 'Jackson Liberty', score: '5–2' },
