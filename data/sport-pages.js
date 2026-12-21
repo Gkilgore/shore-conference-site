@@ -1655,7 +1655,7 @@ const shoreSportPages = {
               ['400 Meter Hurdles', 'Alexander Rivera', 'freehold-township', '55.87'],
               ['4x400 Meter Relay', '', 'christian-brothers-academy', '3:22.69'],
               ['High Jump', 'Patrick Brown', 'neptune', '6-6'],
-              ['Long Jump', '', ''],
+              ['Long Jump', 'Peter Gallina', 'red-bank-regional', '23-7.5'],
               ['Triple Jump', '', ''],
               ['Pole Vault', '', ''],
               ['Discus', '', ''],
