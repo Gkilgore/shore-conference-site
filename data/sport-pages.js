@@ -1690,7 +1690,7 @@ const shoreSportPages = {
               ['100 Meter Hurdles', 'Eva Gonzalez', 'marlboro', '15.41'],
               ['400 Meter Hurdles', 'Makayla Currie', 'colts-neck', '1:04.34'],
               ['4x400 Meter Relay', '', 'southern-regional', '4:00.56'],
-              ['High Jump', '', ''],
+              ['High Jump', 'Addison Johnson', 'southern-regional', '5-6'],
               ['Long Jump', '', ''],
               ['Triple Jump', '', ''],
               ['Pole Vault', '', ''],
