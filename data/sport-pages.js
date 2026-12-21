@@ -1453,9 +1453,9 @@ const shoreSportPages = {
         individualWords: { heading: 'Medalist', headingMany: 'Medalists', people: 'medalists', title: 'medal', titles: 'medals',
           bySchool: 'Medalists by school', repeat: 'More than one medal', classes: 'events', showCount: false },
         // Team champions and runners-up with their scores in strokes (champion first, or the winning margin), the
-        // medalists with their scores, and the course, newest first, from 2012 (Alexa, December 21, 2026). Parts marked
-        // unverified in the source are left out: the 2012 and 2013 champions, the 2018 and 2024 runners-up and the 2019
-        // scores. 2026 had co-medalists and a tie for second; Bobby Weise's 2017 score is given only as 73 or better.
+        // medalists with their scores, and the course, newest first, from 2015 (Alexa, December 21, 2026). Parts marked
+        // unverified in the source are left out: the 2018 and 2024 runners-up and the 2019 scores. 2026 had co-medalists
+        // and a tie for second; Bobby Weise's 2017 score is given only as 73 or better.
         history: [
           { season: '2026', champion: 'christian-brothers-academy', runnerUp: 'ranney-school', coRunnerUp: 'wall-township', score: '312–318',
             site: 'Charleston Springs', individuals: [
@@ -1482,9 +1482,6 @@ const shoreSportPages = {
             individuals: [['Medalist', 'Chris Gotterup', 'christian-brothers-academy', '69']] },
           { season: '2015', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: 'Won by 2', site: 'Eagle Ridge',
             individuals: [['Medalist', 'Perry Litwin', 'rumson-fair-haven-regional', '72']] },
-          { season: '2014', champion: 'christian-brothers-academy', score: '283', individuals: [['Medalist', 'Dawson Jones', 'howell']] },
-          { season: '2013', individuals: [['Medalist', 'Jerry Wall', 'christian-brothers-academy']] },
-          { season: '2012', individuals: [['Medalist', 'Vince Palazzolo', 'christian-brothers-academy']] },
         ],
       },
     ],
