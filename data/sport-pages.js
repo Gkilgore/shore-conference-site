@@ -1312,7 +1312,7 @@ const shoreSportPages = {
         short: 'SCT',
         about: 'First held in 1980.',
         // Complete championship results, 1980 to 2026, newest first (Alexa, December 21, 2026). "Unverified" is the
-        // source's word for a score or runner-up not yet confirmed; 2021's runner-up is unverified, so it has none.
+        // source's word for a score not yet confirmed. 2021 confirmed by Alexa: Red Bank Catholic over Jackson Memorial.
         // 1983's champion is Toms River, a single high school then, kept separate from Toms River South (Alexa). Toms
         // River, Jackson Memorial and Jackson Liberty are not in the school directory, so they show as printed.
         history: [
@@ -1321,7 +1321,7 @@ const shoreSportPages = {
           { season: '2024', champion: 'christian-brothers-academy', runnerUp: 'southern-regional', score: '1–0' },
           { season: '2023', champion: 'red-bank-catholic', runnerUp: 'ranney-school', score: '2–0' },
           { season: '2022', champion: 'red-bank-catholic', runnerUp: 'Jackson Memorial', score: '5–2' },
-          { season: '2021', champion: 'red-bank-catholic', score: 'Unverified' },
+          { season: '2021', champion: 'red-bank-catholic', runnerUp: 'Jackson Memorial', score: '5–2' },
           { season: '2020', note: 'Canceled (COVID-19)' },
           { season: '2019', champion: 'red-bank-catholic', runnerUp: 'manalapan', score: '5–0' },
           { season: '2018', champion: 'toms-river-north', runnerUp: 'central-regional', score: 'Unverified' },
