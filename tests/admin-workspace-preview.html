@@ -719,7 +719,8 @@ await wait();
 const tournamentsBody = get('tournaments-editor-body');
 check('Tournaments opens with every sport to pick', !get('staff-tournament-pages-panel').hidden &&
   get('staff-website-panel').hidden && get('staff-divisions-panel').hidden && location.hash === '#tournament-pages' &&
-  tournamentsBody.querySelectorAll('.division-teams .button').length === 24);
+  // 23: every sport with a tournament; Flag Football has none for now (js/resource-lists.js).
+  tournamentsBody.querySelectorAll('.division-teams .button').length === 23);
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
 const cards = () => [...tournamentsBody.querySelectorAll('.tournament-card')];
