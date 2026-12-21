@@ -1524,4 +1524,52 @@ const shoreSportPages = {
       },
     ],
   },
+  'boys-lacrosse': {
+    name: 'Boys Lacrosse',
+    season: 'Spring',
+    tournaments: [
+      {
+        key: 'sct',
+        name: 'Shore Conference Tournament',
+        short: 'SCT',
+        // Championship results, 2005 to 2026, newest first (Alexa, December 21, 2026). Jackson Memorial is not in the
+        // school directory, so it shows as printed.
+        history: [
+          { season: '2026', champion: 'rumson-fair-haven-regional', runnerUp: 'christian-brothers-academy', score: '9–8' },
+          { season: '2025', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '15–14 OT' },
+          { season: '2024', champion: 'christian-brothers-academy', runnerUp: 'manasquan', score: '5–4' },
+          { season: '2023', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '10–5' },
+          { season: '2022', champion: 'rumson-fair-haven-regional', runnerUp: 'wall-township', score: '12–7' },
+          { season: '2021', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '11–4' },
+          { season: '2020', note: 'Canceled (COVID-19)' },
+          { season: '2019', champion: 'manasquan', runnerUp: 'christian-brothers-academy', score: '12–7' },
+          { season: '2018', champion: 'manasquan', runnerUp: 'christian-brothers-academy', score: '11–3' },
+          { season: '2017', champion: 'manasquan', runnerUp: 'rumson-fair-haven-regional', score: '8–7' },
+          { season: '2016', champion: 'rumson-fair-haven-regional', runnerUp: 'manasquan', score: '8–5' },
+          { season: '2015', champion: 'southern-regional', runnerUp: 'rumson-fair-haven-regional', score: '16–6' },
+          { season: '2014', champion: 'rumson-fair-haven-regional', runnerUp: 'southern-regional', score: '17–10' },
+          { season: '2013', champion: 'rumson-fair-haven-regional', runnerUp: 'southern-regional', score: '14–5' },
+          { season: '2012', champion: 'rumson-fair-haven-regional', runnerUp: 'Jackson Memorial', score: '9–8' },
+          { season: '2011', champion: 'rumson-fair-haven-regional', runnerUp: 'Jackson Memorial', score: '12–3' },
+          { season: '2010', champion: 'red-bank-catholic', runnerUp: 'rumson-fair-haven-regional', score: '8–5' },
+          { season: '2009', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: '7–6' },
+          { season: '2008', champion: 'christian-brothers-academy', runnerUp: 'red-bank-catholic', score: '11–4' },
+          { season: '2007', champion: 'rumson-fair-haven-regional', runnerUp: 'colts-neck', score: '8–6' },
+          { season: '2006', champion: 'christian-brothers-academy', runnerUp: 'rumson-fair-haven-regional', score: '4–1' },
+          { season: '2005', champion: 'christian-brothers-academy', runnerUp: 'manasquan', score: '15–5' },
+        ],
+      },
+      {
+        key: 'coaches-cup',
+        name: 'Coaches Cup',
+        short: 'Coaches Cup',
+        // Championship results, 2024 to 2026, newest first (Alexa, December 21, 2026).
+        history: [
+          { season: '2026', champion: 'brick-memorial', runnerUp: 'middletown-north', score: '8–4' },
+          { season: '2025', champion: 'brick-memorial', runnerUp: 'toms-river-north', score: '11–1' },
+          { season: '2024', champion: 'barnegat', runnerUp: 'brick-memorial', score: '6–5' },
+        ],
+      },
+    ],
+  },
 };
