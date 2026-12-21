@@ -1682,7 +1682,7 @@ const shoreSportPages = {
           { season: '2026', champion: 'southern-regional', score: '105',
             individuals: [
               ['100 Meter Dash', 'Kara Davis', 'southern-regional', '12.18'],
-              ['200 Meter Dash', '', ''],
+              ['200 Meter Dash', 'Skylar Carpenter', 'jackson-township', '24.78'],
               ['400 Meter Dash', '', ''],
               ['800 Meter Run', '', ''],
               ['1600 Meter Run', '', ''],
