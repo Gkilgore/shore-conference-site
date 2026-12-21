@@ -1685,7 +1685,7 @@ const shoreSportPages = {
               ['200 Meter Dash', 'Skylar Carpenter', 'jackson-township', '24.78'],
               ['400 Meter Dash', 'Olivia Russell', 'brick-township', '56.55'],
               ['800 Meter Run', 'Kiera McInerney', 'red-bank-catholic', '2:15.67'],
-              ['1600 Meter Run', '', ''],
+              ['1600 Meter Run', 'Alexandra Klein', 'shore-regional', '5:05.12'],
               ['3200 Meter Run', '', ''],
               ['100 Meter Hurdles', '', ''],
               ['400 Meter Hurdles', '', ''],
