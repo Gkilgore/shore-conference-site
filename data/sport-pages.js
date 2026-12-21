@@ -1654,7 +1654,7 @@ const shoreSportPages = {
               ['110 Meter Hurdles', 'Essien Plummer', 'neptune', '14.12'],
               ['400 Meter Hurdles', 'Alexander Rivera', 'freehold-township', '55.87'],
               ['4x400 Meter Relay', '', 'christian-brothers-academy', '3:22.69'],
-              ['High Jump', '', ''],
+              ['High Jump', 'Patrick Brown', 'neptune', '6-6'],
               ['Long Jump', '', ''],
               ['Triple Jump', '', ''],
               ['Pole Vault', '', ''],
