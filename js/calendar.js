@@ -463,23 +463,27 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       if (movedTo) calendar.gotoDate(movedTo.start.slice(0, 10));
       else showGameDetails(event);
     },
-    eventDidMount({ el, event }) {
+    eventDidMount({ el, event, view }) {
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows show the date in place of the steel date rows: on phones in the left block, as
-      // in Upcoming games; on wider screens in big faded lettering behind the row (site.css draws it from data-date).
-      // The time and any status label lead the team line (see eventContent).
-      const dateBlock = Boolean(timeCell && fields.school && !schoolSlug);
-      if (dateBlock) {
-        const [weekday, day] = [listWeekday.format(event.start), listMonthDay.format(event.start)];
-        const date = document.createElement('time');
-        date.className = 'list-date';
-        date.dateTime = event.startStr.slice(0, 10);
-        date.append(Object.assign(document.createElement('span'), { className: 'list-date-weekday', textContent: weekday }), day);
-        timeCell.replaceChildren(date);
-        el.querySelector('.fc-list-event-title').dataset.date = weekday + ' ' + day;
-        el.classList.add('has-date-block');
+      // Conference List and Day rows drop the steel date rows, and the time and any status label lead the team line
+      // (see eventContent). List rows show the date instead: on phones in the left block, as in Upcoming games; on
+      // wider screens in big faded lettering behind the row (site.css draws it from data-date). The Day view needs
+      // neither, since its heading names the day.
+      const conferenceRow = Boolean(timeCell && fields.school && !schoolSlug);
+      if (conferenceRow) {
+        el.classList.add('conference-list-row');
+        if (view.type !== 'listDay') {
+          const [weekday, day] = [listWeekday.format(event.start), listMonthDay.format(event.start)];
+          const date = document.createElement('time');
+          date.className = 'list-date';
+          date.dateTime = event.startStr.slice(0, 10);
+          date.append(Object.assign(document.createElement('span'), { className: 'list-date-weekday', textContent: weekday }), day);
+          timeCell.replaceChildren(date);
+          el.querySelector('.fc-list-event-title').dataset.date = weekday + ' ' + day;
+          el.classList.add('has-date-block');
+        }
       } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
         const off = status === 'Postponed' || status === 'Canceled';
@@ -510,7 +514,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       if (homeColor) {
         const ink = readableInk(homeColor);
         if (timeCell) {
-          if (!dateBlock) timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
+          if (!conferenceRow) timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
         } else {
           for (const [name, value] of [['--fc-event-bg-color', homeColor], ['--fc-event-border-color', homeColor],
             ['--fc-event-text-color', ink], ['background', homeColor], ['color', ink]]) el.style.setProperty(name, value);
@@ -607,14 +611,6 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
         if (off) lead.push(Object.assign(document.createElement('span'),
           { className: 'game-status list-row-status is-' + listStatus.toLowerCase(), textContent: listStatus }));
         (title.querySelector('.game-card-sport') ?? title).prepend(...lead);
-      }
-      // Conference List rows: a quiet line on where the game came from, the same words as the pop-up.
-      if (inList && (event.extendedProps.listed_by || event.extendedProps.matched)) {
-        const source = document.createElement('span');
-        source.className = 'game-listed-line';
-        source.textContent = event.extendedProps.listed_by ? 'Listed by ' + event.extendedProps.listed_by.name
-          : 'Matched. Appears on both schools’ schedules.';
-        title.append(source);
       }
       if (displayedTime && (!inList || (event.allDay && !conferenceList))) {
         const time = document.createElement('span');
@@ -855,7 +851,6 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     </div>
     <div class="game-card-body">
       <dl></dl>
-      <p class="game-card-source" hidden></p>
       <div class="actions">
         <a class="button secondary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
         <a class="button secondary" data-tournament-bracket hidden>View tournament bracket</a>
@@ -928,11 +923,6 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     const notes = (details.notes ?? game.notes ?? '')
       .replace(/(?:^|\s*·\s*)VS\/JV\s+\d+\s+quarters?\s*$/i, '').trim();
     if (notes) rows.push(['Notes', notes]);
-    // Conference calendar: a quiet line on where the game came from, without the behind-the-scenes detail.
-    const source = dialog.querySelector('.game-card-source');
-    source.textContent = details.listed_by ? 'Listed by ' + details.listed_by.name
-      : details.matched ? 'Matched. Appears on both schools’ schedules.' : '';
-    source.hidden = !source.textContent;
     dialog.querySelector('dl').replaceChildren(...rows.flatMap(([label, value]) => {
       const term = document.createElement('dt');
       const description = document.createElement('dd');

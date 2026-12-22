@@ -831,9 +831,6 @@ textarea { display: block; resize: vertical; }
 #calendar .game-moved { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .status-key .is-moved::before { background: white; }
 .status-key .is-note::before { display: none; }
-/* Conference calendar: a quiet "Listed by" line in List rows, and the game's source under the pop-up details. */
-#calendar .game-listed-line { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
-.game-card-source { margin: 0; color: var(--muted); font-size: 0.88rem; }
 #calendar .fc-more-link {
   display: inline-block;
   margin: 0.15rem 0.2rem;
@@ -853,26 +850,29 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-list-event-time .game-status { display: block; width: max-content; margin: 0.3rem auto 0; padding: 0 0.3rem; border: 1px solid currentColor; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 /* Conference List and Day rows: the date replaces the steel date rows. Phones show it in a block on the left, as in
    Upcoming games (navy, yellow when postponed, red when canceled, framed white for a moved note); wider screens show
-   it in big faded lettering behind the row (below). Then the visitors' logos, the game and the home school's logo, in
+   it in big faded lettering behind the row (below). The Day view shows neither, since its heading names the day. Then the visitors' logos, the game and the home school's logo, in
    one centered group so the logos stay near the text and line up from row to row (see matchupSides in
    js/calendar.js). The time leads the team line. */
-#calendar .fc-list-table:has(.has-date-block) .fc-list-day { display: none; }
+#calendar .fc-list-table:has(.conference-list-row) .fc-list-day { display: none; }
+#calendar .fc-list-event.conference-list-row:not(.has-date-block) td.fc-list-event-time { display: none; }
 #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.75rem; padding: 0.7rem 0.3rem; }
 #calendar .fc-list-event.is-moved.has-date-block td.fc-list-event-time { box-shadow: inset 0 0 0 1px var(--steel-dark); }
 #calendar .list-date { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
 #calendar .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
-#calendar .fc-list-event.has-date-block td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
+#calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
-  #calendar .fc-list-event.has-date-block td.fc-list-event-title { position: relative; overflow: hidden; }
+  #calendar .fc-list-event.has-date-block td.fc-list-event-title { --list-date-size: clamp(3.5rem, 8vw, 6.5rem); position: relative; overflow: hidden; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-title::before { content: attr(data-date); position: absolute; inset: 0;
-    display: grid; place-items: center; color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: clamp(3.5rem, 8vw, 6.5rem); font-weight: 800;
+    display: grid; place-items: center; color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: var(--list-date-size); font-weight: 800;
     line-height: 1; letter-spacing: 0.18em; word-spacing: 0.4em; text-transform: uppercase; white-space: nowrap; pointer-events: none;
     padding-left: 0.18em; /* balances the spacing after the last letter, so the date stays centered */ }
   #calendar .fc-list-event.is-postponed.has-date-block td.fc-list-event-title::before { color: color-mix(in srgb, var(--yellow) 30%, transparent); }
   #calendar .fc-list-event.is-canceled.has-date-block td.fc-list-event-title::before { color: color-mix(in srgb, var(--red) 12%, transparent); }
-  /* The game paints over the lettering. */
-  #calendar .fc-list-event.has-date-block td.fc-list-event-title > * { position: relative; }
+  /* The game paints over the lettering. Every row is at least as tall as the lettering (less the cell's padding), so a
+     short row such as a moved note never cuts it off. */
+  #calendar .fc-list-event.has-date-block td.fc-list-event-title > * { position: relative; min-height: calc(var(--list-date-size) - 1.5rem); }
+  #calendar .fc-list-event.has-date-block .matchup { align-content: center; }
 }
 #calendar .matchup { display: grid; grid-template-columns: 4.5rem minmax(0, 26rem) 4.5rem; justify-content: center;
   align-items: center; gap: 0 1.5rem; }
@@ -905,7 +905,7 @@ textarea { display: block; resize: vertical; }
   /* Phones: smaller logos and the time on its own line, so the team line rarely wraps. */
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.25rem; padding: 0.6rem 0.2rem; }
   #calendar .list-date { font-size: 0.95rem; }
-  #calendar .fc-list-event.has-date-block td.fc-list-event-title { padding: 0.6rem 0.45rem; }
+  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.6rem 0.45rem; }
   #calendar .matchup { grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; gap: 0 0.45rem; }
   #calendar .matchup-logo { width: 2.5rem; height: 2.1rem; }
   #calendar .matchup-logo.is-initials { width: 2.1rem; font-size: 0.68rem; }
