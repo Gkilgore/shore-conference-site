@@ -201,7 +201,7 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
-// The conference List rows' date block: "Thu" over "Dec 24".
+// The conference List rows' date: "Thu" over "Dec 24" in the phone block, "Thu Dec 24" behind the row on wider screens.
 const listWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 const listMonthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -467,16 +467,18 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows: the left block holds the date, as in Upcoming games, in place of the steel
-      // date rows. The time and any status label lead the team line (see eventContent).
+      // Conference List and Day rows show the date in place of the steel date rows: on phones in the left block, as
+      // in Upcoming games; on wider screens in big faded lettering behind the row (site.css draws it from data-date).
+      // The time and any status label lead the team line (see eventContent).
       const dateBlock = Boolean(timeCell && fields.school && !schoolSlug);
       if (dateBlock) {
+        const [weekday, day] = [listWeekday.format(event.start), listMonthDay.format(event.start)];
         const date = document.createElement('time');
         date.className = 'list-date';
         date.dateTime = event.startStr.slice(0, 10);
-        date.append(Object.assign(document.createElement('span'),
-          { className: 'list-date-weekday', textContent: listWeekday.format(event.start) }), listMonthDay.format(event.start));
+        date.append(Object.assign(document.createElement('span'), { className: 'list-date-weekday', textContent: weekday }), day);
         timeCell.replaceChildren(date);
+        el.querySelector('.fc-list-event-title').dataset.date = weekday + ' ' + day;
         el.classList.add('has-date-block');
       } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
