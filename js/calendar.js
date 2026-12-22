@@ -313,9 +313,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     return best;
   }
   // A conference List or Day row: each school's logo over its name in big faded letters and a big faded "@" between
-  // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show the time first and the
-  // names in one "Wall @ Manasquan" line instead (see site.css). A meet has no pairing, so its name stands where the
-  // "@" would; a tournament's name and round follow the team.
+  // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show each name under its
+  // logo instead (see site.css). A meet has no pairing, so its name leads the middle lines in place of the "@"; a
+  // tournament's name and round follow the team.
   function conferenceGameRow(event, sideData, [away, home], listParts) {
     const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
     const parts = event.title.split(' · ');
@@ -339,9 +339,11 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
       side.prepend(ghost);
     }
+    // The names for screen readers on wider screens (phones show each under its logo); the "@" between them is drawn
+    // big and faded behind the middle lines.
     const pairingLine = piece('span', 'matchup-names');
     pairingLine.append(piece('span', 'matchup-name is-away', names(sideData[0])), ' ',
-      piece('span', 'matchup-at' + (pairing ? '' : ' is-event'), pairing ? (pairing === 'at' ? '@' : 'vs.') : label), ' ',
+      ...(pairing ? [piece('span', 'matchup-at', pairing === 'at' ? '@' : 'vs.'), ' '] : []),
       piece('span', 'matchup-name is-home', names(sideData[1])));
     const team = piece('span', 'matchup-sport', [listParts?.team || cardTeam(event.extendedProps), pairing && label]
       .filter(Boolean).join(' · '));
@@ -354,14 +356,18 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       (event.allDay || !event.start ? 'TBD' : listTime.format(event.start)) + (movedFrom ? '*' : '')));
     if (off) when.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
     if (movedTo) when.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
-    const row = piece('div', 'matchup');
-    row.title = 'View details: ' + event.title;
-    row.append(away, pairingLine, home, team, when);
+    // The middle lines are one block, so it centers against each side's logo and name together.
+    const middle = piece('div', 'matchup-middle');
+    if (!pairing && label) middle.append(piece('span', 'matchup-event', label));
+    middle.append(team, when);
     if (location && !movedTo) {
       const place = piece('span', 'matchup-place', location);
       place.append(directionsPart(true, location, schools));
-      row.append(place);
+      middle.append(place);
     }
+    const row = piece('div', 'matchup');
+    row.title = 'View details: ' + event.title;
+    row.append(away, pairingLine, home, middle);
     return row;
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
