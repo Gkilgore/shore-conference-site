@@ -215,6 +215,21 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 4,
   }));
 }
 
+// Favorite schools, saved in this browser (no account): the Schools page lists them first, and each school's page has a
+// star to add or remove it (js/school.js).
+const favoriteSchoolsKey = 'shore-favorite-schools';
+function readFavoriteSchools() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoriteSchoolsKey) ?? '[]');
+    return new Set(Array.isArray(saved) ? saved.filter(slug => typeof slug === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+function saveFavoriteSchools(favorites) {
+  try { localStorage.setItem(favoriteSchoolsKey, JSON.stringify([...favorites])); } catch { /* Storage is off: the stars last this visit. */ }
+}
+
 const directory = document.getElementById('school-directory');
 if (directory) {
   const search = document.getElementById('school-search');
@@ -223,26 +238,14 @@ if (directory) {
   // Favorites: a star on each school saves it in this browser (no account), and starred schools are listed first, under
   // Favorites. Starring doesn't move a school right away, so the list never jumps under a visitor's finger; it moves
   // the next time the list is drawn (a later visit, or a search).
-  const favoritesKey = 'shore-favorite-schools';
   const favoriteList = document.getElementById('school-favorites');
   const favoriteGroup = document.getElementById('favorite-schools');
   const hint = document.getElementById('favorite-hint');
-  const favorites = readFavorites();
+  const favorites = new Set([...readFavoriteSchools()].filter(slug => schools.some(([known]) => known === slug)));
   search.addEventListener('input', showSchools);
   showSchools();
   if (hint) hint.hidden = favorites.size > 0;
 
-  function readFavorites() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(favoritesKey) ?? '[]');
-      return new Set(Array.isArray(saved) ? saved.filter(slug => schools.some(([known]) => known === slug)) : []);
-    } catch {
-      return new Set();
-    }
-  }
-  function saveFavorites() {
-    try { localStorage.setItem(favoritesKey, JSON.stringify([...favorites])); } catch { /* Storage is off: the stars last this visit. */ }
-  }
   function favoriteStar(slug, school, item) {
     const star = document.createElement('button');
     star.type = 'button';
@@ -259,7 +262,7 @@ if (directory) {
     star.addEventListener('click', () => {
       if (favorites.has(slug)) favorites.delete(slug);
       else favorites.add(slug);
-      saveFavorites();
+      saveFavoriteSchools(favorites);
       show();
       if (hint) {
         hint.hidden = false;
