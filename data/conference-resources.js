@@ -157,6 +157,12 @@ const shoreConferenceResources = (() => {
       'A South': ['central-regional', 'jackson-township', 'lacey-township', 'southern-regional', 'toms-river-east', 'toms-river-south'],
       'B South': ['barnegat', 'brick-memorial', 'brick-township', 'donovan-catholic', 'manchester-township', 'point-pleasant-borough', 'toms-river-north'],
     }, ['Page 2 of the saved PDF.']),
+    // Bowling (Alexa, December 22, 2026): a tile on Divisions, Tournaments and SCT Rules and Regulations before the
+    // conference has posted its divisions. No saved list yet, so no source link (url: null) and no schools; the
+    // conference office can fill it in from the staff Divisions editor, or Greg can copy the list here.
+    { sports: ['Bowling'], genders: ['Boys', 'Girls'], level: 'Varsity', season: 'Winter', year: 2026,
+      title: '2026-27 Bowling Divisions', url: null, status: 'needs-review', reviewed: null,
+      complete: false, allDivisions: false, divisions: {}, notes: [] },
 
     list(['Baseball'], ['Boys'], 'Spring', 2027, '2027 Baseball Divisions', '/documents/2026/6/22/SC_Baseball_Div_27.pdf', {
       American: ['red-bank-catholic', 'christian-brothers-academy', 'colts-neck', 'rumson-fair-haven-regional', 'howell', 'ranney-school'],
