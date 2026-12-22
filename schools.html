@@ -36,6 +36,13 @@
     <section class="wrap section" aria-label="School directory">
       <label class="directory-search">Search schools<input type="search" id="school-search" placeholder="Enter a school name"></label>
       <p id="directory-count" class="filter-count" role="status"></p>
+      <!-- Starred schools, kept in this browser, come first (js/site.js). -->
+      <p id="favorite-hint" class="favorite-hint" role="status">Star a school to keep it at the top of this list.</p>
+      <div id="favorite-schools" class="favorite-schools" hidden>
+        <h2 class="directory-group">Favorites</h2>
+        <ul class="school-grid" id="school-favorites"></ul>
+        <h2 class="directory-group">All schools</h2>
+      </div>
       <ul class="school-grid" id="school-directory"></ul>
     </section>
   </main>
