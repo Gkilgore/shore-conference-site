@@ -29,7 +29,7 @@
       buttons.append(...group.teams.map(team => {
         const count = Object.keys(team.list.divisions || {}).length;
         let details = count === 1 ? '1 division' : count + ' divisions';
-        if (!count) details = 'List unavailable';
+        if (!count) details = team.list.url ? 'List unavailable' : 'Coming soon';
         else if (!team.list.allDivisions || !team.list.complete) details = 'Partial list';
         const button = node('button', '', 'button secondary season-tile');
         button.append(node('span', team.label), node('small', details));

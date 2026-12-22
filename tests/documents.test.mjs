@@ -23,7 +23,7 @@ test('school years follow the season', () => {
 test('every saved file is in the archive once, under a school year', () => {
   const records = allDocuments(archive, resources, lists);
   assert.equal(new Set(records.map(record => record.url)).size, records.length);
-  assert.equal(records.length, archive.uploads.length + Object.values(resources).flat().length + new Set(lists.map(list => list.url)).size);
+  assert.equal(records.length, archive.uploads.length + Object.values(resources).flat().length + new Set(lists.filter(list => list.url).map(list => list.url)).size);
   for (const record of records) assert.match(record.schoolYear || '', /^\d{4}-\d{2}$/, record.title);
   const labels = archiveGroups(records).map(group => group.label);
   assert.ok(labels.includes('2026–27'));

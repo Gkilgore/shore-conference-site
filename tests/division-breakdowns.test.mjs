@@ -10,9 +10,11 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const context = vm.createContext({});
 vm.runInContext(read('data/school-directory.js') + read('data/conference-resources.js') + read('js/resource-lists.js') +
   read('data/archived-resources.js') + read('js/archive.js') +
-  ';globalThis.out = { schools: shoreSchools, lists: shoreConferenceResources.divisionLists, divisionBreakdown, divisionEntrySchools,' +
+  ';globalThis.out = { schools: shoreSchools, lists: shoreConferenceResources.divisionLists, divisionBreakdown, divisionTeamLabel, divisionEntrySchools,' +
   ' archivedResources, archiveTypoFixes, fixArchivedText };', context);
-const { schools, lists, divisionBreakdown, divisionEntrySchools, archivedResources, archiveTypoFixes, fixArchivedText } = context.out;
+const { schools, lists: allLists, divisionBreakdown, divisionEntrySchools, archivedResources, archiveTypoFixes, fixArchivedText } = context.out;
+// Lists copied from a posted alignment. A sport the conference has not posted yet (Bowling) has a tile but no source.
+const lists = allLists.filter(list => list.url);
 const transcriptions = JSON.parse(read('docs/source-archive/division-transcriptions.json'));
 const names = JSON.parse(read('docs/source-archive/division-name-map.json'));
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -176,7 +178,19 @@ test('the pop-up breakdown lists every division and team, linking each school an
   assert.match(partial.summary, /Partial division list/);
   const namesOnly = divisionBreakdown({ divisions: { 'A North': ['marlboro'] }, complete: false, reviewed: '2026-11-13' }, schools);
   assert.equal(namesOnly.divisions[0].members, null);
-  assert.match(divisionBreakdown({ divisions: null }, schools).summary, /Division list unavailable/);
+  assert.match(divisionBreakdown({ divisions: null, url: 'assets/documents/x.pdf' }, schools).summary, /Division list unavailable/);
+});
+
+test('Bowling has a winter tile before its divisions are posted: no schools, no source, and it says so', () => {
+  const pending = allLists.filter(list => !list.url);
+  assert.equal(JSON.stringify(pending.map(list => [list.sports[0], list.genders.join('/'), list.season, list.year])), JSON.stringify([['Bowling', 'Boys/Girls', 'Winter', 2026]]));
+  const [bowling] = pending;
+  assert.equal(Object.keys(bowling.divisions).length, 0);
+  assert.equal(bowling.complete, false);
+  const breakdown = divisionBreakdown(bowling, schools);
+  assert.equal(breakdown.summary, 'The conference has not posted these divisions yet.');
+  assert.equal(breakdown.divisions.length, 0);
+  assert.equal(context.out.divisionTeamLabel(bowling, allLists), 'Bowling', 'one tile for boys and girls');
 });
 
 test('typos are corrected when shown, and no typo note is left for a visitor', () => {
