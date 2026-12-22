@@ -201,6 +201,10 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
+// The conference List rows' date block: "Thu" over "Dec 24".
+const listWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+const listMonthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+
 function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
@@ -463,12 +467,17 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows: the game and both schools' logos fill the row, so the time cell steps aside
-      // (see matchupSides). The time and any status label are on the team line.
-      const matchup = Boolean(timeCell && el.querySelector('.matchup'));
-      if (matchup) {
-        el.classList.add('has-matchup');
-        el.querySelector('.fc-list-event-title').colSpan = 3;
+      // Conference List and Day rows: the left block holds the date, as in Upcoming games, in place of the steel
+      // date rows. The time and any status label lead the team line (see eventContent).
+      const dateBlock = Boolean(timeCell && fields.school && !schoolSlug);
+      if (dateBlock) {
+        const date = document.createElement('time');
+        date.className = 'list-date';
+        date.dateTime = event.startStr.slice(0, 10);
+        date.append(Object.assign(document.createElement('span'),
+          { className: 'list-date-weekday', textContent: listWeekday.format(event.start) }), listMonthDay.format(event.start));
+        timeCell.replaceChildren(date);
+        el.classList.add('has-date-block');
       } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
         const off = status === 'Postponed' || status === 'Canceled';
@@ -499,7 +508,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       if (homeColor) {
         const ink = readableInk(homeColor);
         if (timeCell) {
-          if (!matchup) timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
+          if (!dateBlock) timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
         } else {
           for (const [name, value] of [['--fc-event-bg-color', homeColor], ['--fc-event-border-color', homeColor],
             ['--fc-event-text-color', ink], ['background', homeColor], ['color', ink]]) el.style.setProperty(name, value);
@@ -565,7 +574,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // Calendar views write an away game as "@ Colts Neck" to save space.
       const listParts = inList ? splitTeamTitle(event.title, event.extendedProps) : null;
       // Conference List and Day rows put both schools' logos around the game (see matchupSides).
-      const sides = inList && fields.school && !schoolSlug ? matchupSides(event)?.map(matchupSide) : null;
+      const conferenceList = inList && Boolean(fields.school) && !schoolSlug;
+      const sides = conferenceList ? matchupSides(event)?.map(matchupSide) : null;
       const matchup = sides?.every(side => side.childElementCount) ? sides : null;
       title.textContent = (inList ? listParts.matchup : (square?.useSchoolColor ? squareLabel(event) : (square?.matchup ?? squareLabel(event))))
         .replace(/(^| )at (?=\S)/, '$1@ ');
@@ -585,9 +595,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // "with Marlboro & Wall" line, instead of one long line that wraps mid-name.
       if (inList) splitWithTeams(title);
       if (listParts?.team) title.prepend(cardTeamLine(listParts.team));
-      // Logo rows: the time leads the team line. A postponed or canceled game strikes it out and puts its status
-      // label after it.
-      if (matchup) {
+      // Conference List and Day rows: the time leads the team line, since the left block holds the date. A postponed
+      // or canceled game strikes it out and puts its status label after it.
+      if (conferenceList) {
         const off = listStatus === 'Postponed' || listStatus === 'Canceled';
         const lead = [Object.assign(document.createElement(off ? 's' : 'span'), { className: 'list-row-time',
           textContent: event.allDay || !event.start ? 'TBD'
@@ -604,7 +614,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
           : 'Matched. Appears on both schools’ schedules.';
         title.append(source);
       }
-      if (displayedTime && (!inList || (event.allDay && !matchup))) {
+      if (displayedTime && (!inList || (event.allDay && !conferenceList))) {
         const time = document.createElement('span');
         time.className = 'game-time';
         time.textContent = displayedTime;
