@@ -75,7 +75,7 @@
           <a class="side-tab" href="#info" data-tab="info">School info</a>
         </nav>
         <nav class="school-links" aria-label="School links">
-          <a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a>
+          <span class="subscribe-float"><a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a><button type="button" class="subscribe-close" aria-label="Hide the subscribe button">×</button></span>
           <a id="school-site-link" class="school-link" target="_blank" rel="noopener" hidden>School&rsquo;s Athletic Site<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="school-stream-link" class="school-link" target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="njcom-home" class="school-link" hidden>NJ.com coverage</a>
@@ -106,7 +106,7 @@
           </section>
           <section class="school-upcoming" aria-labelledby="upcoming-title">
             <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
-            <ul class="game-list" id="upcoming"></ul>
+            <ul class="matchup-list" id="upcoming"></ul>
           </section>
           <!-- Shown only when the school has schedule changes; closed until a visitor opens it. -->
           <details id="recent-updates" class="schedule-changes" hidden>

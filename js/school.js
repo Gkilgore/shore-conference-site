@@ -109,7 +109,9 @@ if (school) {
       document.getElementById('recent-updates').hidden = true;
     }
     gamesLoaded(games);
-    renderUpcoming(games, { showChanged: true, school: schoolSlug });
+    // The school's uploaded logo, if any, for its side of each game (the conference logo stands in for a missing one).
+    const schoolLogo = school?.logo && !school.logo.endsWith('shore-conference.svg') ? school.logo : null;
+    renderUpcoming(games, { showChanged: true, school: schoolSlug, matchups: true, schoolLogo });
     const noUpcoming = document.querySelector('#upcoming .empty-schedule');
     if (noUpcoming && site) {
       const other = siteLink.cloneNode(true);
@@ -119,7 +121,7 @@ if (school) {
     }
     const params = new URLSearchParams(location.search);
     const schoolSelection = params.has('year') || params.has('team') ? await coverage : null;
-    renderCalendar(games, { schoolSlug, schoolSelection });
+    renderCalendar(games, { schoolSlug, schoolSelection, schoolLogo });
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
     gamesLoaded([]);

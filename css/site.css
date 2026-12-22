@@ -366,7 +366,9 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .matchup-day { padding: 0.2rem 1rem; background: var(--steel); color: var(--ink); font-size: 0.82rem; font-weight: 800; line-height: 1.5;
   letter-spacing: 0.12em; text-align: center; text-transform: uppercase; }
 .matchup-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; cursor: pointer; }
-.matchup-item:is(:hover, :focus-visible) { background: var(--rule); }
+/* A school page's home games carry a pale wash of the school color, as on its calendar. */
+#upcoming .matchup-item.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
+#upcoming .matchup-item:is(:hover, :focus-visible) { background: var(--rule); }
 .matchup-item:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .matchup-item > :is(.matchup, .matchup-plain) { padding: 0.75rem 1rem; }
 #upcoming .matchup-item .list-date { display: none; }
@@ -705,6 +707,8 @@ textarea { display: block; resize: vertical; }
 .calendar-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
 /* The calendar page's Subscribe link: in the header on wider screens; phones float it (below). */
 .subscribe-close { display: none; }
+/* On a school page the link sits in the side column's links on wider screens, as if the wrapper weren't there. */
+.school-links .subscribe-float { display: contents; }
 /* The count of a day's games in the conference Month view, shown on phones in place of the games (below). */
 #calendar .day-count { display: none; }
 
@@ -872,22 +876,22 @@ textarea { display: block; resize: vertical; }
    row instead, as in Upcoming games (navy, yellow when postponed, red when canceled, white for a moved note).
    The Day view shows no date, since its heading names the day. Then each school's logo over its faded name and a
    faded "@" between them, behind the team, the time and the place, in one centered group that lines up row to row. */
-#calendar.conference-calendar .fc-listDay-view .fc-list-day { display: none; }
-#calendar .fc-list-event.conference-list-row:not(.has-date-block) td.fc-list-event-time { display: none; }
+#calendar.matchup-calendar .fc-listDay-view .fc-list-day { display: none; }
+#calendar .fc-list-event.matchup-row:not(.has-date-block) td.fc-list-event-time { display: none; }
 #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.75rem; padding: 0.7rem 0.3rem; }
 :is(#calendar, #upcoming) .list-date { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
 :is(#calendar, #upcoming) .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
-#calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
+#calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
-  #calendar.conference-calendar .fc-list-day-cushion { padding: 0.2rem 1rem; text-align: center; }
-  #calendar.conference-calendar .fc-list-day-text { float: none; padding-block: 0; font-size: 0.82rem; font-weight: 800; line-height: 1.5;
+  #calendar.matchup-calendar .fc-list-day-cushion { padding: 0.2rem 1rem; text-align: center; }
+  #calendar.matchup-calendar .fc-list-day-text { float: none; padding-block: 0; font-size: 0.82rem; font-weight: 800; line-height: 1.5;
     letter-spacing: 0.12em; text-transform: uppercase; }
   /* The List title is the year alone, big, since each date row names its month. */
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 3.25rem; line-height: 1; }
+  #calendar.matchup-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 3.25rem; line-height: 1; }
   /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
      for screen readers only. The cell clips any letters past its edges. */
-  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { position: relative; overflow: hidden; }
+  #calendar .fc-list-event.matchup-row td.fc-list-event-title { position: relative; overflow: hidden; }
   :is(#calendar, #upcoming) .matchup { min-height: 5.5rem; }
   :is(#calendar, #upcoming) .matchup-at { font-size: 7rem; }
   /* Each side fills the row beside the middle lines (see .matchup below); the logo is centered on its side and the
@@ -903,7 +907,7 @@ textarea { display: block; resize: vertical; }
 }
 /* Tablets and narrow windows: a smaller year and "@", so the row still fits. */
 @media (min-width: 641px) and (max-width: 1100px) {
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
+  #calendar.matchup-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
   :is(#calendar, #upcoming) .matchup-at { font-size: 5.5rem; }
 }
 :is(#calendar, #upcoming) .matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr); justify-content: center;
@@ -924,6 +928,7 @@ textarea { display: block; resize: vertical; }
 :is(#calendar, #upcoming) .matchup-when { color: var(--muted); font-size: 0.95rem; }
 :is(#calendar, #upcoming) .matchup-time { color: var(--ink); font-weight: 800; }
 #calendar .fc-list-event.is-moved .matchup-time { color: inherit; }
+:is(#calendar, #upcoming) .matchup-bus { color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 :is(#calendar, #upcoming) .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
 :is(#calendar, #upcoming) .matchup-place { color: var(--muted); font-size: 0.88rem; }
 :is(#calendar, #upcoming) .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; object-fit: contain; }
@@ -963,13 +968,17 @@ textarea { display: block; resize: vertical; }
   #upcoming .list-date-weekday { grid-column: 1 / -1; }
   #upcoming .matchup-item.is-postponed .list-date { background: var(--yellow); color: var(--ink); }
   #upcoming .matchup-item.is-canceled .list-date { background: var(--red); color: white; }
+  /* School pages: home in the school color, away framed in it; postponed and canceled white, the label carrying the color. */
+  #upcoming .matchup-item.is-home .list-date { background: var(--school-color); color: var(--school-ink); }
+  #upcoming .matchup-item.is-away .list-date { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--school-color); }
+  #upcoming .matchup-item:is(.is-home, .is-away):is(.is-postponed, .is-canceled) .list-date { background: white; color: var(--ink); }
   .matchup-item > :is(.matchup, .matchup-plain) { padding: 0.6rem 0.4rem; }
   /* Phones: the conference Month view shows how many games each day has instead of the games, which are too small
      to read; tapping the count opens that day's list (showDayCounts in js/calendar.js). */
-  #calendar.conference-calendar .fc-daygrid-day-events { display: none; }
-  #calendar.conference-calendar .day-count { display: grid; justify-items: center; width: calc(100% - 0.4rem); margin: 0.1rem auto 0.3rem;
-    padding: 0.2rem 0; border: 0; background: var(--navy); color: white; font: inherit; line-height: 1.1; cursor: pointer; }
-  #calendar.conference-calendar .day-count:is(:hover, :focus-visible) { background: var(--red); }
+  #calendar.matchup-calendar .fc-daygrid-day-events { display: none; }
+  #calendar.matchup-calendar .day-count { display: grid; justify-items: center; width: calc(100% - 0.4rem); margin: 0.1rem auto 0.3rem;
+    padding: 0.2rem 0; border: 0; background: var(--school-color); color: var(--school-ink); font: inherit; line-height: 1.1; cursor: pointer; }
+  #calendar.matchup-calendar .day-count:is(:hover, :focus-visible) { background: var(--red); color: white; }
   #calendar .day-count strong { font-size: 1.05rem; font-weight: 800; }
   #calendar .day-count span { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats near
@@ -978,26 +987,36 @@ textarea { display: block; resize: vertical; }
   .calendar-intro { z-index: 9; padding-block: 0.9rem; }
   .calendar-intro .intro-logo { width: 6rem; margin-bottom: 0.35rem; }
   .calendar-intro h1 { font-size: 1.9rem; }
-  .calendar-intro .actions { position: fixed; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1.25rem + env(safe-area-inset-bottom));
-    z-index: 40; gap: 0; margin: 0; overflow: hidden; border-radius: 999px; background: var(--red);
-    box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
-  .calendar-intro .actions:has(> #subscribe-calendar[hidden]) { display: none; }
-  .calendar-intro .actions .button { min-height: 2.9rem; border: 0; background: var(--red); color: white; }
-  .calendar-intro .actions .button:is(:hover, :focus-visible) { background: var(--navy); }
-  .calendar-intro .actions .button:focus-visible { outline: 2px solid white; outline-offset: -5px; }
-  .calendar-intro #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
-  .calendar-intro .subscribe-close { display: inline-flex; width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
+  /* A page's Subscribe link floats near the bottom right corner as a pill with a close button (js/site.js): maroon on
+     the conference calendar, the school's accent color on a school page. */
+  :is(.calendar-intro, .school-links) .subscribe-float { position: fixed; right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1.25rem + env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 0; margin: 0; overflow: hidden;
+    border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
+  :is(.calendar-intro, .school-links) .subscribe-float:has(> #subscribe-calendar[hidden]) { display: none; }
+  .subscribe-float > :is(a, button) { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 2.9rem;
+    border: 0; background: var(--red); color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .subscribe-float > :is(a, button):is(:hover, :focus-visible) { background: var(--navy); color: white; }
+  .subscribe-float > :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -5px; }
+  .subscribe-float > #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
+  .subscribe-float > .subscribe-close { width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
     box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35); }
+  .school-links .subscribe-float, .school-links .subscribe-float > :is(a, button) { background: var(--school-accent); color: var(--accent-ink); }
+  .school-links .subscribe-float > :is(a, button) { flex: none; min-width: 0; }
+  .school-links .subscribe-float > .subscribe-close { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent-ink) 30%, transparent); }
+  .school-links .subscribe-float > :is(a, button):is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
   /* Room at the page's end, so the floating link never covers the footer. */
-  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 5.25rem; }
+  body:has(.subscribe-float:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 5.25rem; }
+  /* School pages: a smaller header, so the calendar starts nearer the top. */
+  .school-masthead .hero-inner { gap: 0.3rem; padding-block: 0.7rem; }
+  .school-masthead #school-logo { width: 4rem; }
   /* Phones: the date block, then the row as on wider screens: each school's logo on its side with its name under it,
      and between them the team and the time over a faded "@", centered against the logo and name together. The venue waits for the pop-up. The first row has no
      top border, so it doesn't double the line under the view buttons. */
-  #calendar.conference-calendar .fc-list-event td { border-top: 0; }
-  #calendar.conference-calendar .fc-list-day { display: none; }
+  #calendar.matchup-calendar .fc-list-event td { border-top: 0; }
+  #calendar.matchup-calendar .fc-list-day { display: none; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.25rem; padding: 0.6rem 0.2rem; }
   :is(#calendar, #upcoming) .list-date { font-size: 0.95rem; }
-  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.6rem 0.4rem; }
+  #calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.6rem 0.4rem; }
   :is(#calendar, #upcoming) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.15rem 0.35rem;
     grid-template-areas: "away middle home" "away-name middle home-name"; }
   :is(#calendar, #upcoming) .matchup-names { display: contents; }

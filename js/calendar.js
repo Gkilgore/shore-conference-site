@@ -281,11 +281,13 @@ function ghostFit(name) {
 // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show each name under its
 // logo instead (see site.css). A meet has no pairing, so its name leads the middle lines in place of the "@"; a
 // tournament's name and round follow the team.
-function conferenceGameRow(event, sideData, [away, home], listParts) {
-  const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
+function conferenceGameRow(event, sideData, [away, home], listParts, schoolPairing = null) {
+  const { status, location, schools, moved_to: movedTo, moved_from: movedFrom, bus, earlyDismissal } = event.extendedProps;
   const parts = event.title.split(' · ');
-  const pairingAt = parts.findLastIndex((part, index) => index > 0 && / (?:at|vs\.) /.test(part));
-  const pairing = parts[pairingAt]?.match(/ (at|vs\.) /)[1];
+  // A conference title's pairing is its last part with "at" or "vs." in it ("Wall at Manasquan"); a school page names
+  // the part itself (see schoolMatchupSides).
+  const pairingAt = schoolPairing ? schoolPairing.index : parts.findLastIndex((part, index) => index > 0 && / (?:at|vs\.) /.test(part));
+  const pairing = schoolPairing ? schoolPairing.word : parts[pairingAt]?.match(/ (at|vs\.) /)[1];
   const label = parts.filter((part, index) => index > 0 && index !== pairingAt && part !== status && part !== 'Scrimmage' &&
     !part.startsWith('Moved to ')).join(' · ');
   const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
@@ -325,6 +327,10 @@ function conferenceGameRow(event, sideData, [away, home], listParts) {
   const middle = piece('div', 'matchup-middle');
   if (!pairing && label) middle.append(piece('span', 'matchup-event', label));
   middle.append(team, when);
+  // A school's own calendar shows its bus and early dismissal times; conference rows carry none.
+  if (bus || earlyDismissal) {
+    middle.append(piece('span', 'matchup-bus', [bus, earlyDismissal && 'Early dismissal ' + earlyDismissal].filter(Boolean).join(' · ')));
+  }
   if (location && !movedTo) {
     const place = piece('span', 'matchup-place', location);
     place.append(directionsPart(true, location, schools));
@@ -335,6 +341,39 @@ function conferenceGameRow(event, sideData, [away, home], listParts) {
   row.append(away, pairingLine, home, middle);
   return row;
 }
+// A school calendar's row: the school against its opponents, read as "visitors @ home" like the conference rows. The
+// title names the opponents after its last "vs." or "at" ("Girls Varsity Soccer vs. Colts Neck", "vs. Guest Academy",
+// "at Holmdel (with Marlboro & Wall)": the school and those it travels with are the visitors). ownLogo is the school's
+// uploaded logo, when it has one. Returns the two sides and where the pairing sits in the title, or null.
+function schoolMatchupSides(event, schoolSlug, ownLogo = null) {
+  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools;
+  const { schools = [], meet } = event.extendedProps;
+  if (meet) return { sides: [[{ logo: 'assets/logos/shore-conference.svg' }], [{ logo: 'assets/logos/shore-conference.svg' }]], pairing: null };
+  const parts = event.title.split(' · ');
+  const index = parts.findLastIndex(part => /(?:^| )(?:vs\.|at) ./.test(part));
+  const found = parts[index]?.match(/(?:^| )(vs\.|at) (.+)$/);
+  if (!found) return null;
+  const [, word, rest] = found;
+  const others = schools.filter(slug => slug !== schoolSlug);
+  const school = name => {
+    const slug = others.find(item => directory[item]?.name === name) ?? (others.length === 1 ? others[0] : undefined);
+    return { slug, name: directory[slug]?.name ?? name, logo: directory[slug]?.logo };
+  };
+  const own = { slug: schoolSlug, name: directory[schoolSlug]?.name, logo: ownLogo || directory[schoolSlug]?.logo };
+  const traveling = rest.match(/^(.*\S) \(with (.+)\)$/);
+  const sides = word === 'at'
+    ? [[own, ...(traveling ? traveling[2].split(/, | & /).map(school) : [])], [school(traveling ? traveling[1] : rest)]]
+    : [rest.split(/, | & /).map(school), [own]];
+  // The visitors stand on the left, so a home game reads "@" too; "vs." stays for a tournament game, which may be on
+  // neutral ground.
+  return { sides, pairing: { word: word === 'vs.' && event.extendedProps.tournament_id ? 'vs.' : 'at', index } };
+}
+function schoolMatchupRow(event, listParts, schoolSlug, ownLogo = null) {
+  const found = schoolMatchupSides(event, schoolSlug, ownLogo);
+  const sides = found?.sides.map(matchupSide);
+  return sides?.every(side => side.childElementCount) ? conferenceGameRow(event, found.sides, sides, listParts, found.pairing) : null;
+}
+
 // A conference row for a game, or null when its schools can't be named. The calendar's List and Day views draw each
 // game with it, and the calendar page's games list under the calendar (renderUpcoming in js/site.js) does too.
 function conferenceMatchupRow(event, listParts) {
@@ -352,7 +391,7 @@ const listMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const listDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric' });
 const listTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
-function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = {}) {
+function renderCalendar(events, { schoolSlug = null, schoolSelection = null, schoolLogo = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
   if (!window.FullCalendar || !target || !filters) {
@@ -478,9 +517,11 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   const emptyText = document.createElement('p');
   const emptyAction = document.createElement('button');
   const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-  // The conference calendar (not a school page): its List rows carry the logos and the date column.
+  // The conference calendar (not a school page). Both calendars draw their List rows with logos (site.css styles
+  // them under .matchup-calendar).
   const conferencePage = Boolean(fields.school) && !schoolSlug;
   target.classList?.toggle('conference-calendar', conferencePage);
+  target.classList?.add('matchup-calendar');
   empty.className = 'calendar-empty';
   empty.hidden = true;
   emptyText.setAttribute('role', 'status');
@@ -499,10 +540,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     // The hero already says that tournament has no games posted.
     if (tournamentOnly && !matches.length) { empty.hidden = true; return; }
     const next = matches.map(game => game.start).filter(start => start.slice(0, 10) >= afterLastDay).sort()[0];
-    // The conference List title can be the year alone, so its empty month says which month it is. Only the List
+    // The List title can be the year alone, so its empty month says which month it is. Only the List
     // view shows exactly one month, from the 1st to the next 1st (the Month grid starts and ends on whole weeks).
     const wholeMonth = firstDay.endsWith('-01') && afterLastDay.endsWith('-01');
-    const inView = conferencePage && wholeMonth
+    const inView = wholeMonth
       ? 'No games in ' + new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(firstDay + 'T12:00')) + '.'
       : 'No games in this view.';
     if (next) {
@@ -563,15 +604,13 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     },
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },
-      // Conference List on wider screens: the year alone, since each date row names its month. Phones and school
-      // pages keep "December 2026".
+      // List on wider screens: the year alone, since each date row names its month. Phones keep "December 2026".
       listMonth: { buttonText: 'List',
-        titleFormat: ({ date }) => conferencePage && wideScreen.matches ? String(date.year) : monthYearTitle.format(date.marker) },
+        titleFormat: ({ date }) => wideScreen.matches ? String(date.year) : monthYearTitle.format(date.marker) },
       listDay: { buttonText: 'Day' },
     },
     // List day headings read as one line, weekday first: "Tuesday, December 8th, 2026".
-    listDayFormat: ({ date }) => conferencePage ? listDayName.format(date.marker) + ' · ' + listDayMonth.format(date.marker)
-      : listDayHeading(date.year, date.month, date.day),
+    listDayFormat: ({ date }) => listDayName.format(date.marker) + ' · ' + listDayMonth.format(date.marker),
     listDaySideFormat: false,
     moreLinkClick: 'listDay',
     moreLinkText: count => '+' + count + ' more',
@@ -589,12 +628,12 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows (see conferenceGameRow for the rest of the row): the game fills the row. On phones
+      // List and Day rows drawn with logos (see conferenceGameRow for the rest of the row): the game fills the row. On phones
       // a List row shows its date in a block on the left, as in Upcoming games, in place of the date rows (wider
       // screens keep a thin date row over each day). The Day view needs neither, since its heading names the day.
-      const conferenceRow = Boolean(timeCell && fields.school && !schoolSlug);
+      const conferenceRow = Boolean(timeCell && el.querySelector('.matchup'));
       if (conferenceRow) {
-        el.classList.add('conference-list-row');
+        el.classList.add('matchup-row');
         el.querySelector('.fc-list-event-title').colSpan = 3;
         if (view.type !== 'listDay') {
           const piece = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
@@ -704,7 +743,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // Conference List and Day rows: both schools' logos and names around the game (see conferenceGameRow). A row
       // whose schools can't be named keeps the plain layout below, with the time leading the team line.
       const conferenceList = inList && Boolean(fields.school) && !schoolSlug;
-      const matchupRow = conferenceList ? conferenceMatchupRow(event, listParts) : null;
+      const matchupRow = !inList ? null
+        : schoolSlug ? schoolMatchupRow(event, listParts, schoolSlug, schoolLogo) : conferenceMatchupRow(event, listParts);
       if (matchupRow) return { domNodes: [matchupRow] };
       title.textContent = (inList ? listParts.matchup : (square?.useSchoolColor ? squareLabel(event) : (square?.matchup ?? squareLabel(event))))
         .replace(/(^| )at (?=\S)/, '$1@ ');
@@ -875,11 +915,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   // List view of this month starts at today: earlier days are hidden behind a button at the top, so the
   // games that matter now are first. The arrows still go back a month.
   let showEarlier = false;
-  // The conference Month view on phones: each day shows how many games it has instead of the games, which are too
-  // small to read there; tapping the count opens that day's list. site.css shows the counts only on phones.
+  // The Month view on phones: each day shows how many games it has instead of the games, which are too small to read
+  // there; tapping the count opens that day's list. site.css shows the counts only on phones.
   const countDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   function showDayCounts(events) {
-    if (!conferencePage) return;
     const counts = new Map();
     for (const event of events) {
       if (event.extendedProps.moved_to || !event.start) continue;
@@ -930,7 +969,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   // Crossing the phone width switches the List title between "2026" and "December 2026". Setting any option makes
   // FullCalendar redraw the titles; this one, the range dash, is set to its usual value, since an option set here
   // would override every view's own (so it can't be titleFormat itself).
-  if (conferencePage) wideScreen.addEventListener('change', () => calendar.setOption('titleRangeSeparator', ' \u2013 '));
+  wideScreen.addEventListener('change', () => calendar.setOption('titleRangeSeparator', ' \u2013 '));
 }
 
 // Venue addresses come from the schools' saved venue lists, which anyone may read. Loaded once, on first use,
