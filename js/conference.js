@@ -75,13 +75,13 @@ async function loadSchoolBranding() {
 }
 
 // The calendar page's list under the calendar: every game today, postponed and canceled ones included with their
-// labels. On a day without games it shows the next four games instead, under "Next games". Wide screens set them
+// labels. On a day without games it shows the next four games instead, under "Upcoming games". Wide screens set them
 // four across (css/site.css). The List and Day views hide it, since they show the same games.
 function showTodaysGames(games) {
   const today = new Date().toLocaleDateString('en-CA');
   const days = games.filter(game => !game.moved_to).map(game => game.start.slice(0, 10));
   const nextOnly = !days.includes(today) && days.some(date => date > today);
-  document.getElementById('upcoming-title').textContent = nextOnly ? 'Next games' : 'Today’s games';
+  document.getElementById('upcoming-title').textContent = nextOnly ? 'Upcoming games' : 'Today’s games';
   renderUpcoming(games, nextOnly ? { showChanged: true, limit: 4 } : { showChanged: true, day: today, empty: 'No games today.' });
 }
 
