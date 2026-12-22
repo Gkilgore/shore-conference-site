@@ -48,6 +48,26 @@ if (school) {
   logo.hidden = false;
   if (typeof setPageIcon === 'function') setPageIcon(logo.src);
   buildLogoWall(document.querySelector('.school-hero'), logo.src, 9, 26, school.logoBackground);
+  // A star to keep this school at the top of the Schools page; favorites are saved in this browser (js/site.js).
+  const favorite = document.getElementById('school-favorite');
+  if (favorite && typeof readFavoriteSchools === 'function') {
+    const showFavorite = () => {
+      const on = readFavoriteSchools().has(schoolSlug);
+      favorite.textContent = (on ? '\u2605' : '\u2606') + ' Favorite';
+      favorite.ariaPressed = String(on);
+      favorite.title = on ? 'Remove from your favorites' : 'Keep at the top of the Schools page';
+    };
+    favorite.ariaLabel = 'Favorite ' + school.name;
+    favorite.addEventListener('click', () => {
+      const favorites = readFavoriteSchools();
+      if (favorites.has(schoolSlug)) favorites.delete(schoolSlug);
+      else favorites.add(schoolSlug);
+      saveFavoriteSchools(favorites);
+      showFavorite();
+    });
+    showFavorite();
+    favorite.hidden = false;
+  }
   document.documentElement.style.setProperty('--school-color', school.color);
   document.documentElement.style.setProperty('--school-accent', school.accent);
   document.documentElement.style.setProperty('--school-ink', readableInk(school.color));

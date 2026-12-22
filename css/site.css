@@ -349,6 +349,15 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .school-hero .secondary { border-color: white; }
+/* A school page's Favorite star, in the header's top right corner: framed in the header's text color, and filled in
+   it once the school is a favorite (js/school.js). */
+.school-hero .hero-inner { position: relative; }
+.school-favorite { position: absolute; top: 0.6rem; right: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem;
+  padding: 0.3rem 0.8rem; border: 1px solid currentColor; background: transparent; color: var(--school-ink); font: inherit;
+  font-weight: 700; cursor: pointer; }
+.school-favorite[aria-pressed="true"] { border-color: var(--school-ink); background: var(--school-ink); color: var(--school-color); }
+.school-favorite:is(:hover, :focus-visible) { border-color: var(--school-accent); background: var(--school-accent); color: var(--accent-ink); }
+.school-favorite:focus-visible { outline: 3px solid var(--school-ink); outline-offset: 2px; }
 /* School pages center their header: the school's logo, large, with its name beneath. */
 .school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
 .school-masthead .school-name { flex: none; }
