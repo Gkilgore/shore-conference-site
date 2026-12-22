@@ -74,6 +74,10 @@ async function loadSchoolBranding() {
   }
 }
 
+// Phones float the calendar page's Subscribe link in the bottom right corner (css/site.css). Its close button hides it
+// until the page is opened again.
+document.querySelector('.subscribe-close')?.addEventListener('click', event => { event.currentTarget.parentElement.hidden = true; });
+
 // The calendar page's list under the calendar: every game today, postponed and canceled ones included with their
 // labels. On a day without games it shows the next four games instead, under "Upcoming games". Wide screens set them
 // four across (css/site.css). The List and Day views hide it, since they show the same games.

@@ -694,6 +694,9 @@ textarea { display: block; resize: vertical; }
   border: var(--frame);
 }
 .calendar-empty p { font-weight: 700; }
+.calendar-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
+/* The calendar page's Subscribe link: in the header on wider screens; phones float it (below). */
+.subscribe-close { display: none; }
 
 /* Under each school calendar: the status key. */
 .calendar-footer {
@@ -940,6 +943,19 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-filtersToggle-button[aria-expanded="true"] { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
+  /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats in
+     the bottom right corner with a close button (js/conference.js). White fills the frame around and between them. */
+  .calendar-intro { padding-block: 0.9rem; }
+  .calendar-intro .intro-logo { width: 6rem; margin-bottom: 0.35rem; }
+  .calendar-intro h1 { font-size: 1.9rem; }
+  .calendar-intro .actions { position: fixed; right: 0.75rem; bottom: 0.75rem; z-index: 40; gap: 1px; margin: 0; padding: 1px;
+    background: white; }
+  .calendar-intro .actions:has(> #subscribe-calendar[hidden]) { display: none; }
+  .calendar-intro .actions .button { min-height: 2.6rem; border-color: var(--navy); background: var(--navy); color: white; }
+  .calendar-intro .actions .button:is(:hover, :focus-visible) { border-color: var(--red); background: var(--red); }
+  .calendar-intro .subscribe-close { display: inline-flex; width: 2.6rem; padding: 0; font-size: 1.4rem; line-height: 1; }
+  /* Room at the page's end, so the floating link never covers the footer. */
+  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 4.25rem; }
   /* Phones: the date block, then a left-aligned stack read like a scoreboard: the time, the team, then each school on
      its own line with a small logo, the home school marked "@". The venue waits for the pop-up. The first row has no
      top border, so it doesn't double the line under the view buttons. */
