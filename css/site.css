@@ -610,6 +610,10 @@ body:has(#calendar[data-view^="list"]) .upcoming-after-calendar { display: none;
   .game-list:has(> li + li) > li { border: var(--frame); }
   /* An odd game out (only five coming up) spans the row instead of leaving half of it empty. */
   .game-list:has(> li + li) > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  /* The calendar page's games under the calendar sit four across; two or three share the row evenly. */
+  .upcoming-after-calendar .game-list:has(> li + li) {
+    grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc((100% - 2.25rem) / 4)), 1fr)); }
+  .upcoming-after-calendar .game-list:has(> li + li) > li:last-child:nth-child(odd) { grid-column: auto; }
 }
 /* Directions on game rows: a plain link that fills steel on hover. */
 .game-directions { color: var(--ink); font-weight: 700; text-decoration: underline; }
