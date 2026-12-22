@@ -1010,8 +1010,17 @@ textarea { display: block; resize: vertical; }
   .calendar-intro #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
   .calendar-intro .subscribe-close { display: inline-flex; width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
     box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35); }
+  /* Opened from a sport page: Back to the team is its own pill at the left, Subscribe and its close button another at
+     the right, with a gap between them. */
+  .calendar-intro .actions:has(> .subscribe-pill) { left: calc(1rem + env(safe-area-inset-left)); justify-content: space-between;
+    align-items: center; overflow: visible; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
+  .calendar-intro .actions > :is(#calendar-back, .subscribe-pill) { display: flex; pointer-events: auto; overflow: hidden;
+    border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
+  .calendar-intro #calendar-back { align-items: center; padding: 0 1.25rem; }
+  .calendar-intro .subscribe-pill:has(> #subscribe-calendar[hidden]) { display: none; }
   /* Room at the page's end, so the floating link never covers the footer. */
-  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 5.25rem; }
+  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer,
+  body:has(.calendar-intro .actions > #calendar-back) .site-footer { padding-bottom: 5.25rem; }
   /* Phones: the date block, then the row as on wider screens: each school's logo on its side with its name under it,
      and between them the team and the time over a faded "@", centered against the logo and name together. The venue waits for the pop-up. The first row has no
      top border, so it doesn't double the line under the view buttons. */
