@@ -204,6 +204,145 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
+// Conference List and Day rows: the visitors' logos on the left and the home school's on the right, in the same
+// order as the matchup ("Wall @ Manasquan"), with the time, team, matchup and venue centered between them.
+// Several visitors (a tri-meet) share the left side, and a meet shows the conference logo on both sides.
+// Returns null when the schools can't be named.
+function matchupSides(event) {
+  const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools;
+  const { schools = [], schoolLogos = [], meet, tournament_id: tournament } = event.extendedProps;
+  if (meet) return [[{ logo: 'assets/logos/shore-conference.svg' }], [{ logo: 'assets/logos/shore-conference.svg' }]];
+  const school = (slug, name) => ({ slug, name: directory[slug]?.name ?? name,
+    logo: (slug && schoolLogos[schools.indexOf(slug)]) || directory[slug]?.logo });
+  // The pairing is the title's last part with "at" or "vs." in it: the visitors, then the home school.
+  const pairing = event.title.split(' · ').reverse().map(part => part.match(/^(.+?) (?:at|vs\.) (.+)$/)).find(Boolean);
+  if (!pairing) return schools.length > 1 ? [[school(schools[1])], [school(schools[0])]] : null;
+  const slugFor = name => schools.find(slug => directory[slug]?.name === name);
+  const visitors = pairing[1].split(/, | & /);
+  // A conference game lists the home school first and its visitors after it, so they place a name the school list
+  // spells differently. A tournament game lists its sides in bracket order, so only the names place them.
+  const inOrder = !tournament && schools.length === visitors.length + 1;
+  return [visitors.map((name, index) => school(slugFor(name) ?? (inOrder ? schools[index + 1] : undefined), name)),
+    [school(slugFor(pairing[2]) ?? (tournament ? undefined : schools[0]), pairing[2])]];
+}
+// One side of the row. Past four visitors it shows three and a "+" count. The names are spelled out in the
+// middle, so the logos are hidden from screen readers.
+function matchupSide(schools) {
+  const side = document.createElement('span');
+  side.className = 'matchup-side' + (schools.length > 1 ? ' is-several' : '');
+  side.setAttribute('aria-hidden', 'true');
+  for (const school of schools.length > 4 ? schools.slice(0, 3) : schools) {
+    const mark = matchupMark(school);
+    if (mark) side.append(mark);
+  }
+  if (schools.length > 4) side.append(Object.assign(document.createElement('span'),
+    { className: 'matchup-logo is-initials', textContent: '+' + (schools.length - 3) }));
+  return side;
+}
+// One school's mark: its logo (an uploaded one first), or its name in plain letters when it has no logo or the logo
+// fails to load. Phones hide that name, since their line of names already says it.
+function matchupMark({ name, logo }) {
+  const label = name ? Object.assign(document.createElement('span'), { className: 'matchup-label', textContent: name }) : null;
+  if (!logo) return label;
+  const image = Object.assign(document.createElement('img'), { className: 'matchup-logo', src: logo, alt: '',
+    loading: 'lazy', decoding: 'async' });
+  image.addEventListener('error', () => {
+    const side = image.closest('.matchup-side');
+    if (label) image.replaceWith(label);
+    else image.remove();
+    // With no logo left on its side, the faded name behind would only repeat the plain one.
+    if (side && !side.querySelector('img')) side.querySelector('.matchup-ghost')?.remove();
+  }, { once: true });
+  return image;
+}
+// The big faded name behind a logo on wider screens fills its side of the row, in at most three lines that fit the
+// row's height, so a long name such as Christian Brothers Academy gets smaller letters. site.css sizes the letters
+// as a share of the side's width (--ghost-k) up to the height's limit (--ghost-cap). Jost's spaced capitals run
+// about 0.9em wide; the lines are chosen for a typical 24rem side.
+function ghostFit(name) {
+  const words = name.toUpperCase().split(/\s+/).filter(Boolean);
+  let best = null;
+  const fit = lines => {
+    const k = 1 / (Math.max(...lines.map(line => line.length)) * 0.9);
+    const cap = Math.min(4.5, 7 / (lines.length * 0.85));
+    const size = Math.min(cap, 24 * k);
+    if (!best || size > best.size) best = { size, k, cap };
+  };
+  fit([words.join(' ')]);
+  for (let i = 1; i < words.length; i++) {
+    fit([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+    for (let j = i + 1; j < words.length; j++) {
+      fit([words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')]);
+    }
+  }
+  return best;
+}
+// A conference List or Day row: each school's logo over its name in big faded letters and a big faded "@" between
+// them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show each name under its
+// logo instead (see site.css). A meet has no pairing, so its name leads the middle lines in place of the "@"; a
+// tournament's name and round follow the team.
+function conferenceGameRow(event, sideData, [away, home], listParts) {
+  const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
+  const parts = event.title.split(' · ');
+  const pairingAt = parts.findLastIndex((part, index) => index > 0 && / (?:at|vs\.) /.test(part));
+  const pairing = parts[pairingAt]?.match(/ (at|vs\.) /)[1];
+  const label = parts.filter((part, index) => index > 0 && index !== pairingAt && part !== status && part !== 'Scrimmage' &&
+    !part.startsWith('Moved to ')).join(' · ');
+  const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+  const names = side => {
+    const list = side.map(school => school.name).filter(Boolean);
+    return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' & ' + list.at(-1);
+  };
+  for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
+    side.classList.add(className);
+    // A side without a logo already shows the name in plain letters, so it gets no faded name behind.
+    const name = names(schoolsOnSide);
+    if (!name || !side.querySelector('img')) continue;
+    const ghost = piece('span', 'matchup-ghost', name);
+    const { k, cap } = ghostFit(name);
+    ghost.style.setProperty('--ghost-k', k.toFixed(4));
+    ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
+    side.prepend(ghost);
+  }
+  // The names for screen readers on wider screens (phones show each under its logo); the "@" between them is drawn
+  // big and faded behind the middle lines.
+  const pairingLine = piece('span', 'matchup-names');
+  pairingLine.append(piece('span', 'matchup-name is-away', names(sideData[0])), ' ',
+    ...(pairing ? [piece('span', 'matchup-at', pairing === 'at' ? '@' : 'vs.'), ' '] : []),
+    piece('span', 'matchup-name is-home', names(sideData[1])));
+  const team = piece('span', 'matchup-sport', [listParts?.team || cardTeam(event.extendedProps), pairing && label]
+    .filter(Boolean).join(' · '));
+  if (isScrimmage(event)) team.append(' ', createScrimmageTag());
+  if (isDivisional(event)) team.append(' ', createDivisionalTag());
+  // The time, struck out with the status label after it when postponed or canceled, or with where a moved game went.
+  const off = status === 'Postponed' || status === 'Canceled';
+  const when = piece('span', 'matchup-when');
+  when.append(piece(off || movedTo ? 's' : 'span', 'matchup-time',
+    (event.allDay || !event.start ? 'TBD' : listTime.format(event.start)) + (movedFrom ? '*' : '')));
+  if (off) when.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
+  if (movedTo) when.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
+  // The middle lines are one block, so it centers against each side's logo and name together.
+  const middle = piece('div', 'matchup-middle');
+  if (!pairing && label) middle.append(piece('span', 'matchup-event', label));
+  middle.append(team, when);
+  if (location && !movedTo) {
+    const place = piece('span', 'matchup-place', location);
+    place.append(directionsPart(true, location, schools));
+    middle.append(place);
+  }
+  const row = piece('div', 'matchup');
+  row.title = 'View details: ' + event.title;
+  row.append(away, pairingLine, home, middle);
+  return row;
+}
+// A conference row for a game, or null when its schools can't be named. The calendar's List and Day views draw each
+// game with it, and the calendar page's games list under the calendar (renderUpcoming in js/site.js) does too.
+function conferenceMatchupRow(event, listParts) {
+  const sideData = matchupSides(event);
+  const sides = sideData?.map(matchupSide);
+  return sides?.every(side => side.childElementCount) ? conferenceGameRow(event, sideData, sides, listParts) : null;
+}
+
 // The conference List's dates: "Thu" over "Dec 24" in a phone row's block, "Thursday · Dec 24" in a date row on wider
 // screens; and its game times.
 const listDayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
@@ -238,137 +377,6 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     let rest = event.title.slice(team.length).replace(/^\s*·?\s*/, '');
     if (status && rest.endsWith(' · ' + status)) rest = rest.slice(0, -status.length - 3);
     return matchupParts(rest).matchup || team;
-  }
-  // Conference List and Day rows: the visitors' logos on the left and the home school's on the right, in the same
-  // order as the matchup ("Wall @ Manasquan"), with the time, team, matchup and venue centered between them.
-  // Several visitors (a tri-meet) share the left side, and a meet shows the conference logo on both sides.
-  // Returns null when the schools can't be named.
-  function matchupSides(event) {
-    const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools;
-    const { schools = [], schoolLogos = [], meet, tournament_id: tournament } = event.extendedProps;
-    if (meet) return [[{ logo: 'assets/logos/shore-conference.svg' }], [{ logo: 'assets/logos/shore-conference.svg' }]];
-    const school = (slug, name) => ({ slug, name: directory[slug]?.name ?? name,
-      logo: (slug && schoolLogos[schools.indexOf(slug)]) || directory[slug]?.logo });
-    // The pairing is the title's last part with "at" or "vs." in it: the visitors, then the home school.
-    const pairing = event.title.split(' · ').reverse().map(part => part.match(/^(.+?) (?:at|vs\.) (.+)$/)).find(Boolean);
-    if (!pairing) return schools.length > 1 ? [[school(schools[1])], [school(schools[0])]] : null;
-    const slugFor = name => schools.find(slug => directory[slug]?.name === name);
-    const visitors = pairing[1].split(/, | & /);
-    // A conference game lists the home school first and its visitors after it, so they place a name the school list
-    // spells differently. A tournament game lists its sides in bracket order, so only the names place them.
-    const inOrder = !tournament && schools.length === visitors.length + 1;
-    return [visitors.map((name, index) => school(slugFor(name) ?? (inOrder ? schools[index + 1] : undefined), name)),
-      [school(slugFor(pairing[2]) ?? (tournament ? undefined : schools[0]), pairing[2])]];
-  }
-  // One side of the row. Past four visitors it shows three and a "+" count. The names are spelled out in the
-  // middle, so the logos are hidden from screen readers.
-  function matchupSide(schools) {
-    const side = document.createElement('span');
-    side.className = 'matchup-side' + (schools.length > 1 ? ' is-several' : '');
-    side.setAttribute('aria-hidden', 'true');
-    for (const school of schools.length > 4 ? schools.slice(0, 3) : schools) {
-      const mark = matchupMark(school);
-      if (mark) side.append(mark);
-    }
-    if (schools.length > 4) side.append(Object.assign(document.createElement('span'),
-      { className: 'matchup-logo is-initials', textContent: '+' + (schools.length - 3) }));
-    return side;
-  }
-  // One school's mark: its logo (an uploaded one first), or its name in plain letters when it has no logo or the logo
-  // fails to load. Phones hide that name, since their line of names already says it.
-  function matchupMark({ name, logo }) {
-    const label = name ? Object.assign(document.createElement('span'), { className: 'matchup-label', textContent: name }) : null;
-    if (!logo) return label;
-    const image = Object.assign(document.createElement('img'), { className: 'matchup-logo', src: logo, alt: '',
-      loading: 'lazy', decoding: 'async' });
-    image.addEventListener('error', () => {
-      const side = image.closest('.matchup-side');
-      if (label) image.replaceWith(label);
-      else image.remove();
-      // With no logo left on its side, the faded name behind would only repeat the plain one.
-      if (side && !side.querySelector('img')) side.querySelector('.matchup-ghost')?.remove();
-    }, { once: true });
-    return image;
-  }
-  // The big faded name behind a logo on wider screens fills its side of the row, in at most three lines that fit the
-  // row's height, so a long name such as Christian Brothers Academy gets smaller letters. site.css sizes the letters
-  // as a share of the side's width (--ghost-k) up to the height's limit (--ghost-cap). Jost's spaced capitals run
-  // about 0.9em wide; the lines are chosen for a typical 24rem side.
-  function ghostFit(name) {
-    const words = name.toUpperCase().split(/\s+/).filter(Boolean);
-    let best = null;
-    const fit = lines => {
-      const k = 1 / (Math.max(...lines.map(line => line.length)) * 0.9);
-      const cap = Math.min(4.5, 7 / (lines.length * 0.85));
-      const size = Math.min(cap, 24 * k);
-      if (!best || size > best.size) best = { size, k, cap };
-    };
-    fit([words.join(' ')]);
-    for (let i = 1; i < words.length; i++) {
-      fit([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
-      for (let j = i + 1; j < words.length; j++) {
-        fit([words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')]);
-      }
-    }
-    return best;
-  }
-  // A conference List or Day row: each school's logo over its name in big faded letters and a big faded "@" between
-  // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show each name under its
-  // logo instead (see site.css). A meet has no pairing, so its name leads the middle lines in place of the "@"; a
-  // tournament's name and round follow the team.
-  function conferenceGameRow(event, sideData, [away, home], listParts) {
-    const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
-    const parts = event.title.split(' · ');
-    const pairingAt = parts.findLastIndex((part, index) => index > 0 && / (?:at|vs\.) /.test(part));
-    const pairing = parts[pairingAt]?.match(/ (at|vs\.) /)[1];
-    const label = parts.filter((part, index) => index > 0 && index !== pairingAt && part !== status && part !== 'Scrimmage' &&
-      !part.startsWith('Moved to ')).join(' · ');
-    const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
-    const names = side => {
-      const list = side.map(school => school.name).filter(Boolean);
-      return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' & ' + list.at(-1);
-    };
-    for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
-      side.classList.add(className);
-      // A side without a logo already shows the name in plain letters, so it gets no faded name behind.
-      const name = names(schoolsOnSide);
-      if (!name || !side.querySelector('img')) continue;
-      const ghost = piece('span', 'matchup-ghost', name);
-      const { k, cap } = ghostFit(name);
-      ghost.style.setProperty('--ghost-k', k.toFixed(4));
-      ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
-      side.prepend(ghost);
-    }
-    // The names for screen readers on wider screens (phones show each under its logo); the "@" between them is drawn
-    // big and faded behind the middle lines.
-    const pairingLine = piece('span', 'matchup-names');
-    pairingLine.append(piece('span', 'matchup-name is-away', names(sideData[0])), ' ',
-      ...(pairing ? [piece('span', 'matchup-at', pairing === 'at' ? '@' : 'vs.'), ' '] : []),
-      piece('span', 'matchup-name is-home', names(sideData[1])));
-    const team = piece('span', 'matchup-sport', [listParts?.team || cardTeam(event.extendedProps), pairing && label]
-      .filter(Boolean).join(' · '));
-    if (isScrimmage(event)) team.append(' ', createScrimmageTag());
-    if (isDivisional(event)) team.append(' ', createDivisionalTag());
-    // The time, struck out with the status label after it when postponed or canceled, or with where a moved game went.
-    const off = status === 'Postponed' || status === 'Canceled';
-    const when = piece('span', 'matchup-when');
-    when.append(piece(off || movedTo ? 's' : 'span', 'matchup-time',
-      (event.allDay || !event.start ? 'TBD' : listTime.format(event.start)) + (movedFrom ? '*' : '')));
-    if (off) when.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
-    if (movedTo) when.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
-    // The middle lines are one block, so it centers against each side's logo and name together.
-    const middle = piece('div', 'matchup-middle');
-    if (!pairing && label) middle.append(piece('span', 'matchup-event', label));
-    middle.append(team, when);
-    if (location && !movedTo) {
-      const place = piece('span', 'matchup-place', location);
-      place.append(directionsPart(true, location, schools));
-      middle.append(place);
-    }
-    const row = piece('div', 'matchup');
-    row.title = 'View details: ' + event.title;
-    row.append(away, pairingLine, home, middle);
-    return row;
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
   // loaded it, otherwise the site's school list). Postponed, canceled and moved games keep their status colors.
@@ -696,11 +704,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // Conference List and Day rows: both schools' logos and names around the game (see conferenceGameRow). A row
       // whose schools can't be named keeps the plain layout below, with the time leading the team line.
       const conferenceList = inList && Boolean(fields.school) && !schoolSlug;
-      const sideData = conferenceList ? matchupSides(event) : null;
-      const sides = sideData?.map(matchupSide);
-      if (sides?.every(side => side.childElementCount)) {
-        return { domNodes: [conferenceGameRow(event, sideData, sides, listParts)] };
-      }
+      const matchupRow = conferenceList ? conferenceMatchupRow(event, listParts) : null;
+      if (matchupRow) return { domNodes: [matchupRow] };
       title.textContent = (inList ? listParts.matchup : (square?.useSchoolColor ? squareLabel(event) : (square?.matchup ?? squareLabel(event))))
         .replace(/(^| )at (?=\S)/, '$1@ ');
       // Time and Home/Away share the first line so the square stays short.
