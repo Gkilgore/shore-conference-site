@@ -912,6 +912,11 @@ textarea { display: block; resize: vertical; }
 #calendar .matchup-logo.is-initials { display: grid; place-items: center; width: 5.25rem; background: var(--rule);
   color: var(--navy); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; }
 #calendar .matchup-side.is-several .matchup-logo { width: 2.5rem; height: 2.5rem; font-size: 0.7rem; }
+/* A school without a logo: its name in plain letters in the logo's place. */
+#calendar .matchup-label { max-width: 100%; color: var(--navy); font-size: 1.25rem; font-weight: 800; line-height: 1.15;
+  letter-spacing: 0.06em; text-transform: uppercase; text-wrap: balance; }
+#calendar .matchup-side.is-several .matchup-label { font-size: 0.7rem; }
+#calendar .fc-list-event.is-moved .matchup-label { color: inherit; }
 #calendar .list-row-status { margin-right: 0.6rem; padding: 0 0.3rem; font-size: 0.62rem; }
 #calendar .fc-list-event.is-moved .list-row-time { color: inherit; }
 #calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;
@@ -949,6 +954,7 @@ textarea { display: block; resize: vertical; }
   #calendar .matchup-logo { width: 2.5rem; height: 2.1rem; }
   #calendar .matchup-logo.is-initials { width: 2.1rem; font-size: 0.68rem; }
   #calendar .matchup-side.is-several .matchup-logo { width: 1.25rem; height: 1.25rem; font-size: 0.45rem; }
+  #calendar .matchup-label { display: none; }
   .game-directions-part { display: none; }
   /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. School
      list rows still show the details line (bus time first), since families plan around it. */

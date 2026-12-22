@@ -274,16 +274,20 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       { className: 'matchup-logo is-initials', textContent: '+' + (schools.length - 3) }));
     return side;
   }
-  // One school's mark: its logo (an uploaded one first), or its initials in a steel square when there is no logo or
-  // it fails to load.
-  function matchupMark({ slug, name, logo }) {
-    const text = schoolInitials(slug, name);
-    const initials = text ? Object.assign(document.createElement('span'),
-      { className: 'matchup-logo is-initials', textContent: text }) : null;
-    if (!logo) return initials;
+  // One school's mark: its logo (an uploaded one first), or its name in plain letters when it has no logo or the logo
+  // fails to load. Phones hide that name, since their line of names already says it.
+  function matchupMark({ name, logo }) {
+    const label = name ? Object.assign(document.createElement('span'), { className: 'matchup-label', textContent: name }) : null;
+    if (!logo) return label;
     const image = Object.assign(document.createElement('img'), { className: 'matchup-logo', src: logo, alt: '',
       loading: 'lazy', decoding: 'async' });
-    if (initials) image.addEventListener('error', () => image.replaceWith(initials), { once: true });
+    image.addEventListener('error', () => {
+      const side = image.closest('.matchup-side');
+      if (label) image.replaceWith(label);
+      else image.remove();
+      // With no logo left on its side, the faded name behind would only repeat the plain one.
+      if (side && !side.querySelector('img')) side.querySelector('.matchup-ghost')?.remove();
+    }, { once: true });
     return image;
   }
   // The big faded name behind a logo on wider screens fills its side of the row, in at most three lines that fit the
@@ -326,8 +330,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     };
     for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
       side.classList.add(className);
+      // A side without a logo already shows the name in plain letters, so it gets no faded name behind.
       const name = names(schoolsOnSide);
-      if (!name) continue;
+      if (!name || !side.querySelector('img')) continue;
       const ghost = piece('span', 'matchup-ghost', name);
       const { k, cap } = ghostFit(name);
       ghost.style.setProperty('--ghost-k', k.toFixed(4));
