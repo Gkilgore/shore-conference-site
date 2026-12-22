@@ -543,7 +543,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       syncFiltersButton();
       setTimeout(tuckEarlierDays);
     },
-    eventsSet: () => setTimeout(tuckEarlierDays),
+    eventsSet: events => {
+      setTimeout(tuckEarlierDays);
+      setTimeout(() => showDayCounts(events));
+    },
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },
       // Conference List on wider screens: the year alone, since each date row names its month. Phones and school
@@ -861,6 +864,32 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   // List view of this month starts at today: earlier days are hidden behind a button at the top, so the
   // games that matter now are first. The arrows still go back a month.
   let showEarlier = false;
+  // The conference Month view on phones: each day shows how many games it has instead of the games, which are too
+  // small to read there; tapping the count opens that day's list. site.css shows the counts only on phones.
+  const countDate = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  function showDayCounts(events) {
+    if (!conferencePage) return;
+    const counts = new Map();
+    for (const event of events) {
+      if (event.extendedProps.moved_to || !event.start) continue;
+      const day = event.startStr.slice(0, 10);
+      counts.set(day, (counts.get(day) ?? 0) + 1);
+    }
+    for (const cell of target.querySelectorAll?.('.fc-daygrid-day[data-date]') ?? []) {
+      cell.querySelector('.day-count')?.remove();
+      const count = counts.get(cell.dataset.date);
+      if (!count) continue;
+      const words = count === 1 ? 'game' : 'games';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'day-count';
+      button.setAttribute('aria-label', count + ' ' + words + ' on ' + countDate.format(new Date(cell.dataset.date + 'T12:00')));
+      button.append(Object.assign(document.createElement('strong'), { textContent: count }),
+        Object.assign(document.createElement('span'), { textContent: words }));
+      button.addEventListener('click', () => calendar.changeView('listDay', cell.dataset.date));
+      cell.querySelector('.fc-daygrid-day-frame')?.append(button);
+    }
+  }
   function tuckEarlierDays() {
     target.querySelector('.list-earlier')?.remove();
     const view = calendar.view;

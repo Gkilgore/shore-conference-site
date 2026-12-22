@@ -697,6 +697,8 @@ textarea { display: block; resize: vertical; }
 .calendar-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
 /* The calendar page's Subscribe link: in the header on wider screens; phones float it (below). */
 .subscribe-close { display: none; }
+/* The count of a day's games in the conference Month view, shown on phones in place of the games (below). */
+#calendar .day-count { display: none; }
 
 /* Under each school calendar: the status key. */
 .calendar-footer {
@@ -945,6 +947,14 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-filtersToggle-button[aria-expanded="true"] { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
+  /* Phones: the conference Month view shows how many games each day has instead of the games, which are too small
+     to read; tapping the count opens that day's list (showDayCounts in js/calendar.js). */
+  #calendar.conference-calendar .fc-daygrid-day-events { display: none; }
+  #calendar.conference-calendar .day-count { display: grid; justify-items: center; width: calc(100% - 0.4rem); margin: 0.1rem auto 0.3rem;
+    padding: 0.2rem 0; border: 0; background: var(--navy); color: white; font: inherit; line-height: 1.1; cursor: pointer; }
+  #calendar.conference-calendar .day-count:is(:hover, :focus-visible) { background: var(--red); }
+  #calendar .day-count strong { font-size: 1.05rem; font-weight: 800; }
+  #calendar .day-count span { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats near
      the bottom right corner as a maroon pill with a close button (js/conference.js). The header's layer is lifted over
      the calendar so the pill stays on top of it; the masthead, at 10, stays above both. */
