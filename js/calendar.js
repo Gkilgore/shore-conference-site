@@ -280,10 +280,29 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     if (initials) image.addEventListener('error', () => image.replaceWith(initials), { once: true });
     return image;
   }
-  // A conference List or Day row: each school's logo with its name under it and "@" between them, then the team, then
-  // the time and place, so nothing is said twice. Phones fold the names into one "Wall @ Manasquan" line under the
-  // time and team (see site.css). A meet has no pairing, so its name takes the "@" spot; a tournament's name and
-  // round follow the team.
+  // The big faded name behind a logo on wider screens: as large as fits the 18rem box in at most three lines and the
+  // row's height, so a long name such as Christian Brothers Academy gets smaller letters. Jost's spaced capitals run
+  // about 0.9em wide.
+  function ghostSize(name) {
+    const words = name.toUpperCase().split(/\s+/).filter(Boolean);
+    let best = 0;
+    const fit = lines => {
+      const longest = Math.max(...lines.map(line => line.length));
+      best = Math.max(best, Math.min(3.25, 18 / (longest * 0.9), 5.6 / (lines.length * 0.85)));
+    };
+    fit([words.join(' ')]);
+    for (let i = 1; i < words.length; i++) {
+      fit([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+      for (let j = i + 1; j < words.length; j++) {
+        fit([words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')]);
+      }
+    }
+    return Math.max(1.5, best).toFixed(2) + 'rem';
+  }
+  // A conference List or Day row: each school's logo over its name in big faded letters, "@" between them, then the
+  // team, then the time and place, so nothing is said twice. Phones show the names in one "Wall @ Manasquan" line
+  // under the time and team instead (see site.css). A meet has no pairing, so its name takes the "@" spot; a
+  // tournament's name and round follow the team.
   function conferenceGameRow(event, sideData, [away, home], listParts) {
     const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
     const parts = event.title.split(' · ');
@@ -296,8 +315,14 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       const list = side.map(school => school.name).filter(Boolean);
       return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' & ' + list.at(-1);
     };
-    away.classList.add('is-away');
-    home.classList.add('is-home');
+    for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
+      side.classList.add(className);
+      const name = names(schoolsOnSide);
+      if (!name) continue;
+      const ghost = piece('span', 'matchup-ghost', name);
+      ghost.style.setProperty('--ghost-size', ghostSize(name));
+      side.prepend(ghost);
+    }
     const pairingLine = piece('span', 'matchup-names');
     pairingLine.append(piece('span', 'matchup-name is-away', names(sideData[0])), ' ',
       piece('span', 'matchup-at' + (pairing ? '' : ' is-event'), pairing ? (pairing === 'at' ? '@' : 'vs.') : label), ' ',

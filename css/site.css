@@ -861,23 +861,37 @@ textarea { display: block; resize: vertical; }
 #calendar .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
 #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
-  #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.5rem; padding: 0.75rem 0.5rem; background: white; color: var(--navy); }
+  #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 9.5rem; padding: 0.5rem 0.75rem; background: white; color: var(--navy); }
   #calendar .fc-list-event.is-moved.has-date-block td.fc-list-event-time { box-shadow: none; color: var(--muted); }
   #calendar .fc-list-event.has-date-block:hover td.fc-list-event-time { background: var(--fc-list-event-hover-bg-color); }
   #calendar .fc-list-event.is-same-day .list-date { visibility: hidden; }
-  #calendar .list-date { line-height: 1.1; }
+  #calendar .list-date-weekday { margin-bottom: 0.2rem; font-size: 0.8rem; }
   #calendar .list-date-month { display: none; }
-  #calendar .list-date-day { display: block; font-size: 2.25rem; letter-spacing: 0; }
+  #calendar .list-date-day { display: block; font-size: 6rem; line-height: 0.8; letter-spacing: -0.02em; }
+  /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
+     for screen readers only. The cell clips any letters past its edges. */
+  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { position: relative; overflow: hidden; }
+  #calendar .matchup { isolation: isolate; }
+  #calendar .matchup-side { position: relative; }
+  #calendar .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 18rem; padding-left: 0.12em;
+    transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: var(--ghost-size);
+    font-weight: 800; line-height: 0.85; letter-spacing: 0.12em; word-spacing: 0.25em; text-align: center; text-transform: uppercase;
+    text-wrap: balance; pointer-events: none; }
+  #calendar .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-#calendar .matchup { display: grid; grid-template-columns: 9rem minmax(0, 22rem) 9rem; justify-content: center; align-items: center;
-  grid-template-areas: "away at home" "away-name team home-name" "details details details"; gap: 0.15rem 1.25rem; text-align: center; }
+/* Tablets and narrow windows: a smaller day number and names, so the row still fits. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 7rem; }
+  #calendar .list-date-day { font-size: 4.5rem; }
+  #calendar .matchup { grid-template-columns: minmax(0, 11rem) minmax(0, 22rem) minmax(0, 11rem); }
+  #calendar .matchup-ghost { width: 14rem; font-size: calc(var(--ghost-size) * 0.75); }
+}
+#calendar .matchup { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 22rem) minmax(0, 14rem); justify-content: center;
+  align-items: center; grid-template-areas: "away at home" "away team home" "away details home"; gap: 0.15rem 1rem; text-align: center; }
 #calendar .matchup-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; }
 #calendar .matchup-side.is-away { grid-area: away; }
 #calendar .matchup-side.is-home { grid-area: home; }
 #calendar .matchup-names { display: contents; }
-#calendar .matchup-name { font-weight: 700; line-height: 1.2; }
-#calendar .matchup-name.is-away { grid-area: away-name; }
-#calendar .matchup-name.is-home { grid-area: home-name; }
 #calendar .matchup-at { grid-area: at; color: var(--muted); font-size: 1.6rem; font-weight: 800; line-height: 1; }
 #calendar .matchup-at.is-event { color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.25; }
 #calendar .matchup-sport { grid-area: team; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
@@ -917,6 +931,7 @@ textarea { display: block; resize: vertical; }
   #calendar .matchup { grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; grid-template-areas: "away details home" "away team home" "away names home";
     gap: 0 0.45rem; }
   #calendar .matchup-names { display: block; grid-area: names; font-weight: 700; line-height: 1.3; }
+  #calendar .matchup-ghost { display: none; }
   #calendar .matchup-at, #calendar .matchup-at.is-event { color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
   #calendar .matchup-details { margin: 0 0 0.1rem; font-size: 0.95rem; }
   #calendar .matchup-place { display: none; }
