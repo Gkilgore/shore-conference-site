@@ -38,7 +38,7 @@
     </div>
   </header>
   <main id="main">
-    <section class="intro" data-logo-wall="assets/logos/shore-conference.svg"><div class="wrap wrap-wide"><img class="intro-logo" src="assets/logos/shore-conference.svg" alt="" width="190" height="112"><h1>Conference Calendar</h1><p>All times Eastern</p><div class="actions"><a id="subscribe-calendar" class="button secondary" href="subscribe.html?scope=conference">Subscribe for updates</a></div></div></section>
+    <section class="intro calendar-intro" data-logo-wall="assets/logos/shore-conference.svg"><div class="wrap wrap-wide"><img class="intro-logo" src="assets/logos/shore-conference.svg" alt="" width="190" height="112"><h1>Conference Calendar</h1><div class="actions"><a id="subscribe-calendar" class="button secondary" href="subscribe.html?scope=conference">Subscribe for updates</a><button type="button" class="button subscribe-close" aria-label="Hide the subscribe button">×</button></div></div></section>
     <section class="wrap wrap-wide section" aria-label="Conference calendar">
       <p id="public-schedule-status" role="status">Loading schedule…</p>
       <form id="calendar-filters" class="filters" role="search" aria-label="Filter games">
@@ -55,14 +55,15 @@
       <div id="calendar" aria-label="Conference schedule"></div>
       <div class="calendar-footer">
         <ul class="status-key" aria-label="Game status colors">
-          <li class="is-scheduled">Scheduled, in the home school’s color</li><li class="is-postponed">Postponed</li><li class="is-canceled">Canceled</li><li class="is-moved">Moved</li><li class="is-note">* New date for a moved game</li>
+          <li class="is-scheduled">Scheduled</li><li class="is-postponed">Postponed</li><li class="is-canceled">Canceled</li><li class="is-moved">Moved</li><li class="is-note">* New date for a moved game</li>
         </ul>
+        <p class="calendar-note">All times Eastern</p>
       </div>
     </section>
     <!-- The next games under the calendar; they follow the filters above. -->
     <section class="wrap wrap-wide section upcoming-after-calendar" aria-labelledby="upcoming-title">
-      <div class="section-heading"><h2 id="upcoming-title">Upcoming games</h2></div>
-      <ul class="game-list" id="upcoming"></ul>
+      <div class="section-heading"><h2 id="upcoming-title">Today’s games</h2></div>
+      <ul class="matchup-list" id="upcoming"></ul>
     </section>
   </main>
   <footer class="site-footer"><div class="wrap wrap-wide">The Shore Conference <span>New Jersey Athletics · <a href="admin.html">Staff sign-in</a></span></div></footer>

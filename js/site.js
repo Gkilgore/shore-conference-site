@@ -90,17 +90,70 @@ for (const host of document.querySelectorAll('[data-logo-wall]')) {
 // block turns grey on a school page, or yellow or red on a conference page, with its label before the title.
 // Each row opens the same game pop-up as the calendar, and has a Directions link when it has a venue.
 let upcomingDetails = null;
+// The calendar page's games list in the conference List view's layout: on wider screens a steel date row over each
+// day's games, on phones a date block on each row (css/site.css). Each row is the calendar's own (js/calendar.js) and
+// opens the same pop-up.
+function renderMatchupList(list, games) {
+  const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+  const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+  const month = new Intl.DateTimeFormat('en-US', { month: 'short' });
+  const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+  const items = [];
+  let shownDay = '';
+  for (const game of games) {
+    const date = game.start.slice(0, 10);
+    const noon = new Date(date + 'T12:00');
+    if (date !== shownDay) {
+      shownDay = date;
+      items.push(piece('li', 'matchup-day', dayName.format(noon) + ' · ' + monthDay.format(noon)));
+    }
+    // The pop-up and the row read a calendar event; a list game carries the same fields.
+    const event = { title: game.title, allDay: !game.start.includes('T'), startStr: game.start,
+      start: new Date(game.start.includes('T') ? game.start : game.start + 'T12:00'), extendedProps: game };
+    const item = piece('li', 'matchup-item' + (game.status && game.status !== 'Scheduled' ? ' is-' + game.status.toLowerCase() : ''));
+    const block = piece('time', 'list-date');
+    block.dateTime = date;
+    block.append(piece('span', 'list-date-weekday', weekday.format(noon)), piece('span', 'list-date-month', month.format(noon)), ' ',
+      piece('span', 'list-date-day', String(noon.getDate())));
+    item.append(block, conferenceMatchupRow(event, splitTeamTitle(game.title, game)) ?? piece('div', 'matchup-plain', game.title));
+    if (upcomingDetails) {
+      item.tabIndex = 0;
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-haspopup', 'dialog');
+      item.addEventListener('click', click => { if (!click.target.closest('a')) upcomingDetails(event); });
+      item.addEventListener('keydown', key => {
+        if (key.key !== 'Enter' && key.key !== ' ') return;
+        key.preventDefault();
+        upcomingDetails(event);
+      });
+    }
+    items.push(item);
+  }
+  list.replaceChildren(...items);
+}
 // limit is even: wide screens show the games two to a row (css/site.css), so an even count fills every row.
-function renderUpcoming(events, { showChanged = false, school = null, limit = 4 } = {}) {
+// day lists every game on that one day ("2026-12-24") instead; empty is the line shown when there are none.
+// matchups draws the games as the conference calendar's List rows (see renderMatchupList).
+function renderUpcoming(events, { showChanged = false, school = null, limit = 4, day = null,
+  empty = 'No upcoming games are listed.', matchups = false } = {}) {
   const list = document.getElementById('upcoming');
   if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school) });
   const now = new Date().toISOString().slice(0, 10);
   const scheduled = game => !game.status || game.status === 'Scheduled';
   // "Moved" notes mark an old date on the calendar; they are not games.
-  const games = events.filter(game => !game.moved_to && (showChanged || scheduled(game)) && game.start.slice(0, 10) >= now)
-    .sort((first, second) => first.start.localeCompare(second.start)).slice(0, limit);
+  const games = events.filter(game => !game.moved_to && (showChanged || scheduled(game)) &&
+    (day ? game.start.slice(0, 10) === day : game.start.slice(0, 10) >= now))
+    .sort((first, second) => first.start.localeCompare(second.start)).slice(0, day ? undefined : limit);
   if (!games.length) {
-    list.innerHTML = '<li class="empty-schedule">No upcoming games are listed.</li>';
+    const item = document.createElement('li');
+    item.className = 'empty-schedule';
+    item.textContent = empty;
+    list.replaceChildren(item);
+    return;
+  }
+  if (matchups && typeof conferenceMatchupRow === 'function') {
+    renderMatchupList(list, games);
     return;
   }
 

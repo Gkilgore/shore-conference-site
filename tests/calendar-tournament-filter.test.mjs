@@ -73,7 +73,7 @@ test('the calendar shows the filter, follows it in the list under it, and says w
   assert.match(calendar, /const inTournament = calendarTournamentTest\(fields\);\s*const matches = events\.filter\(game => inTournament\(game\) &&/);
   assert.match(calendar, /\.\.\.\(initialDate \? \{ initialDate \} : \{\}\)/, 'it opens on the tournament’s games');
   assert.match(calendar, /if \(requested\) showTournamentHero\(events, requested\);/, 'the hero says when nothing is posted');
-  assert.match(read('js/conference.js'), /const inTournament = calendarTournamentTest\(filters\.elements\);\s*renderUpcoming\(games\.filter\(game => inTournament\(game\) &&/);
+  assert.match(read('js/conference.js'), /const inTournament = calendarTournamentTest\(filters\.elements\);\s*showTodaysGames\(games\.filter\(game => inTournament\(game\) &&/);
 });
 
 test('a sport page address in from gives the hero a Back button; nothing else does', () => {
