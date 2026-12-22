@@ -5,7 +5,7 @@ The site uses a modern Bauhaus look in the spirit of Dieter Rams: functional, fl
 ## Look
 
 - No decorative shapes or abstract art. Logos and school colors carry the personality.
-- Square corners everywhere. Do not use `border-radius`, except for the red "today" circle on calendars.
+- Square corners everywhere. Do not use `border-radius`, except for the red "today" circle on calendars and the calendar page's floating Subscribe pill on phones (maroon, with a close button; Greg, December 21, 2026).
 - No soft drop shadows.
 - No partial borders. Do not add a colored stripe on one side of a box (`border-left`, `border-top`, or an inset underline). Use a full `var(--frame)` border (1px logo steel) or a solid color fill instead. Form fields and buttons use `var(--control-frame)`, a deeper steel that meets 3:1 contrast. Do not use black borders.
 - Font: Jost, loaded in each page's `<head>` (copy the three font lines from `index.html`).

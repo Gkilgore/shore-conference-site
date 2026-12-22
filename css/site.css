@@ -945,19 +945,24 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-filtersToggle-button[aria-expanded="true"] { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
-  /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats in
-     the bottom right corner with a close button (js/conference.js). White fills the frame around and between them. */
-  .calendar-intro { padding-block: 0.9rem; }
+  /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats near
+     the bottom right corner as a maroon pill with a close button (js/conference.js). The header's layer is lifted over
+     the calendar so the pill stays on top of it; the masthead, at 10, stays above both. */
+  .calendar-intro { z-index: 9; padding-block: 0.9rem; }
   .calendar-intro .intro-logo { width: 6rem; margin-bottom: 0.35rem; }
   .calendar-intro h1 { font-size: 1.9rem; }
-  .calendar-intro .actions { position: fixed; right: 0.75rem; bottom: 0.75rem; z-index: 40; gap: 1px; margin: 0; padding: 1px;
-    background: white; }
+  .calendar-intro .actions { position: fixed; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    z-index: 40; gap: 0; margin: 0; overflow: hidden; border-radius: 999px; background: var(--red);
+    box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
   .calendar-intro .actions:has(> #subscribe-calendar[hidden]) { display: none; }
-  .calendar-intro .actions .button { min-height: 2.6rem; border-color: var(--navy); background: var(--navy); color: white; }
-  .calendar-intro .actions .button:is(:hover, :focus-visible) { border-color: var(--red); background: var(--red); }
-  .calendar-intro .subscribe-close { display: inline-flex; width: 2.6rem; padding: 0; font-size: 1.4rem; line-height: 1; }
+  .calendar-intro .actions .button { min-height: 2.9rem; border: 0; background: var(--red); color: white; }
+  .calendar-intro .actions .button:is(:hover, :focus-visible) { background: var(--navy); }
+  .calendar-intro .actions .button:focus-visible { outline: 2px solid white; outline-offset: -5px; }
+  .calendar-intro #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
+  .calendar-intro .subscribe-close { display: inline-flex; width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35); }
   /* Room at the page's end, so the floating link never covers the footer. */
-  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 4.25rem; }
+  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 5.25rem; }
   /* Phones: the date block, then the row as on wider screens: each school's logo on its side with its name under it,
      and between them the team and the time over a faded "@". The venue waits for the pop-up. The first row has no
      top border, so it doesn't double the line under the view buttons. */
