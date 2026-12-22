@@ -91,16 +91,22 @@ for (const host of document.querySelectorAll('[data-logo-wall]')) {
 // Each row opens the same game pop-up as the calendar, and has a Directions link when it has a venue.
 let upcomingDetails = null;
 // limit is even: wide screens show the games two to a row (css/site.css), so an even count fills every row.
-function renderUpcoming(events, { showChanged = false, school = null, limit = 4 } = {}) {
+// day lists every game on that one day ("2026-12-24") instead; empty is the line shown when there are none.
+function renderUpcoming(events, { showChanged = false, school = null, limit = 4, day = null,
+  empty = 'No upcoming games are listed.' } = {}) {
   const list = document.getElementById('upcoming');
   if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school) });
   const now = new Date().toISOString().slice(0, 10);
   const scheduled = game => !game.status || game.status === 'Scheduled';
   // "Moved" notes mark an old date on the calendar; they are not games.
-  const games = events.filter(game => !game.moved_to && (showChanged || scheduled(game)) && game.start.slice(0, 10) >= now)
-    .sort((first, second) => first.start.localeCompare(second.start)).slice(0, limit);
+  const games = events.filter(game => !game.moved_to && (showChanged || scheduled(game)) &&
+    (day ? game.start.slice(0, 10) === day : game.start.slice(0, 10) >= now))
+    .sort((first, second) => first.start.localeCompare(second.start)).slice(0, day ? undefined : limit);
   if (!games.length) {
-    list.innerHTML = '<li class="empty-schedule">No upcoming games are listed.</li>';
+    const item = document.createElement('li');
+    item.className = 'empty-schedule';
+    item.textContent = empty;
+    list.replaceChildren(item);
     return;
   }
 

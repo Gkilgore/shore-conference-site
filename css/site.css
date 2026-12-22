@@ -354,8 +354,10 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .school-masthead .school-name { flex: none; }
 .school-masthead #school-logo { width: clamp(5rem, 12vw, 8rem); }
 .school-masthead .actions { flex-basis: auto; justify-content: center; }
-/* The conference calendar page lists upcoming games right under the calendar. */
+/* The conference calendar page lists today's games right under the calendar, except in the List and Day views, which
+   show the same games. */
 .section + .upcoming-after-calendar { padding-top: 0; }
+body:has(#calendar[data-view^="list"]) .upcoming-after-calendar { display: none; }
 /* The calendar leads the school page; the next games follow it. */
 .school-upcoming { margin-top: 2.5rem; }
 .school-calendar h2 { margin-bottom: 0.9rem; }

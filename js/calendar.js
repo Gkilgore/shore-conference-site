@@ -531,7 +531,13 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     customButtons: {
       filtersToggle: { text: 'Filters', click: () => { filters.classList.toggle('is-open'); syncFiltersButton(); } },
     },
-    datesSet: () => { showEarlier = false; syncFiltersButton(); setTimeout(tuckEarlierDays); },
+    // The page can tell which view is showing (the calendar page hides its games list in the List and Day views).
+    datesSet: ({ view }) => {
+      if (target.dataset) target.dataset.view = view.type;
+      showEarlier = false;
+      syncFiltersButton();
+      setTimeout(tuckEarlierDays);
+    },
     eventsSet: () => setTimeout(tuckEarlierDays),
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },

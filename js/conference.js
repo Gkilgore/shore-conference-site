@@ -74,6 +74,19 @@ async function loadSchoolBranding() {
   }
 }
 
+// The calendar page's list under the calendar: every game today, postponed and canceled ones included with their
+// labels. On a day without games it shows the next day that has some, under a heading that names that day. The List
+// and Day views hide it, since they show the same games (css/site.css).
+function showTodaysGames(games) {
+  const today = new Date().toLocaleDateString('en-CA');
+  const days = games.filter(game => !game.moved_to).map(game => game.start.slice(0, 10));
+  const day = days.includes(today) ? today : days.filter(date => date > today).sort()[0];
+  document.getElementById('upcoming-title').textContent = !day || day === today ? 'Today’s games'
+    : 'Next games: ' + new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
+      .format(new Date(day + 'T12:00'));
+  renderUpcoming(games, { showChanged: true, day: day ?? today, empty: 'No games today.' });
+}
+
 (async () => {
   const sample = new URLSearchParams(location.search).get('sample') === '1';
   const status = document.getElementById('public-schedule-status');
@@ -95,19 +108,20 @@ async function loadSchoolBranding() {
     });
     if (status) status.textContent = sample ? 'Sample schedule' : '';
     if (document.getElementById('calendar')) renderCalendar(games);
-    if (document.getElementById('upcoming')) renderUpcoming(games, { showChanged: true, limit: 6 });
-    // On the calendar page the list sits under the calendar, shows six games and follows its filters.
+    // Home previews the next six games. The calendar page lists today's games under the calendar instead, following
+    // its filters (see showTodaysGames).
     const filters = document.getElementById('calendar-filters');
+    if (document.getElementById('upcoming') && !filters) renderUpcoming(games, { showChanged: true, limit: 6 });
     if (filters && document.getElementById('upcoming')) {
       const showFiltered = () => {
         const { school, sport, gender, level, search } = filters.elements;
         const query = search.value.trim().toLowerCase();
         // The Tournament filter, set by a sport page's Game schedule button (js/calendar.js).
         const inTournament = calendarTournamentTest(filters.elements);
-        renderUpcoming(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
+        showTodaysGames(games.filter(game => inTournament(game) && (!school.value || game.schools.includes(school.value)) &&
           (!sport.value || game.sport === sport.value) && calendarGenderMatches(game, gender.value) &&
           (!level?.value || game.level === level.value) &&
-          (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)), { showChanged: true, limit: 6 });
+          (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)));
       };
       showFiltered();
       filters.addEventListener('input', showFiltered);
