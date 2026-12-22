@@ -111,10 +111,10 @@ function showTodaysGames(games) {
     });
     if (status) status.textContent = sample ? 'Sample schedule' : '';
     if (document.getElementById('calendar')) renderCalendar(games);
-    // Home previews the next six games. The calendar page lists today's games under the calendar instead, following
-    // its filters (see showTodaysGames).
+    // Home previews the next six games, drawn as the calendar's List rows. The calendar page lists today's games
+    // under the calendar instead, following its filters (see showTodaysGames).
     const filters = document.getElementById('calendar-filters');
-    if (document.getElementById('upcoming') && !filters) renderUpcoming(games, { showChanged: true, limit: 6 });
+    if (document.getElementById('upcoming') && !filters) renderUpcoming(games, { showChanged: true, limit: 6, matchups: true });
     if (filters && document.getElementById('upcoming')) {
       const showFiltered = () => {
         const { school, sport, gender, level, search } = filters.elements;
