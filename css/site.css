@@ -875,21 +875,23 @@ textarea { display: block; resize: vertical; }
   #calendar .matchup-at:not(.is-event) { position: absolute; inset: 0; z-index: -1; grid-area: 1 / 2 / -1 / 3; display: flex;
     align-items: center; justify-content: center; /* flex centering splits the overflow evenly, so the symbol sits mid-row */
     color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: 7rem; font-weight: 800; line-height: 1; pointer-events: none; }
-  #calendar .matchup-side { position: relative; }
-  #calendar .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 18rem; padding-left: 0.12em;
-    transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: var(--ghost-size);
+  /* Each side fills the row beside the middle lines (see .matchup below); the logo is centered on its side and the
+     name behind it is sized to the side's width (see ghostFit in js/calendar.js). */
+  #calendar .matchup-side { position: relative; container-type: inline-size; }
+  #calendar .matchup-logo { max-width: 100%; }
+  #calendar .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: calc(100cqi + 2rem); padding-left: 0.12em;
+    transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent);
+    font-size: min(var(--ghost-cap), calc((100cqi + 2rem) * var(--ghost-k)));
     font-weight: 800; line-height: 0.85; letter-spacing: 0.12em; word-spacing: 0.25em; text-align: center; text-transform: uppercase;
     text-wrap: balance; pointer-events: none; }
   #calendar .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* Tablets and narrow windows: a smaller year and names, so the row still fits. */
+/* Tablets and narrow windows: a smaller year and "@", so the row still fits. */
 @media (min-width: 641px) and (max-width: 1100px) {
   #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
-  #calendar .matchup { grid-template-columns: minmax(0, 11rem) minmax(0, 22rem) minmax(0, 11rem); }
-  #calendar .matchup-ghost { width: 14rem; font-size: calc(var(--ghost-size) * 0.75); }
   #calendar .matchup-at:not(.is-event) { font-size: 5.5rem; }
 }
-#calendar .matchup { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 22rem) minmax(0, 14rem); justify-content: center;
+#calendar .matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr); justify-content: center;
   align-items: center; grid-template-areas: "away at home" "away team home" "away when home" "away place home"; gap: 0.15rem 1rem;
   align-content: center; text-align: center; }
 #calendar .matchup-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; }
@@ -904,10 +906,10 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-list-event.is-moved .matchup-time { color: inherit; }
 #calendar .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
 #calendar .matchup-place { grid-area: place; color: var(--muted); font-size: 0.88rem; }
-#calendar .matchup-logo { display: block; width: 4.5rem; height: 3.25rem; object-fit: contain; }
-#calendar .matchup-logo.is-initials { display: grid; place-items: center; width: 3.25rem; background: var(--rule);
-  color: var(--navy); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.04em; }
-#calendar .matchup-side.is-several .matchup-logo { width: 2rem; height: 2rem; font-size: 0.6rem; }
+#calendar .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; object-fit: contain; }
+#calendar .matchup-logo.is-initials { display: grid; place-items: center; width: 5.25rem; background: var(--rule);
+  color: var(--navy); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; }
+#calendar .matchup-side.is-several .matchup-logo { width: 2.5rem; height: 2.5rem; font-size: 0.7rem; }
 #calendar .list-row-status { margin-right: 0.6rem; padding: 0 0.3rem; font-size: 0.62rem; }
 #calendar .fc-list-event.is-moved .list-row-time { color: inherit; }
 #calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;

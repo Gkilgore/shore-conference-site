@@ -286,15 +286,18 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     if (initials) image.addEventListener('error', () => image.replaceWith(initials), { once: true });
     return image;
   }
-  // The big faded name behind a logo on wider screens: as large as fits the 18rem box in at most three lines and the
-  // row's height, so a long name such as Christian Brothers Academy gets smaller letters. Jost's spaced capitals run
-  // about 0.9em wide.
-  function ghostSize(name) {
+  // The big faded name behind a logo on wider screens fills its side of the row, in at most three lines that fit the
+  // row's height, so a long name such as Christian Brothers Academy gets smaller letters. site.css sizes the letters
+  // as a share of the side's width (--ghost-k) up to the height's limit (--ghost-cap). Jost's spaced capitals run
+  // about 0.9em wide; the lines are chosen for a typical 24rem side.
+  function ghostFit(name) {
     const words = name.toUpperCase().split(/\s+/).filter(Boolean);
-    let best = 0;
+    let best = null;
     const fit = lines => {
-      const longest = Math.max(...lines.map(line => line.length));
-      best = Math.max(best, Math.min(3.25, 18 / (longest * 0.9), 5.6 / (lines.length * 0.85)));
+      const k = 1 / (Math.max(...lines.map(line => line.length)) * 0.9);
+      const cap = Math.min(4.5, 7 / (lines.length * 0.85));
+      const size = Math.min(cap, 24 * k);
+      if (!best || size > best.size) best = { size, k, cap };
     };
     fit([words.join(' ')]);
     for (let i = 1; i < words.length; i++) {
@@ -303,7 +306,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
         fit([words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')]);
       }
     }
-    return Math.max(1.5, best).toFixed(2) + 'rem';
+    return best;
   }
   // A conference List or Day row: each school's logo over its name in big faded letters and a big faded "@" between
   // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show the time first and the
@@ -326,7 +329,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       const name = names(schoolsOnSide);
       if (!name) continue;
       const ghost = piece('span', 'matchup-ghost', name);
-      ghost.style.setProperty('--ghost-size', ghostSize(name));
+      const { k, cap } = ghostFit(name);
+      ghost.style.setProperty('--ghost-k', k.toFixed(4));
+      ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
       side.prepend(ghost);
     }
     const pairingLine = piece('span', 'matchup-names');
