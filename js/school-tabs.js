@@ -1,4 +1,4 @@
-// School page tabs: Teams (the opening tab), Schedule, School info. One panel shows at a
+// School page tabs: Schedule (the opening tab, Greg, December 21), Teams, School info. One panel shows at a
 // time, chosen by the address (#info). School info also holds the school's social media, between the address and
 // Next games.
 (() => {
@@ -12,7 +12,7 @@
     const name = location.hash.slice(1);
     const wanted = aliases[name] ?? name;
     const tab = tabs.find(item => item.dataset.tab === wanted && available(item));
-    return tab ? tab.dataset.tab : 'teams';
+    return tab ? tab.dataset.tab : 'schedule';
   }
   function show() {
     const name = current();
