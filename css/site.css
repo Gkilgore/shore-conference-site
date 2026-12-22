@@ -866,8 +866,9 @@ textarea { display: block; resize: vertical; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-title { position: relative; overflow: hidden; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-title::before { content: attr(data-date); position: absolute; inset: 0;
-    display: grid; place-items: center; color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: clamp(3rem, 6.5vw, 4.25rem); font-weight: 800;
-    line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+    display: grid; place-items: center; color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: clamp(3.5rem, 8vw, 6.5rem); font-weight: 800;
+    line-height: 1; letter-spacing: 0.18em; word-spacing: 0.4em; text-transform: uppercase; white-space: nowrap; pointer-events: none;
+    padding-left: 0.18em; /* balances the spacing after the last letter, so the date stays centered */ }
   #calendar .fc-list-event.is-postponed.has-date-block td.fc-list-event-title::before { color: color-mix(in srgb, var(--yellow) 30%, transparent); }
   #calendar .fc-list-event.is-canceled.has-date-block td.fc-list-event-title::before { color: color-mix(in srgb, var(--red) 12%, transparent); }
   /* The game paints over the lettering. */
