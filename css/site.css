@@ -850,7 +850,7 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-list-event-time .game-status { display: block; width: max-content; margin: 0.3rem auto 0; padding: 0 0.3rem; border: 1px solid currentColor; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 /* Conference List and Day rows (see conferenceGameRow in js/calendar.js): no steel date rows. The left cell holds the
    date: on phones a block as in Upcoming games (navy, yellow when postponed, red when canceled, framed white for a
-   moved note); on wider screens the day's number in bold navy on the row's white, once per day (below). The Day view
+   moved note); on wider screens the day's number, big and centered in navy with the month above it, once per day. The Day view
    shows no date, since its heading names the day. Then each school's logo with its name under it and "@" between
    them, the team, and the time and place, in one centered group that lines up from row to row. */
 #calendar .fc-list-table:has(.conference-list-row) .fc-list-day { display: none; }
@@ -865,13 +865,18 @@ textarea { display: block; resize: vertical; }
   #calendar .fc-list-event.is-moved.has-date-block td.fc-list-event-time { box-shadow: none; color: var(--muted); }
   #calendar .fc-list-event.has-date-block:hover td.fc-list-event-time { background: var(--fc-list-event-hover-bg-color); }
   #calendar .fc-list-event.is-same-day .list-date { visibility: hidden; }
-  #calendar .list-date-weekday { margin-bottom: 0.2rem; font-size: 0.8rem; }
-  #calendar .list-date-month { display: none; }
+  #calendar .fc-list-event.has-date-block td.fc-list-event-time { text-align: center; vertical-align: middle; }
+  #calendar .list-date-weekday { display: none; }
+  #calendar .list-date-month { display: block; margin-bottom: 0.2rem; font-size: 0.85rem; letter-spacing: 0.08em; }
   #calendar .list-date-day { display: block; font-size: 6rem; line-height: 0.8; letter-spacing: -0.02em; }
   /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
      for screen readers only. The cell clips any letters past its edges. */
   #calendar .fc-list-event.conference-list-row td.fc-list-event-title { position: relative; overflow: hidden; }
-  #calendar .matchup { isolation: isolate; }
+  #calendar .matchup { position: relative; min-height: 5.5rem; isolation: isolate; }
+  /* The "@" (or "vs.") stands big and faded behind the middle lines, like the names. */
+  #calendar .matchup-at:not(.is-event) { position: absolute; inset: 0; z-index: -1; grid-area: 1 / 2 / -1 / 3; display: flex;
+    align-items: center; justify-content: center; /* flex centering splits the overflow evenly, so the symbol sits mid-row */
+    color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: 7rem; font-weight: 800; line-height: 1; pointer-events: none; }
   #calendar .matchup-side { position: relative; }
   #calendar .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 18rem; padding-left: 0.12em;
     transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent); font-size: var(--ghost-size);
@@ -885,20 +890,23 @@ textarea { display: block; resize: vertical; }
   #calendar .list-date-day { font-size: 4.5rem; }
   #calendar .matchup { grid-template-columns: minmax(0, 11rem) minmax(0, 22rem) minmax(0, 11rem); }
   #calendar .matchup-ghost { width: 14rem; font-size: calc(var(--ghost-size) * 0.75); }
+  #calendar .matchup-at:not(.is-event) { font-size: 5.5rem; }
 }
 #calendar .matchup { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 22rem) minmax(0, 14rem); justify-content: center;
-  align-items: center; grid-template-areas: "away at home" "away team home" "away details home"; gap: 0.15rem 1rem; text-align: center; }
+  align-items: center; grid-template-areas: "away at home" "away team home" "away when home" "away place home"; gap: 0.15rem 1rem;
+  align-content: center; text-align: center; }
 #calendar .matchup-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; }
 #calendar .matchup-side.is-away { grid-area: away; }
 #calendar .matchup-side.is-home { grid-area: home; }
 #calendar .matchup-names { display: contents; }
-#calendar .matchup-at { grid-area: at; color: var(--muted); font-size: 1.6rem; font-weight: 800; line-height: 1; }
-#calendar .matchup-at.is-event { color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.25; }
+#calendar .matchup-at { grid-area: at; }
+#calendar .matchup-at.is-event { font-weight: 700; line-height: 1.25; }
 #calendar .matchup-sport { grid-area: team; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-#calendar .matchup-details { grid-area: details; margin-top: 0.35rem; color: var(--muted); font-size: 0.88rem; }
+#calendar .matchup-when { grid-area: when; color: var(--muted); font-size: 0.95rem; }
 #calendar .matchup-time { color: var(--ink); font-weight: 800; }
 #calendar .fc-list-event.is-moved .matchup-time { color: inherit; }
-#calendar .matchup-details .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
+#calendar .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
+#calendar .matchup-place { grid-area: place; color: var(--muted); font-size: 0.88rem; }
 #calendar .matchup-logo { display: block; width: 4.5rem; height: 3.25rem; object-fit: contain; }
 #calendar .matchup-logo.is-initials { display: grid; place-items: center; width: 3.25rem; background: var(--rule);
   color: var(--navy); font-size: 0.95rem; font-weight: 800; letter-spacing: 0.04em; }
@@ -928,12 +936,12 @@ textarea { display: block; resize: vertical; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.25rem; padding: 0.6rem 0.2rem; }
   #calendar .list-date { font-size: 0.95rem; }
   #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.6rem 0.45rem; }
-  #calendar .matchup { grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; grid-template-areas: "away details home" "away team home" "away names home";
+  #calendar .matchup { grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem; grid-template-areas: "away when home" "away team home" "away names home";
     gap: 0 0.45rem; }
   #calendar .matchup-names { display: block; grid-area: names; font-weight: 700; line-height: 1.3; }
   #calendar .matchup-ghost { display: none; }
-  #calendar .matchup-at, #calendar .matchup-at.is-event { color: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; }
-  #calendar .matchup-details { margin: 0 0 0.1rem; font-size: 0.95rem; }
+  #calendar .matchup-at.is-event { font-weight: inherit; line-height: inherit; }
+  #calendar .matchup-when { margin: 0 0 0.1rem; }
   #calendar .matchup-place { display: none; }
   #calendar .matchup-moved { display: block; }
   #calendar .matchup-logo { width: 2.5rem; height: 2.1rem; }

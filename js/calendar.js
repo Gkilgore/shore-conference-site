@@ -201,7 +201,7 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
-// The conference List rows' date ("Thu" over "Dec 24") and time.
+// The conference List rows' date ("Thu" over "Dec 24" on phones, "Dec" over a big "24" on wider screens) and time.
 const listWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 const listMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const listDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric' });
@@ -299,10 +299,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     }
     return Math.max(1.5, best).toFixed(2) + 'rem';
   }
-  // A conference List or Day row: each school's logo over its name in big faded letters, "@" between them, then the
-  // team, then the time and place, so nothing is said twice. Phones show the names in one "Wall @ Manasquan" line
-  // under the time and team instead (see site.css). A meet has no pairing, so its name takes the "@" spot; a
-  // tournament's name and round follow the team.
+  // A conference List or Day row: each school's logo over its name in big faded letters and a big faded "@" between
+  // them, behind three lines: the team, the time, the place. Nothing is said twice. Phones show the time first and the
+  // names in one "Wall @ Manasquan" line instead (see site.css). A meet has no pairing, so its name stands where the
+  // "@" would; a tournament's name and round follow the team.
   function conferenceGameRow(event, sideData, [away, home], listParts) {
     const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
     const parts = event.title.split(' · ');
@@ -333,19 +333,19 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     if (isDivisional(event)) team.append(' ', createDivisionalTag());
     // The time, struck out with the status label after it when postponed or canceled, or with where a moved game went.
     const off = status === 'Postponed' || status === 'Canceled';
-    const details = piece('span', 'matchup-details');
-    details.append(piece(off || movedTo ? 's' : 'span', 'matchup-time',
+    const when = piece('span', 'matchup-when');
+    when.append(piece(off || movedTo ? 's' : 'span', 'matchup-time',
       (event.allDay || !event.start ? 'TBD' : listTime.format(event.start)) + (movedFrom ? '*' : '')));
-    if (off) details.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
-    if (movedTo) details.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
-    else if (location) {
-      const place = piece('span', 'matchup-place', ' · ' + location);
-      place.append(directionsPart(true, location, schools));
-      details.append(place);
-    }
+    if (off) when.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
+    if (movedTo) when.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
     const row = piece('div', 'matchup');
     row.title = 'View details: ' + event.title;
-    row.append(away, pairingLine, home, team, details);
+    row.append(away, pairingLine, home, team, when);
+    if (location && !movedTo) {
+      const place = piece('span', 'matchup-place', location);
+      place.append(directionsPart(true, location, schools));
+      row.append(place);
+    }
     return row;
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
@@ -538,8 +538,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
       // Conference List and Day rows drop the steel date rows (see conferenceGameRow for the rest of the row). List rows
-      // show the date in the left cell instead: a block as in Upcoming games on phones, the day's number in bold on
-      // wider screens, once per day. The Day view needs neither, since its heading names the day.
+      // show the date in the left cell instead: a block as in Upcoming games on phones, the day's number big with the
+      // month above it on wider screens, once per day. The Day view needs neither, since its heading names the day.
       const conferenceRow = Boolean(timeCell && fields.school && !schoolSlug);
       if (conferenceRow) {
         el.classList.add('conference-list-row');
