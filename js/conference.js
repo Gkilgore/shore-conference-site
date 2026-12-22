@@ -52,20 +52,25 @@ function conferenceEvents(games) {
   }));
 }
 
-// Each school's saved main color, so a conference game shows in its home school's color.
-// If it can't load, the calendar falls back to the site's school list.
-async function loadSchoolColors() {
+// Each school's saved main color, so a conference game's square shows in its home school's color, and its uploaded
+// logo for the List and Day rows. If they can't load, the calendar falls back to the site's school list.
+async function loadSchoolBranding() {
   try {
     const url = new URL('/rest/v1/schools', shoreSupabase.url);
-    url.searchParams.set('select', 'slug,primary_color');
+    url.searchParams.set('select', 'slug,primary_color,logo_path');
     const response = await fetch(url, {
       headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) return {};
-    return Object.fromEntries((await response.json()).filter(row => row.primary_color).map(row => [row.slug, row.primary_color]));
+    if (!response.ok) return { colors: {}, logos: {} };
+    const rows = await response.json();
+    return {
+      colors: Object.fromEntries(rows.filter(row => row.primary_color).map(row => [row.slug, row.primary_color])),
+      logos: Object.fromEntries(rows.filter(row => row.logo_path).map(row => [row.slug, shoreSupabase.url +
+        '/storage/v1/object/public/school-logos/' + row.logo_path.split('/').map(encodeURIComponent).join('/')])),
+    };
   } catch {
-    return {};
+    return { colors: {}, logos: {} };
   }
 }
 
@@ -78,13 +83,16 @@ async function loadSchoolColors() {
     // to varsity only. Scrimmages never show here, and the home page list stays varsity. School pages keep every
     // level and their scrimmages.
     const allLevels = Boolean(document.getElementById('calendar-filters')?.elements.level);
-    const [schedule, colors] = sample ? [null, {}] : await Promise.all([
+    const [schedule, { colors, logos }] = sample ? [null, { colors: {}, logos: {} }] : await Promise.all([
       (allLevels ? loadPublicCalendar({ scope: 'conference', level: 'All' }) : Promise.reject())
         .catch(() => loadPublicCalendar({ scope: 'conference' })),
-      loadSchoolColors()]);
+      loadSchoolBranding()]);
     const games = (sample ? conferenceEvents(sampleGames) : publicCalendarEvents(schedule))
       .filter(game => (allLevels || game.level === 'Varsity') && game.game_type !== 'Scrimmage');
-    games.forEach(game => { game.homeColor = colors[game.schools?.[0]] ?? null; });
+    games.forEach(game => {
+      game.homeColor = colors[game.schools?.[0]] ?? null;
+      game.schoolLogos = (game.schools ?? []).map(slug => logos[slug] ?? null);
+    });
     if (status) status.textContent = sample ? 'Sample schedule' : '';
     if (document.getElementById('calendar')) renderCalendar(games);
     if (document.getElementById('upcoming')) renderUpcoming(games, { showChanged: true, limit: 6 });

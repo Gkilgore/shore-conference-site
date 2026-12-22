@@ -227,59 +227,49 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     if (status && rest.endsWith(' · ' + status)) rest = rest.slice(0, -status.length - 3);
     return matchupParts(rest).matchup || team;
   }
-  // Conference List rows: the home-colored block shows the two schools facing off, the home school's initials in
-  // the top left and the visitor's in the bottom right, split by a diagonal line. The time moves into the white
-  // part of the row, at the start of the team line. The names are spelled out beside it, so the block is hidden
-  // from screen readers.
-  function showFaceoff(row, timeCell, event) {
+  // Conference List and Day rows: the visitor's logo on the left and the home school's on the right, read in the
+  // same order as the matchup ("Wall @ Manasquan"), with the time, team, matchup and venue centered between them.
+  // A school without a logo shows its initials. The names are spelled out in the middle, so the logos are hidden
+  // from screen readers. Returns false, leaving the row as it was, when either school can't be named.
+  function showMatchupLogos(row, timeCell, event) {
     const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools;
-    const [homeSlug, awaySlug] = event.extendedProps.schools ?? [];
+    const { schools: [homeSlug, awaySlug] = [], schoolLogos = [], status } = event.extendedProps;
     // A game one school listed against a school outside the list: the visitor's name comes from the title.
     const named = event.title.match(/(?:^|· )([^·]+?) (?:at|vs\.) ([^·]+?)(?: ·|$)/);
-    const home = schoolInitials(homeSlug, directory[homeSlug]?.name ?? named?.[2]);
-    const away = schoolInitials(awaySlug, directory[awaySlug]?.name ?? named?.[1]);
-    if (!home || !away) return;
-    const block = document.createElement('span');
-    block.className = 'faceoff';
-    block.setAttribute('aria-hidden', 'true');
-    for (const [side, text] of [['home', home], ['away', away]]) {
-      const initials = document.createElement('span');
-      initials.className = 'faceoff-' + side;
-      initials.textContent = text;
-      block.append(initials);
-    }
-    timeCell.replaceChildren(block);
-    timeCell.classList.add('has-faceoff');
-    centerFaceoff(block);
-    const clock = document.createElement('span');
+    const away = matchupMark(awaySlug, directory[awaySlug]?.name ?? named?.[1], schoolLogos[1] || directory[awaySlug]?.logo);
+    const home = matchupMark(homeSlug, directory[homeSlug]?.name ?? named?.[2], schoolLogos[0] || directory[homeSlug]?.logo);
+    const title = row.querySelector('.fc-list-event-title');
+    if (!away || !home || !title) return false;
+    timeCell.replaceChildren(away);
+    const homeSide = document.createElement('span');
+    homeSide.className = 'matchup-home';
+    homeSide.append(home);
+    title.append(homeSide);
+    row.classList.add('has-matchup');
+    // The time leads the team line; a postponed or canceled game strikes it out and puts the status label after it.
+    const off = status === 'Postponed' || status === 'Canceled';
+    const clock = document.createElement(off ? 's' : 'span');
     clock.className = 'list-row-time';
     clock.textContent = event.allDay || !event.start ? 'TBD'
       : new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(event.start);
-    const teamLine = row.querySelector('.fc-list-event-title .game-card-sport');
-    if (teamLine) teamLine.prepend(clock);
-    else row.querySelector('.fc-list-event-title .game')?.prepend(clock);
+    const lead = [clock];
+    if (off) lead.push(Object.assign(document.createElement('span'),
+      { className: 'game-status list-row-status is-' + status.toLowerCase(), textContent: status }));
+    const teamLine = title.querySelector('.game-card-sport');
+    if (teamLine) teamLine.prepend(...lead);
+    else title.querySelector('.game')?.prepend(...lead);
+    return true;
   }
-  // Centers each school's initials in its triangle: the same space between the letters and the two outer edges as
-  // between the letters and the diagonal. The block's size follows the row, so it is measured again when it changes.
-  const faceoffSizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
-    for (const entry of entries) placeFaceoff(entry.target);
-  }) : null;
-  function centerFaceoff(block) {
-    if (faceoffSizes) faceoffSizes.observe(block);
-    else requestAnimationFrame(() => placeFaceoff(block));
-  }
-  function placeFaceoff(block) {
-    const width = block.clientWidth, height = block.clientHeight;
-    if (!width || !height || !block.isConnected) return;
-    const diagonal = Math.hypot(width, height);
-    for (const initials of block.children) {
-      // The gap that fits evenly between a w × h box, its corner's two edges and the line from corner to corner.
-      const gap = Math.max(2, (width * height - height * initials.offsetWidth - width * initials.offsetHeight) /
-        (width + height + diagonal));
-      const home = initials.classList.contains('faceoff-home');
-      initials.style.setProperty(home ? 'left' : 'right', gap + 'px');
-      initials.style.setProperty(home ? 'top' : 'bottom', gap + 'px');
-    }
+  // One school's mark: its logo, or its initials in a steel square when there is no logo or it fails to load.
+  function matchupMark(slug, name, logo) {
+    const text = schoolInitials(slug, name);
+    const initials = text ? Object.assign(document.createElement('span'),
+      { className: 'matchup-logo is-initials', textContent: text }) : null;
+    if (!logo) return initials;
+    const image = Object.assign(document.createElement('img'), { className: 'matchup-logo', src: logo, alt: '',
+      loading: 'lazy', decoding: 'async' });
+    if (initials) image.addEventListener('error', () => image.replaceWith(initials), { once: true });
+    return image;
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
   // loaded it, otherwise the site's school list). Postponed, canceled and moved games keep their status colors.
@@ -470,7 +460,12 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
+      // Conference List and Day rows show both schools' logos around the game; a "moved" note stays plain.
+      const matchup = Boolean(timeCell && fields.school && !schoolSlug && !event.extendedProps.moved_to &&
+        showMatchupLogos(el, timeCell, event));
+      if (matchup) {
+        // The time and any status label are already on the team line.
+      } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
         const off = status === 'Postponed' || status === 'Canceled';
         const time = document.createElement(off ? 's' : 'span');
@@ -500,8 +495,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       if (homeColor) {
         const ink = readableInk(homeColor);
         if (timeCell) {
-          timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
-          if (!schoolSlug) showFaceoff(el, timeCell, event);
+          if (!matchup) timeCell.style.cssText += ';background:' + homeColor + ';color:' + ink;
         } else {
           for (const [name, value] of [['--fc-event-bg-color', homeColor], ['--fc-event-border-color', homeColor],
             ['--fc-event-text-color', ink], ['background', homeColor], ['color', ink]]) el.style.setProperty(name, value);
