@@ -37,6 +37,9 @@ function createDivisionalTag() {
 // Phones (including landscape and "desktop site" mode) and small tablets start in the list view.
 // Rotating or resizing across that size switches between the list and the month grid.
 const listViewQuery = matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 1000px)');
+// Wider than a phone: the conference List view's title is the year alone (see renderCalendar).
+const wideScreen = matchMedia('(min-width: 641px)');
+const monthYearTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 function preferredCalendarView() {
   return listViewQuery.matches ? 'listMonth' : 'dayGridMonth';
@@ -448,6 +451,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   const emptyText = document.createElement('p');
   const emptyAction = document.createElement('button');
   const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+  // The conference calendar (not a school page): its List rows carry the logos and the date column.
+  const conferencePage = Boolean(fields.school) && !schoolSlug;
+  target.classList?.toggle('conference-calendar', conferencePage);
   empty.className = 'calendar-empty';
   empty.hidden = true;
   emptyText.setAttribute('role', 'status');
@@ -456,7 +462,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   empty.append(emptyText, emptyAction);
   filters.after(empty);
 
-  function showEmpty(results, matches, afterLastDay) {
+  function showEmpty(results, matches, afterLastDay, firstDay) {
     empty.hidden = results.length > 0;
     if (results.length) return;
     const others = ['school', 'sport', 'gender', 'level', 'search'].some(name => fields[name]?.value);
@@ -466,13 +472,19 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     // The hero already says that tournament has no games posted.
     if (tournamentOnly && !matches.length) { empty.hidden = true; return; }
     const next = matches.map(game => game.start).filter(start => start.slice(0, 10) >= afterLastDay).sort()[0];
+    // The conference List title can be the year alone, so its empty month says which month it is. Only the List
+    // view shows exactly one month, from the 1st to the next 1st (the Month grid starts and ends on whole weeks).
+    const wholeMonth = firstDay.endsWith('-01') && afterLastDay.endsWith('-01');
+    const inView = conferencePage && wholeMonth
+      ? 'No games in ' + new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(firstDay + 'T12:00')) + '.'
+      : 'No games in this view.';
     if (next) {
       const day = monthDay.format(new Date(next.slice(0, 10) + 'T12:00'));
-      emptyText.textContent = 'No games in this view. Next game: ' + day + '.';
+      emptyText.textContent = inView + ' Next game: ' + day + '.';
       emptyAction.textContent = 'Go to ' + day;
       emptyAction.onclick = () => calendar.gotoDate(next.slice(0, 10));
     } else {
-      emptyText.textContent = matches.length ? 'No games in this view.'
+      emptyText.textContent = matches.length ? inView
         : filtered ? 'No games match these filters.' : 'No games are posted yet.';
       emptyAction.textContent = 'Clear filters';
       emptyAction.onclick = () => filters.reset();
@@ -515,7 +527,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     eventsSet: () => setTimeout(tuckEarlierDays),
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },
-      listMonth: { buttonText: 'List' },
+      // Conference List on wider screens: the year alone, big and centered over the column of dates, since each row
+      // names its month. Phones and school pages keep "December 2026".
+      listMonth: { buttonText: 'List',
+        titleFormat: ({ date }) => conferencePage && wideScreen.matches ? String(date.year) : monthYearTitle.format(date.marker) },
       listDay: { buttonText: 'Day' },
     },
     // List day headings read as one line, weekday first: "Tuesday, December 8th, 2026".
@@ -621,7 +636,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // Read aloud by screen readers when filters change; not shown on screen.
       document.getElementById('filter-count').textContent = results.length
         ? results.length + (results.length === 1 ? ' game shown.' : ' games shown.') : '';
-      showEmpty(results, matches, afterLastDay);
+      showEmpty(results, matches, afterLastDay, firstDay);
       // With one team on screen the squares need no team tag.
       singleTeam = Boolean(fields.sport?.value) &&
         new Set(matches.map(game => [game.sport, game.gender, game.level].join('|'))).size === 1;
@@ -853,6 +868,10 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
   }
   calendar.render();
   followPreferredView(calendar);
+  // Crossing the phone width switches the List title between "2026" and "December 2026". Setting any option makes
+  // FullCalendar redraw the titles; this one, the range dash, is set to its usual value, since an option set here
+  // would override every view's own (so it can't be titleFormat itself).
+  if (conferencePage) wideScreen.addEventListener('change', () => calendar.setOption('titleRangeSeparator', ' \u2013 '));
 }
 
 // Venue addresses come from the schools' saved venue lists, which anyone may read. Loaded once, on first use,
