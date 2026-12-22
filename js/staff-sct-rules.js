@@ -1,9 +1,12 @@
 // AD Resources → SCT Rules and Regulations (staff only, behind the AD sign-in; not on the public site). Laid out like
-// the public Divisions page: each season's sports as buttons, the live year of each. A sport's button opens a pop-up
-// for its Shore Conference Tournament rules and regulations: the PDF the conference office uploaded, which opens in
-// the site's document viewer (document.html?sct=…), or "Coming soon" until one is uploaded.
-// Only the conference office and site admins upload (canEdit, the conference office view; Alexa, December 21, 2026).
+// the public Divisions page: each season's sports as buttons, the live year of each.
+// A sport with its rules posted opens the PDF itself in a new tab, in one click (Alexa, December 22, 2026: not through
+// the public document viewer, whose menu put staff on the Information tab). A sport without them opens a pop-up that
+// says "Coming soon". Only the conference office and site admins upload (canEdit, the conference office view; Alexa,
+// December 21, 2026): for them every tile opens the pop-up, which views, uploads or replaces the PDF.
 // A new upload replaces the old one on the tile; earlier uploads are kept and listed for the office.
+// The files open through signed links that last an hour, made in one batch when the list loads and made again
+// when a link is older than 50 minutes.
 // The files are private: the sct_rule_documents table and sct-rules bucket let signed-in staff read them
 // (supabase/migrations/20261221120000_sct_rule_documents.sql).
 // Uses the division lists (data/conference-resources.js, js/resource-lists.js) and the division pop-up's styles.
@@ -45,19 +48,48 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
     if (className) element.className = className;
     return element;
   };
-  // A link to a file in the document viewer, in a new tab so the staff page stays where it was.
-  const viewerLink = (row, text, className) => {
-    const link = node('a', text, className);
-    link.href = 'document.html?sct=' + row.id;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.append(node('span', ' (opens in a new tab)', 'visually-hidden'));
-    return link;
-  };
-
   let bySport = {};
   let loaded = null;
   let request = 0;
+  // Signed links to the files, by path, and when they were made.
+  let links = {};
+  let signedAt = 0;
+  const linkLife = 50 * 60 * 1000;
+
+  async function sign() {
+    const paths = Object.values(bySport).flat().map(row => row.file_path);
+    if (!paths.length) return;
+    const { data, error } = await client.storage.from(sctRulesBucket).createSignedUrls(paths, 3600);
+    if (error) return;
+    links = Object.fromEntries((data ?? []).filter(item => item.signedUrl).map(item => [item.path, item.signedUrl]));
+    signedAt = Date.now();
+  }
+
+  // A link that opens the PDF itself in a new tab, so the staff page stays where it was. A link made more than
+  // 50 minutes ago is made again first: the tab opens at once (so the browser allows it) and the file loads in it.
+  const fileLink = (row, content, className) => {
+    const link = node('a', '', className);
+    link.append(...[].concat(content), node('span', ' (opens the PDF in a new tab)', 'visually-hidden'));
+    link.href = links[row.file_path] ?? '#';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.dataset.sctFile = row.file_path;
+    link.addEventListener('click', async event => {
+      if (links[row.file_path] && Date.now() - signedAt < linkLife) return;
+      event.preventDefault();
+      const tab = window.open('', '_blank');
+      await sign();
+      const url = links[row.file_path];
+      if (tab && url) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else {
+        tab?.close();
+        alert('The PDF could not be opened. Refresh the page and try again.');
+      }
+    });
+    return link;
+  };
 
   const dialog = node('dialog', '', 'game-details division-details sct-rules-details');
   dialog.setAttribute('aria-labelledby', 'sct-rules-title');
@@ -83,6 +115,7 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
     if (mine !== request) return;
     bySport = error ? {} : sctRulesBySport(data ?? []);
     loaded = !error;
+    if (loaded) await sign();
   }
 
   function fill(team) {
@@ -93,7 +126,7 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
     if (latest) {
       const file = node('div', '', 'sct-rules-file');
       file.append(node('p', latest.file_name.replace(/\.pdf$/i, ''), 'sct-rules-file-name'),
-        node('p', 'Updated ' + sctRulesDate(latest.added), 'sct-rules-note'), viewerLink(latest, 'View PDF', 'button primary'));
+        node('p', 'Updated ' + sctRulesDate(latest.added), 'sct-rules-note'), fileLink(latest, 'View PDF', 'button primary'));
       parts.push(file);
     } else {
       parts.push(node('p', 'Coming soon', 'sct-rules-soon'),
@@ -121,7 +154,7 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
         const list = node('ul', '', 'sct-rules-earlier');
         list.append(...earlier.map(row => {
           const item = node('li');
-          item.append(viewerLink(row, row.file_name.replace(/\.pdf$/i, '')), node('span', ' · ' + sctRulesDate(row.added), 'staff-hint'));
+          item.append(fileLink(row, row.file_name.replace(/\.pdf$/i, '')), node('span', ' · ' + sctRulesDate(row.added), 'staff-hint'));
           return item;
         }));
         parts.push(node('h3', 'Earlier uploads', 'sct-rules-earlier-title'), list);
@@ -176,17 +209,20 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
   function draw() {
     const groups = liveDivisionGroups(shoreConferenceResources.divisionLists);
     const parts = [node('h4', 'SCT Rules and Regulations', 'visually-hidden'),
-      node('p', canEdit() ? 'Choose a sport to upload or replace its Shore Conference Tournament rules and regulations PDF.'
-        : 'Choose a sport to see its Shore Conference Tournament rules and regulations.', 'staff-hint')];
+      node('p', canEdit() ? 'Choose a sport to view, upload or replace its Shore Conference Tournament rules and regulations PDF.'
+        : 'Choose a sport to open its Shore Conference Tournament rules and regulations PDF in a new tab.', 'staff-hint')];
     const grid = node('div', '', 'sct-rules-picker');
     grid.append(...groups.flatMap(group => {
       const buttons = node('div', '', 'division-teams');
       buttons.append(...group.teams.map(team => {
+        const latest = bySport[sctRulesSport(team.label)]?.[0];
+        // Posted rules open straight into the PDF, except for the office, whose pop-up also uploads.
+        if (latest && !canEdit()) return fileLink(latest, [team.label, node('span', 'PDF', 'sct-rules-tag')], 'button secondary has-rules');
         const button = node('button', team.label, 'button secondary');
         button.type = 'button';
         button.setAttribute('aria-haspopup', 'dialog');
         // A sport with its rules posted is marked, so the office can see which are still missing.
-        if (bySport[sctRulesSport(team.label)]?.length) {
+        if (latest) {
           button.classList.add('has-rules');
           button.append(node('span', 'PDF posted', 'sct-rules-tag'));
           button.setAttribute('aria-label', team.label + ', rules posted');
@@ -211,6 +247,8 @@ function startSctRules(section, { client = null, canEdit = () => false } = {}) {
     request++;
     bySport = {};
     loaded = null;
+    links = {};
+    signedAt = 0;
     if (dialog.open) dialog.close();
   }
 
