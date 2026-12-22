@@ -848,12 +848,12 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-list-day-cushion a:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); outline: 0.2rem solid var(--hover); }
 #calendar .fc-list-event-time { font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; vertical-align: middle; }
 #calendar .fc-list-event-time .game-status { display: block; width: max-content; margin: 0.3rem auto 0; padding: 0 0.3rem; border: 1px solid currentColor; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
-/* Conference List and Day rows (see conferenceGameRow in js/calendar.js): no steel date rows. The left cell holds the
-   date: on phones a block as in Upcoming games (navy, yellow when postponed, red when canceled, framed white for a
-   moved note); on wider screens the day's number, big and centered in navy with the month above it, once per day. The Day view
-   shows no date, since its heading names the day. Then each school's logo with its name under it and "@" between
-   them, the team, and the time and place, in one centered group that lines up from row to row. */
-#calendar .fc-list-table:has(.conference-list-row) .fc-list-day { display: none; }
+/* Conference List and Day rows (see conferenceGameRow in js/calendar.js). On wider screens each day starts with a thin
+   steel date row, centered over the games ("MONDAY · DEC 21"). Phones show the date in a block at the left of each
+   row instead, as in Upcoming games (navy, yellow when postponed, red when canceled, framed white for a moved note).
+   The Day view shows no date, since its heading names the day. Then each school's logo over its faded name and a
+   faded "@" between them, behind the team, the time and the place, in one centered group that lines up row to row. */
+#calendar.conference-calendar .fc-listDay-view .fc-list-day { display: none; }
 #calendar .fc-list-event.conference-list-row:not(.has-date-block) td.fc-list-event-time { display: none; }
 #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.75rem; padding: 0.7rem 0.3rem; }
 #calendar .fc-list-event.is-moved.has-date-block td.fc-list-event-time { box-shadow: inset 0 0 0 1px var(--steel-dark); }
@@ -861,17 +861,11 @@ textarea { display: block; resize: vertical; }
 #calendar .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
 #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
-  #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 11.5rem; padding: 0.5rem 0.75rem 0.5rem 2.75rem; background: white;
-    color: var(--navy); }
-  #calendar .fc-list-event.is-moved.has-date-block td.fc-list-event-time { box-shadow: none; color: var(--muted); }
-  #calendar .fc-list-event.has-date-block:hover td.fc-list-event-time { background: var(--fc-list-event-hover-bg-color); }
-  #calendar .fc-list-event.is-same-day .list-date { visibility: hidden; }
-  #calendar .fc-list-event.has-date-block td.fc-list-event-time { text-align: center; vertical-align: middle; }
-  #calendar .list-date-weekday { display: none; }
-  #calendar .list-date-month { display: block; margin-bottom: 0.2rem; font-size: 0.85rem; letter-spacing: 0.08em; }
-  #calendar .list-date-day { display: block; font-size: 6rem; line-height: 0.8; letter-spacing: -0.02em; }
-  /* The List title is the year alone, big and centered over the column of dates, both set in from the left edge. */
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-chunk:first-child { width: 9.5rem; margin-left: 1.25rem; text-align: center; }
+  #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
+  #calendar.conference-calendar .fc-list-day-cushion { padding: 0.2rem 1rem; text-align: center; }
+  #calendar.conference-calendar .fc-list-day-text { float: none; padding-block: 0; font-size: 0.82rem; font-weight: 800; line-height: 1.5;
+    letter-spacing: 0.12em; text-transform: uppercase; }
+  /* The List title is the year alone, big, since each date row names its month. */
   #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 3.25rem; line-height: 1; }
   /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
      for screen readers only. The cell clips any letters past its edges. */
@@ -888,11 +882,8 @@ textarea { display: block; resize: vertical; }
     text-wrap: balance; pointer-events: none; }
   #calendar .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* Tablets and narrow windows: a smaller day number and names, so the row still fits. */
+/* Tablets and narrow windows: a smaller year and names, so the row still fits. */
 @media (min-width: 641px) and (max-width: 1100px) {
-  #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 8rem; padding-left: 1.75rem; }
-  #calendar .list-date-day { font-size: 4.5rem; }
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-chunk:first-child { width: 7rem; margin-left: 0.25rem; }
   #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
   #calendar .matchup { grid-template-columns: minmax(0, 11rem) minmax(0, 22rem) minmax(0, 11rem); }
   #calendar .matchup-ghost { width: 14rem; font-size: calc(var(--ghost-size) * 0.75); }
@@ -946,6 +937,7 @@ textarea { display: block; resize: vertical; }
     gap: 0 0.45rem; }
   #calendar .matchup-names { display: block; grid-area: names; font-weight: 700; line-height: 1.3; }
   #calendar .matchup-ghost { display: none; }
+  #calendar.conference-calendar .fc-list-day { display: none; }
   #calendar .matchup-at.is-event { font-weight: inherit; line-height: inherit; }
   #calendar .matchup-when { margin: 0 0 0.1rem; }
   #calendar .matchup-place { display: none; }

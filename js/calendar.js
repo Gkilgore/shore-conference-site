@@ -37,7 +37,7 @@ function createDivisionalTag() {
 // Phones (including landscape and "desktop site" mode) and small tablets start in the list view.
 // Rotating or resizing across that size switches between the list and the month grid.
 const listViewQuery = matchMedia('(max-width: 768px), (pointer: coarse) and (max-width: 1000px)');
-// Wider than a phone: the conference List view's title is the year alone (see renderCalendar).
+// Wider than a phone: the conference List view's title is the year alone, since its date rows name the month.
 const wideScreen = matchMedia('(min-width: 641px)');
 const monthYearTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -204,7 +204,10 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
-// The conference List rows' date ("Thu" over "Dec 24" on phones, "Dec" over a big "24" on wider screens) and time.
+// The conference List's dates: "Thu" over "Dec 24" in a phone row's block, "Thursday · Dec 24" in a date row on wider
+// screens; and its game times.
+const listDayName = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' });
+const listDayMonth = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const listWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 const listMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const listDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric' });
@@ -527,14 +530,15 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
     eventsSet: () => setTimeout(tuckEarlierDays),
     views: {
       dayGridMonth: { buttonText: 'Month', dayMaxEvents: 2 },
-      // Conference List on wider screens: the year alone, big and centered over the column of dates, since each row
-      // names its month. Phones and school pages keep "December 2026".
+      // Conference List on wider screens: the year alone, since each date row names its month. Phones and school
+      // pages keep "December 2026".
       listMonth: { buttonText: 'List',
         titleFormat: ({ date }) => conferencePage && wideScreen.matches ? String(date.year) : monthYearTitle.format(date.marker) },
       listDay: { buttonText: 'Day' },
     },
     // List day headings read as one line, weekday first: "Tuesday, December 8th, 2026".
-    listDayFormat: ({ date }) => listDayHeading(date.year, date.month, date.day),
+    listDayFormat: ({ date }) => conferencePage ? listDayName.format(date.marker) + ' · ' + listDayMonth.format(date.marker)
+      : listDayHeading(date.year, date.month, date.day),
     listDaySideFormat: false,
     moreLinkClick: 'listDay',
     moreLinkText: count => '+' + count + ' more',
@@ -552,12 +556,13 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows drop the steel date rows (see conferenceGameRow for the rest of the row). List rows
-      // show the date in the left cell instead: a block as in Upcoming games on phones, the day's number big with the
-      // month above it on wider screens, once per day. The Day view needs neither, since its heading names the day.
+      // Conference List and Day rows (see conferenceGameRow for the rest of the row): the game fills the row. On phones
+      // a List row shows its date in a block on the left, as in Upcoming games, in place of the date rows (wider
+      // screens keep a thin date row over each day). The Day view needs neither, since its heading names the day.
       const conferenceRow = Boolean(timeCell && fields.school && !schoolSlug);
       if (conferenceRow) {
         el.classList.add('conference-list-row');
+        el.querySelector('.fc-list-event-title').colSpan = 3;
         if (view.type !== 'listDay') {
           const piece = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
           const date = document.createElement('time');
@@ -567,8 +572,6 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
             piece('list-date-month', listMonth.format(event.start)), ' ', piece('list-date-day', listDayNumber.format(event.start)));
           timeCell.replaceChildren(date);
           el.classList.add('has-date-block');
-          // A later game the same day: FullCalendar puts a date row before each day's first game.
-          if (el.previousElementSibling?.classList.contains('fc-list-event')) el.classList.add('is-same-day');
         }
       } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
