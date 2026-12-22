@@ -70,8 +70,8 @@
       <!-- The side column: the section tabs, then the school's links in a second frame. -->
       <div class="school-side">
         <nav class="side-tabs" id="school-tabs" aria-label="School sections">
-          <a class="side-tab" href="#teams" data-tab="teams">Teams</a>
           <a class="side-tab" href="#schedule" data-tab="schedule">Schedule</a>
+          <a class="side-tab" href="#teams" data-tab="teams">Teams</a>
           <a class="side-tab" href="#info" data-tab="info">School info</a>
         </nav>
         <nav class="school-links" aria-label="School links">
@@ -83,7 +83,7 @@
       </div>
       <div class="side-panels school-panels">
         <!-- The opening tab: the school's teams. -->
-        <div class="school-panel" id="teams" data-panel="teams">
+        <div class="school-panel" id="teams" data-panel="teams" hidden>
           <section id="school-sports" class="school-sports" aria-labelledby="school-sports-title" hidden>
             <div class="section-heading">
               <h2 id="school-sports-title">Teams</h2>
@@ -114,7 +114,7 @@
             <ul id="school-updates" class="public-update-list" aria-live="polite"></ul>
           </details>
         </div>
-        <div class="school-panel" id="schedule" data-panel="schedule" hidden>
+        <div class="school-panel" id="schedule" data-panel="schedule">
           <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
             <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
             <h2 id="calendar-title">Full schedule</h2>
