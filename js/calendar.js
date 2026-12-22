@@ -201,9 +201,11 @@ function schoolCalendarOpening(events, selection, today) {
   return today >= july && today < end ? today : july;
 }
 
-// The conference List rows' date: "Thu" over "Dec 24" in the phone block, "Thu Dec 24" behind the row on wider screens.
+// The conference List rows' date ("Thu" over "Dec 24") and time.
 const listWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
-const listMonthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const listMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const listDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric' });
+const listTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
 function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = {}) {
   const target = document.getElementById('calendar');
@@ -277,6 +279,49 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       loading: 'lazy', decoding: 'async' });
     if (initials) image.addEventListener('error', () => image.replaceWith(initials), { once: true });
     return image;
+  }
+  // A conference List or Day row: each school's logo with its name under it and "@" between them, then the team, then
+  // the time and place, so nothing is said twice. Phones fold the names into one "Wall @ Manasquan" line under the
+  // time and team (see site.css). A meet has no pairing, so its name takes the "@" spot; a tournament's name and
+  // round follow the team.
+  function conferenceGameRow(event, sideData, [away, home], listParts) {
+    const { status, location, schools, moved_to: movedTo, moved_from: movedFrom } = event.extendedProps;
+    const parts = event.title.split(' · ');
+    const pairingAt = parts.findLastIndex((part, index) => index > 0 && / (?:at|vs\.) /.test(part));
+    const pairing = parts[pairingAt]?.match(/ (at|vs\.) /)[1];
+    const label = parts.filter((part, index) => index > 0 && index !== pairingAt && part !== status && part !== 'Scrimmage' &&
+      !part.startsWith('Moved to ')).join(' · ');
+    const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+    const names = side => {
+      const list = side.map(school => school.name).filter(Boolean);
+      return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' & ' + list.at(-1);
+    };
+    away.classList.add('is-away');
+    home.classList.add('is-home');
+    const pairingLine = piece('span', 'matchup-names');
+    pairingLine.append(piece('span', 'matchup-name is-away', names(sideData[0])), ' ',
+      piece('span', 'matchup-at' + (pairing ? '' : ' is-event'), pairing ? (pairing === 'at' ? '@' : 'vs.') : label), ' ',
+      piece('span', 'matchup-name is-home', names(sideData[1])));
+    const team = piece('span', 'matchup-sport', [listParts?.team || cardTeam(event.extendedProps), pairing && label]
+      .filter(Boolean).join(' · '));
+    if (isScrimmage(event)) team.append(' ', createScrimmageTag());
+    if (isDivisional(event)) team.append(' ', createDivisionalTag());
+    // The time, struck out with the status label after it when postponed or canceled, or with where a moved game went.
+    const off = status === 'Postponed' || status === 'Canceled';
+    const details = piece('span', 'matchup-details');
+    details.append(piece(off || movedTo ? 's' : 'span', 'matchup-time',
+      (event.allDay || !event.start ? 'TBD' : listTime.format(event.start)) + (movedFrom ? '*' : '')));
+    if (off) details.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
+    if (movedTo) details.append(' ', piece('span', 'matchup-moved', 'Moved to ' + movedTo.text));
+    else if (location) {
+      const place = piece('span', 'matchup-place', ' · ' + location);
+      place.append(directionsPart(true, location, schools));
+      details.append(place);
+    }
+    const row = piece('div', 'matchup');
+    row.title = 'View details: ' + event.title;
+    row.append(away, pairingLine, home, team, details);
+    return row;
   }
   // Conference calendar: a scheduled game takes the home school's main color (saved by the school when the page
   // loaded it, otherwise the site's school list). Postponed, canceled and moved games keep their status colors.
@@ -467,22 +512,23 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // A postponed or canceled list row strikes out the old time and puts the status label under it.
       const status = event.extendedProps.status;
       const timeCell = el.querySelector?.('.fc-list-event-time');
-      // Conference List and Day rows drop the steel date rows, and the time and any status label lead the team line
-      // (see eventContent). List rows show the date instead: on phones in the left block, as in Upcoming games; on
-      // wider screens in big faded lettering behind the row (site.css draws it from data-date). The Day view needs
-      // neither, since its heading names the day.
+      // Conference List and Day rows drop the steel date rows (see conferenceGameRow for the rest of the row). List rows
+      // show the date in the left cell instead: a block as in Upcoming games on phones, the day's number in bold on
+      // wider screens, once per day. The Day view needs neither, since its heading names the day.
       const conferenceRow = Boolean(timeCell && fields.school && !schoolSlug);
       if (conferenceRow) {
         el.classList.add('conference-list-row');
         if (view.type !== 'listDay') {
-          const [weekday, day] = [listWeekday.format(event.start), listMonthDay.format(event.start)];
+          const piece = (className, text) => Object.assign(document.createElement('span'), { className, textContent: text });
           const date = document.createElement('time');
           date.className = 'list-date';
           date.dateTime = event.startStr.slice(0, 10);
-          date.append(Object.assign(document.createElement('span'), { className: 'list-date-weekday', textContent: weekday }), day);
+          date.append(piece('list-date-weekday', listWeekday.format(event.start)),
+            piece('list-date-month', listMonth.format(event.start)), ' ', piece('list-date-day', listDayNumber.format(event.start)));
           timeCell.replaceChildren(date);
-          el.querySelector('.fc-list-event-title').dataset.date = weekday + ' ' + day;
           el.classList.add('has-date-block');
+          // A later game the same day: FullCalendar puts a date row before each day's first game.
+          if (el.previousElementSibling?.classList.contains('fc-list-event')) el.classList.add('is-same-day');
         }
       } else if (timeCell && schoolSlug && !event.extendedProps.moved_to && isHomeAway(event)) {
         // School pages: the block on the left is what parents scan, the game time with Home or Away under it.
@@ -579,10 +625,14 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
       // For school calendars (useSchoolColor), don't try to show matchup
       // Calendar views write an away game as "@ Colts Neck" to save space.
       const listParts = inList ? splitTeamTitle(event.title, event.extendedProps) : null;
-      // Conference List and Day rows put both schools' logos around the game (see matchupSides).
+      // Conference List and Day rows: both schools' logos and names around the game (see conferenceGameRow). A row
+      // whose schools can't be named keeps the plain layout below, with the time leading the team line.
       const conferenceList = inList && Boolean(fields.school) && !schoolSlug;
-      const sides = conferenceList ? matchupSides(event)?.map(matchupSide) : null;
-      const matchup = sides?.every(side => side.childElementCount) ? sides : null;
+      const sideData = conferenceList ? matchupSides(event) : null;
+      const sides = sideData?.map(matchupSide);
+      if (sides?.every(side => side.childElementCount)) {
+        return { domNodes: [conferenceGameRow(event, sideData, sides, listParts)] };
+      }
       title.textContent = (inList ? listParts.matchup : (square?.useSchoolColor ? squareLabel(event) : (square?.matchup ?? squareLabel(event))))
         .replace(/(^| )at (?=\S)/, '$1@ ');
       // Time and Home/Away share the first line so the square stays short.
@@ -737,11 +787,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null } = 
         }
         content.append(line);
       }
-      if (!matchup) return { domNodes: [content] };
-      const row = document.createElement('div');
-      row.className = 'matchup';
-      row.append(matchup[0], content, matchup[1]);
-      return { domNodes: [row] };
+      return { domNodes: [content] };
     },
   });
   filters.addEventListener('submit', event => event.preventDefault());
