@@ -216,7 +216,7 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .division-card.is-current { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy), 0 0.6rem 1.5rem #00285726; }
 .division-card.is-current .division-card-head { background: var(--navy); }
 .division-card.is-current .division-card-head :is(h3, .division-count) { color: white; }
-.division-notes { margin-top: 1rem; padding: 0.85rem 1rem; border: var(--frame); border-left: 0.3rem solid var(--red); background: white; }
+.division-notes { margin-top: 1rem; padding: 0.85rem 1rem; border: var(--frame); background: white; }
 .division-notes h3 { margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .division-notes ul { margin: 0; padding-left: 1.2rem; line-height: 1.5; }
 .division-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
@@ -349,15 +349,6 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .school-hero .secondary { border-color: white; }
-/* A school page's Favorite star, in the header's top right corner: framed in the header's text color, and filled in
-   it once the school is a favorite (js/school.js). */
-.school-hero .hero-inner { position: relative; }
-.school-favorite { position: absolute; top: 0.6rem; right: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem;
-  padding: 0.3rem 0.8rem; border: 1px solid currentColor; background: transparent; color: var(--school-ink); font: inherit;
-  font-weight: 700; cursor: pointer; }
-.school-favorite[aria-pressed="true"] { border-color: var(--school-ink); background: var(--school-ink); color: var(--school-color); }
-.school-favorite:is(:hover, :focus-visible) { border-color: var(--school-accent); background: var(--school-accent); color: var(--accent-ink); }
-.school-favorite:focus-visible { outline: 3px solid var(--school-ink); outline-offset: 2px; }
 /* School pages center their header: the school's logo, large, with its name beneath. */
 .school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
 .school-masthead .school-name { flex: none; }
@@ -375,7 +366,9 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .matchup-day { padding: 0.2rem 1rem; background: var(--steel); color: var(--ink); font-size: 0.82rem; font-weight: 800; line-height: 1.5;
   letter-spacing: 0.12em; text-align: center; text-transform: uppercase; }
 .matchup-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; cursor: pointer; }
-.matchup-item:is(:hover, :focus-visible) { background: var(--rule); }
+/* A school page's home games carry a pale wash of the school color, as on its calendar. */
+#upcoming .matchup-item.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
+#upcoming .matchup-item:is(:hover, :focus-visible) { background: var(--rule); }
 .matchup-item:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .matchup-item > :is(.matchup, .matchup-plain) { padding: 0.75rem 1rem; }
 #upcoming .matchup-item .list-date { display: none; }
@@ -387,7 +380,7 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .school-panel[hidden] { display: none; }
 /* Blocks in a tab are spaced by a gap, so a hidden block leaves none; the first one starts level with the tabs. */
 .school-panel { display: grid; gap: 2rem; align-content: start; min-width: 0; }
-.school-panels .school-panel > * { margin: 0; min-width: 0; }
+.school-panels .school-panel > :not(dialog) { margin: 0; min-width: 0; }
 /* School info: a large photo with its caption bar, then big fact cells, all in one steel-lined frame. */
 .school-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); border: var(--frame); }
 .school-info[hidden] { display: none; }
@@ -400,15 +393,32 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .info-hero figcaption { padding: 0.9rem 1.25rem; background: var(--school-color); color: var(--school-ink); font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 700; text-align: center; text-wrap: balance; }
 .info-hero figcaption[hidden] { display: none; }
 .info-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); }
-@media (min-width: 700px) { .info-grid { grid-template-columns: repeat(var(--cells, 3), minmax(0, 1fr)); } }
 .info-empty { color: var(--muted); font-weight: 600 !important; }
 .info-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 1.4rem 1.6rem 1.6rem; background: white; }
 .info-block h3 { margin: 0 0 0.7rem; font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .info-block p { margin: 0 0 0.6rem; font-size: 1.1rem; line-height: 1.4; }
 .info-block a { font-weight: 700; }
-.info-address { white-space: pre-line; }
+.info-address span { display: block; }
 .info-big { font-size: 1.5rem !important; font-weight: 800; line-height: 1.2 !important; }
 .info-contact { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; font-size: 1.05rem; }
+.info-block > :last-child { margin-bottom: 0; }
+.info-contact:empty { display: none; }
+/* Wider screens: one compact strip. Each fact starts as wide as its words, with a thin steel line between, and they
+   share what is left of the row (a row that wraps fills too), so there are no empty boxes. */
+@media (min-width: 700px) {
+  .info-grid { display: flex; flex-wrap: wrap; }
+  .info-grid .info-block { flex: 1 1 auto; min-width: 12rem; padding: 1rem 2.25rem 1.1rem 1.5rem; }
+  .info-contact { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; }
+  .info-block h3 { margin-bottom: 0.4rem; }
+  .info-big { font-size: 1.2rem !important; }
+  /* The address on one line, with Map and directions after it. */
+  .info-block:has(> .info-address) { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center;
+    column-gap: 1.25rem; }
+  .info-block:has(> .info-address) h3 { grid-column: 1 / -1; }
+  .info-grid .info-block p { margin: 0; }
+  .info-address span { display: inline; }
+  .info-address span + span::before { content: ', '; }
+}
 /* School team directory: each season is one framed table. A bar in the school's color names the season, a light
    header row labels the columns, and each team is one line: the team (its schedule), its division and a See on
    NJ.com link. The division column takes a share of the spare width, so it sits near the names instead of at the
@@ -727,6 +737,8 @@ textarea { display: block; resize: vertical; }
 .calendar-note { margin: 0; color: var(--muted); font-size: 0.85rem; }
 /* The calendar page's Subscribe link: in the header on wider screens; phones float it (below). */
 .subscribe-close { display: none; }
+/* On a school page the link sits in the side column's links on wider screens, as if the wrapper weren't there. */
+.school-links .subscribe-float { display: contents; }
 /* The count of a day's games in the conference Month view, shown on phones in place of the games (below). */
 #calendar .day-count { display: none; }
 
@@ -894,22 +906,22 @@ textarea { display: block; resize: vertical; }
    row instead, as in Upcoming games (navy, yellow when postponed, red when canceled, white for a moved note).
    The Day view shows no date, since its heading names the day. Then each school's logo over its faded name and a
    faded "@" between them, behind the team, the time and the place, in one centered group that lines up row to row. */
-#calendar.conference-calendar .fc-listDay-view .fc-list-day { display: none; }
-#calendar .fc-list-event.conference-list-row:not(.has-date-block) td.fc-list-event-time { display: none; }
+#calendar.matchup-calendar .fc-listDay-view .fc-list-day { display: none; }
+#calendar .fc-list-event.matchup-row:not(.has-date-block) td.fc-list-event-time { display: none; }
 #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.75rem; padding: 0.7rem 0.3rem; }
 :is(#calendar, #upcoming) .list-date { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
 :is(#calendar, #upcoming) .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
-#calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
+#calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
-  #calendar.conference-calendar .fc-list-day-cushion { padding: 0.2rem 1rem; text-align: center; }
-  #calendar.conference-calendar .fc-list-day-text { float: none; padding-block: 0; font-size: 0.82rem; font-weight: 800; line-height: 1.5;
+  #calendar.matchup-calendar .fc-list-day-cushion { padding: 0.2rem 1rem; text-align: center; }
+  #calendar.matchup-calendar .fc-list-day-text { float: none; padding-block: 0; font-size: 0.82rem; font-weight: 800; line-height: 1.5;
     letter-spacing: 0.12em; text-transform: uppercase; }
   /* The List title is the year alone, big, since each date row names its month. */
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 3.25rem; line-height: 1; }
+  #calendar.matchup-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 3.25rem; line-height: 1; }
   /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
      for screen readers only. The cell clips any letters past its edges. */
-  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { position: relative; overflow: hidden; }
+  #calendar .fc-list-event.matchup-row td.fc-list-event-title { position: relative; overflow: hidden; }
   :is(#calendar, #upcoming) .matchup { min-height: 5.5rem; }
   :is(#calendar, #upcoming) .matchup-at { font-size: 7rem; }
   /* Each side fills the row beside the middle lines (see .matchup below); the logo is centered on its side and the
@@ -925,7 +937,7 @@ textarea { display: block; resize: vertical; }
 }
 /* Tablets and narrow windows: a smaller year and "@", so the row still fits. */
 @media (min-width: 641px) and (max-width: 1100px) {
-  #calendar.conference-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
+  #calendar.matchup-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
   :is(#calendar, #upcoming) .matchup-at { font-size: 5.5rem; }
 }
 :is(#calendar, #upcoming) .matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr); justify-content: center;
@@ -946,17 +958,33 @@ textarea { display: block; resize: vertical; }
 :is(#calendar, #upcoming) .matchup-when { color: var(--muted); font-size: 0.95rem; }
 :is(#calendar, #upcoming) .matchup-time { color: var(--ink); font-weight: 800; }
 #calendar .fc-list-event.is-moved .matchup-time { color: inherit; }
+:is(#calendar, #upcoming) .matchup-bus { color: var(--ink); font-size: 0.9rem; font-weight: 700; }
+/* School rows: Home or Away under the time, filled with the school's color or framed in it, like the phones' date
+   blocks. */
+:is(#calendar, #upcoming) .matchup-middle .home-away-badge { margin-block: 0.1rem; padding: 0.05rem 0.5rem; font-size: 0.68rem; }
+:is(#calendar, #upcoming) .matchup-middle .home-away-badge.is-home { background: var(--school-color); border-color: var(--school-color);
+  color: var(--school-ink); }
 :is(#calendar, #upcoming) .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
 :is(#calendar, #upcoming) .matchup-place { color: var(--muted); font-size: 0.88rem; }
+/* Wider screens: the middle lines at reading size, the time largest; wide windows give them more room. */
+@media (min-width: 641px) {
+  :is(#calendar, #upcoming) .matchup-middle { gap: 0.25rem; }
+  :is(#calendar, #upcoming) .matchup-event { font-size: 1.05rem; }
+  :is(#calendar, #upcoming) .matchup-sport { font-size: 0.92rem; }
+  :is(#calendar, #upcoming) .matchup-when { font-size: 1.3rem; }
+  :is(#calendar, #upcoming) .matchup-moved { font-size: 1rem; }
+  :is(#calendar, #upcoming) .matchup-when .game-status { font-size: 0.72rem; }
+  :is(#calendar, #upcoming) .matchup-middle .home-away-badge { padding: 0.1rem 0.6rem; font-size: 0.78rem; }
+  :is(#calendar, #upcoming) .matchup-bus { font-size: 1.05rem; }
+  :is(#calendar, #upcoming) .matchup-place { font-size: 1.02rem; }
+}
+@media (min-width: 1100px) {
+  :is(#calendar, #upcoming) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr); }
+}
 :is(#calendar, #upcoming) .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; object-fit: contain; }
 :is(#calendar, #upcoming) .matchup-logo.is-initials { display: grid; place-items: center; width: 5.25rem; background: var(--rule);
   color: var(--navy); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; }
 :is(#calendar, #upcoming) .matchup-side.is-several .matchup-logo { width: 2.5rem; height: 2.5rem; font-size: 0.7rem; }
-/* A school without a logo: its name in plain letters in the logo's place. */
-:is(#calendar, #upcoming) .matchup-label { max-width: 100%; color: var(--navy); font-size: 1.25rem; font-weight: 800; line-height: 1.15;
-  letter-spacing: 0.06em; text-transform: uppercase; text-wrap: balance; }
-:is(#calendar, #upcoming) .matchup-side.is-several .matchup-label { font-size: 0.7rem; }
-#calendar .fc-list-event.is-moved .matchup-label { color: inherit; }
 #calendar .list-row-status { margin-right: 0.6rem; padding: 0 0.3rem; font-size: 0.62rem; }
 #calendar .fc-list-event.is-moved .list-row-time { color: inherit; }
 #calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;
@@ -985,13 +1013,17 @@ textarea { display: block; resize: vertical; }
   #upcoming .list-date-weekday { grid-column: 1 / -1; }
   #upcoming .matchup-item.is-postponed .list-date { background: var(--yellow); color: var(--ink); }
   #upcoming .matchup-item.is-canceled .list-date { background: var(--red); color: white; }
+  /* School pages: home in the school color, away framed in it; postponed and canceled white, the label carrying the color. */
+  #upcoming .matchup-item.is-home .list-date { background: var(--school-color); color: var(--school-ink); }
+  #upcoming .matchup-item.is-away .list-date { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--school-color); }
+  #upcoming .matchup-item:is(.is-home, .is-away):is(.is-postponed, .is-canceled) .list-date { background: white; color: var(--ink); }
   .matchup-item > :is(.matchup, .matchup-plain) { padding: 0.6rem 0.4rem; }
   /* Phones: the conference Month view shows how many games each day has instead of the games, which are too small
      to read; tapping the count opens that day's list (showDayCounts in js/calendar.js). */
-  #calendar.conference-calendar .fc-daygrid-day-events { display: none; }
-  #calendar.conference-calendar .day-count { display: grid; justify-items: center; width: calc(100% - 0.4rem); margin: 0.1rem auto 0.3rem;
-    padding: 0.2rem 0; border: 0; background: var(--navy); color: white; font: inherit; line-height: 1.1; cursor: pointer; }
-  #calendar.conference-calendar .day-count:is(:hover, :focus-visible) { background: var(--red); }
+  #calendar.matchup-calendar .fc-daygrid-day-events { display: none; }
+  #calendar.matchup-calendar .day-count { display: grid; justify-items: center; width: calc(100% - 0.4rem); margin: 0.1rem auto 0.3rem;
+    padding: 0.2rem 0; border: 0; background: var(--school-color); color: var(--school-ink); font: inherit; line-height: 1.1; cursor: pointer; }
+  #calendar.matchup-calendar .day-count:is(:hover, :focus-visible) { background: var(--red); color: white; }
   #calendar .day-count strong { font-size: 1.05rem; font-weight: 800; }
   #calendar .day-count span { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
   /* Phones: the calendar page's header shrinks so the calendar starts near the top, and its Subscribe link floats near
@@ -1000,35 +1032,45 @@ textarea { display: block; resize: vertical; }
   .calendar-intro { z-index: 9; padding-block: 0.9rem; }
   .calendar-intro .intro-logo { width: 6rem; margin-bottom: 0.35rem; }
   .calendar-intro h1 { font-size: 1.9rem; }
-  .calendar-intro .actions { position: fixed; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1.25rem + env(safe-area-inset-bottom));
-    z-index: 40; gap: 0; margin: 0; overflow: hidden; border-radius: 999px; background: var(--red);
-    box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
-  .calendar-intro .actions:has(> #subscribe-calendar[hidden]) { display: none; }
-  .calendar-intro .actions .button { min-height: 2.9rem; border: 0; background: var(--red); color: white; }
-  .calendar-intro .actions .button:is(:hover, :focus-visible) { background: var(--navy); }
-  .calendar-intro .actions .button:focus-visible { outline: 2px solid white; outline-offset: -5px; }
-  .calendar-intro #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
-  .calendar-intro .subscribe-close { display: inline-flex; width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
+  /* A page's Subscribe link floats near the bottom right corner as a pill with a close button (js/site.js): maroon on
+     the conference calendar, the school's accent color on a school page. */
+  :is(.calendar-intro, .school-links) .subscribe-float { position: fixed; right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1.25rem + env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 0; margin: 0; overflow: hidden;
+    border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
+  :is(.calendar-intro, .school-links) .subscribe-float:has(> #subscribe-calendar[hidden]) { display: none; }
+  .subscribe-float :is(a, button) { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 2.9rem;
+    border: 0; background: var(--red); color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .subscribe-float :is(a, button):is(:hover, :focus-visible) { background: var(--navy); color: white; }
+  .subscribe-float :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -5px; }
+  .subscribe-float #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
+  .subscribe-float .subscribe-close { width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
     box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35); }
+  .school-links .subscribe-float, .school-links .subscribe-float > :is(a, button) { background: var(--school-accent); color: var(--accent-ink); }
+  .school-links .subscribe-float > :is(a, button) { flex: none; min-width: 0; }
+  .school-links .subscribe-float > .subscribe-close { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent-ink) 30%, transparent); }
+  .school-links .subscribe-float > :is(a, button):is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
   /* Opened from a sport page: Back to the team is its own pill at the left, Subscribe and its close button another at
-     the right, with a gap between them. */
-  .calendar-intro .actions:has(> .subscribe-pill) { left: calc(1rem + env(safe-area-inset-left)); justify-content: space-between;
+     the right, with a gap between them (js/calendar.js moves them into .subscribe-pill). */
+  .calendar-intro .subscribe-float:has(> .subscribe-pill) { left: calc(1rem + env(safe-area-inset-left)); justify-content: space-between;
     align-items: center; overflow: visible; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
-  .calendar-intro .actions > :is(#calendar-back, .subscribe-pill) { display: flex; pointer-events: auto; overflow: hidden;
+  .calendar-intro .subscribe-float > :is(#calendar-back, .subscribe-pill) { display: flex; pointer-events: auto; overflow: hidden;
     border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
   .calendar-intro #calendar-back { align-items: center; padding: 0 1.25rem; }
   .calendar-intro .subscribe-pill:has(> #subscribe-calendar[hidden]) { display: none; }
   /* Room at the page's end, so the floating link never covers the footer. */
-  body:has(.calendar-intro .actions:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer,
-  body:has(.calendar-intro .actions > #calendar-back) .site-footer { padding-bottom: 5.25rem; }
+  body:has(.subscribe-float:not([hidden]) #subscribe-calendar:not([hidden])) .site-footer,
+  body:has(.calendar-intro #calendar-back) .site-footer { padding-bottom: 5.25rem; }
+  /* School pages: a smaller header, so the calendar starts nearer the top. */
+  .school-masthead .hero-inner { gap: 0.3rem; padding-block: 0.7rem; }
+  .school-masthead #school-logo { width: 4rem; }
   /* Phones: the date block, then the row as on wider screens: each school's logo on its side with its name under it,
      and between them the team and the time over a faded "@", centered against the logo and name together. The venue waits for the pop-up. The first row has no
      top border, so it doesn't double the line under the view buttons. */
-  #calendar.conference-calendar .fc-list-event td { border-top: 0; }
-  #calendar.conference-calendar .fc-list-day { display: none; }
+  #calendar.matchup-calendar .fc-list-event td { border-top: 0; }
+  #calendar.matchup-calendar .fc-list-day { display: none; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.25rem; padding: 0.6rem 0.2rem; }
   :is(#calendar, #upcoming) .list-date { font-size: 0.95rem; }
-  #calendar .fc-list-event.conference-list-row td.fc-list-event-title { padding: 0.6rem 0.4rem; }
+  #calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.6rem 0.4rem; }
   :is(#calendar, #upcoming) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.15rem 0.35rem;
     grid-template-areas: "away middle home" "away-name middle home-name"; }
   :is(#calendar, #upcoming) .matchup-names { display: contents; }
@@ -1045,7 +1087,6 @@ textarea { display: block; resize: vertical; }
   :is(#calendar, #upcoming) .matchup-logo { width: 4.5rem; height: 3rem; max-width: 100%; }
   :is(#calendar, #upcoming) .matchup-logo.is-initials { width: 2.25rem; height: 2.25rem; font-size: 0.6rem; }
   :is(#calendar, #upcoming) .matchup-side.is-several .matchup-logo { width: 1.4rem; height: 1.4rem; font-size: 0.4rem; }
-  :is(#calendar, #upcoming) .matchup-label { display: none; }
   .game-directions-part { display: none; }
   /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. School
      list rows still show the details line (bus time first), since families plan around it. */
@@ -1170,24 +1211,66 @@ textarea { display: block; resize: vertical; }
   .embed-viewer h2 { font-size: 1rem; }
 }
 
-/* Game pop-up: a band in the game's calendar color, then plain rows and the actions. */
-.game-details.game-card { padding: 0; }
-.game-card-band { display: grid; gap: 0.35rem; padding: 1rem 1.25rem; background: var(--red); color: white; }
-.game-card-band h2 { margin: 0; color: inherit; overflow-wrap: anywhere; }
+/* Game pop-up (createGameDetails in js/calendar.js), in the viewer's frame, saying each thing once: a bar in the
+   game's color with the team over the date and time and a square Close; both schools' logos with their names faded
+   behind, then the venue and times as plain centered lines; then Directions (and the live stream) centered. 1px steel
+   lines join the parts. The bar is navy on conference pages; on school pages it is the school's color for a home game
+   and paper for an away game, as the date blocks are; steel when the game is postponed or canceled. */
+.game-details.game-card { width: min(36rem, calc(100% - 2rem)); max-width: none; padding: 0; overflow: hidden auto;
+  overscroll-behavior: contain; background: var(--steel); }
+.game-details.game-card[open] { display: flex; flex-direction: column; gap: 1px; }
+.game-card-band { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 0.6rem 0.9rem 1.25rem; background: var(--navy); color: white; }
+.game-card-heading { display: grid; flex: 1 1 auto; gap: 0.3rem; min-width: 0; padding-top: 0.15rem; }
+.game-card-band h2 { margin: 0; color: inherit; font-size: clamp(1.4rem, 4vw, 1.8rem); line-height: 1.15; overflow-wrap: anywhere; }
 .game-card-team { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .game-card-team:empty { display: none; }
 .game-card-team .game-status { margin: 0; border: 1px solid var(--ink); }
+.game-card-team .home-away-badge { padding: 0.05rem 0.5rem; font-size: 0.68rem; }
+.game-card-team .home-away-badge.is-home { background: white; border-color: white; color: var(--ink); }
+.game-card-band form { display: flex; flex: none; }
+.game-card-band .game-card-close { display: inline-grid; place-items: center; width: 2.5rem; min-height: 2.5rem; padding: 0; }
+.game-card-close svg { display: block; }
 .game-card.uses-school-colors .game-card-band { background: var(--school-color); color: var(--school-ink); }
 .game-card.uses-school-colors.is-away .game-card-band { background: var(--paper); color: var(--ink); }
 .game-card:is(.is-postponed, .is-canceled) .game-card-band { background: var(--steel); color: var(--ink); }
-.game-card-address { display: block; color: var(--muted); font-weight: 400; }
-.game-card-body { padding: 0 1.25rem 1.25rem; }
-.game-card dl { grid-template-columns: 6rem minmax(0, 1fr); align-items: baseline; margin-block: 1rem 1.25rem; }
-.game-card dt { padding-top: 0; }
-.game-card dd { font-weight: 500; }
-.game-card .game-card-when { white-space: nowrap; }
-.game-card .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.game-card .actions form { margin-left: auto; }
+/* The matchup: the logos (visitors on the left, home on the right, a big faded "@" between, each school's name in big
+   faded letters behind its logo, kept within its half and sized by ghostFit in js/calendar.js), or the matchup in
+   words when there are no logos; under it the venue, the times and any notes. */
+.game-card-matchup { display: grid; gap: 1rem; justify-items: center; padding: 1.5rem 1.25rem 1.4rem; background: white; text-align: center; }
+.game-card-logos { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 1rem; width: 100%; overflow: hidden; }
+.game-card-logos .matchup-side { position: relative; container-type: inline-size; display: flex; flex-wrap: wrap; justify-content: center;
+  align-items: center; gap: 0.25rem; min-height: 6.5rem; }
+.game-card-logos .matchup-logo { display: block; width: 9rem; height: 6.5rem; max-width: 100%; object-fit: contain; }
+.game-card-logos .is-several .matchup-logo { width: 3rem; height: 3rem; }
+.game-card-logos .matchup-logo.is-initials { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; background: var(--rule);
+  color: var(--navy); font-size: 1.2rem; font-weight: 800; letter-spacing: 0.04em; }
+.game-card-logos .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 100cqi; padding-left: 0.12em;
+  transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent);
+  font-size: min(var(--ghost-cap), calc(100cqi * var(--ghost-k))); font-weight: 800; line-height: 0.85; letter-spacing: 0.12em;
+  word-spacing: 0.25em; text-align: center; text-transform: uppercase; text-wrap: balance; pointer-events: none; }
+.game-card-logos .matchup-at { color: color-mix(in srgb, var(--navy) 12%, transparent); font-size: 5rem; font-weight: 800; line-height: 1; }
+.game-card-versus { margin: 0; color: var(--ink); font-size: clamp(1.3rem, 4vw, 1.7rem); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.game-card-info { display: grid; gap: 0.35rem; justify-items: center; }
+.game-card-info p { max-width: 30rem; margin: 0; overflow-wrap: anywhere; }
+.game-card-place { font-weight: 600; }
+.game-card-address { display: block; color: var(--muted); font-size: 0.92rem; font-weight: 400; }
+.game-card-times { font-weight: 800; }
+.game-card-note { color: var(--muted); font-size: 0.9rem; }
+/* Directions (and the home school's live stream) centered, large; staff actions join them. */
+.game-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; padding: 1rem 1.25rem; background: white; }
+.game-card-actions .button { min-width: 11rem; min-height: 3rem; font-size: 1.05rem; }
+.game-card-actions:not(:has(> :not([hidden]))) { display: none; }
+@media (max-width: 640px) {
+  .game-details.game-card { width: calc(100% - 1.5rem); }
+  .game-card-band { padding-left: 1rem; }
+  .game-card-matchup { padding: 1.1rem 0.9rem; }
+  .game-card-logos .matchup-side { min-height: 4.25rem; }
+  .game-card-logos .matchup-logo { width: 6rem; height: 4.25rem; }
+  .game-card-logos .matchup-at { font-size: 3.25rem; }
+  .game-card-actions { padding-inline: 1rem; }
+  .game-card-actions .button { flex: 1 1 0; min-width: 0; }
+}
 
 /* Information stories: About and History, set like an editorial page: light large type, hairline rules and room to
    breathe. Hairlines between tiles are the steel showing through a 1px gap, so no one-sided borders are needed.
@@ -1480,6 +1563,7 @@ textarea { display: block; resize: vertical; }
   .social-accounts:not(.social-scroll) { grid-template-columns: minmax(0, 1fr); }
 }
 .social-scroll-controls[hidden] + .social-link-cards { margin-top: 1rem; }
+.section-heading .social-scroll-controls { margin: 0; }
 .social-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.75rem; }
 .social-note { margin: 0.75rem 0 0; font-size: 0.92rem; color: var(--muted); }
 .social-note[hidden] { display: none; }
@@ -1533,15 +1617,25 @@ textarea { display: block; resize: vertical; }
 .school-link:focus-visible { outline-offset: -5px; }
 .school-link.is-main { flex-basis: 100%; background: var(--school-accent); color: var(--accent-ink); }
 .school-link.is-main:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
+/* Favorite (js/school.js): at the right end of the open tab's first title row, ahead of anything already there (the
+   Teams year, the social buttons); its star turns maroon once the school is a favorite, as on the Schools page. */
+.school-favorite { gap: 0.35rem; min-height: 2.5rem; margin-left: auto; padding: 0.3rem 0.9rem; }
+.school-favorite[aria-pressed="true"] .school-favorite-star { color: var(--red); }
+.calendar-heading { align-items: center; }
 @media (min-width: 840px) {
   .school-side { gap: 1rem; }
   .school-links { display: grid; }
   .school-link { min-height: 3.25rem; font-size: 1.05rem; }
 }
+/* Wider screens tall enough for the whole column: the tabs and links stay in view under the masthead while the page
+   scrolls. */
+@media (min-width: 840px) and (min-height: 600px) {
+  .school-side { position: sticky; top: calc(var(--masthead-height, 3.9rem) + 1rem); }
+}
 
 /* School page, Schedule tab: the calendar fills the same column as its framed filter bar. */
 .school-calendar { display: grid; gap: 0.85rem; min-width: 0; }
-.school-calendar > * { margin: 0; min-width: 0; }
+.school-calendar > :not(dialog) { margin: 0; min-width: 0; }
 .school-calendar h2 { font-size: 1.6rem; }
 .school-calendar #calendar-filters { margin: 0; padding: 0.75rem; background: white; border: var(--frame); }
 .school-calendar #calendar { font-size: 0.9rem; }
@@ -1564,6 +1658,9 @@ textarea { display: block; resize: vertical; }
   .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .info-grid .info-block:first-child:nth-last-child(3) { grid-column: 1 / -1; }
   .info-grid .info-block:only-child { grid-column: 1 / -1; }
+  /* The address with only the athletic director beside it: each takes a full row, so the address isn't squeezed. */
+  .info-grid .info-block:has(> .info-address):nth-last-child(2),
+  .info-grid .info-block:has(> .info-address):nth-last-child(2) + .info-block { grid-column: 1 / -1; }
   .info-big { font-size: 1.2rem !important; }
   .info-address.info-big { font-size: 1.35rem !important; }
   .info-contact { justify-items: center; }

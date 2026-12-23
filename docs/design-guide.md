@@ -5,7 +5,7 @@ The site uses a modern Bauhaus look in the spirit of Dieter Rams: functional, fl
 ## Look
 
 - No decorative shapes or abstract art. Logos and school colors carry the personality.
-- Square corners everywhere. Do not use `border-radius`, except for the red "today" circle on calendars and the calendar page's floating Subscribe pill on phones (maroon, with a close button; Greg, December 21, 2026).
+- Square corners everywhere. Do not use `border-radius`, except for the red "today" circle on calendars and the floating Subscribe pill on phones (maroon on the calendar page, the school's accent on school pages, with a close button; Greg, December 21, 2026).
 - No soft drop shadows.
 - No partial borders. Do not add a colored stripe on one side of a box (`border-left`, `border-top`, or an inset underline). Use a full `var(--frame)` border (1px logo steel) or a solid color fill instead. Form fields and buttons use `var(--control-frame)`, a deeper steel that meets 3:1 contrast. Do not use black borders.
 - Font: Jost, loaded in each page's `<head>` (copy the three font lines from `index.html`).
@@ -41,11 +41,11 @@ Motion: a group of cards may ease in once as it first scrolls into view (a fade 
 ## Reuse these pieces
 
 - Buttons: `.button` with `.primary` (red), `.secondary` (white), or `.dark` (navy).
-- Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero` with `.school-masthead`: the logo, large and centered, with the school's name beneath (Greg, December 14). The school's links (Subscribe, its athletic site, live stream and NJ.com) sit under the tabs in the side column, and the Teams tab has no banner; a school photo shows only on School info.
+- Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero` with `.school-masthead`: the logo, large and centered, with the school's name beneath (Greg, December 14). The school's links (Subscribe, its athletic site, live stream and NJ.com) sit under the tabs in the side column (on phones Subscribe floats as a pill instead), and the Teams tab has no banner; a school photo shows only on School info.
 - Small uppercase labels: `.eyebrow`, or the label style used by `.filters`.
 - Form fields: plain `input`, `select`, and `textarea` are already styled. Wrap rows of fields in `.filters`.
 - Game lists: `.game-list`.
-- Pop-ups: `<dialog class="game-details">`. A pop-up with a title bar and a body that scrolls uses the viewer's frame: one bar (name, then square symbol buttons such as Close ×) joined to the body by a 1px steel line (see `.sport-season-dialog` in `sport.html`).
+- Pop-ups: `<dialog class="game-details">`. A pop-up with a title bar and a body that scrolls uses the viewer's frame: one bar (name, then square symbol buttons such as Close ×) joined to the body by a 1px steel line (see `.sport-season-dialog` in `sport.html`). The game pop-up (`createGameDetails` in `js/calendar.js`) uses it too, and says each thing once: the bar in the game's color with the team over the date and time, both schools' logos with their names faded behind, the venue and times as plain lines without labels, then Directions centered, with the home school's live stream beside it when it has one (Greg, December 22).
 - Lists of rows: give the list `gap: 1px` over a steel background with white rows, so the lines between rows are the gaps (see `.sport-team` and `.sport-timetable`). Never a border on each row's top.
 - Tables of teams: a bar in the school's color names the group in large type, a light header row labels the columns, and each row keeps every cell so the columns line up (see `.team-season` on school pages: two columns of teams on wide screens, one line per team on phones). Links to other sites are plain words, such as See on NJ.com, not unexplained icons.
 - School cards: a full 1px frame and a solid bar in the school's color, never a colored stripe on one side (see `.social-card`).

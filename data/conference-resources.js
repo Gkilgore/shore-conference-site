@@ -86,7 +86,7 @@ const shoreConferenceResources = (() => {
       'B South': ['pinelands-regional', 'manchester-township', 'lacey-township', 'barnegat', 'point-pleasant-borough', 'donovan-catholic', 'lakewood', '(Ocean Academy)'],
       'B Central': ['asbury-park', 'keansburg', 'point-pleasant-beach', 'saint-rose', 'ranney-school', 'henry-hudson-regional/keyport', 'new-egypt'],
       'B North': ['neptune', 'matawan-regional', 'ocean-township', 'saint-john-vianney', 'holmdel', 'middletown-north', 'middletown-south', 'freehold-boro'],
-    }, ['“(Ocean Academy)” is shown as printed. Printed in parentheses; its status in this list is not stated.']),
+    }),
     list(['Football'], ['Boys'], 'Fall', 2026, '2026 Football Divisions', '/documents/2026/6/22/sc_football_26.pdf', {
       'A North': ['holmdel', 'manalapan', 'red-bank-catholic', 'rumson-fair-haven-regional', 'saint-john-vianney', 'wall-township'],
       'B North': ['freehold-township', 'manasquan', 'matawan-regional', 'middletown-north', 'middletown-south', 'shore-regional'],
@@ -101,7 +101,7 @@ const shoreConferenceResources = (() => {
       'A South': ['brick-memorial/brick-township', 'manchester-township/jackson-township', 'southern-regional', 'central-regional', 'manasquan', 'lacey-township'],
       'B North': ['trinity-hall', 'manalapan', 'holmdel', 'red-bank-catholic', 'red-bank-regional/rumson-fair-haven-regional', 'freehold-boro', 'middletown-north'],
       'B South': ['toms-river-south', 'neptune', 'point-pleasant-borough', 'toms-river-east', 'wall-township', 'toms-river-north', 'donovan-catholic'],
-    }, ['Filed as Fall 2026. The list says only “2026”; confirm the season.']),
+    }),
 
     list(['Basketball'], ['Boys'], 'Winter', 2026, '2026-27 Boys’ Basketball Divisions', '/documents/2026/6/25/sc_boys_basketball_27.pdf', {
       'A North': ['christian-brothers-academy', 'howell', 'manasquan', 'marlboro', 'red-bank-catholic', 'wall-township'],
@@ -126,7 +126,7 @@ const shoreConferenceResources = (() => {
     list(['Ice Hockey'], ['Boys', 'Coed'], 'Winter', 2026, '2026-27 Ice Hockey Divisions', '/sports/2026/6/25/MHOCKEY_27-divisions.aspx?path=mhockey', {
       'Shore North': ['brick-township/brick-memorial', 'christian-brothers-academy', 'freehold-township', 'howell', 'manalapan', 'manasquan', 'marlboro', 'middletown-north', 'red-bank-catholic', 'toms-river-east'],
       'Shore South': ['central-regional', 'freehold-boro', 'lacey-township', 'middletown-south', 'ocean-township', 'red-bank-regional', 'rumson-fair-haven-regional', 'southern-regional', 'saint-john-vianney', 'wall-township'],
-    }, ['“Brick” on the list is shown as Brick Township and Brick Memorial until confirmed.']),
+    }),
     list(['Wrestling'], ['Boys'], 'Winter', 2026, '2026-27 Boys’ Wrestling Divisions', '/sports/2026/6/25/WREST_27-divisions.aspx', {
       American: ['christian-brothers-academy', 'howell', 'red-bank-catholic', 'southern-regional', 'toms-river-east'],
       Constitution: ['holmdel', 'middletown-north', 'middletown-south', 'rumson-fair-haven-regional', 'wall-township'],
@@ -140,7 +140,7 @@ const shoreConferenceResources = (() => {
     list(['Wrestling'], ['Girls'], 'Winter', 2026, '2026-27 Girls’ Wrestling Divisions', '/sports/2026/6/25/WWREST_27-divisions.aspx', {
       'A North': ['freehold-boro', 'howell', 'manalapan', 'marlboro', 'middletown-north/middletown-south', 'raritan'],
       'A South': ['brick-township/brick-memorial', 'central-regional', 'jackson-township', 'lakewood', 'manchester-township', 'southern-regional', 'toms-river-east/toms-river-north/toms-river-south'],
-    }, ['“Middletown” on the list is shown as Middletown North and Middletown South until confirmed.', '“Brick” on the list is shown as Brick Township and Brick Memorial until confirmed.', '“Toms River” on the list is shown as Toms River East, Toms River North and Toms River South until confirmed.']),
+    }),
     list(['Swimming'], ['Boys'], 'Winter', 2026, '2026-27 Boys’ Swimming Divisions', '/documents/2026/6/25/2026_2027_Boys_and_Girls_Swimming.pdf', {
       'A North': ['christian-brothers-academy', 'holmdel', 'manasquan', 'middletown-south', 'red-bank-regional', 'rumson-fair-haven-regional'],
       'B North': ['freehold-township', 'marlboro', 'ocean-township', 'red-bank-catholic', 'saint-rose', 'wall-township'],
@@ -148,7 +148,7 @@ const shoreConferenceResources = (() => {
       'B Central': ['freehold-boro', 'long-branch', 'middletown-north', 'monmouth-regional', 'raritan', 'saint-john-vianney'],
       'A South': ['central-regional', 'jackson-township', 'lacey-township', 'southern-regional', 'toms-river-east', 'toms-river-south'],
       'B South': ['barnegat', 'brick-memorial', 'brick-township', 'donovan-catholic', 'manchester-township', 'point-pleasant-borough', 'toms-river-north'],
-    }, ['Page 1 of the saved PDF.']),
+    }),
     list(['Swimming'], ['Girls'], 'Winter', 2026, '2026-27 Girls’ Swimming Divisions', '/documents/2026/6/25/2026_2027_Boys_and_Girls_Swimming.pdf', {
       'A North': ['trinity-hall', 'holmdel', 'manasquan', 'middletown-south', 'red-bank-regional', 'rumson-fair-haven-regional'],
       'B North': ['freehold-township', 'marlboro', 'ocean-township', 'red-bank-catholic', 'saint-rose', 'wall-township'],
@@ -156,7 +156,7 @@ const shoreConferenceResources = (() => {
       'B Central': ['freehold-boro', 'long-branch', 'middletown-north', 'monmouth-regional', 'raritan', 'saint-john-vianney'],
       'A South': ['central-regional', 'jackson-township', 'lacey-township', 'southern-regional', 'toms-river-east', 'toms-river-south'],
       'B South': ['barnegat', 'brick-memorial', 'brick-township', 'donovan-catholic', 'manchester-township', 'point-pleasant-borough', 'toms-river-north'],
-    }, ['Page 2 of the saved PDF.']),
+    }),
     // Bowling (Alexa, December 22, 2026): a tile on Divisions, Tournaments and SCT Rules and Regulations before the
     // conference has posted its divisions. No saved list yet, so no source link (url: null) and no schools; the
     // conference office can fill it in from the staff Divisions editor, or Greg can copy the list here.

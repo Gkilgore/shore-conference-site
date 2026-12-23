@@ -8,6 +8,17 @@ const subdomain = hostname.length >= 3 && !location.hostname.endsWith('.github.i
   : '';
 const schoolSlug = schoolQuery ?? (Object.hasOwn(schoolDirectory, subdomain) ? subdomain : 'marlboro');
 
+// The side column sticks just under the site header on wider screens (css/site.css), and the header grows when its
+// links wrap, so its height is measured.
+const schoolMasthead = document.querySelector('.masthead');
+function measureMasthead() {
+  document.documentElement.style.setProperty('--masthead-height', (schoolMasthead?.offsetHeight ?? 0) + 'px');
+}
+if (schoolMasthead) {
+  measureMasthead();
+  globalThis.addEventListener?.('resize', measureMasthead);
+}
+
 async function loadSchoolProfile(slug) {
   const url = new URL('/rest/v1/schools', shoreSupabase.url);
   url.searchParams.set('select', 'slug,name,primary_color,accent_color,logo_path');
@@ -53,7 +64,8 @@ if (school) {
   if (favorite && typeof readFavoriteSchools === 'function') {
     const showFavorite = () => {
       const on = readFavoriteSchools().has(schoolSlug);
-      favorite.textContent = (on ? '\u2605' : '\u2606') + ' Favorite';
+      const star = Object.assign(document.createElement('span'), { className: 'school-favorite-star', textContent: on ? '\u2605' : '\u2606' });
+      favorite.replaceChildren(star, ' Favorite');
       favorite.ariaPressed = String(on);
       favorite.title = on ? 'Remove from your favorites' : 'Keep at the top of the Schools page';
     };
@@ -67,6 +79,18 @@ if (school) {
     });
     showFavorite();
     favorite.hidden = false;
+    // It sits at the right end of the open tab's first title row: "Full schedule", "Teams", or on School info its
+    // first section's title. Tabs and sections show and hide (js/school-tabs.js), so it moves when they do.
+    const placeFavorite = () => {
+      const panel = document.querySelector('.school-panel:not([hidden])');
+      const row = [...(panel?.querySelectorAll('.section-heading') ?? [])].find(item => !item.closest('[hidden]'));
+      if (row && favorite.parentElement !== row) row.firstElementChild.after(favorite);
+    };
+    placeFavorite();
+    const panels = document.querySelector('.school-panels');
+    if (panels && typeof MutationObserver === 'function') {
+      new MutationObserver(placeFavorite).observe(panels, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    }
   }
   document.documentElement.style.setProperty('--school-color', school.color);
   document.documentElement.style.setProperty('--school-accent', school.accent);
@@ -129,7 +153,9 @@ if (school) {
       document.getElementById('recent-updates').hidden = true;
     }
     gamesLoaded(games);
-    renderUpcoming(games, { showChanged: true, school: schoolSlug });
+    // The school's uploaded logo, if any, for its side of each game (the conference logo stands in for a missing one).
+    const schoolLogo = school?.logo && !school.logo.endsWith('shore-conference.svg') ? school.logo : null;
+    renderUpcoming(games, { showChanged: true, school: schoolSlug, matchups: true, schoolLogo });
     const noUpcoming = document.querySelector('#upcoming .empty-schedule');
     if (noUpcoming && site) {
       const other = siteLink.cloneNode(true);
@@ -139,7 +165,7 @@ if (school) {
     }
     const params = new URLSearchParams(location.search);
     const schoolSelection = params.has('year') || params.has('team') ? await coverage : null;
-    renderCalendar(games, { schoolSlug, schoolSelection });
+    renderCalendar(games, { schoolSlug, schoolSelection, schoolLogo });
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
     gamesLoaded([]);

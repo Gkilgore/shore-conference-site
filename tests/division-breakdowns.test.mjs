@@ -83,13 +83,12 @@ test('the name map covers every printed name and points only at real schools', (
   for (const typo of Object.keys(names.typos)) assert.ok(Object.hasOwn(names.slugs, typo), typo + ' must map to a school');
 });
 
-test('every entry is a school, several schools joined by "/", or a printed name with a note', () => {
+test('every entry is a school, several schools joined by "/", or a printed name', () => {
   for (const list of lists) {
     for (const entry of Object.values(list.divisions).flat()) {
       if (divisionEntrySchools(entry, schools).length) continue;
       assert.doesNotMatch(entry, /^[a-z-]+(\/[a-z-]+)*$/, list.title + ': unknown slug in ' + entry);
       assert.ok(Object.hasOwn(names.printed, entry), list.title + ': unexpected name ' + entry);
-      assert.ok(list.notes.some(note => note.includes('“' + entry + '”')), list.title + ': no note for ' + entry);
     }
   }
 });
@@ -108,9 +107,9 @@ test('a short name counts as every school it could mean, unless the list names o
   // Football lists Red Bank Catholic on its own, so its "Red Bank" is Red Bank Regional.
   const football = only('Football', 'Boys', 'Fall');
   assert.ok(football['A North'].includes('red-bank-catholic') && football['C North'].includes('red-bank-regional'));
-  for (const list of [find('Ice Hockey', 'Boys', 'Winter')[0], find('Wrestling', 'Girls', 'Winter')[0]]) {
-    assert.ok(list.notes.some(note => /until confirmed/.test(note)), list.title);
-  }
+  // The public lists carry no "until confirmed" notes (Greg, December 22); the open questions are in
+  // docs/conference-resources.md.
+  for (const list of lists) assert.equal(list.notes.length, 0, list.title);
 });
 
 test('combined teams name both schools in one entry', () => {

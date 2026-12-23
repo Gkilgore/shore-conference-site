@@ -89,11 +89,15 @@ for (const host of document.querySelectorAll('[data-logo-wall]')) {
 // game and its accent for an away game; on conference pages it is navy. A postponed or canceled game's
 // block turns grey on a school page, or yellow or red on a conference page, with its label before the title.
 // Each row opens the same game pop-up as the calendar, and has a Directions link when it has a venue.
+// Phones float a page's Subscribe link in the bottom right corner (css/site.css). Its close button hides it until the
+// page is opened again.
+document.querySelector?.('.subscribe-close')?.addEventListener('click', event => { event.currentTarget.parentElement.hidden = true; });
+
 let upcomingDetails = null;
-// The calendar page's games list in the conference List view's layout: on wider screens a steel date row over each
-// day's games, on phones a date block on each row (css/site.css). Each row is the calendar's own (js/calendar.js) and
-// opens the same pop-up.
-function renderMatchupList(list, games) {
+// A games list in the calendars' List layout: on wider screens a steel date row over each day's games, on phones a
+// date block on each row (css/site.css). Each row is the calendar's own (js/calendar.js), from the school's side on a
+// school page, and opens the same pop-up.
+function renderMatchupList(list, games, school = null, schoolLogo = null) {
   const dayName = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
   const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
   const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
@@ -111,12 +115,16 @@ function renderMatchupList(list, games) {
     // The pop-up and the row read a calendar event; a list game carries the same fields.
     const event = { title: game.title, allDay: !game.start.includes('T'), startStr: game.start,
       start: new Date(game.start.includes('T') ? game.start : game.start + 'T12:00'), extendedProps: game };
-    const item = piece('li', 'matchup-item' + (game.status && game.status !== 'Scheduled' ? ' is-' + game.status.toLowerCase() : ''));
+    // A school page colors each date block by home or away, as its calendar does.
+    const item = piece('li', 'matchup-item' + (school ? (game.home_away === 'Away' ? ' is-away' : ' is-home') : '') +
+      (game.status && game.status !== 'Scheduled' ? ' is-' + game.status.toLowerCase() : ''));
     const block = piece('time', 'list-date');
     block.dateTime = date;
     block.append(piece('span', 'list-date-weekday', weekday.format(noon)), piece('span', 'list-date-month', month.format(noon)), ' ',
       piece('span', 'list-date-day', String(noon.getDate())));
-    item.append(block, conferenceMatchupRow(event, splitTeamTitle(game.title, game)) ?? piece('div', 'matchup-plain', game.title));
+    const parts = splitTeamTitle(game.title, game);
+    const row = school ? schoolMatchupRow(event, parts, school, schoolLogo) : conferenceMatchupRow(event, parts);
+    item.append(block, row ?? piece('div', 'matchup-plain', game.title));
     if (upcomingDetails) {
       item.tabIndex = 0;
       item.setAttribute('role', 'button');
@@ -134,11 +142,12 @@ function renderMatchupList(list, games) {
 }
 // limit is even: wide screens show the games two to a row (css/site.css), so an even count fills every row.
 // day lists every game on that one day ("2026-12-24") instead; empty is the line shown when there are none.
-// matchups draws the games as the conference calendar's List rows (see renderMatchupList).
+// matchups draws the games as the calendars' List rows (see renderMatchupList); schoolLogo is a school page's uploaded
+// logo, when it has one.
 function renderUpcoming(events, { showChanged = false, school = null, limit = 4, day = null,
-  empty = 'No upcoming games are listed.', matchups = false } = {}) {
+  empty = 'No upcoming games are listed.', matchups = false, schoolLogo = null } = {}) {
   const list = document.getElementById('upcoming');
-  if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school) });
+  if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school), school, schoolLogo });
   const now = new Date().toISOString().slice(0, 10);
   const scheduled = game => !game.status || game.status === 'Scheduled';
   // "Moved" notes mark an old date on the calendar; they are not games.
@@ -153,7 +162,7 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 4,
     return;
   }
   if (matchups && typeof conferenceMatchupRow === 'function') {
-    renderMatchupList(list, games);
+    renderMatchupList(list, games, school, schoolLogo);
     return;
   }
 

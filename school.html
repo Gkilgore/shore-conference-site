@@ -60,8 +60,6 @@
           <h1 id="page-title">School Calendar</h1>
           <p class="hero-copy" id="school-welcome" hidden>Choose a school from the directory.</p>
         </div>
-        <!-- Keeps the school at the top of the Schools page (js/school.js). -->
-        <button type="button" id="school-favorite" class="school-favorite" hidden>Favorite</button>
         <!-- Shown only when the school can't be found; the school's own links are in the side column. -->
         <div class="actions">
           <a id="all-schools-link" class="button secondary" href="schools.html" hidden>All schools</a>
@@ -77,7 +75,7 @@
           <a class="side-tab" href="#info" data-tab="info">School info</a>
         </nav>
         <nav class="school-links" aria-label="School links">
-          <a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a>
+          <span class="subscribe-float"><a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a><button type="button" class="subscribe-close" aria-label="Hide the subscribe button">×</button></span>
           <a id="school-site-link" class="school-link" target="_blank" rel="noopener" hidden>School&rsquo;s Athletic Site<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="school-stream-link" class="school-link" target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="njcom-home" class="school-link" hidden>NJ.com coverage</a>
@@ -101,14 +99,14 @@
           <section id="school-info" class="school-info" aria-label="About the school" hidden></section>
           <!-- Shown only when the school has saved a social media account. Posts load from the platform. -->
           <section id="social" class="social-section" aria-labelledby="social-title" hidden>
-            <div class="section-heading"><div><h2 id="social-title">Social media</h2></div></div>
+            <!-- The carousel's buttons share the title's row. -->
+            <div class="section-heading"><div><h2 id="social-title">Social media</h2></div><div id="social-instagram-controls" class="social-scroll-controls" hidden></div></div>
             <div id="social-accounts" class="social-accounts"></div>
-            <div id="social-instagram-controls" class="social-scroll-controls" hidden></div>
             <div id="social-links" class="social-link-cards"></div>
           </section>
           <section class="school-upcoming" aria-labelledby="upcoming-title">
             <div class="section-heading"><h2 id="upcoming-title">Next games</h2></div>
-            <ul class="game-list" id="upcoming"></ul>
+            <ul class="matchup-list" id="upcoming"></ul>
           </section>
           <!-- Shown only when the school has schedule changes; closed until a visitor opens it. -->
           <details id="recent-updates" class="schedule-changes" hidden>
@@ -119,7 +117,8 @@
         <div class="school-panel" id="schedule" data-panel="schedule">
           <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
             <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
-            <h2 id="calendar-title">Full schedule</h2>
+            <!-- Favorite keeps the school at the top of the Schools page; js/school.js moves it to the open tab's first title row. -->
+            <div class="section-heading calendar-heading"><h2 id="calendar-title">Full schedule</h2><button type="button" id="school-favorite" class="button secondary school-favorite" hidden>Favorite</button></div>
             <form id="calendar-filters" class="filters" role="search" aria-label="Filter games">
               <label>Sport<select name="sport"><option value="">All sports</option></select></label>
               <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>

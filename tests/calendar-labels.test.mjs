@@ -36,8 +36,8 @@ test('game details show the opponent once without the imported format text', () 
   show({ title: 'Girls Varsity Girls Basketball at @ Wall / VS/JV 6 quarters',
     extendedProps: { gender: 'Girls', level: 'Varsity', sport: 'Girls Basketball', status: 'Scheduled' } });
   assert.equal(element('.game-card-team').textContent, 'Girls Varsity Basketball');
-  assert.equal(element('h2').textContent, '@ Wall');
-  assert.ok(!element('dl').children.some(child => child.textContent?.includes('VS/JV 6 quarters')));
+  assert.equal(element('.game-card-versus').textContent, '@ Wall');
+  assert.ok(!element('.game-card-info').children.some(child => child.textContent?.includes('VS/JV 6 quarters')));
 });
 
 test('school List rows lead with the time and Home or Away, and put the bus first in bold', () => {
