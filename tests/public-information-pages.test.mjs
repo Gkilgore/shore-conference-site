@@ -29,7 +29,7 @@ test('resources urls are labeled Information in every masthead', () => {
     assert.doesNotMatch(page, /href="resources\.html"[^>]*>Resources<\/a>/, name);
   }
   const page = read('resources.html');
-  assert.match(page, /<title>Information \| The Shore Conference<\/title>/);
+  assert.match(page, /<title>About and History \| The Shore Conference<\/title>/);
   assert.match(page, /<h1>Information<\/h1>/);
   assert.match(page, /aria-label="Conference information"/);
 });

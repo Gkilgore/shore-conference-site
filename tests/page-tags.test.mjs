@@ -1,0 +1,54 @@
+// Tests what search engines and link previews read: every page's title and description, and the ones scripts set.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+
+const root = new URL('../', import.meta.url);
+const read = path => readFileSync(new URL(path, root), 'utf8');
+// Staff pages, the two forwarding pages and the error page stay out of search.
+const publicPages = readdirSync(root).filter(name => name.endsWith('.html')
+  && !/http-equiv="refresh"|name="robots" content="noindex"/.test(read(name)));
+// Pages whose title, description and address depend on what they are showing.
+const templates = ['archive.html', 'document.html', 'school.html', 'sport.html', 'tournament.html'];
+const fixedPages = publicPages.filter(name => !templates.includes(name));
+const one = (page, pattern) => {
+  const found = [...read(page).matchAll(pattern)];
+  assert.equal(found.length, 1, page + ' has one ' + pattern);
+  return found[0][1];
+};
+
+const sandbox = vm.createContext({ URL, URLSearchParams });
+for (const file of ['data/school-directory.js', 'data/conference-resources.js', 'js/resource-lists.js', 'data/sport-pages.js',
+  'js/sport-edits.js', 'js/sport-season.js', 'js/sport-years.js', 'js/sport-page.js']) vm.runInContext(read(file), sandbox);
+const run = code => vm.runInContext(code, sandbox);
+const sportCode = slug => `sportPageFor('${slug}', shoreConferenceResources.divisionLists, shorePublicResources.tournaments, shoreSportPages)`;
+
+test('every public page has its own title and a description of a useful length', () => {
+  assert.equal(publicPages.length, 12);
+  const titles = publicPages.map(page => one(page, /<title>(.*?)<\/title>/g));
+  const descriptions = publicPages.map(page => one(page, /<meta name="description" content="([^"]*)">/g));
+  assert.equal(new Set(descriptions).size, descriptions.length);
+  // sport.html starts with a placeholder title until its script knows the sport.
+  assert.equal(new Set(titles).size, titles.length);
+  for (const text of descriptions) assert.ok(text.length > 50 && text.length < 170, text);
+});
+
+test('a page with a script-set description loads the shared function first', () => {
+  for (const page of templates) {
+    const html = read(page);
+    const script = { 'archive.html': 'archive', 'document.html': 'document', 'school.html': 'school', 'sport.html': 'sport-page',
+      'tournament.html': 'tournament-public' }[page];
+    assert.ok(html.indexOf('js/page-tags.js') > 0, page);
+    assert.ok(html.indexOf('js/page-tags.js') < html.indexOf('js/' + script + '.js"'), page);
+  }
+});
+
+test('a sport page describes its own tournament, its years and the year in view', () => {
+  assert.equal(run(`sportPageDescription(${sportCode('boys-soccer')}, ${sportCode('boys-soccer')}.tournaments[0])`),
+    'Shore Conference Tournament, Boys Soccer: past champions and results from 1984 to 2026. Shore Conference high school sports in New Jersey.');
+  assert.match(run(`sportPageDescription(${sportCode('boys-wrestling')}, ${sportCode('boys-wrestling')}.tournaments[0], '2019')`),
+    /, Boys Wrestling: 2019 champions and results\. /);
+  assert.equal(run(`sportPageDescription(${sportCode('bowling')}, ${sportCode('bowling')}.tournaments[0])`),
+    'Shore Conference Tournament, Bowling. Shore Conference high school sports in New Jersey.');
+});

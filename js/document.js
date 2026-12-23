@@ -26,6 +26,7 @@
   const title = record?.title || fileName.replace(/\.pdf$/, '').replace(/_+/g, ' ').trim();
   document.getElementById('document-title').textContent = title;
   document.title = title + ' | The Shore Conference';
+  globalThis.setPageDescription?.(title + ', from the Shore Conference’s saved documents.');
   document.getElementById('document-meta').textContent = [record?.type, record?.sport,
     record?.schoolYear && schoolYearLabel(record.schoolYear), 'PDF'].filter(Boolean).join(' · ');
 

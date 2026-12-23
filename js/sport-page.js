@@ -912,6 +912,16 @@ function drawSportTabs(nav, sport, active) {
   }));
 }
 
+// "Shore Conference Tournament, Boys Soccer: past champions and results from 1984 to 2026." for search engines, from
+// the years that have a winner entered; a year in view names that year instead.
+function sportPageDescription(sport, tournament, year = '') {
+  const years = tournament.history.filter(row => row.champion || row.individuals?.some(([, name, school]) => name || school))
+    .map(row => String(row.season)).sort();
+  const span = year || (years[0] === years.at(-1) ? years[0] : years[0] + ' to ' + years.at(-1));
+  const about = year ? ': ' + year + ' champions and results' : years.length ? ': past champions and results' + (years.length > 1 ? ' from ' : ', ') + span : '';
+  return tournament.name + ', ' + sport.name + about + '. Shore Conference high school sports in New Jersey.';
+}
+
 function startSportPage() {
   const params = new URLSearchParams(location.search);
   const slug = params.get('sport') || 'boys-basketball';
@@ -969,6 +979,11 @@ function startSportPage() {
   let eventsView = null;
   let viewChoices = { years: [], events: [] };
   const pageTitle = () => (viewOf(active).year ? viewOf(active).year + ' · ' : '') + active.name + ' · ' + sport.name + ' | The Shore Conference';
+  // The browser tab's title and what search engines read, kept in step with the tournament and year in view.
+  const showPageTags = () => {
+    document.title = pageTitle();
+    globalThis.setPageDescription?.(sportPageDescription(sport, active, viewOf(active).year));
+  };
   // The season shown: the one entered (a made-up sample only in the preview), at the stage the date or the preview
   // button puts it.
   const seasonNow = () => {
@@ -1011,7 +1026,7 @@ function startSportPage() {
       window.history.replaceState({ ...(window.history.state ?? {}), sportFocus: from }, '', location.href);
       window.history.pushState({}, '', sportViewHref(view));
     } else window.history.replaceState(window.history.state, '', sportViewHref(view));
-    document.title = pageTitle();
+    showPageTags();
     yearView?.show(announce === 'years');
     eventsView?.show(announce === 'events');
     if (push) {
@@ -1065,7 +1080,7 @@ function startSportPage() {
     if ((asked.get('year') ?? '') !== view.year || (asked.get('event') ?? '') !== view.event) {
       window.history.replaceState(window.history.state, '', sportViewHref(view));
     }
-    document.title = pageTitle();
+    showPageTags();
     yearView = individual ? buildYearView(active, rows, view, go) : null;
     eventsView = individual ? buildByEvent(active, rows, view, go) : null;
     let lead = yearView?.element ?? null;
@@ -1099,7 +1114,7 @@ function startSportPage() {
     if (!yearView) return;
     const asked = new URLSearchParams(location.search);
     Object.assign(viewOf(active), sportReadView({ year: asked.get('year'), event: asked.get('event') }, viewChoices.years, viewChoices.events));
-    document.title = pageTitle();
+    showPageTags();
     yearView.show();
     eventsView.show();
     const from = event.state?.sportFocus;

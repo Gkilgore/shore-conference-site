@@ -69,6 +69,7 @@ function fixArchivedText(text) {
   const title = record?.title || 'Saved list';
   document.getElementById('archive-title').textContent = title;
   document.title = title + ' | The Shore Conference';
+  globalThis.setPageDescription?.(title + ', from the Shore Conference’s saved lists.');
   document.getElementById('archive-meta').textContent = 'Saved copy of the conference list' +
     (record?.reviewed ? ' · Checked ' + record.reviewed : '') + '.' + (corrected ? ' Typos corrected.' : '');
 })();

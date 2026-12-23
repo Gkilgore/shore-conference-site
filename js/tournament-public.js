@@ -103,6 +103,7 @@ function renderTournamentInfo(tournament, target) {
     }
     const tournament = record.document;
     document.title = tournament.name + ' | The Shore Conference';
+    globalThis.setPageDescription?.('Bracket, dates and results for ' + tournament.name + ', from the Shore Conference.');
     document.getElementById('tournament-title').textContent = tournament.name;
     document.getElementById('tournament-description').textContent = [tournament.gender, tournament.level,
       tournament.sport, tournament.season, tournament.season_year].filter(Boolean).join(' · ');
