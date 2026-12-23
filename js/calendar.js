@@ -259,6 +259,16 @@ function matchupMark({ name, logo }) {
   }, { once: true });
   return image;
 }
+// The big faded name behind a side's logo (see ghostFit). A side without a logo already shows the name in plain
+// letters, so it gets none.
+function addMatchupGhost(side, name) {
+  if (!name || !side.querySelector('img')) return;
+  const ghost = Object.assign(document.createElement('span'), { className: 'matchup-ghost', textContent: name });
+  const { k, cap } = ghostFit(name);
+  ghost.style.setProperty('--ghost-k', k.toFixed(4));
+  ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
+  side.prepend(ghost);
+}
 // The big faded name behind a logo on wider screens fills its side of the row, in at most three lines that fit the
 // row's height, so a long name such as Christian Brothers Academy gets smaller letters. site.css sizes the letters
 // as a share of the side's width (--ghost-k) up to the height's limit (--ghost-cap). Jost's spaced capitals run
@@ -301,14 +311,7 @@ function conferenceGameRow(event, sideData, [away, home], listParts, schoolPairi
   };
   for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
     side.classList.add(className);
-    // A side without a logo already shows the name in plain letters, so it gets no faded name behind.
-    const name = names(schoolsOnSide);
-    if (!name || !side.querySelector('img')) continue;
-    const ghost = piece('span', 'matchup-ghost', name);
-    const { k, cap } = ghostFit(name);
-    ghost.style.setProperty('--ghost-k', k.toFixed(4));
-    ghost.style.setProperty('--ghost-cap', cap.toFixed(2) + 'rem');
-    side.prepend(ghost);
+    addMatchupGhost(side, names(schoolsOnSide));
   }
   // The names for screen readers on wider screens (phones show each under its logo); the "@" between them is drawn
   // big and faded behind the middle lines.
@@ -569,7 +572,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     emptyAction.hidden = !next && !filtered;
   }
 
-  const showGameDetails = createGameDetails(target, { schoolColors: Boolean(schoolSlug) });
+  const showGameDetails = createGameDetails(target, { schoolColors: Boolean(schoolSlug), school: schoolSlug, schoolLogo });
   // Phones fold the filters behind a Filters button in the calendar header; it shows how many are set.
   // A school page's heading names the filtered team: "Full schedule", "Football schedule", "Girls JV Lacrosse schedule".
   const heading = document.getElementById('calendar-title');
@@ -1036,25 +1039,30 @@ function createDirectionsLink(location, schools) {
 // canceled game's band is grey everywhere, with its yellow or red label. Below it: when, where (the venue's
 // saved address and directions), the original slot of a moved game, bus, early dismissal and notes.
 // Staff pages pass onEdit to add an Edit game button, and canEdit to hide it from read-only viewers.
-function createGameDetails(calendar, { schoolColors = false, onEdit = null, canEdit = () => true,
-  onDelete = null, canDelete = () => false } = {}) {
+// The game pop-up, in the viewer's frame (docs/design-guide.md): a bar in the game's color with the team, the
+// matchup and a square Close; both schools' logos with their names faded behind them, as in the List rows; the
+// details in rows; then Directions and any staff actions. Parts are joined by 1px steel lines. school is a school
+// page's slug, so the logos read from its side; schoolLogo is its uploaded logo, when it has one.
+function createGameDetails(calendar, { schoolColors = false, school = null, schoolLogo = null, onEdit = null,
+  canEdit = () => true, onDelete = null, canDelete = () => false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'game-details game-card';
   dialog.setAttribute('aria-labelledby', 'game-details-title');
   dialog.innerHTML = `
     <div class="game-card-band">
-      <p class="game-card-team"></p>
-      <h2 id="game-details-title"></h2>
-    </div>
-    <div class="game-card-body">
-      <dl></dl>
-      <div class="actions">
-        <a class="button secondary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
-        <a class="button secondary" data-tournament-bracket hidden>View tournament bracket</a>
-        <button class="button primary" type="button" data-edit hidden>Edit game</button>
-        <button class="button secondary" type="button" data-delete hidden>Delete game</button>
-        <form method="dialog"><button class="button secondary" autofocus>Close</button></form>
+      <div class="game-card-heading">
+        <p class="game-card-team"></p>
+        <h2 id="game-details-title"></h2>
       </div>
+      <form method="dialog"><button class="button secondary game-card-close" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button></form>
+    </div>
+    <div class="game-card-matchup" aria-hidden="true" hidden></div>
+    <dl></dl>
+    <div class="game-card-actions">
+      <a class="button secondary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="button secondary" data-tournament-bracket hidden>View tournament bracket</a>
+      <button class="button primary" type="button" data-edit hidden>Edit game</button>
+      <button class="button secondary" type="button" data-delete hidden>Delete game</button>
     </div>
   `;
   calendar.after(dialog);
@@ -1106,6 +1114,25 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     dialog.className = 'game-details game-card is-' + status.toLowerCase() +
       (schoolColors ? ' uses-school-colors is-' + (homeAway === 'Away' ? 'away' : 'home') : '');
 
+    // The logos, visitors on the left, when both sides can be named and at least one has a logo. A meet has no
+    // pairing, so it has none. Every calendar page loads the school list; without it there are no logos to show.
+    const strip = dialog.querySelector('.game-card-matchup');
+    const directory = typeof shoreSchools !== 'undefined' || typeof sampleSchools !== 'undefined';
+    const sideData = details.meet || !directory ? null : school ? schoolMatchupSides(event, school, schoolLogo)?.sides : matchupSides(event);
+    const showStrip = Boolean(sideData?.every(side => side.some(item => item.logo || item.name)) &&
+      sideData.flat().some(item => item.logo));
+    strip.hidden = !showStrip;
+    if (showStrip) {
+      const [away, home] = sideData.map(matchupSide);
+      for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
+        side.classList.add(className);
+        addMatchupGhost(side, schoolsOnSide.map(item => item.name).filter(Boolean).join(' & '));
+      }
+      const at = Object.assign(document.createElement('span'), { className: 'matchup-at',
+        textContent: details.tournament_id && /(?:^| )vs\. /.test(event.title) ? 'vs.' : '@' });
+      strip.replaceChildren(away, at, home);
+    }
+
     // "Tue, Nov 3 · 3:45 PM" fits on one line; every calendar page already says times are Eastern.
     const when = event.start ? dayFormat.format(event.start) + ' · ' + (event.allDay ? 'Time TBD' : timeFormat.format(event.start))
       : 'Date and time to be announced';
@@ -1120,13 +1147,20 @@ function createGameDetails(calendar, { schoolColors = false, onEdit = null, canE
     const notes = (details.notes ?? game.notes ?? '')
       .replace(/(?:^|\s*·\s*)VS\/JV\s+\d+\s+quarters?\s*$/i, '').trim();
     if (notes) rows.push(['Notes', notes]);
-    dialog.querySelector('dl').replaceChildren(...rows.flatMap(([label, value]) => {
+    // Each row is a label and its value; a school page adds Home or Away after the time.
+    dialog.querySelector('dl').replaceChildren(...rows.map(([label, value]) => {
+      const row = document.createElement('div');
       const term = document.createElement('dt');
       const description = document.createElement('dd');
       term.textContent = label;
       description.textContent = value;
-      if (label === 'When') description.className = 'game-card-when';
-      return [term, description];
+      if (label === 'When') {
+        description.className = 'game-card-when';
+        const badge = schoolColors && typeof createHomeAwayBadge === 'function' ? createHomeAwayBadge(homeAway) : null;
+        if (badge) description.append(' ', badge);
+      }
+      row.append(term, description);
+      return row;
     }));
 
     const directions = dialog.querySelector('[data-directions]');

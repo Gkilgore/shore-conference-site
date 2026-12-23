@@ -147,7 +147,7 @@ function renderMatchupList(list, games, school = null, schoolLogo = null) {
 function renderUpcoming(events, { showChanged = false, school = null, limit = 4, day = null,
   empty = 'No upcoming games are listed.', matchups = false, schoolLogo = null } = {}) {
   const list = document.getElementById('upcoming');
-  if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school) });
+  if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school), school, schoolLogo });
   const now = new Date().toISOString().slice(0, 10);
   const scheduled = game => !game.status || game.status === 'Scheduled';
   // "Moved" notes mark an old date on the calendar; they are not games.
