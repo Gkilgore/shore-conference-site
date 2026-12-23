@@ -106,9 +106,10 @@ function startStaffSchoolInfo(client, { currentSchool }) {
     let nextPath = photoPath;
     try {
       if (file) {
-        nextPath = school.slug + '/photo-' + Date.now() + '.' + types[file.type];
+        const photo = await shrinkForUpload(file, 'photo');
+        nextPath = school.slug + '/photo-' + Date.now() + '.' + types[photo.type];
         const { error } = await client.storage.from('school-photos')
-          .upload(nextPath, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+          .upload(nextPath, photo, { contentType: photo.type, cacheControl: uploadCacheSeconds, upsert: false });
         if (error) { status.textContent = 'The photo could not be uploaded. Check the file and try again.'; return; }
       }
       const values = { address: clean('address'), school_phone: clean('school_phone'), ad_name: clean('ad_name'), ad_email: email,
