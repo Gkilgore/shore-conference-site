@@ -742,11 +742,13 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     const haTd = document.createElement('td');
     const haSelect = document.createElement('select');
     haSelect.className = 'import-home-away';
-    haSelect.append(...['Home', 'Away'].map(val => {
+    // A file that left it out shows "Choose", so the row never looks like Home was already picked.
+    const sides = ['Home', 'Away'].includes(game.home_away) ? ['Home', 'Away'] : ['', 'Home', 'Away'];
+    haSelect.append(...sides.map(val => {
       const opt = document.createElement('option');
       opt.value = val;
-      opt.textContent = val;
-      if (game.home_away === val) opt.selected = true;
+      opt.textContent = val || 'Choose';
+      if ((sides[0] ? game.home_away : '') === val) opt.selected = true;
       return opt;
     }));
     if (typeof haSelect.addEventListener === 'function') {
