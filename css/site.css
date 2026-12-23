@@ -746,6 +746,9 @@ textarea { display: block; resize: vertical; }
    room for both. */
 #calendar-filters .tournament-filter { flex: 2 1 19rem; }
 #public-schedule-status:empty { display: none; }
+/* The conference calendar's loading line sits above the filters without taking up room, so the calendar does not jump
+   when it goes. School pages keep theirs in the page. */
+section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin: 0; transform: translateY(-1.5rem); }
 #filter-count { margin-block: 0 0.6rem; }
 /* Replaces the game count when nothing matches. */
 .calendar-empty {
