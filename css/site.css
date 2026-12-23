@@ -379,6 +379,9 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
 .school-masthead .school-name { flex: none; }
 .school-masthead #school-logo { width: clamp(5rem, 12vw, 8rem); }
+/* The logo's room is kept while the page loads, so the page does not drop when it appears. A school that isn't found
+   shows its message instead, and no logo. */
+.school-hero:has(#school-welcome[hidden]) #school-logo[hidden] { display: block !important; visibility: hidden; aspect-ratio: 1; }
 .school-masthead .actions { flex-basis: auto; justify-content: center; }
 /* The conference calendar page lists today's games right under the calendar, except in the List view, which shows the
    same games. */
