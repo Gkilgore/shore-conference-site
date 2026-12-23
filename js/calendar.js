@@ -607,6 +607,12 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     button.textContent = 'Filters' + (active ? ' · ' + active : '');
     button.setAttribute('aria-expanded', String(filters.classList.contains('is-open')));
     button.setAttribute('aria-controls', 'calendar-filters');
+    // FullCalendar marks it as a pressed-or-not button, which contradicts "expanded" when the filters are open.
+    button.removeAttribute('aria-pressed');
+  }
+  // The arrow icons are announced as nameless pictures; their buttons already say "Previous month" and "Next month".
+  function hideArrowIcons() {
+    for (const icon of target.querySelectorAll?.('.fc-button .fc-icon') ?? []) icon.setAttribute('aria-hidden', 'true');
   }
   const calendar = new FullCalendar.Calendar(target, {
     initialView: preferredCalendarView(),
@@ -626,6 +632,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
       if (target.dataset) target.dataset.view = view.type;
       showEarlier = false;
       syncFiltersButton();
+      hideArrowIcons();
       setTimeout(tuckEarlierDays);
     },
     eventsSet: events => {
@@ -644,6 +651,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     listDaySideFormat: false,
     moreLinkClick: 'listDay',
     moreLinkText: count => '+' + count + ' more',
+    // It says it is collapsed (aria-expanded), which only a button may say.
+    moreLinkDidMount: ({ el }) => el.setAttribute('role', 'button'),
     navLinks: true,
     navLinkDayClick: 'listDay',
     eventOrder: 'start,title',
