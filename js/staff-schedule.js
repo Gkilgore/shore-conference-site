@@ -1738,7 +1738,7 @@ function startStaffSchedule(client, invite) {
   };
 
   // AD Resources tabs, like School settings: Conference Tournament Quick Chart and Gold Pass Application, one at a time.
-  const adResourcesSections = ['quick-chart', 'sct-rules', 'gold-pass'];
+  const adResourcesSections = ['quick-chart', 'sct-rules', 'gold-pass', 'official-fees'];
   function showAdResourcesSection(name) {
     for (const section of adResourcesSections) {
       const tab = document.getElementById('ad-resources-tab-' + section);

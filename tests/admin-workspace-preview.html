@@ -674,7 +674,7 @@ get('ad-resources-tab-sct-rules').click();
 await wait();
 check('SCT Rules and Regulations sits between the Quick Chart and Gold Pass, with each season’s sports',
   [...document.querySelectorAll('#staff-ad-resources-panel .settings-tab')].map(tab => tab.textContent.trim()).join('|') ===
-    'Conference Tournament Quick Chart|SCT Rules and Regulations|Gold Pass Application' &&
+    'Conference Tournament Quick Chart|SCT Rules and Regulations|Gold Pass Application|Official Fees' &&
   !get('sct-rules').hidden && get('quick-chart').hidden && get('sct-rules').querySelectorAll('.eyebrow').length === 3 &&
   get('sct-rules').querySelectorAll('.division-teams button').length > 20);
 get('sct-rules').querySelector('.division-teams button').click();
@@ -697,6 +697,13 @@ check('an uploaded PDF shows in its pop-up and View PDF opens the file itself in
   sctDialog.textContent.includes('2027 SCT Soccer Rules') && sctDialog.textContent.includes('Replace PDF') &&
   get('sct-rules').querySelector('.division-teams .has-rules .sct-rules-tag')?.textContent === 'PDF posted');
 sctDialog?.close();
+// Official Fees: the fee recommendations PDF, with Open (new tab) and Download.
+get('ad-resources-tab-official-fees').click();
+const feesOpen = get('official-fees').querySelector('a[target="_blank"]');
+check('Official Fees shows the fee recommendations PDF, opening in a new tab',
+  !get('official-fees').hidden && get('sct-rules').hidden &&
+  feesOpen?.getAttribute('href') === 'assets/documents/Officials_Committee_Fee_Recommendations_2025-2027.pdf' &&
+  Boolean(get('official-fees').querySelector('a[download]')) && get('official-fees').textContent.includes('Officials Committee Fee Recommendations'));
 get('ad-resources-tab-quick-chart').click();
 check('conference admin: Bracket Builder is hidden for now; Documents stays in Website updates',
   get('staff-tournaments-tab').hidden && get('staff-documents-tab').hidden);

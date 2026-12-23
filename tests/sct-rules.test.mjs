@@ -9,10 +9,10 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 test('the tab sits between the Quick Chart and Gold Pass in AD Resources', () => {
   const admin = read('admin.html');
   const tabs = [...admin.matchAll(/id="ad-resources-tab-([\w-]+)"/g)].map(match => match[1]);
-  assert.deepEqual(tabs, ['quick-chart', 'sct-rules', 'gold-pass']);
+  assert.deepEqual(tabs, ['quick-chart', 'sct-rules', 'gold-pass', 'official-fees']);
   assert.match(admin, />SCT Rules and Regulations</);
   assert.match(admin, /<section id="sct-rules"[^>]*role="tabpanel"[^>]*hidden>/);
-  assert.match(read('js/staff-schedule.js'), /adResourcesSections = \['quick-chart', 'sct-rules', 'gold-pass'\]/);
+  assert.match(read('js/staff-schedule.js'), /adResourcesSections = \['quick-chart', 'sct-rules', 'gold-pass', 'official-fees'\]/);
 });
 
 test('it is not on the public site: only the staff dashboard loads it', () => {
