@@ -1629,64 +1629,70 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .gold-facts div { grid-template-columns: 10rem minmax(0, 1fr); }
 }
 
-/* AD Resources → Quick Chart (js/staff-quick-chart.js): cut-off dates and tournament rounds by season and school year,
-   every date shown the same way. */
-.quick-chart { display: grid; gap: 0.85rem; }
-.quick-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem; }
-.quick-head h4 { margin: 0; font-size: 1.35rem; }
-.quick-head a { font-weight: 700; }
+/* AD Resources → Quick Chart (js/staff-quick-chart.js). One toolbar (season and school year on the left, the original PDF
+   and Edit chart on the right), then one table under a navy bar naming the season and school year, with a light row of
+   column labels. Each date is the big line, its weekday small above it. A sport with no rounds has one Championship
+   cell across the round columns, shaded so its span reads at a glance. */
+.quick-chart { display: grid; gap: 0.75rem; }
+.quick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .quick-years { display: flex; flex-wrap: wrap; }
 .quick-years .button[aria-pressed="true"] { background: var(--navy); color: white; }
-.quick-wrap { overflow-x: auto; }
-.quick-table { width: 100%; border-collapse: collapse; background: white; font-variant-numeric: tabular-nums; }
-.quick-table { table-layout: fixed; }
-.quick-table th, .quick-table td { padding: 0.55rem 0.6rem; vertical-align: middle; border: 1px solid var(--line, #d6dde6); text-align: left; font-size: 0.95rem; line-height: 1.35; }
-.quick-table thead th:first-child { width: 10.5rem; }
-/* Every date is two short lines, the weekday small above the date, and every row is the same height. */
-.quick-date { display: inline-grid; line-height: 1.2; }
+.quick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+.quick-wrap { overflow-x: auto; container-type: inline-size; }
+.quick-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: white; border: var(--frame); font-variant-numeric: tabular-nums; }
+.quick-title { caption-side: top; padding: 0.5rem 1rem; background: var(--navy); color: white; font-size: 1.6rem; font-weight: 800; line-height: 1.2; text-align: left; }
+.quick-table thead th { padding: 0.4rem 0.5rem; background: var(--paper); color: var(--ink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; white-space: nowrap; border-bottom: var(--frame); }
+/* The Sport column and the dates scale with the table's width, so the finals' spans fit beside six columns. */
+.quick-table thead th:first-child { width: clamp(8.5rem, 16cqi, 12rem); padding-left: 1rem; text-align: left; }
+.quick-table tbody :is(th, td) { height: 3.75rem; padding: 0.45rem 0.35rem; border-top: 1px solid var(--rule); text-align: center; vertical-align: middle; }
+.quick-table tbody th { padding-left: 1rem; font-size: 1.05rem; font-weight: 800; line-height: 1.2; text-align: left; }
+.quick-date { display: inline-grid; justify-items: center; line-height: 1.15; }
 .quick-day, .quick-dates { white-space: nowrap; }
-.quick-day { font-size: 0.7rem; }
-.quick-table tbody :is(th, td) { height: 3.4rem; }
+.quick-day { color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.quick-dates { color: var(--ink); font-size: clamp(0.95rem, 0.25rem + 1.4cqi, 1.3rem); font-weight: 800; }
+.quick-table td.is-empty { color: var(--muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; }
+.quick-table td.is-championship { background: color-mix(in srgb, var(--steel) 22%, white); }
 .quick-mark { margin-left: 0.15rem; color: #8a6400; font-weight: 800; }
-.quick-table thead th { background: var(--navy); color: white; font-size: 0.8rem; letter-spacing: 0.03em; white-space: nowrap; }
-.quick-table tbody th { font-weight: 800; }
-.quick-day { color: var(--muted, #4b5d73); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.quick-table td.is-empty { color: var(--muted, #4b5d73); font-size: 0.85rem; font-style: italic; }
-.quick-notes { display: grid; gap: 0.35rem; margin: 0; padding: 0.7rem 0.9rem 0.7rem 2rem; background: #fff8e1; border: 1px solid #e7c768; line-height: 1.5; }
+.quick-notes { display: grid; gap: 0.35rem; margin: 0; padding: 0.6rem 0.9rem 0.6rem 2rem; background: color-mix(in srgb, var(--yellow) 14%, white); border: 1px solid var(--yellow); line-height: 1.5; }
+.quick-updated { margin: 0; color: var(--muted); font-size: 0.85rem; }
+@media (min-width: 701px) {
+  /* The Championship cell names itself on one line: "CHAMPIONSHIP  THU Jan 28". */
+  .quick-table td.is-championship::before { content: attr(data-label); margin-right: 0.75rem; color: var(--ink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+  .quick-table td.is-championship .quick-date { display: inline-flex; align-items: baseline; gap: 0.4rem; }
+  .quick-table td.is-championship.is-empty::before { margin-right: 0.5rem; }
+}
 @media (max-width: 700px) {
-  /* Phones: each sport is a card listing its dates. */
+  /* Phones: each sport is a card listing its dates, each with its round's name. */
+  .quick-tools { margin-left: 0; }
+  .quick-title { display: block; font-size: 1.3rem; }
+  .quick-table { border: 0; background: none; }
+  .quick-table tbody :is(th, td) { height: auto; text-align: left; }
   .quick-table thead { display: none; }
   .quick-table, .quick-table tbody, .quick-table tr { display: block; }
-  .quick-table tr { margin-bottom: 0.6rem; border: 1px solid var(--line, #d6dde6); }
-  .quick-table tbody th { display: block; padding: 0.55rem 0.75rem; border: 0; background: var(--paper); text-align: left; }
+  .quick-table tr { margin-top: 0.6rem; border: var(--frame); background: white; }
+  .quick-table tbody th { display: block; height: auto; padding: 0.55rem 0.75rem; border: 0; background: var(--paper); }
   .quick-sport-label { justify-items: start; }
   .quick-edit { margin-left: 0; }
-  .quick-table td { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.4rem 0.75rem; border: 0; border-top: 1px solid var(--line, #d6dde6); white-space: normal; }
-  .quick-table td::before { content: attr(data-label); flex: 1; color: var(--muted, #4b5d73); font-weight: 700; font-style: normal; }
-  .quick-table tbody :is(th, td) { height: auto; }
+  .quick-table td { display: flex; align-items: baseline; gap: 0.35rem; height: auto; padding: 0.4rem 0.75rem; border: 0; border-top: 1px solid var(--rule); text-align: left; white-space: normal; }
+  .quick-table td::before { content: attr(data-label); flex: 1; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
   .quick-date { display: inline; }
+  .quick-dates { font-size: 1rem; }
 }
-.quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
-.quick-subhead { margin: 0.35rem 0 0.4rem; font-size: 1rem; }
-/* One-day championships (gymnastics, cross country): sport, cut-off and championship only, so the table stays narrow. */
-.quick-table.is-one-day { width: min(100%, 36rem); }
 /* Play by / Play on: a small tag under a multi-day sport's name, explained in a key under the table. */
-/* The Sport column is centered: each name, its tag and (in Edit chart) its Edit button stack in the middle. */
-.quick-table :is(thead th:first-child, tbody th) { text-align: center; }
-.quick-sport-label { display: inline-grid; justify-items: center; gap: 0.25rem; }
+.quick-sport-label { display: inline-grid; justify-items: start; gap: 0.25rem; }
 .quick-play { display: inline-block; padding: 0.08rem 0.4rem; border: 1px solid var(--navy); color: var(--navy); font-size: 0.62rem; font-weight: 800; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 /* Play on is softly shaded so it stands apart from the outlined Play by at a glance. */
 .quick-play.is-on { background: #dbe6f4; }
-.quick-play-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: -0.35rem 0 0; color: var(--muted, #4b5d73); font-size: 0.9rem; }
+.quick-play-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: -0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .quick-play-key .quick-play { display: inline-block; margin: 0; }
 .quick-play-choice { display: grid; gap: 0.35rem; justify-items: start; }
 .quick-play-choice .quick-caption { margin: 0; }
-.quick-play-hint { color: var(--muted, #4b5d73); font-size: 0.85rem; }
-.quick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-left: auto; }
+.quick-play-hint { color: var(--muted); font-size: 0.85rem; }
 /* Edit chart (conference office and site admins): the chart stays as ADs see it, with an Edit button by each sport.
    The open sport's row is outlined and a roomy panel opens right under it: big date boxes, the weekday spelled out,
    and plain buttons for everything else. */
-.quick-edit { display: block; margin: 0.35rem auto 0; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
+.quick-edit { display: block; margin: 0.35rem 0 0; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
 .quick-edit:is(:hover, :focus-visible), .quick-edit[aria-expanded="true"] { background: var(--navy); color: white; }
 .quick-table tr.is-open > :is(th, td) { background: #e8eef7; }
 .quick-table tr.quick-editor-row > td { height: auto; padding: 0; border-top: 3px solid var(--navy); }
