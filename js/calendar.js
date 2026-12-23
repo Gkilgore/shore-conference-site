@@ -405,6 +405,22 @@ function rowOpenButton(label, opensDialog = true) {
   return button;
 }
 
+// After a key press changes the calendar's view or date, the control that was pressed may be gone ("+4 more", a day
+// number, a "moved" note), which would drop a keyboard or screen reader visitor back to the top of the page. This
+// moves them to the calendar's title instead. Call the returned function after each change.
+function calendarFocusKeeper(target) {
+  let byKeyboard = false;
+  document.addEventListener?.('keydown', () => { byKeyboard = true; }, true);
+  document.addEventListener?.('pointerdown', () => { byKeyboard = false; }, true);
+  return () => {
+    const lost = !document.activeElement || document.activeElement === document.body;
+    const title = target.querySelector('.fc-toolbar-title');
+    if (!byKeyboard || !lost || !title) return;
+    title.tabIndex = -1;
+    title.focus();
+  };
+}
+
 // A conference row for a game, or null when its schools can't be named. The calendar's List and Day views draw each
 // game with it, and the calendar page's games list under the calendar (renderUpcoming in js/site.js) does too.
 function conferenceMatchupRow(event, listParts) {
@@ -602,6 +618,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     emptyAction.hidden = !next && !filtered;
   }
 
+  const keepFocus = calendarFocusKeeper(target);
   const showGameDetails = createGameDetails(target, { schoolColors: Boolean(schoolSlug), school: schoolSlug, schoolLogo });
   // Phones fold the filters behind a Filters button in the calendar header; it shows how many are set.
   // A school page's heading names the filtered team: "Full schedule", "Football schedule", "Girls JV Lacrosse schedule".
@@ -646,6 +663,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
       syncFiltersButton();
       hideArrowIcons();
       setTimeout(tuckEarlierDays);
+      setTimeout(keepFocus);
     },
     eventsSet: events => {
       setTimeout(tuckEarlierDays);
@@ -1022,7 +1040,12 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     more.type = 'button';
     more.className = 'button secondary list-earlier';
     more.textContent = 'Show ' + hidden + ' earlier ' + (hidden === 1 ? 'game' : 'games') + ' this month';
-    more.onclick = () => { showEarlier = true; tuckEarlierDays(); };
+    more.onclick = click => {
+      showEarlier = true;
+      tuckEarlierDays();
+      // This button is gone now, so a key press moves on to the first game it brought back.
+      if (click?.detail === 0) table.querySelector('.row-open')?.focus();
+    };
     table.before(more);
   }
   calendar.render();

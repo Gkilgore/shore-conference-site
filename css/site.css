@@ -823,6 +823,7 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
   margin: 0;
   border-bottom: var(--frame);
 }
+#calendar .fc-toolbar-title:focus { outline: none; } /* Focus moves here when a key press changes the view; no ring needed. */
 #calendar .fc-toolbar-title { color: var(--ink); font-size: clamp(1.25rem, 4vw, 1.9rem); font-weight: 800; line-height: 1.15; }
 /* The toolbar's buttons are big, easy targets on every calendar: Month, List and Day wide enough to read as one
    control, Today and the arrows sized to match. Phones share the width instead (see the phone rules). */

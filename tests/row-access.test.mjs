@@ -32,3 +32,22 @@ test('list items and table rows are never given a button role, which would hide 
   const mounted = read('js/calendar.js').split('const rowTitle = ')[1];
   assert.ok(mounted.indexOf('return;') < mounted.indexOf("setAttribute('role', 'button')"), 'only calendar squares take the role');
 });
+
+test('focus moves to the calendar title only when a key press removed the control that had it', () => {
+  const listeners = {}, body = {}, title = { focused: 0, focus() { this.focused++; } };
+  const document = { body, activeElement: body, createElement: element, addEventListener: (name, run) => { listeners[name] = run; } };
+  const keep = calendarScript(document).calendarFocusKeeper({ querySelector: () => title });
+  keep();
+  assert.equal(title.focused, 0, 'not while the page loads');
+  listeners.keydown();
+  document.activeElement = {};
+  keep();
+  assert.equal(title.focused, 0, 'not while the pressed button is still there, such as Next');
+  document.activeElement = body;
+  keep();
+  assert.equal(title.focused, 1);
+  assert.equal(title.tabIndex, -1);
+  listeners.pointerdown();
+  keep();
+  assert.equal(title.focused, 1, 'not after a mouse click or tap');
+});
