@@ -64,7 +64,8 @@ if (school) {
   if (favorite && typeof readFavoriteSchools === 'function') {
     const showFavorite = () => {
       const on = readFavoriteSchools().has(schoolSlug);
-      favorite.textContent = (on ? '\u2605' : '\u2606') + ' Favorite';
+      const star = Object.assign(document.createElement('span'), { className: 'school-favorite-star', textContent: on ? '\u2605' : '\u2606' });
+      favorite.replaceChildren(star, ' Favorite');
       favorite.ariaPressed = String(on);
       favorite.title = on ? 'Remove from your favorites' : 'Keep at the top of the Schools page';
     };

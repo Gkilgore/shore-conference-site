@@ -60,8 +60,6 @@
           <h1 id="page-title">School Calendar</h1>
           <p class="hero-copy" id="school-welcome" hidden>Choose a school from the directory.</p>
         </div>
-        <!-- Keeps the school at the top of the Schools page (js/school.js). -->
-        <button type="button" id="school-favorite" class="school-favorite" hidden>Favorite</button>
         <!-- Shown only when the school can't be found; the school's own links are in the side column. -->
         <div class="actions">
           <a id="all-schools-link" class="button secondary" href="schools.html" hidden>All schools</a>
@@ -78,6 +76,8 @@
         </nav>
         <nav class="school-links" aria-label="School links">
           <span class="subscribe-float"><a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a><button type="button" class="subscribe-close" aria-label="Hide the subscribe button">×</button></span>
+          <!-- Keeps the school at the top of the Schools page (js/school.js). -->
+          <button type="button" id="school-favorite" class="school-link school-favorite" hidden>Favorite</button>
           <a id="school-site-link" class="school-link" target="_blank" rel="noopener" hidden>School&rsquo;s Athletic Site<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="school-stream-link" class="school-link" target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="njcom-home" class="school-link" hidden>NJ.com coverage</a>
