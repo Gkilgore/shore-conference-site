@@ -335,11 +335,14 @@ function escapeText(value) {
   return String(value ?? '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
 }
 
+// Splits a line at 75 UTF-8 bytes without splitting a character. A conference feed has tens of thousands of lines, so
+// short plain ones are returned as they are and byte counts come from the character's code, not from encoding it.
 function fold(line) {
-  const encoder = new TextEncoder();
+  if (line.length <= 75 && /^[\x00-\x7f]*$/.test(line)) return line;
   let result = '', length = 0;
   for (const character of line) {
-    const size = encoder.encode(character).length;
+    const code = character.codePointAt(0);
+    const size = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
     if (length + size > 75) { result += '\r\n '; length = 1; }
     result += character;
     length += size;
