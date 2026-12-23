@@ -103,3 +103,22 @@ test('a school that does not exist stays out of search, but one that failed to l
   assert.equal(await hiddenSchoolPage('?school=nope', async () => { throw new TypeError('Failed to fetch'); }), false);
   assert.equal(await hiddenSchoolPage('?school=nope&sample=1', async () => ({ ok: false })), true);
 });
+
+test('every public page has a link preview that matches its description and uses a real image', () => {
+  const address = read('js/page-tags.js').match(/const shoreSiteAddress = '(https:\/\/[^']+\/)';/)[1];
+  for (const page of publicPages) {
+    const og = name => one(page, new RegExp('<meta property="og:' + name + '" content="([^"]*)">', 'g'));
+    assert.equal(og('description'), one(page, /<meta name="description" content="([^"]*)">/g), page);
+    const image = og('image');
+    assert.ok(image.startsWith(address), page);
+    const png = readFileSync(new URL(image.slice(address.length), root));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)].map(String), [og('image:width'), og('image:height')]);
+    if (fixedPages.includes(page)) {
+      assert.equal(og('title') + ' | The Shore Conference', one(page, /<title>(.*?)<\/title>/g));
+      assert.equal(og('url'), one(page, /<link rel="canonical" href="([^"]*)">/g));
+    } else {
+      // One title or address here would stand for every school or sport.
+      assert.doesNotMatch(read(page), /og:(title|url)"/, page);
+    }
+  }
+});
