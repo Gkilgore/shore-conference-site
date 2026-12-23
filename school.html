@@ -76,8 +76,6 @@
         </nav>
         <nav class="school-links" aria-label="School links">
           <span class="subscribe-float"><a id="subscribe-calendar" class="school-link is-main" href="subscribe.html">Subscribe</a><button type="button" class="subscribe-close" aria-label="Hide the subscribe button">×</button></span>
-          <!-- Keeps the school at the top of the Schools page (js/school.js). -->
-          <button type="button" id="school-favorite" class="school-link school-favorite" hidden>Favorite</button>
           <a id="school-site-link" class="school-link" target="_blank" rel="noopener" hidden>School&rsquo;s Athletic Site<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="school-stream-link" class="school-link" target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
           <a id="njcom-home" class="school-link" hidden>NJ.com coverage</a>
@@ -119,7 +117,8 @@
         <div class="school-panel" id="schedule" data-panel="schedule">
           <section class="school-calendar" id="school-calendar" aria-labelledby="calendar-title">
             <p id="public-schedule-status" class="eyebrow" role="status">Loading schedule…</p>
-            <h2 id="calendar-title">Full schedule</h2>
+            <!-- Favorite keeps the school at the top of the Schools page; js/school.js moves it to the open tab's first title row. -->
+            <div class="section-heading calendar-heading"><h2 id="calendar-title">Full schedule</h2><button type="button" id="school-favorite" class="button secondary school-favorite" hidden>Favorite</button></div>
             <form id="calendar-filters" class="filters" role="search" aria-label="Filter games">
               <label>Sport<select name="sport"><option value="">All sports</option></select></label>
               <label>Team<select name="gender"><option value="">All teams</option><option>Boys</option><option>Girls</option><option>Coed</option></select></label>

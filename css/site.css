@@ -1617,10 +1617,11 @@ textarea { display: block; resize: vertical; }
 .school-link:focus-visible { outline-offset: -5px; }
 .school-link.is-main { flex-basis: 100%; background: var(--school-accent); color: var(--accent-ink); }
 .school-link.is-main:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
-/* Favorite, under Subscribe: a button among the links (js/school.js); its star turns maroon once the school is a
-   favorite, as on the Schools page. */
-.school-favorite { display: flex; justify-content: center; align-items: center; gap: 0.35rem; border: 0; font-family: inherit; cursor: pointer; }
+/* Favorite (js/school.js): at the right end of the open tab's first title row, ahead of anything already there (the
+   Teams year, the social buttons); its star turns maroon once the school is a favorite, as on the Schools page. */
+.school-favorite { gap: 0.35rem; min-height: 2.5rem; margin-left: auto; padding: 0.3rem 0.9rem; }
 .school-favorite[aria-pressed="true"] .school-favorite-star { color: var(--red); }
+.calendar-heading { align-items: center; }
 @media (min-width: 840px) {
   .school-side { gap: 1rem; }
   .school-links { display: grid; }
