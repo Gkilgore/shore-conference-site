@@ -2,7 +2,7 @@
 // Non-ASCII characters are written as \u escapes, so a deploy that misreads the file encoding
 // cannot garble them (a middle dot once arrived as "\u00c2\u00b7").
 export function parseOptions(url) {
-  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format'];
+  const allowed = ['scope', 'school', 'sport', 'gender', 'level', 'season', 'search', 'format', 'view', 'tournament'];
   for (const key of url.searchParams.keys()) {
     if (!allowed.includes(key) || url.searchParams.getAll(key).length !== 1) throw new Error('Invalid calendar option.');
   }
@@ -14,8 +14,13 @@ export function parseOptions(url) {
   for (const key of ['sport', 'search']) if (options[key]?.length > 100) throw new Error('Calendar option is too long.');
   for (const [key, values] of Object.entries({
     gender: ['Boys', 'Girls', 'Coed'], level: ['Varsity', 'JV', 'Freshman', 'All'], season: ['Fall', 'Winter', 'Spring'],
-    format: ['ics', 'json'],
+    format: ['ics', 'json'], view: ['upcoming'],
   })) if (options[key] && !values.includes(options[key])) throw new Error('Invalid ' + key + '.');
+  if (options.tournament && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(options.tournament)) throw new Error('Invalid tournament.');
+  // A page's shorter reply is for the website only. A subscribed calendar given part of a schedule would drop the rest.
+  if ((options.view || options.tournament) && (options.scope !== 'conference' || options.format !== 'json')) {
+    throw new Error('Invalid calendar option.');
+  }
   return options;
 }
 
@@ -331,15 +336,36 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   };
 }
 
+// The part of a finished conference schedule that one page draws, so it need not download the rest.
+// view=upcoming, for Home: its next six games (renderUpcoming in js/site.js), postponed and canceled ones included.
+// Yesterday's and today's games all stay, then six more, so a visitor whose clock is up to a day off sees the same six.
+// tournament=<id>, for a bracket page: that tournament and its games.
+export function pageSchedule(schedule, options, now) {
+  if (options.tournament) {
+    return { ...schedule, events: schedule.events.filter(event => event.tournament_id === options.tournament),
+      tournaments: schedule.tournaments.filter(tournament => tournament.id === options.tournament) };
+  }
+  if (options.view !== 'upcoming') return schedule;
+  const today = now.toISOString().slice(0, 10);
+  const yesterday = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+  // Already in date order. "Moved" notes mark an old date; they are not games.
+  const events = schedule.events.filter(event => !event.moved_to && event.start.slice(0, 10) >= yesterday);
+  const later = events.findIndex(event => event.start.slice(0, 10) > today);
+  return { ...schedule, events: later < 0 ? events : events.slice(0, later + 6), tournaments: [] };
+}
+
 function escapeText(value) {
   return String(value ?? '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
 }
 
+// Splits a line at 75 UTF-8 bytes without splitting a character. A conference feed has tens of thousands of lines, so
+// short plain ones are returned as they are and byte counts come from the character's code, not from encoding it.
 function fold(line) {
-  const encoder = new TextEncoder();
+  if (line.length <= 75 && /^[\x00-\x7f]*$/.test(line)) return line;
   let result = '', length = 0;
   for (const character of line) {
-    const size = encoder.encode(character).length;
+    const code = character.codePointAt(0);
+    const size = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
     if (length + size > 75) { result += '\r\n '; length = 1; }
     result += character;
     length += size;
