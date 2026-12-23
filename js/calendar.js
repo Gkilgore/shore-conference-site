@@ -212,6 +212,19 @@ function schoolCalendarOpening(events, selection, today) {
 // order as the matchup ("Wall @ Manasquan"), with the time, team, matchup and venue centered between them.
 // Several visitors (a tri-meet) share the left side, and a meet shows the conference logo on both sides.
 // Returns null when the schools can't be named.
+// A school's slug from a name in a game title. Titles may shorten a name ("Rumson-Fair Haven" for Rumson-Fair Haven
+// Regional), so after an exact match it compares the names without punctuation, "Regional", "High School" or "School District", and
+// takes a match only when exactly one school fits.
+function directorySlugByName(name, directory) {
+  if (!name) return undefined;
+  const exact = Object.keys(directory).find(slug => directory[slug]?.name === name);
+  if (exact) return exact;
+  const plain = text => String(text).toLowerCase().replace(/\bst\.?\s/g, 'saint ').replace(/&/g, ' and ')
+    .replace(/\b(?:regional|high school|school district|hs)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const wanted = plain(name);
+  const found = Object.keys(directory).filter(slug => plain(directory[slug]?.name ?? '') === wanted);
+  return found.length === 1 ? found[0] : undefined;
+}
 function matchupSides(event) {
   const directory = typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools;
   const { schools = [], schoolLogos = [], meet, tournament_id: tournament } = event.extendedProps;
@@ -226,11 +239,13 @@ function matchupSides(event) {
   // A conference game lists the home school first and its visitors after it, so they place a name the school list
   // spells differently. A tournament game lists its sides in bracket order, so only the names place them.
   const inOrder = !tournament && schools.length === visitors.length + 1;
-  return [visitors.map((name, index) => school(slugFor(name) ?? (inOrder ? schools[index + 1] : undefined), name)),
-    [school(slugFor(pairing[2]) ?? (tournament ? undefined : schools[0]), pairing[2])]];
+  return [visitors.map((name, index) => school(slugFor(name) ?? (inOrder ? schools[index + 1] : undefined) ??
+      directorySlugByName(name, directory), name)),
+    [school(slugFor(pairing[2]) ?? (tournament ? undefined : schools[0]) ?? directorySlugByName(pairing[2], directory), pairing[2])]];
 }
 // One side of the row. Past four visitors it shows three and a "+" count. The names are spelled out in the
-// middle, so the logos are hidden from screen readers.
+// middle, so the logos are hidden from screen readers. A school without a logo has no mark: its faded name behind
+// (addMatchupGhost) stands alone.
 function matchupSide(schools) {
   const side = document.createElement('span');
   side.className = 'matchup-side' + (schools.length > 1 ? ' is-several' : '');
@@ -243,26 +258,17 @@ function matchupSide(schools) {
     { className: 'matchup-logo is-initials', textContent: '+' + (schools.length - 3) }));
   return side;
 }
-// One school's mark: its logo (an uploaded one first), or its name in plain letters when it has no logo or the logo
-// fails to load. Phones hide that name, since their line of names already says it.
-function matchupMark({ name, logo }) {
-  const label = name ? Object.assign(document.createElement('span'), { className: 'matchup-label', textContent: name }) : null;
-  if (!logo) return label;
+// One school's mark: its logo (an uploaded one first), or nothing when it has none or the logo fails to load.
+function matchupMark({ logo }) {
+  if (!logo) return null;
   const image = Object.assign(document.createElement('img'), { className: 'matchup-logo', src: logo, alt: '',
     loading: 'lazy', decoding: 'async' });
-  image.addEventListener('error', () => {
-    const side = image.closest('.matchup-side');
-    if (label) image.replaceWith(label);
-    else image.remove();
-    // With no logo left on its side, the faded name behind would only repeat the plain one.
-    if (side && !side.querySelector('img')) side.querySelector('.matchup-ghost')?.remove();
-  }, { once: true });
+  image.addEventListener('error', () => image.remove(), { once: true });
   return image;
 }
-// The big faded name behind a side's logo (see ghostFit). A side without a logo already shows the name in plain
-// letters, so it gets none.
+// The big faded name behind a side's logo (see ghostFit), or in its place when the school has no logo.
 function addMatchupGhost(side, name) {
-  if (!name || !side.querySelector('img')) return;
+  if (!name) return;
   const ghost = Object.assign(document.createElement('span'), { className: 'matchup-ghost', textContent: name });
   const { k, cap } = ghostFit(name);
   ghost.style.setProperty('--ghost-k', k.toFixed(4));
@@ -363,7 +369,8 @@ function schoolMatchupSides(event, schoolSlug, ownLogo = null) {
   const [, word, rest] = found;
   const others = schools.filter(slug => slug !== schoolSlug);
   const school = name => {
-    const slug = others.find(item => directory[item]?.name === name) ?? (others.length === 1 ? others[0] : undefined);
+    const slug = others.find(item => directory[item]?.name === name) ?? (others.length === 1 ? others[0] : undefined) ??
+      directorySlugByName(name, directory);
     return { slug, name: directory[slug]?.name ?? name, logo: directory[slug]?.logo };
   };
   const own = { slug: schoolSlug, name: directory[schoolSlug]?.name, logo: ownLogo || directory[schoolSlug]?.logo };
@@ -377,8 +384,8 @@ function schoolMatchupSides(event, schoolSlug, ownLogo = null) {
 }
 function schoolMatchupRow(event, listParts, schoolSlug, ownLogo = null) {
   const found = schoolMatchupSides(event, schoolSlug, ownLogo);
-  const sides = found?.sides.map(matchupSide);
-  if (!sides?.every(side => side.childElementCount)) return null;
+  if (!found?.sides.every(side => side.some(item => item.logo || item.name))) return null;
+  const sides = found.sides.map(matchupSide);
   const row = conferenceGameRow(event, found.sides, sides, listParts, found.pairing);
   // Under the time: Home or Away for this school, since the visitors-left order alone doesn't say which side is ours.
   const homeAway = createHomeAwayBadge(event.extendedProps.home_away);
@@ -390,8 +397,8 @@ function schoolMatchupRow(event, listParts, schoolSlug, ownLogo = null) {
 // game with it, and the calendar page's games list under the calendar (renderUpcoming in js/site.js) does too.
 function conferenceMatchupRow(event, listParts) {
   const sideData = matchupSides(event);
-  const sides = sideData?.map(matchupSide);
-  return sides?.every(side => side.childElementCount) ? conferenceGameRow(event, sideData, sides, listParts) : null;
+  return sideData?.every(side => side.some(item => item.logo || item.name))
+    ? conferenceGameRow(event, sideData, sideData.map(matchupSide), listParts) : null;
 }
 
 // The conference List's dates: "Thu" over "Dec 24" in a phone row's block, "Thursday · Dec 24" in a date row on wider
