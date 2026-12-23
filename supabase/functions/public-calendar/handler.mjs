@@ -33,36 +33,42 @@ export function createHandler(load) {
   };
 }
 
+// Every read starts at once, so a calendar waits for the slowest one instead of all of them in turn.
 export function databaseLoader(base, key) {
-  return async options => {
-    const url = new URL('/rest/v1/rpc/read_published_schedule', base);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_school: options.scope === 'school' ? options.school : null }),
-      signal: AbortSignal.timeout(15000),
-    });
+  const headers = { apikey: key, Authorization: 'Bearer ' + key };
+  const call = (name, body) => fetch(new URL('/rest/v1/rpc/' + name, base), {
+    method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+  });
+  // Rows from a small table, or null when it can't be read; the calendar works without them.
+  const rows = async path => {
+    const response = await fetch(new URL('/rest/v1/' + path, base), { headers, signal: AbortSignal.timeout(15000) }).catch(() => null);
+    return response?.ok ? response.json() : null;
+  };
+  const schedule = async options => {
+    const response = await call('read_published_schedule', { p_school: options.scope === 'school' ? options.school : null });
     if (!response.ok) throw new Error('Calendar data unavailable.');
-    const data = await response.json();
-    if (options.scope === 'conference') {
-      const defaults = await fetch(new URL('/rest/v1/rpc/read_schedule_builder_defaults', base), {
-        method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: '{}', signal: AbortSignal.timeout(15000),
-      });
-      // Rolling deployment: a missing optional RPC keeps the established public calendar working.
-      if (defaults.ok) data.builder_games = await defaults.json();
-      else if (defaults.status !== 404) throw new Error('Conference assignments unavailable.');
-    }
-    // Sports whose matching boys' and girls' entries show as one. Without the table the built-in list applies.
-    const combined = await fetch(new URL('/rest/v1/calendar_combined_sports?select=sport', base), {
-      headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000),
-    }).catch(() => null);
-    if (combined?.ok) data.combined_sports = (await combined.json()).map(row => row.sport);
-    // Conference meets (championships). Without the table there are none, and the calendar works as before.
-    const meets = await fetch(new URL('/rest/v1/conference_meets?select=id,revision,document,updated_at', base), {
-      headers: { apikey: key, Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(15000),
-    }).catch(() => null);
-    if (meets?.ok) data.meets = await meets.json();
+    return response.json();
+  };
+  const builderDefaults = async () => {
+    const response = await call('read_schedule_builder_defaults', {});
+    if (response.ok) return response.json();
+    // Rolling deployment: a missing optional RPC keeps the established public calendar working.
+    if (response.status !== 404) throw new Error('Conference assignments unavailable.');
+    return null;
+  };
+  return async options => {
+    const [data, defaults, combined, meets] = await Promise.all([
+      schedule(options),
+      options.scope === 'conference' ? builderDefaults() : null,
+      // Sports whose matching boys' and girls' entries show as one. Without the table the built-in list applies.
+      rows('calendar_combined_sports?select=sport'),
+      // Conference meets (championships). Without the table there are none.
+      rows('conference_meets?select=id,revision,document,updated_at'),
+    ]);
+    if (defaults) data.builder_games = defaults;
+    if (combined) data.combined_sports = combined.map(row => row.sport);
+    if (meets) data.meets = meets;
     return data;
   };
 }
