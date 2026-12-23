@@ -99,6 +99,11 @@
 }
 .staff-heading .eyebrow { color: var(--school-accent); }
 .staff-heading h1 { font-size: clamp(1.8rem, 5vw, 2.75rem); line-height: 1; }
+/* The open tab's name fills the banner's middle (js/admin.js); the panel's own title is kept only for screen readers,
+   so each tab starts with its content. */
+.staff-section-title { flex: 1 1 auto; margin: 0; font-size: clamp(1.5rem, 3.2vw, 2.4rem); font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.staff-section-title:empty { display: none; }
+#workspace .staff-panel > h3[tabindex="-1"]:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #workspace-account { margin-top: 0.5rem; opacity: 0.85; overflow-wrap: anywhere; }
 #workspace-logo, .branding-preview-logo {
   flex: none;
@@ -143,10 +148,24 @@
 .staff-tab[aria-current] { background: var(--school-color); color: var(--school-ink); }
 .staff-tab[aria-current]:is(:hover, :focus-visible) { background: var(--ink); color: white; }
 .staff-tab:focus-visible { outline-offset: -5px; outline-color: white; }
-#workspace #add-calendar-game { background: var(--school-accent); border-color: var(--ink); color: var(--accent-ink); }
+/* Schedule: Add game floats inside the calendar's bounds, at its bottom right, while the calendar scrolls (sticky), and
+   at the end rests on the calendar's bottom edge, half below it, so it covers little of the last row: large, in the
+   school's accent, and rounded like the phones' floating Subscribe pill, the design guide's one floating control. It
+   lives in the Schedule panel, so it shows only on that tab. */
+.schedule-actions { position: sticky; bottom: 1.25rem; z-index: 40; display: flex; justify-content: flex-end; margin: 0;
+  padding-right: 1rem; pointer-events: none; }
+.schedule-actions:has(> #add-calendar-game:not([hidden])) { margin-top: -1.875rem; }
+#workspace #add-calendar-game { gap: 0.5rem; min-height: 3.75rem; padding: 0 1.75rem; border-radius: 999px; border-color: var(--ink);
+  background: var(--school-accent); color: var(--accent-ink); font-size: 1.2rem; box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25);
+  pointer-events: auto; }
+#workspace #add-calendar-game > span { font-size: 1.6rem; font-weight: 700; line-height: 1; }
 #workspace #add-calendar-game:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
-/* Schedule: Add game sits above the games. My Teams: season setup buttons sit under the heading. */
-.schedule-actions { margin: 0 0 0.75rem; }
+@media (max-width: 640px) {
+  .schedule-actions { bottom: 1rem; padding-right: 0.6rem; }
+  .schedule-actions:has(> #add-calendar-game:not([hidden])) { margin-top: -1.625rem; }
+  #workspace #add-calendar-game { min-height: 3.25rem; padding: 0 1.4rem; font-size: 1.05rem; }
+}
+/* My Teams: season setup buttons sit under the heading. */
 .teams-intro { margin: 0.25rem 0 0.75rem; }
 .teams-actions { margin: 0 0 0.75rem; }
 .teams-actions + #games-feedback:empty { display: none; }
@@ -846,6 +865,11 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* AD workflow: compact heading, what is not public yet, and the import section on the Games tab. */
 .staff-heading { flex-wrap: wrap; padding: clamp(0.7rem, 2vw, 1rem) clamp(0.85rem, 2.5vw, 1.25rem); }
 .staff-heading > div { flex: 1 1 12rem; min-width: 0; }
+.staff-heading:has(> .staff-section-title:not(:empty)) > div { flex: 0 1 auto; }
+@media (max-width: 640px) {
+  /* Phones: the highlighted tab right under the banner already names it. */
+  .staff-section-title { display: none; }
+}
 .staff-heading h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); overflow-wrap: anywhere; }
 .staff-heading .eyebrow { margin-bottom: 0.25rem; }
 #workspace-account { margin-top: 0.3rem; font-size: 0.92rem; }

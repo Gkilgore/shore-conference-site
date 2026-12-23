@@ -11,6 +11,17 @@ const workspaceTitles = {
   site_admin: 'Site admin workspace',
 };
 
+// The open tab's name ("AD Resources", "Schedule") shows in the middle of the workspace banner (css/staff.css), following
+// whichever sidebar tab is marked current; each panel's own title stays for screen readers.
+(() => {
+  const title = document.getElementById('workspace-section');
+  const sidebar = document.querySelector('.staff-sidebar');
+  if (!title || !sidebar || typeof MutationObserver !== 'function') return;
+  const show = () => { title.textContent = sidebar.querySelector('.staff-tab[aria-current]')?.textContent.trim() ?? ''; };
+  new MutationObserver(show).observe(sidebar, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'hidden'] });
+  show();
+})();
+
 if (location.protocol === 'file:') {
   authStatus.textContent = 'Open this page through the local web server to sign in.';
 } else if (!shoreSupabase.url || !shoreSupabase.publishableKey.startsWith('sb_publishable_')) {

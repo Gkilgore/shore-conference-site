@@ -135,6 +135,8 @@
           <p id="workspace-account"></p>
 
         </div>
+        <!-- The open tab's name, in the banner's middle (js/admin.js); each panel keeps its own title for screen readers. -->
+        <p id="workspace-section" class="staff-section-title" aria-hidden="true"></p>
         <a id="public-page-link" class="button secondary" target="_blank" rel="noopener" hidden>View public page</a>
       </header>
       <div class="staff-layout">
@@ -310,12 +312,13 @@
               <p id="unpublished-text"></p>
               <button id="unpublished-review" class="button primary" type="button">Open My Teams</button>
             </div>
-            <div class="actions schedule-actions"><button id="add-calendar-game" class="button primary" type="button" hidden>Add game</button></div>
             <div id="staff-team-info" class="team-info" hidden></div>
             <button id="preview-transportation-email" class="button secondary" type="button" hidden>Preview transportation email</button>
             <div id="calendar" aria-label="Staff schedule calendar" hidden></div>
             <div id="schedule-list" class="schedule-list-wrap" hidden></div>
             <div id="schedule-games"></div>
+            <!-- Add game floats at the calendar's bottom right while it scrolls, and rests under it at the end (css/staff.css). -->
+            <div class="actions schedule-actions"><button id="add-calendar-game" class="button primary" type="button" hidden><span aria-hidden="true">+</span> Add game</button></div>
             <div class="calendar-footer">
               <ul class="staff-legend" aria-label="Game status colors">
                 <li class="is-scheduled">Scheduled</li><li class="is-postponed">Postponed</li><li class="is-canceled">Canceled</li><li class="is-unpublished">Outlined: not posted</li><li class="is-scrimmage">Dashed: scrimmage</li>
