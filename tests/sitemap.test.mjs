@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkAddress, siteAddress, sitemapPages, sitemapText } from '../tools/update-sitemap.mjs';
+import { checkAddress, siteAddress, sitemapPages, sitemapText, withAddress } from '../tools/update-sitemap.mjs';
 
 test('sitemap.xml matches the schools and sports; if this fails, run: node tools/update-sitemap.mjs', () => {
   const saved = readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
@@ -22,4 +22,14 @@ test('a new site address must be a full https address ending in a slash', () => 
   for (const wrong of ['http://example.com/', 'https://example.com', 'https://example.com/index.html', 'https://example.com/?a=1', 'example.com']) {
     assert.throws(() => checkAddress(wrong), wrong);
   }
+});
+
+test('changing the address also moves the error page’s links, there and back', () => {
+  const page = readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+  const paths = text => [...text.matchAll(/\b(?:href|src)="(\/[^"]*)"/g)].map(match => match[1]);
+  const folder = new URL(siteAddress()).pathname;
+  assert.ok(paths(page).length > 5 && paths(page).every(path => path.startsWith(folder)));
+  const moved = withAddress(page, siteAddress(), 'https://example.com/conference/', '404.html');
+  assert.ok(paths(moved).every(path => path.startsWith('/conference/')));
+  assert.equal(withAddress(moved, 'https://example.com/conference/', siteAddress(), '404.html'), page);
 });

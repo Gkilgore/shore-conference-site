@@ -42,6 +42,17 @@ export function sitemapPages() {
   return [...main, ...schools, ...sports];
 }
 
+// A page's text with the site's address changed. 404.html is shown at any wrong address, so its links also carry the
+// address's folder ("/shore-conference-site/", or "/" on a domain of its own).
+export function withAddress(text, before, address, file = '') {
+  const changed = text.replaceAll(before, address);
+  if (file !== '404.html') return changed;
+  return changed.replace(/\b(href|src)="(\/[^/"][^"]*|\/)"/g, (link, name, path) => {
+    const folder = new URL(before).pathname;
+    return path.startsWith(folder) ? name + '="' + new URL(address).pathname + path.slice(folder.length) + '"' : link;
+  });
+}
+
 export function sitemapText(address, pages) {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<!-- Written by tools/update-sitemap.mjs. Do not edit by hand. -->\n'
     + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -53,8 +64,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const address = process.argv[2] ? checkAddress(process.argv[2]) : before;
   if (address !== before) {
     for (const file of ['js/page-tags.js', ...readdirSync(root).filter(name => name.endsWith('.html'))]) {
-      const text = read(file);
-      if (text.includes(before)) writeFileSync(join(root, file), text.replaceAll(before, address));
+      const text = read(file), changed = withAddress(text, before, address, file);
+      if (changed !== text) writeFileSync(join(root, file), changed);
     }
   }
   const pages = sitemapPages();
