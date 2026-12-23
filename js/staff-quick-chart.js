@@ -1,5 +1,6 @@
-// AD Resources → Quick Chart: each sport's cut-off date and tournament rounds by season and school year, shown the same
-// way for every season. It opens on the season and school year today falls in.
+// AD Resources → Quick Chart: each sport's cut-off date and tournament rounds by season and school year, in one table
+// under a bar naming them. A sport with no rounds (track, swimming, golf) has one Championship cell across the rounds.
+// It opens on the season and school year today falls in.
 // The chart starts as data/quick-chart.js; once the conference office saves a change it is the site page "quick-chart"
 // (read_site_page), which every AD sees at once. The office and site admins edit it in place: Edit chart turns each
 // cell into date boxes, and Save changes saves and publishes in one step (each save is kept as a version).
@@ -23,7 +24,6 @@ function startQuickChart(section, {
     const [from, to = from] = String(item).split('/');
     return iso.test(from) && iso.test(to) ? [{ from, to }] : [];
   });
-  const labelOf = key => chart.columns.find(([column]) => column === key)?.[1] ?? key;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text) element.textContent = text;
@@ -36,8 +36,9 @@ function startQuickChart(section, {
     element.onclick = onclick;
     return element;
   };
-  // One date or span on one line: "SAT Oct 24", "FRI–SUN Feb 19–21", "SAT–MON Jan 31–Feb 2".
-  const when = ({ from, to }) => {
+  // One date or span on one line: "SAT Oct 24", "FRI–SUN Feb 19–21", "SAT–MON Jan 31–Feb 2". The chart's word for a
+  // date ("Prelim") leads its weekday line: "PRELIM · SAT".
+  const when = ({ from, to }, word = '') => {
     const [a, b] = [asDate(from), asDate(to)];
     const element = node('span', '', 'quick-date');
     const days = from === to ? weekday.format(a) : weekday.format(a) + '–' + weekday.format(b);
@@ -45,25 +46,21 @@ function startQuickChart(section, {
       : month.format(a) === month.format(b) ? month.format(a) + ' ' + a.getUTCDate() + '–' + b.getUTCDate()
       : month.format(a) + ' ' + a.getUTCDate() + '–' + month.format(b) + ' ' + b.getUTCDate();
     // The weekday and the date each stay whole; a long span may wrap between them.
-    const date = node('span', dates, 'quick-dates');
-    element.append(node('span', days, 'quick-day'), ' ', date);
-    element.date = date;
+    const day = node('span', '', 'quick-day');
+    if (word) day.append(node('span', word, 'quick-label'), ' · ');
+    day.append(days);
+    element.append(day, ' ', node('span', dates, 'quick-dates'));
     return element;
   };
   const yearLabel = year => year + '–' + String((year + 1) % 100).padStart(2, '0');
-  // "Original 2025–2028 fall chart (PDF)": the years come from the file name.
-  const sourceLabel = (season, source) => {
-    const [, from, to] = /(\d{4})[_-](\d{4})/.exec(source) ?? [];
-    return 'Original ' + (from ? from + '–' + to + ' ' : '') + season.toLowerCase() + ' chart (PDF)';
-  };
   const blankRow = (sport, format, play) => ({ sport, ...(format ? { format } : {}), ...(play ? { play } : {}),
     ...Object.fromEntries(chart.columns.map(([column]) => [column, ''])) });
   // A multi-day tournament's round dates are either play-by (finish the round by that date) or play-on (play it that
   // day). The office sets it per sport; the charts don't say, so it starts unset.
   const playKinds = { by: ['Play by', 'Play by: each round must be finished by its date.'], on: ['Play on', 'Play on: each round is played on its date.'] };
   const playOf = entry => !isOneDay(entry) && playKinds[entry.play] ? entry.play : null;
-  // A one-day event (gymnastics, cross country) is listed apart, with just its cut-off and championship date: its start
-  // is the same day (the finals date) and it has no middle rounds.
+  // A sport with no rounds (gymnastics, cross country, track) has just its cut-off and championship date: its start is
+  // the same day (the finals date). Its Championship cell runs across the round columns.
   const oneDayColumns = [['cutoff', 'Cut-off'], ['finals', 'Championship']];
   const isOneDay = entry => entry.format === 'one-day';
   const columnsFor = entry => isOneDay(entry) ? oneDayColumns : chart.columns;
@@ -320,7 +317,7 @@ function startQuickChart(section, {
   function editPanel(year, entry, index, columns, refresh) {
     const row = node('tr', '', 'quick-editor-row');
     const cell = node('td', '', 'quick-editor-cell');
-    cell.colSpan = columns.length + 1;
+    cell.colSpan = chart.columns.length + 1;
     const panel = node('div', '', 'quick-editor');
     const shown = entry.sport.trim() || 'this sport';
 
@@ -381,7 +378,7 @@ function startQuickChart(section, {
       note.placeholder = 'What ADs should know';
       note.setAttribute('aria-label', shown + ' note');
       note.oninput = () => { entry.note = note.value; touch(); refresh(); };
-      textBox.append(caption('Note for ADs (shows under the chart)'), note);
+      textBox.append(caption('Note (ADs see its type as a tag by the sport, and this when they point at it)'), note);
       noteBox.append(kindBox, textBox);
       panel.append(noteBox);
     }
@@ -389,19 +386,19 @@ function startQuickChart(section, {
     const tools = node('div', '', 'quick-editor-tools');
     if ('note' in entry) tools.append(act('Remove the note', () => { delete entry.note; delete entry.flag; }));
     else tools.append(act('Add a note', () => { entry.note = ''; entry.flag = 'Note'; focusNext = shown + ' note'; }));
-    // Moving swaps with the next sport in the same table.
+    // Moving swaps with the next sport of the same kind (sports with rounds come first).
     const group = year.sports.map((item, at) => [item, at]).filter(([item]) => isOneDay(item) === isOneDay(entry)).map(([, at]) => at);
     const place = group.indexOf(index);
     const swap = other => { [year.sports[index], year.sports[other]] = [year.sports[other], year.sports[index]]; };
     if (place > 0) tools.append(act('Move up', () => swap(group[place - 1])));
     if (place < group.length - 1) tools.append(act('Move down', () => swap(group[place + 1])));
     if (isOneDay(entry)) {
-      tools.append(act('Give it full tournament rounds', () => {
+      tools.append(act('Give it tournament rounds', () => {
         delete entry.format;
         for (const column of ['round2', 'round3', 'semifinals']) if (entry[column] === 'N/A') entry[column] = '';
       }));
     } else {
-      tools.append(act('Make it a one-day championship', () => {
+      tools.append(act('Championship only (no rounds)', () => {
         entry.format = 'one-day';
         // A bracket's first round is not a championship day: only the finals carry over.
         entry.start = entry.finals;
@@ -424,10 +421,16 @@ function startQuickChart(section, {
     const title = node('span', editing ? entry.sport.trim() || 'New sport' : entry.sport, 'quick-sport-name');
     label.append(title);
     name.append(label);
-    // A * marks anything explained in the notes under the table, so every row stays the same height.
-    const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
-    if (entry.note) title.append(mark());
     if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play is-' + entry.play));
+    // A note shows as a tag under the name in its type's word ("Tentative", "Check"); pointing at it shows the note,
+    // and screen readers read it.
+    if (entry.note) {
+      const flag = entry.flag ?? 'Check';
+      const tag = node('span', flag, 'quick-flag is-' + flag.toLowerCase());
+      tag.title = entry.note;
+      tag.append(node('span', ': ' + entry.note, 'visually-hidden'));
+      label.append(tag);
+    }
     if (editing) {
       const open = entry === openEntry;
       const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
@@ -440,19 +443,20 @@ function startQuickChart(section, {
       const value = valueIn(entry, column);
       const cell = node('td');
       cell.dataset.label = label;
+      // A sport with no rounds: its championship runs across the round columns, the word Championship before it.
+      const across = isOneDay(entry) && column === 'finals';
+      if (across) cell.colSpan = chart.columns.length - 1;
       const list = spans(value);
       if (list.length) {
-        let last = null;
         list.forEach((span, index) => {
           if (index) cell.append(' & ');
-          cell.append(last = when(span));
+          cell.append(when(span, index ? '' : entry.labels?.[column]));
         });
-        // The * sits right after the date it explains.
-        if (entry.labels?.[column]) last.date.append(mark());
       } else {
-        cell.textContent = value === 'N/A' ? 'N/A' : 'Not set';
+        cell.textContent = value === 'N/A' ? 'N/A' : 'TBD';
         cell.className = 'is-empty';
       }
+      if (across) cell.className = (cell.className + ' is-championship').trim();
       row.append(cell);
     }
     return row;
@@ -469,11 +473,12 @@ function startQuickChart(section, {
     const year = season.years.find(item => item.schoolYear === shownYear);
     const source = chart.seasons.find(item => item.season === season.season)?.source ?? '';
 
+    // One toolbar: the season and school year on the left, the original PDF and Edit chart on the right.
     const head = node('div', '', 'quick-head');
     head.append(node('h4', 'Conference Tournament Quick Chart', 'visually-hidden'));
     const tools = node('div', '', 'quick-tools');
     if (source) {
-      const link = node('a', sourceLabel(season.season, source));
+      const link = node('a', 'Original chart (PDF)', 'button secondary');
       link.href = source;
       link.target = '_blank';
       link.rel = 'noopener';
@@ -484,14 +489,11 @@ function startQuickChart(section, {
       edit.disabled = loadState !== 'ready';
       tools.append(edit);
     }
-    head.append(tools);
     const parts = [head];
     const updated = chart.updatedAt && !Number.isNaN(Date.parse(chart.updatedAt))
-      ? ' Last updated by the conference office on ' + new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(chart.updatedAt)) + '.'
+      ? 'Last updated by the conference office on ' + new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(chart.updatedAt)) + '.'
       : '';
-    parts.push(node('p', editing
-      ? 'Choose Edit beside a sport to change its dates. Save changes posts the chart to every AD at once.'
-      : 'Cut-off dates and tournament rounds for each season, from the conference’s Quick Charts.' + updated, 'staff-hint'));
+    if (editing) parts.push(node('p', 'Choose Edit beside a sport to change its dates. Save changes posts the chart to every AD at once.', 'staff-hint'));
     if (loadState === 'failed' && mayEdit) parts.push(node('p', 'The latest saved chart could not be loaded, so this is the built-in chart. Reload the page to edit.', 'staff-hint quick-warning'));
 
     const pickers = node('div', '', 'quick-pickers');
@@ -531,13 +533,13 @@ function startQuickChart(section, {
     }
     pickers.append(group('Season', seasons.map(item => [item.season, item.season]), shownSeason, value => { shownSeason = value; }),
       group('School year', season.years.map(item => [item.schoolYear, item.label]), shownYear, value => { shownYear = value; }, yearTools));
-    parts.push(pickers);
+    head.append(pickers, tools);
 
-    // Sports with full tournament rounds, then one-day championships in their own short table.
-    const table = (entries, columns, title) => {
-      const element = node('table', '', 'quick-table' + (editing ? ' is-editing' : '') + (title ? ' is-one-day' : ''));
-      const caption = node('caption', season.season + ' ' + year.label + (title ? ' ' + title.toLowerCase() : ''));
-      caption.className = 'visually-hidden';
+    // One table: sports with tournament rounds, then those with just a championship. Its caption is the bar naming the
+    // season and school year.
+    const table = (entries, columns) => {
+      const element = node('table', '', 'quick-table' + (editing ? ' is-editing' : ''));
+      const caption = node('caption', season.season + ' ' + year.label, 'quick-title');
       const headRow = node('tr');
       const corner = node('th', 'Sport');
       corner.scope = 'col';
@@ -551,19 +553,18 @@ function startQuickChart(section, {
         if (editing && entry === openEntry) {
           // Typing in the panel redraws just this sport's row, so focus stays in the box being typed in.
           const refresh = () => { const next = viewRow(entry); row.replaceWith?.(next); row = next; };
-          body.append(editPanel(year, entry, index, columns, refresh));
+          body.append(editPanel(year, entry, index, columnsFor(entry), refresh));
         }
       }
       element.append(caption, thead, body);
       const wrap = node('div', '', 'quick-wrap');
-      if (title) wrap.append(node('h5', title, 'quick-subhead'));
       wrap.append(element);
       return wrap;
     };
     const indexed = year.sports.map((entry, index) => [entry, index]);
     const rounds = indexed.filter(([entry]) => !isOneDay(entry));
     const oneDay = indexed.filter(([entry]) => isOneDay(entry));
-    if (rounds.length || !oneDay.length) parts.push(table(rounds, chart.columns));
+    parts.push(table([...rounds, ...oneDay], chart.columns));
     // A key for Play by / Play on, only when a sport in the chart uses one.
     const plays = Object.keys(playKinds).filter(kind => rounds.some(([entry]) => playOf(entry) === kind));
     if (plays.length) {
@@ -574,7 +575,6 @@ function startQuickChart(section, {
       });
       parts.push(key);
     }
-    if (oneDay.length) parts.push(table(oneDay, oneDayColumns, 'One-day championships'));
 
     if (editing) {
       parts.push(button('+ Add a sport', 'button secondary quick-add-sport', () => {
@@ -584,22 +584,8 @@ function startQuickChart(section, {
         touch();
         render();
       }));
-    } else {
-      // Notes for every *: the office's notes and checks ("Tentative", "Check") and the chart's words on a date ("Prelim").
-      const notes = year.sports.flatMap(entry => [
-        ...(entry.note ? [[entry.sport + ' · ' + (entry.flag ?? 'Check'), entry.note]] : []),
-        ...Object.entries(entry.labels ?? {}).map(([column, label]) =>
-          [entry.sport + ' · ' + labelOf(column), 'The chart marks this date “' + label + '.”']),
-      ]);
-      if (notes.length) {
-        const list = node('ul', '', 'quick-notes');
-        for (const [title, text] of notes) {
-          const item = node('li');
-          item.append(node('strong', '* ' + title + ': '), text);
-          list.append(item);
-        }
-        parts.push(list);
-      }
+    } else if (updated) {
+      parts.push(node('p', updated, 'quick-updated'));
     }
 
     if (message) {

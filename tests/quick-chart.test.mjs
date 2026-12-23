@@ -72,34 +72,37 @@ test('every date reads the same way; a span of days stays on one line', () => {
   const section = mount('2026-12-14');
   assert.equal(text(cell(section, 'Wrestling', 'Cut-off')), 'Tue Jan 19');
   assert.equal(text(cell(section, 'Boys Basketball', 'Finals')), 'Fri–Sun Feb 19–21');
-  const notes = () => text(all(section).find(item => item.className === 'quick-notes'));
-  assert.match(notes(), /\* Ice Hockey · Tentative: The chart marks these dates tentative/);
-  const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && text(item) === 'Ice Hockey*');
-  assert.ok(hockey, 'Ice Hockey carries a * for its note');
-  assert.equal(cell(section, 'Bowling', 'Championship').textContent, 'Not set');
+  // A note is a tag under the sport's name in its type's word; pointing at it shows the note. No footnotes.
+  const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Ice Hockey');
+  const tag = all(hockey).find(item => item.className === 'quick-flag is-tentative');
+  assert.equal(tag.textContent, 'Tentative');
+  assert.match(tag.title, /tentative, pending a committee meeting/);
+  assert.equal(all(section).some(item => item.className === 'quick-notes' || item.className === 'quick-mark'), false);
+  assert.equal(cell(section, 'Bowling', 'Championship').textContent, 'TBD');
   assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
-  const [rounds, oneDay] = all(section).filter(item => item.tag === 'table');
-  const heads = table => all(table).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
-  assert.deepEqual(heads(rounds), ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
-  assert.deepEqual(heads(oneDay), ['Sport', 'Cut-off', 'Championship']);
+  const tables = all(section).filter(item => item.tag === 'table');
+  assert.equal(tables.length, 1, 'one table per season and school year');
+  const heads = all(tables[0]).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
+  assert.deepEqual(heads, ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
+  assert.equal(text(all(tables[0]).find(item => item.tag === 'caption')), 'Winter 2026–27', 'the bar over the table names them');
 });
 
 test('seasons and years switch; names match the division lists; flags and labels stay', () => {
   const section = mount('2026-12-14');
   button(section, 'Spring').onclick();
   assert.deepEqual(pressed(section), ['Spring', '2026–27']);
-  assert.equal(text(cell(section, 'Girls Lacrosse', 'Start')), 'Sat May 8*');
-  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Lacrosse · Start: The chart marks this date “Prelim\.”/);
+  assert.equal(text(cell(section, 'Girls Lacrosse', 'Start')), 'Prelim · Sat May 8', 'the chart’s word leads the weekday line');
   assert.ok(cell(section, 'Boys Volleyball', 'Finals'), 'spring volleyball is Boys Volleyball');
   button(section, 'Fall').onclick();
   assert.deepEqual(pressed(section), ['Fall', '2026–27']);
-  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Volleyball · Check: The 3rd round, October 25, 2026, is a Sunday/);
+  const volleyball = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Girls Volleyball');
+  assert.match(all(volleyball).find(item => item.className === 'quick-flag is-check').title, /The 3rd round, October 25, 2026, is a Sunday/);
   button(section, '2025–26').onclick();
   assert.equal(text(cell(section, 'Cross Country', 'Cut-off')), 'Tue Oct 14 & Thu Oct 16');
   button(section, '2027–28').onclick();
   assert.equal(text(cell(section, 'Gymnastics', 'Championship')), 'Sat Oct 30');
   assert.equal(cell(section, 'Gymnastics', '2nd round'), undefined, 'one-day events have no rounds');
-  assert.equal(cell(section, 'Girls Tennis', 'Finals').textContent, 'Not set');
+  assert.equal(cell(section, 'Girls Tennis', 'Finals').textContent, 'TBD');
 });
 
 // Edit chart: the conference office types dates in and Save changes publishes them for every AD.
@@ -136,7 +139,7 @@ test('ADs see no Edit chart button; the office edits once the saved chart has lo
   await office.view.loaded();
   assert.deepEqual(office.calls[0], ['read_site_page', { p_slug: 'quick-chart' }]);
   assert.ok(button(office.section, 'Edit chart'));
-  assert.equal(all(office.section).find(item => item.tag === 'a').textContent, 'Original 2025–2028 fall chart (PDF)');
+  assert.equal(all(office.section).find(item => item.tag === 'a').textContent, 'Original chart (PDF)');
 });
 
 test('a published chart replaces the built-in one and says when the office last changed it', async () => {
@@ -232,28 +235,28 @@ test('a half-finished date, a nameless sport or a failed save keeps the office i
   assert.equal(text(cell(section, 'Boys Soccer', 'Finals')), before, 'Cancel puts the saved chart back');
 });
 
-test('gymnastics and cross country sit in their own one-day table, with no N/A rounds', async () => {
+test('sports with just a championship follow the rest in the same table, one Championship cell across the rounds', async () => {
   const section = mount('2026-10-20');
   const tables = all(section).filter(item => item.tag === 'table');
-  assert.equal(tables.length, 2);
+  assert.equal(tables.length, 1);
   const sports = table => all(table).filter(item => item.tag === 'th' && item.scope === 'row').map(sportOf);
-  assert.deepEqual(sports(tables[0]), ['Boys Soccer', 'Girls Soccer', 'Girls Tennis', 'Girls Volleyball', 'Field Hockey']);
-  assert.deepEqual(sports(tables[1]), ['Gymnastics', 'Cross Country']);
-  assert.deepEqual(all(tables[1]).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent), ['Sport', 'Cut-off', 'Championship']);
-  assert.equal(all(section).find(item => item.className === 'quick-subhead').textContent, 'One-day championships');
-  assert.equal(all(tables[0]).some(item => item.textContent === 'N/A'), false, 'no N/A left in the fall tournament table');
-  assert.equal(text(cell(section, 'Cross Country', 'Championship')), 'Thu Oct 22');
-  // Winter's one-day events are track, bowling and swimming; spring's are track and golf.
+  assert.deepEqual(sports(tables[0]), ['Boys Soccer', 'Girls Soccer', 'Girls Tennis', 'Girls Volleyball', 'Field Hockey', 'Gymnastics', 'Cross Country']);
+  assert.equal(all(section).some(item => /quick-subhead/.test(item.className) || /One-day/.test(item.textContent)), false, 'no "one-day" heading');
+  const across = cell(section, 'Cross Country', 'Championship');
+  assert.equal(across.colSpan, 5, 'the championship runs across Start to Finals');
+  assert.match(across.className, /is-championship/);
+  assert.equal(cell(section, 'Cross Country', '2nd round'), undefined, 'no N/A rounds for it');
+  assert.equal(text(across), 'Thu Oct 22');
+  // Winter's championship-only sports are track, bowling, swimming and wrestling; spring's are track and golf.
   button(section, 'Winter').onclick();
   const winter = all(section).filter(item => item.tag === 'table');
-  assert.deepEqual(sports(winter[0]), ['Boys Basketball', 'Girls Basketball', 'Ice Hockey']);
-  assert.deepEqual(sports(winter[1]), ['Winter Track', 'Bowling', 'Swimming', 'Wrestling']);
+  assert.deepEqual(sports(winter[0]), ['Boys Basketball', 'Girls Basketball', 'Ice Hockey', 'Winter Track', 'Bowling', 'Swimming', 'Wrestling']);
   // Wrestling starts Friday and finishes Saturday on the chart; the two days read as one span.
   assert.equal(text(cell(section, 'Wrestling', 'Championship')), 'Fri–Sat Jan 22–23');
   assert.equal(text(cell(section, 'Winter Track', 'Championship')), 'Thu Jan 28');
   button(section, 'Spring').onclick();
   const spring = all(section).filter(item => item.tag === 'table');
-  assert.deepEqual(sports(spring[1]), ['Spring Track', 'Boys Golf', 'Girls Golf']);
+  assert.deepEqual(sports(spring[0]).slice(-3), ['Spring Track', 'Boys Golf', 'Girls Golf']);
   assert.equal(text(cell(section, 'Boys Golf', 'Championship')), 'Mon Apr 26');
   // 2025–26 spring track ran two days on the chart; both show.
   button(section, '2025–26').onclick();
@@ -261,18 +264,18 @@ test('gymnastics and cross country sit in their own one-day table, with no N/A r
   assert.equal(cell(section, 'Boys Golf', 'Cut-off').textContent, 'N/A');
 });
 
-test('the office can move a sport between the tables; one-day events save their start as the championship day', async () => {
+test('the office can make a sport championship-only and back; those save their start as the championship day', async () => {
   const { section, view, calls } = mountWith();
   await view.loaded();
   button(section, 'Edit chart').onclick();
   edit(section, 'Gymnastics');
   type(field(section, 'Gymnastics Championship'), '2026-10-31');
   edit(section, 'Girls Tennis');
-  pressIn(panel(section), 'Make it a one-day championship');
-  const tables = all(section).filter(item => item.tag === 'table');
-  assert.ok(all(tables[1]).some(item => item.attributes?.['aria-label'] === 'Girls Tennis Championship'), 'the panel follows tennis into the one-day table');
+  pressIn(panel(section), 'Championship only (no rounds)');
+  assert.ok(field(section, 'Girls Tennis Championship'), 'tennis now has just a championship date');
+  assert.equal(cell(section, 'Girls Tennis', 'Championship').colSpan, 5);
   edit(section, 'Cross Country');
-  pressIn(panel(section), 'Give it full tournament rounds');
+  pressIn(panel(section), 'Give it tournament rounds');
   assert.ok(field(section, 'Cross Country 2nd round'), 'cross country now has rounds to fill in');
   type(field(section, 'Cross Country 2nd round'), '2026-10-24');
   button(section, 'Save changes').onclick();
