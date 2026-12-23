@@ -316,13 +316,9 @@ function startStaffSchedule(client, invite) {
   opponents.loadDirectory();
 
   async function loadSchools() {
-    // Branding columns arrive with the school branding migration; fall back until it is applied.
-    // platform_access (Staff access → Using the platform) arrives with its migration; without it every school is on.
-    let { data, error } = await client.from('schools')
-      .select('slug,name,is_conference_member,primary_color,accent_color,logo_path,platform_access').order('name');
-    if (error) ({ data, error } = await client.from('schools')
-      .select('slug,name,is_conference_member,primary_color,accent_color,logo_path').order('name'));
-    if (error) ({ data, error } = await client.from('schools').select('slug,name,is_conference_member').order('name'));
+    // Every column: the branding ones (color, logo) arrive with their migration, and naming a missing one fails the
+    // whole request. platform_access (Staff access → Using the platform) decides the limited page below.
+    const { data, error } = await client.from('schools').select('*').order('name');
     if (stopped) return;
     if (error) {
       status.textContent = 'The school list could not load. Refresh to try again.';

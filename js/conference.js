@@ -57,7 +57,8 @@ function conferenceEvents(games) {
 async function loadSchoolBranding() {
   try {
     const url = new URL('/rest/v1/schools', shoreSupabase.url);
-    url.searchParams.set('select', 'slug,primary_color,logo_path');
+    // Every column, since the color and logo columns arrive with the school branding migration; naming a missing one fails.
+    url.searchParams.set('select', '*');
     const response = await fetch(url, {
       headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
       signal: AbortSignal.timeout(15000),

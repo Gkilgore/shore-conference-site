@@ -21,7 +21,8 @@ if (schoolMasthead) {
 
 async function loadSchoolProfile(slug) {
   const url = new URL('/rest/v1/schools', shoreSupabase.url);
-  url.searchParams.set('select', 'slug,name,primary_color,accent_color,logo_path');
+  // Every column: the branding ones arrive with their migration, and naming a missing one fails the whole request.
+  url.searchParams.set('select', '*');
   url.searchParams.set('slug', 'eq.' + slug);
   const response = await fetch(url, {
     headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
