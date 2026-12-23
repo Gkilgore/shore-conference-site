@@ -24,6 +24,7 @@ test('a schedule with one detail per line gives its games', async () => {
   const lines = ['TUESDAY, DEC 08, 2026', '4:00pm', 'H', '@ Marlboro / Main Gym', 'GAME', 'WEDNESDAY, DEC 09, 2026', '6:00pm', 'A', 'vs. Colts Neck / Colts Neck High School', 'SCRIMMAGE'];
   const result = await importPdf(lines.map((line, index) => piece(line, 50, 700 - index * 14)));
   assert.deepEqual(result.errors, []);
+  assert.equal(result.asked[0].isEvalSupported, false, 'PDF.js may not run code from a file (CVE-2024-4367)');
   assert.deepEqual(facts(result), [
     ['2026-12-08', '16:00', 'Home', 'Marlboro', 'Main Gym', 'Boys Soccer'],
     ['2026-12-09', '18:00', 'Away', 'Colts Neck', 'Colts Neck High School', 'Boys Soccer'],

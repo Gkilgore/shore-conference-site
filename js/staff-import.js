@@ -422,7 +422,7 @@ async function previewScheduleFiles(files, check, teamInfo) {
       }
       let allText = '';
       try {
-        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
         
         // Extract all text from all pages
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
