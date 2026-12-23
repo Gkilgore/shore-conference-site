@@ -17,7 +17,7 @@ Run `node tools/update-sitemap.mjs` and commit `sitemap.xml`. A test fails until
 
 ## Changing the site's address
 
-1. Run `node tools/update-sitemap.mjs https://new-address/`. It changes the address in every page, in `js/page-tags.js` and in the sitemap.
+1. Run `node tools/update-sitemap.mjs https://new-address/`. It changes the address in every page, in `js/page-tags.js` and in the sitemap, and the links in `404.html`.
 2. Run the tests, then publish.
 3. When the site has a domain of its own, add a `robots.txt` with these lines. (It does nothing at the github.io address, which is a folder on a shared host.)
 

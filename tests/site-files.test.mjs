@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { siteAddress } from '../tools/update-sitemap.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
@@ -10,11 +11,13 @@ const exists = path => existsSync(new URL(path, root));
 
 test('files and pages named in the HTML exist', () => {
   let checked = 0;
+  // 404.html names files from the top of the site's address.
+  const folder = new URL(siteAddress()).pathname;
   for (const page of list('./', '.html')) {
     // Comments may show example addresses.
     for (const [, address] of read(page).replace(/<!--[\s\S]*?-->/g, '').matchAll(/\s(?:src|href|data-logo-wall)="([^"]+)"/g)) {
       if (/^(?:[a-z]+:|#|\/\/)/i.test(address)) continue;
-      const path = address.replace(/^\/shore-conference-site\//, '').replace(/[?#].*$/, '');
+      const path = (address.startsWith(folder) ? address.slice(folder.length) : address).replace(/[?#].*$/, '');
       checked++;
       assert.ok(exists(decodeURIComponent(path)), page + ' names a missing file: ' + address);
     }
