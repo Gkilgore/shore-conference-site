@@ -909,8 +909,8 @@ textarea { display: block; resize: vertical; }
 #calendar.matchup-calendar .fc-listDay-view .fc-list-day { display: none; }
 #calendar .fc-list-event.matchup-row:not(.has-date-block) td.fc-list-event-time { display: none; }
 #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.75rem; padding: 0.7rem 0.3rem; }
-:is(#calendar, #upcoming) .list-date { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
-:is(#calendar, #upcoming) .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .list-date { display: block; font-size: 1rem; font-weight: 800; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .list-date-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.08em; }
 #calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.75rem 1rem; vertical-align: middle; }
 @media (min-width: 641px) {
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { display: none; }
@@ -922,69 +922,69 @@ textarea { display: block; resize: vertical; }
   /* Each school's name sits behind its logo in big faded letters, as the date used to; the names in the row are kept
      for screen readers only. The cell clips any letters past its edges. */
   #calendar .fc-list-event.matchup-row td.fc-list-event-title { position: relative; overflow: hidden; }
-  :is(#calendar, #upcoming) .matchup { min-height: 5.5rem; }
-  :is(#calendar, #upcoming) .matchup-at { font-size: 7rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup { min-height: 5.5rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-at { font-size: 7rem; }
   /* Each side fills the row beside the middle lines (see .matchup below); the logo is centered on its side and the
      name behind it is sized to the side's width (see ghostFit in js/calendar.js). */
-  :is(#calendar, #upcoming) .matchup-side { position: relative; container-type: inline-size; }
-  :is(#calendar, #upcoming) .matchup-logo { max-width: 100%; }
-  :is(#calendar, #upcoming) .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: calc(100cqi + 2rem); padding-left: 0.12em;
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side { position: relative; container-type: inline-size; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-logo { max-width: 100%; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: calc(100cqi + 2rem); padding-left: 0.12em;
     transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent);
     font-size: min(var(--ghost-cap), calc((100cqi + 2rem) * var(--ghost-k)));
     font-weight: 800; line-height: 0.85; letter-spacing: 0.12em; word-spacing: 0.25em; text-align: center; text-transform: uppercase;
     text-wrap: balance; pointer-events: none; }
-  :is(#calendar, #upcoming) .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* Tablets and narrow windows: a smaller year and "@", so the row still fits. */
 @media (min-width: 641px) and (max-width: 1100px) {
   #calendar.matchup-calendar:has(.fc-listMonth-view) .fc-toolbar-title { font-size: 2.5rem; }
-  :is(#calendar, #upcoming) .matchup-at { font-size: 5.5rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-at { font-size: 5.5rem; }
 }
-:is(#calendar, #upcoming) .matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr); justify-content: center;
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr); justify-content: center;
   align-items: center; grid-template-areas: "away middle home"; gap: 0.15rem 1rem; align-content: center; text-align: center; }
-:is(#calendar, #upcoming) .matchup-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; }
-:is(#calendar, #upcoming) .matchup-side.is-away { grid-area: away; }
-:is(#calendar, #upcoming) .matchup-side.is-home { grid-area: home; }
-:is(#calendar, #upcoming) .matchup-names { display: contents; }
-:is(#calendar, #upcoming) .matchup { position: relative; isolation: isolate; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.25rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side.is-away { grid-area: away; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side.is-home { grid-area: home; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-names { display: contents; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup { position: relative; isolation: isolate; }
 /* The middle lines (a meet's name, the team, the time, the place) are one block, centered against both sides. */
-:is(#calendar, #upcoming) .matchup-middle { grid-area: middle; display: grid; justify-items: center; gap: 0.15rem; }
-:is(#calendar, #upcoming) .matchup-event { font-weight: 700; line-height: 1.25; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-middle { grid-area: middle; display: grid; justify-items: center; gap: 0.15rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-event { font-weight: 700; line-height: 1.25; }
 /* The "@" (or "vs.") stands big and faded behind the middle lines, like the names on wider screens. */
-:is(#calendar, #upcoming) .matchup-at { position: absolute; inset: 0; z-index: -1; grid-area: middle; display: flex;
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-at { position: absolute; inset: 0; z-index: -1; grid-area: middle; display: flex;
   align-items: center; justify-content: center; /* flex centering splits the overflow evenly, so the symbol sits mid-row */
   color: color-mix(in srgb, var(--navy) 8%, transparent); font-weight: 800; line-height: 1; pointer-events: none; }
-:is(#calendar, #upcoming) .matchup-sport { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
-:is(#calendar, #upcoming) .matchup-when { color: var(--muted); font-size: 0.95rem; }
-:is(#calendar, #upcoming) .matchup-time { color: var(--ink); font-weight: 800; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-sport { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-when { color: var(--muted); font-size: 0.95rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-time { color: var(--ink); font-weight: 800; }
 #calendar .fc-list-event.is-moved .matchup-time { color: inherit; }
-:is(#calendar, #upcoming) .matchup-bus { color: var(--ink); font-size: 0.9rem; font-weight: 700; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-bus { color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 /* School rows: Home or Away under the time, filled with the school's color or framed in it, like the phones' date
    blocks. */
-:is(#calendar, #upcoming) .matchup-middle .home-away-badge { margin-block: 0.1rem; padding: 0.05rem 0.5rem; font-size: 0.68rem; }
-:is(#calendar, #upcoming) .matchup-middle .home-away-badge.is-home { background: var(--school-color); border-color: var(--school-color);
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-middle .home-away-badge { margin-block: 0.1rem; padding: 0.05rem 0.5rem; font-size: 0.68rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-middle .home-away-badge.is-home { background: var(--school-color); border-color: var(--school-color);
   color: var(--school-ink); }
-:is(#calendar, #upcoming) .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
-:is(#calendar, #upcoming) .matchup-place { color: var(--muted); font-size: 0.88rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-when .game-status { margin: 0 0 0 0.2rem; padding: 0 0.3rem; font-size: 0.62rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-place { color: var(--muted); font-size: 0.88rem; }
 /* Wider screens: the middle lines at reading size, the time largest; wide windows give them more room. */
 @media (min-width: 641px) {
-  :is(#calendar, #upcoming) .matchup-middle { gap: 0.25rem; }
-  :is(#calendar, #upcoming) .matchup-event { font-size: 1.05rem; }
-  :is(#calendar, #upcoming) .matchup-sport { font-size: 0.92rem; }
-  :is(#calendar, #upcoming) .matchup-when { font-size: 1.3rem; }
-  :is(#calendar, #upcoming) .matchup-moved { font-size: 1rem; }
-  :is(#calendar, #upcoming) .matchup-when .game-status { font-size: 0.72rem; }
-  :is(#calendar, #upcoming) .matchup-middle .home-away-badge { padding: 0.1rem 0.6rem; font-size: 0.78rem; }
-  :is(#calendar, #upcoming) .matchup-bus { font-size: 1.05rem; }
-  :is(#calendar, #upcoming) .matchup-place { font-size: 1.02rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-middle { gap: 0.25rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-event { font-size: 1.05rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-sport { font-size: 0.92rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-when { font-size: 1.3rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-moved { font-size: 1rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-when .game-status { font-size: 0.72rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-middle .home-away-badge { padding: 0.1rem 0.6rem; font-size: 0.78rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-bus { font-size: 1.05rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-place { font-size: 1.02rem; }
 }
 @media (min-width: 1100px) {
-  :is(#calendar, #upcoming) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr); }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem) minmax(0, 1fr); }
 }
-:is(#calendar, #upcoming) .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; object-fit: contain; }
-:is(#calendar, #upcoming) .matchup-logo.is-initials { display: grid; place-items: center; width: 5.25rem; background: var(--rule);
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; object-fit: contain; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-logo.is-initials { display: grid; place-items: center; width: 5.25rem; background: var(--rule);
   color: var(--navy); font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; }
-:is(#calendar, #upcoming) .matchup-side.is-several .matchup-logo { width: 2.5rem; height: 2.5rem; font-size: 0.7rem; }
+:is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side.is-several .matchup-logo { width: 2.5rem; height: 2.5rem; font-size: 0.7rem; }
 #calendar .list-row-status { margin-right: 0.6rem; padding: 0 0.3rem; font-size: 0.62rem; }
 #calendar .fc-list-event.is-moved .list-row-time { color: inherit; }
 #calendar .list-row-time { margin-right: 0.6rem; color: var(--ink); font-size: 0.95rem; font-weight: 800; letter-spacing: 0;
@@ -1069,24 +1069,24 @@ textarea { display: block; resize: vertical; }
   #calendar.matchup-calendar .fc-list-event td { border-top: 0; }
   #calendar.matchup-calendar .fc-list-day { display: none; }
   #calendar .fc-list-event.has-date-block td.fc-list-event-time { width: 4.25rem; padding: 0.6rem 0.2rem; }
-  :is(#calendar, #upcoming) .list-date { font-size: 0.95rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .list-date { font-size: 0.95rem; }
   #calendar .fc-list-event.matchup-row td.fc-list-event-title { padding: 0.6rem 0.4rem; }
-  :is(#calendar, #upcoming) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.15rem 0.35rem;
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 0.15rem 0.35rem;
     grid-template-areas: "away middle home" "away-name middle home-name"; }
-  :is(#calendar, #upcoming) .matchup-names { display: contents; }
-  :is(#calendar, #upcoming) .matchup-name { font-size: 0.8rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
-  :is(#calendar, #upcoming) .matchup-name.is-away { grid-area: away-name; }
-  :is(#calendar, #upcoming) .matchup-name.is-home { grid-area: home-name; }
-  :is(#calendar, #upcoming) .matchup-at { font-size: 3.75rem; }
-  :is(#calendar, #upcoming) .matchup-event { font-size: 0.8rem; line-height: 1.2; }
-  :is(#calendar, #upcoming) .matchup-ghost { display: none; }
-  :is(#calendar, #upcoming) .matchup-when { font-size: 0.95rem; }
-  :is(#calendar, #upcoming) .matchup-sport { font-size: 0.68rem; line-height: 1.25; }
-  :is(#calendar, #upcoming) .matchup-place { display: none; }
-  :is(#calendar, #upcoming) .matchup-moved { display: block; font-size: 0.8rem; }
-  :is(#calendar, #upcoming) .matchup-logo { width: 4.5rem; height: 3rem; max-width: 100%; }
-  :is(#calendar, #upcoming) .matchup-logo.is-initials { width: 2.25rem; height: 2.25rem; font-size: 0.6rem; }
-  :is(#calendar, #upcoming) .matchup-side.is-several .matchup-logo { width: 1.4rem; height: 1.4rem; font-size: 0.4rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-names { display: contents; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-name { font-size: 0.8rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-name.is-away { grid-area: away-name; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-name.is-home { grid-area: home-name; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-at { font-size: 3.75rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-event { font-size: 0.8rem; line-height: 1.2; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-ghost { display: none; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-when { font-size: 0.95rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-sport { font-size: 0.68rem; line-height: 1.25; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-place { display: none; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-moved { display: block; font-size: 0.8rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-logo { width: 4.5rem; height: 3rem; max-width: 100%; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-logo.is-initials { width: 2.25rem; height: 2.25rem; font-size: 0.6rem; }
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side.is-several .matchup-logo { width: 1.4rem; height: 1.4rem; font-size: 0.4rem; }
   .game-directions-part { display: none; }
   /* Calendar lists on phones show only the matchup; tapping it opens the pop-up with the venue and bus. School
      list rows still show the details line (bus time first), since families plan around it. */
