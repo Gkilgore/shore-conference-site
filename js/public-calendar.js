@@ -14,14 +14,19 @@ function sportKey(sport) {
 }
 
 async function loadPublicCalendar(options) {
-  const response = await fetch(calendarFeedUrl(options, 'json'), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  // A refused or timed-out request has browser wording such as "Failed to fetch", so it gets the site's own message.
+  const failed = () => new Error('The schedule didn’t load. Refresh to try again.');
+  let response;
+  try {
+    response = await fetch(calendarFeedUrl(options, 'json'), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+  } catch { throw failed(); }
   if (response.status === 404) {
     const error = new Error('School not found. Choose a school from the directory.');
     error.status = 404;
     throw error;
   }
-  if (!response.ok) throw new Error('The schedule didn’t load. Refresh to try again.');
-  return response.json();
+  if (!response.ok) throw failed();
+  try { return await response.json(); } catch { throw failed(); }
 }
 
 function publicCalendarEvents(schedule) {

@@ -169,10 +169,11 @@ if (school) {
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
     gamesLoaded([]);
-    status.textContent = '';
+    // The Schedule tab is the one that opens, so its status line says what happened.
+    status.textContent = error.message;
     document.getElementById('subscribe-calendar').hidden = true;
     document.getElementById('calendar-filters').hidden = true;
-    // One message is enough; the sections that depend on the schedule stay hidden.
+    // Next games is on the School info tab, so it says so too; the other sections that depend on the schedule stay hidden.
     document.getElementById('upcoming').textContent = error.message;
     document.getElementById('recent-updates').hidden = true;
   }
