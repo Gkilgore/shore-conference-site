@@ -126,7 +126,7 @@ function showTodaysGames(games) {
           (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query)));
       };
       showFiltered();
-      filters.addEventListener('input', showFiltered);
+      filters.addEventListener('input', afterTyping(showFiltered));
       filters.addEventListener('reset', () => setTimeout(showFiltered, 0));
     }
     setSubscriptionLink({ scope: 'conference' });
