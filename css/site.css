@@ -731,6 +731,14 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .filters label { flex: 1 1 9rem; }
 .directory-search { max-width: 28rem; margin-inline: auto; }
 #directory-count { text-align: center; }
+/* Lists drawn by scripts (Schools, Divisions, Tournaments) hold their space until they appear, so the footer doesn't
+   show first and then jump down. A search with no matches holds none, and nor does a browser with scripts off. */
+@media (scripting: enabled) {
+  #directory-count:empty { min-height: 1lh; }
+  #school-directory:not(.is-drawn), .season-tile-list:has(> noscript) { min-height: 100vh; }
+  /* On wide screens the tiles are only about this tall. */
+  @media (min-width: 64rem) { .season-tile-list:has(> noscript) { min-height: 30rem; } }
+}
 input, select, textarea {
   width: 100%;
   min-height: 2.75rem;

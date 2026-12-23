@@ -292,6 +292,7 @@ if (directory) {
     const starred = favoriteList ? matches.filter(([slug]) => favorites.has(slug)) : [];
     if (favoriteList) favoriteList.replaceChildren(...starred.map(schoolCard));
     if (favoriteGroup) favoriteGroup.hidden = !starred.length;
+    directory.classList?.add('is-drawn');
     directory.replaceChildren(...matches.filter(entry => !starred.includes(entry)).map(schoolCard));
   }
   function schoolCard([slug, school]) {
