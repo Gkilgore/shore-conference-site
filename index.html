@@ -4,10 +4,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="https://gkilgore.github.io/shore-conference-site/">
   <link id="page-icon" rel="icon" href="assets/logos/shore-conference.svg">
-  <title>The Shore Conference</title>
+  <title>Shore Conference NJ High School Sports | The Shore Conference</title>
+  <meta name="description" content="Schedules, schools, divisions and tournaments for Shore Conference high school athletics in Monmouth and Ocean counties, New Jersey.">
   <link rel="preload" href="assets/fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
+  <meta property="og:site_name" content="The Shore Conference">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shore Conference NJ High School Sports">
+  <meta property="og:url" content="https://gkilgore.github.io/shore-conference-site/">
+  <meta property="og:description" content="Schedules, schools, divisions and tournaments for Shore Conference high school athletics in Monmouth and Ocean counties, New Jersey.">
+  <meta property="og:image" content="https://gkilgore.github.io/shore-conference-site/assets/logos/shore-conference-share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Shore Conference logo">
+  <meta name="twitter:card" content="summary_large_image">
   <script defer src="data/sample-data.js"></script>
   <script defer src="data/school-directory.js"></script>
   <script defer src="js/site.js"></script>
@@ -15,10 +27,36 @@
   <script defer src="js/calendar.js"></script>
   <script defer src="js/supabase-config.js"></script>
   <script defer src="js/public-calendar.js"></script>
+  <script defer src="js/page-tags.js"></script>
   <script defer src="js/conference.js"></script>
   <script defer src="js/social-links.js"></script>
   <script defer src="js/social.js"></script>
   <script defer src="js/outside-links.js"></script>
+  <!-- Tells search engines who runs the site. This is data, not a script that runs. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SportsOrganization",
+        "@id": "https://gkilgore.github.io/shore-conference-site/#conference",
+        "name": "The Shore Conference",
+        "alternateName": "Shore Conference NJ",
+        "url": "https://gkilgore.github.io/shore-conference-site/",
+        "logo": "https://gkilgore.github.io/shore-conference-site/assets/logos/shore-conference-share.png",
+        "foundingDate": "1936-02",
+        "areaServed": ["Monmouth County, New Jersey", "Ocean County, New Jersey"]
+      },
+      {
+        "@type": "WebSite",
+        "name": "The Shore Conference",
+        "alternateName": "Shore Conference NJ",
+        "url": "https://gkilgore.github.io/shore-conference-site/",
+        "publisher": { "@id": "https://gkilgore.github.io/shore-conference-site/#conference" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

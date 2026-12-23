@@ -16,6 +16,8 @@
   const rows = id ? await loadConferenceDocuments() : [];
   const uploaded = uploadedDocuments(rows, id ? documentStorageUrl() : '').find(item => item.url === 'document.html?doc=' + id);
   if (id ? !uploaded : (!/^(\d{4}-\d{2}\/)?[\w.-]+\.pdf$/.test(file) || file.includes('..'))) {
+    // An uploaded file (id) can also be missing because the list failed to load, so only a bad file name is hidden.
+    if (!id) globalThis.hidePageFromSearch?.();
     content.replaceChildren(node('p', 'This document was not found. Go back to Documents to pick one.'));
     return;
   }
@@ -25,7 +27,9 @@
   const fileName = decodeURIComponent(url.split('/').pop());
   const title = record?.title || fileName.replace(/\.pdf$/, '').replace(/_+/g, ' ').trim();
   document.getElementById('document-title').textContent = title;
+  globalThis.setPageAddress?.('document.html?' + (id ? 'doc=' + id : 'file=' + encodeURIComponent(file)));
   document.title = title + ' | The Shore Conference';
+  globalThis.setPageDescription?.(title + ', from the Shore Conference’s saved documents.');
   document.getElementById('document-meta').textContent = [record?.type, record?.sport,
     record?.schoolYear && schoolYearLabel(record.schoolYear), 'PDF'].filter(Boolean).join(' · ');
 

@@ -25,6 +25,7 @@ function fixArchivedText(text) {
     return element;
   };
   if (!page) {
+    globalThis.hidePageFromSearch?.();
     content.replaceChildren(node('p', 'This saved list was not found. Browse the division lists instead.'));
     return;
   }
@@ -68,7 +69,9 @@ function fixArchivedText(text) {
     .find(item => item.url === href);
   const title = record?.title || 'Saved list';
   document.getElementById('archive-title').textContent = title;
+  globalThis.setPageAddress?.(href);
   document.title = title + ' | The Shore Conference';
+  globalThis.setPageDescription?.(title + ', from the Shore Conference’s saved lists.');
   document.getElementById('archive-meta').textContent = 'Saved copy of the conference list' +
     (record?.reviewed ? ' · Checked ' + record.reviewed : '') + '.' + (corrected ? ' Typos corrected.' : '');
 })();

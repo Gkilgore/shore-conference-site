@@ -89,6 +89,8 @@ function showTodaysGames(games) {
 
 (async () => {
   const sample = new URLSearchParams(location.search).get('sample') === '1';
+  // The sample view shows made-up games.
+  if (sample) globalThis.hidePageFromSearch?.();
   const status = document.getElementById('public-schedule-status');
   try {
     // The conference calendar shows varsity by default; its Level filter can turn on JV or freshman games, so the
