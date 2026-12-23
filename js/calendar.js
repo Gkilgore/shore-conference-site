@@ -159,7 +159,11 @@ function showTournamentHero(events, request) {
     back.id = 'calendar-back';
     back.href = backAddress;
     back.textContent = team ? 'Back to ' + team : 'Back to tournament';
-    actions.prepend(back);
+    // On phones the buttons float; Subscribe and its close button share one pill, and Back is its own pill.
+    const pill = document.createElement('div');
+    pill.className = 'subscribe-pill';
+    pill.append(...actions.children);
+    actions.append(back, pill);
   }
 }
 

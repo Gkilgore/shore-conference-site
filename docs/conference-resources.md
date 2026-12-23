@@ -61,6 +61,19 @@ Conference admins and site admins maintain the site's alignments in the dedicate
 
 December 12 verification: all 514 Node tests passed, including independent editor publication/failed-publication checks and a shared-alignment check across public breakdowns, school lines/tiles and builder choices. The local fixture at `tests/admin-workspace-preview.html?divisions=1` passed 9/9 navigation/access checks at desktop and 390px widths, including conference-admin access, AD exclusion, the `#divisions` address, and Website updates → About after Tournaments. Both the sport picker and populated alignment editor were checked visually. These checks use fictional in-memory records and do not change live alignments or database permissions.
 
+## Bowling, before its divisions are posted (December 22, 2026)
+
+Alexa asked for a Bowling tile in Winter on Divisions, Tournaments and AD Resources → SCT Rules and Regulations. The conference has not posted a bowling alignment, so `data/conference-resources.js` has a Bowling list (boys and girls, one tile) with no divisions, no saved source (`url: null`), `complete: false` and status `needs-review`.
+
+- **Divisions:** the tile says "Coming soon"; its pop-up says the conference has not posted these divisions yet.
+- **Tournaments:** the tile says "Coming soon" and opens an empty Bowling tournament page.
+- **SCT Rules and Regulations:** Bowling has a tile like every other sport, and the office can upload its rules PDF.
+- **Staff Divisions editor:** the office can add Bowling's divisions and schools there; once published, they show on the public page.
+- **Elsewhere:** Schedule Builder skips a list with no divisions, so it still says there is no saved list for Bowling. The Archive skips a list with no saved file.
+- **Tests:** lists with a source are checked against their transcriptions as before; `tests/division-breakdowns.test.mjs` checks the Bowling list separately.
+
+When the alignment is posted, save its copy and replace the entry with an ordinary `list(...)` line like the others.
+
 ## Where each fact lives
 
 | Fact | Where | Who can change it |

@@ -53,15 +53,15 @@ test('the conference office uploads a PDF per sport, up to 10 MB; a new upload r
   assert.deepEqual(grouped.softball.map(row => row.id), ['c']);
 });
 
-test('only the conference office view uploads; the files open in the document viewer for signed-in staff', () => {
+test('only the conference office view uploads; a posted PDF opens straight into a new tab through a signed link', () => {
   assert.match(read('js/staff-schedule.js'), /startSctRules\(document\.getElementById\('sct-rules'\), \{ client, canEdit: \(\) => conferenceView\(\) \}\)/);
   const script = read('js/staff-sct-rules.js');
-  assert.match(script, /'document\.html\?sct=' \+ row\.id/);
   assert.match(script, /if \(canEdit\(\) && client\)/);
-  const viewer = read('js/document.js');
-  assert.match(viewer, /query\.has\('sct'\)/);
-  assert.match(viewer, /createSignedUrl\(row\.file_path, 3600\)/);
-  assert.match(viewer, /Sign in on the staff page/);
+  assert.match(script, /createSignedUrls\(paths, 3600\)/, 'one batch of hour-long links');
+  assert.match(script, /if \(latest && !canEdit\(\)\) return fileLink\(/, 'an AD opens a posted PDF from the tile in one click');
+  assert.match(script, /link\.target = '_blank'/);
+  assert.doesNotMatch(script, /document\.html/, 'not through the public document viewer (Alexa, December 22)');
+  assert.doesNotMatch(read('js/document.js'), /sct/i);
   const migration = read('supabase/migrations/20261221120000_sct_rule_documents.sql');
   assert.match(migration, /values \('sct-rules', 'sct-rules', false, 10485760, array\['application\/pdf'\]\)/, 'a private bucket');
   assert.doesNotMatch(migration, /to anon/, 'the public reads nothing');

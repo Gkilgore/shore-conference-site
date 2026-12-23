@@ -45,7 +45,8 @@ function allDocuments(archive, publicResources, divisionLists) {
     }
   }
   const byFile = new Map();
-  for (const list of divisionLists) byFile.set(list.url, [...(byFile.get(list.url) || []), list]);
+  // A list with no saved copy yet (Bowling) has no file to show in the Archive.
+  for (const list of divisionLists.filter(item => item.url)) byFile.set(list.url, [...(byFile.get(list.url) || []), list]);
   for (const [url, lists] of byFile) {
     records.push({ title: sharedTitle(lists.map(list => list.title)), url, type: 'Alignment',
       sport: [...new Set(lists.flatMap(list => list.sports))].join(', '),

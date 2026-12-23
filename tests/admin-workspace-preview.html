@@ -170,7 +170,8 @@ const sctRuleRows = [];
 const sctRuleUploads = [];
 const client = {
   storage: {from: bucket => ({upload: async (path, file) => { if (bucket === 'sct-rules') sctRuleUploads.push({path, file}); return {}; },
-    remove: async () => ({})})},
+    remove: async () => ({}),
+    createSignedUrls: async (paths, seconds) => ({data:paths.map(path => ({path, signedUrl:'https://files.example.org/sct-rules/' + path + '?token=t' + seconds}))})})},
   functions: {invoke: async (name, options) => { transportationEmails.push({name,options}); return {data:{sent:true}}; }},
   from(table) {
     if (table === 'schedule_builds') {
@@ -690,9 +691,9 @@ if (sctForm) {
   for (let tries = 0; tries < 20 && !sctDialog.querySelector('.sct-rules-file'); tries++) await wait();
 }
 const sctView = sctDialog?.querySelector('.sct-rules-file a');
-check('an uploaded PDF shows in its pop-up and opens in the document viewer',
+check('an uploaded PDF shows in its pop-up and View PDF opens the file itself in a new tab',
   sctRuleUploads.length === 1 && /^[a-z0-9-]+\/[0-9a-f-]{36}\.pdf$/.test(sctRuleUploads[0].path) &&
-  sctView?.getAttribute('href') === 'document.html?sct=' + sctRuleRows[0]?.id && sctView.target === '_blank' &&
+  sctView?.getAttribute('href') === 'https://files.example.org/sct-rules/' + sctRuleUploads[0].path + '?token=t3600' && sctView.target === '_blank' &&
   sctDialog.textContent.includes('2027 SCT Soccer Rules') && sctDialog.textContent.includes('Replace PDF') &&
   get('sct-rules').querySelector('.division-teams .has-rules .sct-rules-tag')?.textContent === 'PDF posted');
 sctDialog?.close();
@@ -719,8 +720,9 @@ await wait();
 const tournamentsBody = get('tournaments-editor-body');
 check('Tournaments opens with every sport to pick', !get('staff-tournament-pages-panel').hidden &&
   get('staff-website-panel').hidden && get('staff-divisions-panel').hidden && location.hash === '#tournament-pages' &&
-  // 23: every sport with a tournament; Flag Football has none for now (js/resource-lists.js).
-  tournamentsBody.querySelectorAll('.division-teams .button').length === 23);
+  // 24: every sport with a tournament, Bowling included; Flag Football has none for now (js/resource-lists.js).
+  tournamentsBody.querySelectorAll('.division-teams .button').length === 24 &&
+  [...tournamentsBody.querySelectorAll('.division-teams .button')].some(button => button.textContent.startsWith('Bowling')));
 [...tournamentsBody.querySelectorAll('.division-teams .button')].find(item => item.textContent.startsWith('Boys Wrestling')).click();
 await wait();
 const cards = () => [...tournamentsBody.querySelectorAll('.tournament-card')];
@@ -852,6 +854,19 @@ get('view-as').value = 'ad:marlboro';
 get('view-as').dispatchEvent(new Event('change'));
 await wait();
 check('an AD does not see Website updates', get('staff-website-tab').hidden);
+// SCT Rules and Regulations for an AD: a sport with its rules posted opens the PDF itself, in one click.
+get('staff-ad-resources-tab').click();
+await wait();
+get('ad-resources-tab-sct-rules').click();
+for (let tries = 0; tries < 20 && !get('sct-rules').querySelector('a.has-rules'); tries++) await wait();
+const adRulesLink = get('sct-rules').querySelector('a.has-rules');
+check('an AD opens posted SCT rules straight into a new tab, with no pop-up',
+  adRulesLink?.textContent.startsWith('Boys Soccer') && adRulesLink.target === '_blank' &&
+  adRulesLink.getAttribute('href') === 'https://files.example.org/sct-rules/' + sctRuleUploads[0]?.path + '?token=t3600' &&
+  !adRulesLink.hasAttribute('aria-haspopup') && !get('sct-rules').querySelector('.sct-rules-upload') &&
+  [...get('sct-rules').querySelectorAll('.division-teams button')].some(button => button.textContent === 'Girls Soccer'));
+get('staff-settings-tab').click();
+await wait();
 // Reports: quick reports fill the choices; the table shows exactly the games the PDF will hold.
 check('an AD sees Reports', !get('staff-reports-tab').hidden);
 get('staff-reports-tab').click();

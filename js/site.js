@@ -224,40 +224,96 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 4,
   }));
 }
 
+// Favorite schools, saved in this browser (no account): the Schools page lists them first, and each school's page has a
+// star to add or remove it (js/school.js).
+const favoriteSchoolsKey = 'shore-favorite-schools';
+function readFavoriteSchools() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(favoriteSchoolsKey) ?? '[]');
+    return new Set(Array.isArray(saved) ? saved.filter(slug => typeof slug === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+function saveFavoriteSchools(favorites) {
+  try { localStorage.setItem(favoriteSchoolsKey, JSON.stringify([...favorites])); } catch { /* Storage is off: the stars last this visit. */ }
+}
+
 const directory = document.getElementById('school-directory');
 if (directory) {
   const search = document.getElementById('school-search');
   const schools = Object.entries(typeof shoreSchools !== 'undefined' ? shoreSchools : sampleSchools).sort(([, first], [, second]) =>
     first.name.localeCompare(second.name));
+  // Favorites: a star on each school saves it in this browser (no account), and starred schools are listed first, under
+  // Favorites. Starring doesn't move a school right away, so the list never jumps under a visitor's finger; it moves
+  // the next time the list is drawn (a later visit, or a search).
+  const favoriteList = document.getElementById('school-favorites');
+  const favoriteGroup = document.getElementById('favorite-schools');
+  const hint = document.getElementById('favorite-hint');
+  const favorites = new Set([...readFavoriteSchools()].filter(slug => schools.some(([known]) => known === slug)));
   search.addEventListener('input', showSchools);
   showSchools();
+  if (hint) hint.hidden = favorites.size > 0;
+
+  function favoriteStar(slug, school, item) {
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'favorite-star';
+    star.ariaLabel = 'Favorite ' + school.name;
+    const show = () => {
+      const on = favorites.has(slug);
+      star.textContent = on ? '\u2605' : '\u2606';
+      star.ariaPressed = String(on);
+      star.title = on ? 'Remove from favorites' : 'Add to favorites';
+      item.className = on ? 'is-favorite' : '';
+    };
+    show();
+    star.addEventListener('click', () => {
+      if (favorites.has(slug)) favorites.delete(slug);
+      else favorites.add(slug);
+      saveFavoriteSchools(favorites);
+      show();
+      if (hint) {
+        hint.hidden = false;
+        hint.textContent = favorites.has(slug) ? school.name + ' is saved. Favorites are listed first.'
+          : school.name + ' is no longer a favorite.';
+      }
+    });
+    return star;
+  }
 
   function showSchools() {
     const query = search.value.trim().toLowerCase();
     const matches = schools.filter(([, school]) => school.name.toLowerCase().includes(query));
     document.getElementById('directory-count').textContent =
       matches.length ? matches.length + (matches.length === 1 ? ' school' : ' schools') : 'No schools match your search.';
-    directory.replaceChildren(...matches.map(([slug, school]) => {
-      const item = document.createElement('li');
-      const link = document.createElement('a');
-      const logo = document.createElement('img');
-      const label = document.createElement('span');
-      const hint = document.createElement('small');
-      link.href = 'school.html?school=' + encodeURIComponent(slug);
-      link.style.setProperty('--card-color', school.color);
-      link.style.setProperty('--card-ink', readableInk(school.color));
-      logo.src = school.logo || 'assets/logos/' + slug + '.png';
-      logo.alt = '';
-      logo.width = logo.height = 48;
-      logo.loading = 'lazy';
-      logo.decoding = 'async';
-      label.textContent = school.name;
-      hint.textContent = 'View website →';
-      label.append(hint);
-      link.append(logo, label);
-      item.append(link);
-      return item;
-    }));
+    // Starred schools go in their own list above the rest, when the page has one.
+    const starred = favoriteList ? matches.filter(([slug]) => favorites.has(slug)) : [];
+    if (favoriteList) favoriteList.replaceChildren(...starred.map(schoolCard));
+    if (favoriteGroup) favoriteGroup.hidden = !starred.length;
+    directory.replaceChildren(...matches.filter(entry => !starred.includes(entry)).map(schoolCard));
+  }
+  function schoolCard([slug, school]) {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    const logo = document.createElement('img');
+    const label = document.createElement('span');
+    const note = document.createElement('small');
+    link.href = 'school.html?school=' + encodeURIComponent(slug);
+    // The school's colors sit on the whole card, so the star reads well when the card fills with them.
+    item.style.setProperty('--card-color', school.color);
+    item.style.setProperty('--card-ink', readableInk(school.color));
+    logo.src = school.logo || 'assets/logos/' + slug + '.png';
+    logo.alt = '';
+    logo.width = logo.height = 48;
+    logo.loading = 'lazy';
+    logo.decoding = 'async';
+    label.textContent = school.name;
+    note.textContent = 'View website →';
+    label.append(note);
+    link.append(logo, label);
+    item.append(link, favoriteStar(slug, school, item));
+    return item;
   }
 }
 

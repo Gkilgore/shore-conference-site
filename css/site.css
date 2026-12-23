@@ -349,6 +349,15 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff);
 }
 .school-hero .secondary { border-color: white; }
+/* A school page's Favorite star, in the header's top right corner: framed in the header's text color, and filled in
+   it once the school is a favorite (js/school.js). */
+.school-hero .hero-inner { position: relative; }
+.school-favorite { position: absolute; top: 0.6rem; right: 0; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem;
+  padding: 0.3rem 0.8rem; border: 1px solid currentColor; background: transparent; color: var(--school-ink); font: inherit;
+  font-weight: 700; cursor: pointer; }
+.school-favorite[aria-pressed="true"] { border-color: var(--school-ink); background: var(--school-ink); color: var(--school-color); }
+.school-favorite:is(:hover, :focus-visible) { border-color: var(--school-accent); background: var(--school-accent); color: var(--accent-ink); }
+.school-favorite:focus-visible { outline: 3px solid var(--school-ink); outline-offset: 2px; }
 /* School pages center their header: the school's logo, large, with its name beneath. */
 .school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
 .school-masthead .school-name { flex: none; }
@@ -653,6 +662,19 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .school-grid a:is(:hover, :focus-visible) { background: var(--card-color, var(--navy)); border-color: var(--card-color, var(--navy)); color: var(--card-ink, white); }
 .school-grid a:is(:hover, :focus-visible) small { color: inherit; }
 .school-grid a:is(:hover, :focus-visible) img { outline-color: white; }
+/* Favorites (js/site.js): a star in each school card's corner, outlined until starred, then filled in maroon. Starred
+   schools are listed first, under their own heading. */
+.school-grid > li { position: relative; }
+.school-grid > li > a { padding-right: 3.4rem; }
+.favorite-star { position: absolute; top: 0.35rem; right: 0.35rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  padding: 0; border: 0; background: transparent; color: var(--steel-dark); font: 1.55rem/1 system-ui, sans-serif; cursor: pointer; }
+.favorite-star[aria-pressed="true"] { color: var(--red); }
+.favorite-star:is(:hover, :focus-visible) { background: var(--hover); color: var(--red); }
+.favorite-star:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.school-grid > li:has(> a:is(:hover, :focus-visible)) .favorite-star { color: var(--card-ink, white); }
+.favorite-hint { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
+.favorite-schools { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
+.directory-group { margin: 0; color: var(--muted); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* Filters and form controls. */
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.65rem; }
@@ -993,19 +1015,28 @@ textarea { display: block; resize: vertical; }
     bottom: calc(1.25rem + env(safe-area-inset-bottom)); z-index: 40; display: flex; gap: 0; margin: 0; overflow: hidden;
     border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
   :is(.calendar-intro, .school-links) .subscribe-float:has(> #subscribe-calendar[hidden]) { display: none; }
-  .subscribe-float > :is(a, button) { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 2.9rem;
+  .subscribe-float :is(a, button) { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 2.9rem;
     border: 0; background: var(--red); color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
-  .subscribe-float > :is(a, button):is(:hover, :focus-visible) { background: var(--navy); color: white; }
-  .subscribe-float > :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -5px; }
-  .subscribe-float > #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
-  .subscribe-float > .subscribe-close { width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
+  .subscribe-float :is(a, button):is(:hover, :focus-visible) { background: var(--navy); color: white; }
+  .subscribe-float :is(a, button):focus-visible { outline: 2px solid white; outline-offset: -5px; }
+  .subscribe-float #subscribe-calendar { padding: 0 0.7rem 0 1.25rem; }
+  .subscribe-float .subscribe-close { width: 2.9rem; padding: 0 0.2rem 0 0; font-size: 1.35rem; line-height: 1;
     box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35); }
   .school-links .subscribe-float, .school-links .subscribe-float > :is(a, button) { background: var(--school-accent); color: var(--accent-ink); }
   .school-links .subscribe-float > :is(a, button) { flex: none; min-width: 0; }
   .school-links .subscribe-float > .subscribe-close { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--accent-ink) 30%, transparent); }
   .school-links .subscribe-float > :is(a, button):is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
+  /* Opened from a sport page: Back to the team is its own pill at the left, Subscribe and its close button another at
+     the right, with a gap between them (js/calendar.js moves them into .subscribe-pill). */
+  .calendar-intro .subscribe-float:has(> .subscribe-pill) { left: calc(1rem + env(safe-area-inset-left)); justify-content: space-between;
+    align-items: center; overflow: visible; border-radius: 0; background: none; box-shadow: none; pointer-events: none; }
+  .calendar-intro .subscribe-float > :is(#calendar-back, .subscribe-pill) { display: flex; pointer-events: auto; overflow: hidden;
+    border-radius: 999px; background: var(--red); box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25); }
+  .calendar-intro #calendar-back { align-items: center; padding: 0 1.25rem; }
+  .calendar-intro .subscribe-pill:has(> #subscribe-calendar[hidden]) { display: none; }
   /* Room at the page's end, so the floating link never covers the footer. */
-  body:has(.subscribe-float:not([hidden]) > #subscribe-calendar:not([hidden])) .site-footer { padding-bottom: 5.25rem; }
+  body:has(.subscribe-float:not([hidden]) #subscribe-calendar:not([hidden])) .site-footer,
+  body:has(.calendar-intro #calendar-back) .site-footer { padding-bottom: 5.25rem; }
   /* School pages: a smaller header, so the calendar starts nearer the top. */
   .school-masthead .hero-inner { gap: 0.3rem; padding-block: 0.7rem; }
   .school-masthead #school-logo { width: 4rem; }

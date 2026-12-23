@@ -1,7 +1,8 @@
 // Division-name choices from the saved/published lists. Choosing a division checks its schools in the roster
 // (builderDivisionSchools); the committee can still add or remove any school afterwards.
+// A list with no divisions yet (Bowling, before the conference posts it) gives no names, so it is left out.
 function builderSportLists(lists, sport) {
-  return lists.filter(list => list.sports.some(name =>
+  return lists.filter(list => Object.keys(list.divisions ?? {}).length && list.sports.some(name =>
     teamSportName(name) === sport || list.genders.some(gender => teamSportName(name, gender) === sport)));
 }
 

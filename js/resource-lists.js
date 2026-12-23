@@ -47,7 +47,8 @@ function divisionBreakdown(list, schools) {
     members: list.complete ? members.map(team) : null,
   }));
   let summary = '';
-  if (!entries.length) summary = 'Division list unavailable. See the source list.';
+  // A sport whose list the conference has not posted yet has no source to point to (Bowling, December 2026).
+  if (!entries.length) summary = list.url ? 'Division list unavailable. See the source list.' : 'The conference has not posted these divisions yet.';
   else if (!list.complete) summary = 'Schools not listed. See the source list.';
   else if (!list.allDivisions) summary = 'Partial division list. See the source list.';
   return { divisions, summary, notes: list.notes || [], reviewed: list.reviewed };
