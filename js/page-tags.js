@@ -1,5 +1,9 @@
-// Sets the search description of a page whose content depends on its address (a school, a sport, a document), next to
+// Sets the search description and main address of a page whose content depends on its address (a school, a sport, a document), next to
 // the line that sets its title. Pages with one fixed address have their tags in their own HTML.
+
+// The site's public address, ending in a slash. To change it, run: node tools/update-sitemap.mjs https://new-address/
+// (docs/search-and-previews.md), which also changes it in the pages and the sitemap.
+const shoreSiteAddress = 'https://gkilgore.github.io/shore-conference-site/';
 
 // Finds a tag in the page's head, or adds it.
 function pageTag(selector, tag, attributes) {
@@ -10,4 +14,10 @@ function pageTag(selector, tag, attributes) {
 // The sentence a search engine may show under the page's title.
 function setPageDescription(text) {
   pageTag('meta[name="description"]', 'meta', { name: 'description', content: text });
+}
+
+// The one address search engines should list for what the page shows ("school.html?school=marlboro"), whatever else is
+// in the address bar. Never put one in the HTML of school.html or sport.html: it would make every school one page.
+function setPageAddress(address) {
+  pageTag('link[rel="canonical"]', 'link', { rel: 'canonical', href: shoreSiteAddress + address });
 }

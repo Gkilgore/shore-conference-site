@@ -52,6 +52,7 @@ if (school) {
   const title = school.name + ' Athletics';
   document.title = title + ' | The Shore Conference';
   globalThis.setPageDescription?.(title + ': high school game schedule, teams, divisions and school information from the Shore Conference in New Jersey.');
+  globalThis.setPageAddress?.('school.html?school=' + encodeURIComponent(schoolSlug));
   const emphasis = document.createElement('em');
   emphasis.textContent = 'Athletics';
   document.getElementById('page-title').replaceChildren(school.name + ' ', emphasis);

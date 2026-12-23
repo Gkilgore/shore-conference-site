@@ -912,6 +912,15 @@ function drawSportTabs(nav, sport, active) {
   }));
 }
 
+// The one address search engines should list for a view: the sport, its tournament unless it is the first, and an older
+// year of individual champions, which has its own list. The latest year and one weight or event are the same page.
+function sportPageAddress(sport, tournament, year = '', years = []) {
+  const params = new URLSearchParams({ sport: sport.slug });
+  if (tournament.key !== sport.tournaments[0].key) params.set('tournament', tournament.key);
+  if (year && year !== years[0]) params.set('year', year);
+  return 'sport.html?' + params;
+}
+
 // "Shore Conference Tournament, Boys Soccer: past champions and results from 1984 to 2026." for search engines, from
 // the years that have a winner entered; a year in view names that year instead.
 function sportPageDescription(sport, tournament, year = '') {
@@ -981,6 +990,7 @@ function startSportPage() {
   const pageTitle = () => (viewOf(active).year ? viewOf(active).year + ' · ' : '') + active.name + ' · ' + sport.name + ' | The Shore Conference';
   // The browser tab's title and what search engines read, kept in step with the tournament and year in view.
   const showPageTags = () => {
+    globalThis.setPageAddress?.(sportPageAddress(sport, active, viewOf(active).year, viewChoices.years));
     document.title = pageTitle();
     globalThis.setPageDescription?.(sportPageDescription(sport, active, viewOf(active).year));
   };

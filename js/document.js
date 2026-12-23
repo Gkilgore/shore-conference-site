@@ -25,6 +25,7 @@
   const fileName = decodeURIComponent(url.split('/').pop());
   const title = record?.title || fileName.replace(/\.pdf$/, '').replace(/_+/g, ' ').trim();
   document.getElementById('document-title').textContent = title;
+  globalThis.setPageAddress?.('document.html?' + (id ? 'doc=' + id : 'file=' + encodeURIComponent(file)));
   document.title = title + ' | The Shore Conference';
   globalThis.setPageDescription?.(title + ', from the Shore Conference’s saved documents.');
   document.getElementById('document-meta').textContent = [record?.type, record?.sport,

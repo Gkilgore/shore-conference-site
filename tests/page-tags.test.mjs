@@ -52,3 +52,34 @@ test('a sport page describes its own tournament, its years and the year in view'
   assert.equal(run(`sportPageDescription(${sportCode('bowling')}, ${sportCode('bowling')}.tournaments[0])`),
     'Shore Conference Tournament, Bowling. Shore Conference high school sports in New Jersey.');
 });
+
+test('pages with one address name it, and shared templates leave it to their script', () => {
+  const address = read('js/page-tags.js').match(/const shoreSiteAddress = '(https:\/\/[^']+\/)';/)[1];
+  for (const page of fixedPages) {
+    assert.equal(one(page, /<link rel="canonical" href="([^"]*)">/g), address + (page === 'index.html' ? '' : page));
+  }
+  // A fixed address here would tell search engines that all 48 schools, or all the sports, are one page.
+  for (const page of templates) assert.doesNotMatch(read(page), /rel="canonical"/, page);
+});
+
+test('a sport view points to its own tournament page, and only an older year of champions stands alone', () => {
+  const address = (slug, index, ...rest) => run(`(() => { const sport = ${sportCode(slug)};
+    return sportPageAddress(sport, sport.tournaments[${index}], ...${JSON.stringify(rest)}); })()`);
+  assert.equal(address('boys-soccer', 0), 'sport.html?sport=boys-soccer');
+  assert.equal(address('boys-soccer', 1), 'sport.html?sport=boys-soccer&tournament=coaches-cup');
+  assert.equal(address('boys-wrestling', 0, '2026', ['2026', '2025']), 'sport.html?sport=boys-wrestling');
+  assert.equal(address('boys-wrestling', 0, '2025', ['2026', '2025']), 'sport.html?sport=boys-wrestling&year=2025');
+});
+
+test('the shared functions change a tag that is there and add one that is not', () => {
+  const tags = [];
+  const box = vm.createContext({ document: {
+    createElement: tag => ({ tag, setAttribute(name, value) { this[name] = value; } }),
+    head: { appendChild(element) { tags.push(element); return element; },
+      querySelector: selector => tags.find(item => selector.includes(item.rel ?? item.name)) ?? null },
+  } });
+  vm.runInContext(read('js/page-tags.js'), box);
+  vm.runInContext("setPageDescription('One'); setPageDescription('Two'); setPageAddress('school.html?school=marlboro')", box);
+  assert.deepEqual(tags.map(tag => tag.content ?? tag.href),
+    ['Two', vm.runInContext('shoreSiteAddress', box) + 'school.html?school=marlboro']);
+});
