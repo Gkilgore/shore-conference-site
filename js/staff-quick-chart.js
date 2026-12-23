@@ -24,7 +24,6 @@ function startQuickChart(section, {
     const [from, to = from] = String(item).split('/');
     return iso.test(from) && iso.test(to) ? [{ from, to }] : [];
   });
-  const labelOf = key => chart.columns.find(([column]) => column === key)?.[1] ?? key;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text) element.textContent = text;
@@ -37,8 +36,9 @@ function startQuickChart(section, {
     element.onclick = onclick;
     return element;
   };
-  // One date or span on one line: "SAT Oct 24", "FRI–SUN Feb 19–21", "SAT–MON Jan 31–Feb 2".
-  const when = ({ from, to }) => {
+  // One date or span on one line: "SAT Oct 24", "FRI–SUN Feb 19–21", "SAT–MON Jan 31–Feb 2". The chart's word for a
+  // date ("Prelim") leads its weekday line: "PRELIM · SAT".
+  const when = ({ from, to }, word = '') => {
     const [a, b] = [asDate(from), asDate(to)];
     const element = node('span', '', 'quick-date');
     const days = from === to ? weekday.format(a) : weekday.format(a) + '–' + weekday.format(b);
@@ -46,9 +46,10 @@ function startQuickChart(section, {
       : month.format(a) === month.format(b) ? month.format(a) + ' ' + a.getUTCDate() + '–' + b.getUTCDate()
       : month.format(a) + ' ' + a.getUTCDate() + '–' + month.format(b) + ' ' + b.getUTCDate();
     // The weekday and the date each stay whole; a long span may wrap between them.
-    const date = node('span', dates, 'quick-dates');
-    element.append(node('span', days, 'quick-day'), ' ', date);
-    element.date = date;
+    const day = node('span', '', 'quick-day');
+    if (word) day.append(node('span', word, 'quick-label'), ' · ');
+    day.append(days);
+    element.append(day, ' ', node('span', dates, 'quick-dates'));
     return element;
   };
   const yearLabel = year => year + '–' + String((year + 1) % 100).padStart(2, '0');
@@ -377,7 +378,7 @@ function startQuickChart(section, {
       note.placeholder = 'What ADs should know';
       note.setAttribute('aria-label', shown + ' note');
       note.oninput = () => { entry.note = note.value; touch(); refresh(); };
-      textBox.append(caption('Note for ADs (shows under the chart)'), note);
+      textBox.append(caption('Note (ADs see its type as a tag by the sport, and this when they point at it)'), note);
       noteBox.append(kindBox, textBox);
       panel.append(noteBox);
     }
@@ -420,10 +421,16 @@ function startQuickChart(section, {
     const title = node('span', editing ? entry.sport.trim() || 'New sport' : entry.sport, 'quick-sport-name');
     label.append(title);
     name.append(label);
-    // A * marks anything explained in the notes under the table, so every row stays the same height.
-    const mark = () => { const star = node('span', '*', 'quick-mark'); star.setAttribute('aria-hidden', 'true'); return star; };
-    if (entry.note) title.append(mark());
     if (playOf(entry)) label.append(node('span', playKinds[entry.play][0], 'quick-play is-' + entry.play));
+    // A note shows as a tag under the name in its type's word ("Tentative", "Check"); pointing at it shows the note,
+    // and screen readers read it.
+    if (entry.note) {
+      const flag = entry.flag ?? 'Check';
+      const tag = node('span', flag, 'quick-flag is-' + flag.toLowerCase());
+      tag.title = entry.note;
+      tag.append(node('span', ': ' + entry.note, 'visually-hidden'));
+      label.append(tag);
+    }
     if (editing) {
       const open = entry === openEntry;
       const edit = button(open ? 'Close' : 'Edit', 'quick-edit', () => { openEntry = open ? null : entry; render(); });
@@ -441,13 +448,10 @@ function startQuickChart(section, {
       if (across) cell.colSpan = chart.columns.length - 1;
       const list = spans(value);
       if (list.length) {
-        let last = null;
         list.forEach((span, index) => {
           if (index) cell.append(' & ');
-          cell.append(last = when(span));
+          cell.append(when(span, index ? '' : entry.labels?.[column]));
         });
-        // The * sits right after the date it explains.
-        if (entry.labels?.[column]) last.date.append(mark());
       } else {
         cell.textContent = value === 'N/A' ? 'N/A' : 'TBD';
         cell.className = 'is-empty';
@@ -580,23 +584,8 @@ function startQuickChart(section, {
         touch();
         render();
       }));
-    } else {
-      // Notes for every *: the office's notes and checks ("Tentative", "Check") and the chart's words on a date ("Prelim").
-      const notes = year.sports.flatMap(entry => [
-        ...(entry.note ? [[entry.sport + ' · ' + (entry.flag ?? 'Check'), entry.note]] : []),
-        ...Object.entries(entry.labels ?? {}).map(([column, label]) =>
-          [entry.sport + ' · ' + labelOf(column), 'The chart marks this date “' + label + '.”']),
-      ]);
-      if (notes.length) {
-        const list = node('ul', '', 'quick-notes');
-        for (const [title, text] of notes) {
-          const item = node('li');
-          item.append(node('strong', '* ' + title + ': '), text);
-          list.append(item);
-        }
-        parts.push(list);
-      }
-      if (updated) parts.push(node('p', updated, 'quick-updated'));
+    } else if (updated) {
+      parts.push(node('p', updated, 'quick-updated'));
     }
 
     if (message) {

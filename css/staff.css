@@ -1630,9 +1630,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 }
 
 /* AD Resources → Quick Chart (js/staff-quick-chart.js). One toolbar (season and school year on the left, the original PDF
-   and Edit chart on the right), then one table under a navy bar naming the season and school year, with a light row of
-   column labels. Each date is the big line, its weekday small above it. A sport with no rounds has one Championship
-   cell across the round columns, shaded so its span reads at a glance. */
+   and Edit chart on the right), then one table under a navy bar naming the season and school year, its column titles
+   centered on a steel strip like the calendar's date strips. The sports stand out in their own tinted column, centered
+   (Greg, December 15). Each date is the big line, its weekday small above it. A sport with no rounds has one
+   Championship cell across the round columns. A note is a tag under the sport's name; no footnotes. */
 .quick-chart { display: grid; gap: 0.75rem; }
 .quick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
@@ -1642,19 +1643,21 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-wrap { overflow-x: auto; container-type: inline-size; }
 .quick-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: white; border: var(--frame); font-variant-numeric: tabular-nums; }
 .quick-title { caption-side: top; padding: 0.5rem 1rem; background: var(--navy); color: white; font-size: 1.6rem; font-weight: 800; line-height: 1.2; text-align: left; }
-.quick-table thead th { padding: 0.4rem 0.5rem; background: var(--paper); color: var(--ink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; white-space: nowrap; border-bottom: var(--frame); }
+.quick-table thead th { padding: 0.45rem 0.5rem; background: var(--steel); color: var(--ink); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; white-space: nowrap; }
 /* The Sport column and the dates scale with the table's width, so the finals' spans fit beside six columns. */
-.quick-table thead th:first-child { width: clamp(8.5rem, 16cqi, 12rem); padding-left: 1rem; text-align: left; }
+.quick-table thead th:first-child { width: clamp(9rem, 17cqi, 13rem); }
 .quick-table tbody :is(th, td) { height: 3.75rem; padding: 0.45rem 0.35rem; border-top: 1px solid var(--rule); text-align: center; vertical-align: middle; }
-.quick-table tbody th { padding-left: 1rem; font-size: 1.05rem; font-weight: 800; line-height: 1.2; text-align: left; }
+.quick-table tbody th { padding-inline: 0.6rem; background: var(--paper); border-right: 1px solid var(--steel); color: var(--ink); font-size: clamp(1.05rem, 0.4rem + 1.3cqi, 1.3rem); font-weight: 800; line-height: 1.15; }
 .quick-date { display: inline-grid; justify-items: center; line-height: 1.15; }
 .quick-day, .quick-dates { white-space: nowrap; }
 .quick-day { color: var(--muted); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.quick-dates { color: var(--ink); font-size: clamp(0.95rem, 0.25rem + 1.4cqi, 1.3rem); font-weight: 800; }
+.quick-dates { color: var(--ink); font-size: clamp(0.95rem, 0.25rem + 1.3cqi, 1.2rem); font-weight: 800; }
+.quick-label { color: var(--ink); }
 .quick-table td.is-empty { color: var(--muted); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; }
-.quick-table td.is-championship { background: color-mix(in srgb, var(--steel) 22%, white); }
-.quick-mark { margin-left: 0.15rem; color: #8a6400; font-weight: 800; }
-.quick-notes { display: grid; gap: 0.35rem; margin: 0; padding: 0.6rem 0.9rem 0.6rem 2rem; background: color-mix(in srgb, var(--yellow) 14%, white); border: 1px solid var(--yellow); line-height: 1.5; }
+/* A note's tag under the sport: Tentative filled in yellow (a warning), Check framed in yellow, Note framed in steel. */
+.quick-flag { display: inline-block; padding: 0.08rem 0.4rem; border: 1px solid var(--steel); background: white; color: var(--ink); font-size: 0.62rem; font-weight: 800; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; cursor: help; }
+.quick-flag.is-tentative { border-color: var(--yellow); background: var(--yellow); }
+.quick-flag.is-check { border-color: var(--yellow); }
 .quick-updated { margin: 0; color: var(--muted); font-size: 0.85rem; }
 @media (min-width: 701px) {
   /* The Championship cell names itself on one line: "CHAMPIONSHIP  THU Jan 28". */
@@ -1680,7 +1683,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .quick-dates { font-size: 1rem; }
 }
 /* Play by / Play on: a small tag under a multi-day sport's name, explained in a key under the table. */
-.quick-sport-label { display: inline-grid; justify-items: start; gap: 0.25rem; }
+.quick-sport-label { display: inline-grid; justify-items: center; gap: 0.25rem; }
 .quick-play { display: inline-block; padding: 0.08rem 0.4rem; border: 1px solid var(--navy); color: var(--navy); font-size: 0.62rem; font-weight: 800; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 /* Play on is softly shaded so it stands apart from the outlined Play by at a glance. */
 .quick-play.is-on { background: #dbe6f4; }
@@ -1692,7 +1695,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* Edit chart (conference office and site admins): the chart stays as ADs see it, with an Edit button by each sport.
    The open sport's row is outlined and a roomy panel opens right under it: big date boxes, the weekday spelled out,
    and plain buttons for everything else. */
-.quick-edit { display: block; margin: 0.35rem 0 0; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
+.quick-edit { display: block; margin: 0.35rem auto 0; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
 .quick-edit:is(:hover, :focus-visible), .quick-edit[aria-expanded="true"] { background: var(--navy); color: white; }
 .quick-table tr.is-open > :is(th, td) { background: #e8eef7; }
 .quick-table tr.quick-editor-row > td { height: auto; padding: 0; border-top: 3px solid var(--navy); }

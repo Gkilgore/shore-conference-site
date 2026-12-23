@@ -72,10 +72,12 @@ test('every date reads the same way; a span of days stays on one line', () => {
   const section = mount('2026-12-14');
   assert.equal(text(cell(section, 'Wrestling', 'Cut-off')), 'Tue Jan 19');
   assert.equal(text(cell(section, 'Boys Basketball', 'Finals')), 'Fri–Sun Feb 19–21');
-  const notes = () => text(all(section).find(item => item.className === 'quick-notes'));
-  assert.match(notes(), /\* Ice Hockey · Tentative: The chart marks these dates tentative/);
-  const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && text(item) === 'Ice Hockey*');
-  assert.ok(hockey, 'Ice Hockey carries a * for its note');
+  // A note is a tag under the sport's name in its type's word; pointing at it shows the note. No footnotes.
+  const hockey = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Ice Hockey');
+  const tag = all(hockey).find(item => item.className === 'quick-flag is-tentative');
+  assert.equal(tag.textContent, 'Tentative');
+  assert.match(tag.title, /tentative, pending a committee meeting/);
+  assert.equal(all(section).some(item => item.className === 'quick-notes' || item.className === 'quick-mark'), false);
   assert.equal(cell(section, 'Bowling', 'Championship').textContent, 'TBD');
   assert.equal(all(section).find(item => item.tag === 'a').href, 'assets/documents/Shore_Conference_Quick_Chart_2025_2028_Winter.pdf');
   const tables = all(section).filter(item => item.tag === 'table');
@@ -89,12 +91,12 @@ test('seasons and years switch; names match the division lists; flags and labels
   const section = mount('2026-12-14');
   button(section, 'Spring').onclick();
   assert.deepEqual(pressed(section), ['Spring', '2026–27']);
-  assert.equal(text(cell(section, 'Girls Lacrosse', 'Start')), 'Sat May 8*');
-  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Lacrosse · Start: The chart marks this date “Prelim\.”/);
+  assert.equal(text(cell(section, 'Girls Lacrosse', 'Start')), 'Prelim · Sat May 8', 'the chart’s word leads the weekday line');
   assert.ok(cell(section, 'Boys Volleyball', 'Finals'), 'spring volleyball is Boys Volleyball');
   button(section, 'Fall').onclick();
   assert.deepEqual(pressed(section), ['Fall', '2026–27']);
-  assert.match(text(all(section).find(item => item.className === 'quick-notes')), /\* Girls Volleyball · Check: The 3rd round, October 25, 2026, is a Sunday/);
+  const volleyball = all(section).find(item => item.tag === 'th' && item.scope === 'row' && sportOf(item) === 'Girls Volleyball');
+  assert.match(all(volleyball).find(item => item.className === 'quick-flag is-check').title, /The 3rd round, October 25, 2026, is a Sunday/);
   button(section, '2025–26').onclick();
   assert.equal(text(cell(section, 'Cross Country', 'Cut-off')), 'Tue Oct 14 & Thu Oct 16');
   button(section, '2027–28').onclick();
