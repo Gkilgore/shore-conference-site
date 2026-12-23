@@ -216,7 +216,7 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .division-card.is-current { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy), 0 0.6rem 1.5rem #00285726; }
 .division-card.is-current .division-card-head { background: var(--navy); }
 .division-card.is-current .division-card-head :is(h3, .division-count) { color: white; }
-.division-notes { margin-top: 1rem; padding: 0.85rem 1rem; border: var(--frame); border-left: 0.3rem solid var(--red); background: white; }
+.division-notes { margin-top: 1rem; padding: 0.85rem 1rem; border: var(--frame); background: white; }
 .division-notes h3 { margin: 0 0 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .division-notes ul { margin: 0; padding-left: 1.2rem; line-height: 1.5; }
 .division-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;

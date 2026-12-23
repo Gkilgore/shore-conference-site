@@ -36,8 +36,8 @@ Three files work together:
 - `docs/source-archive/division-name-map.json` turns printed names into directory slugs:
   - `slugs`: a name that can only mean one school, including source typos such as "Manlapan". The site shows the corrected name; `typos` lists which ones were misspelled.
   - Combined entries such as "RBR/RFH" are split at "/" and each part goes through `slugs`. The site shows one team line naming both schools, and each school's page gets the division.
-  - `ambiguous`: a short name such as "Brick" counts as every school it could mean, minus any the same list names on its own, until the conference confirms (decided by Greg, November 13). Softball names Brick Memorial on its own, so its "Brick" is Brick Township; football names Red Bank Catholic on its own, so its "Red Bank" is Red Bank Regional. When more than one school remains, the pop-up adds a "To confirm" note.
-  - `printed`: shown exactly as printed, without a link, with a "To confirm" note. Only "(Ocean Academy)" is left.
+  - `ambiguous`: a short name such as "Brick" counts as every school it could mean, minus any the same list names on its own, until the conference confirms (decided by Greg, November 13). Softball names Brick Memorial on its own, so its "Brick" is Brick Township; football names Red Bank Catholic on its own, so its "Red Bank" is Red Bank Regional. The public pop-up adds no note (Greg, December 22); the open questions are listed below.
+  - `printed`: shown exactly as printed, without a link. Only "(Ocean Academy)" is left.
 - Entries in `data/conference-resources.js` are slugs, or slugs joined by "/" for one entry naming several schools (`'brick-township/brick-memorial'`).
 - `data/conference-resources.js` holds what the site shows. `tests/division-breakdowns.test.mjs` fails if it stops matching the transcription run through the name map.
 
@@ -118,7 +118,7 @@ For a school link, open it. If it shows that school's athletics, use `ok(url)`. 
 
 Greg is getting these confirmed. The lists are as of fall 2026, and the conference may change them each year.
 
-7. **Short names counted as several schools for now.** Ice hockey "Brick" is shown as Brick Township and Brick Memorial. Girls' wrestling "Brick", "Middletown" (North and South) and "Toms River" (East, North and South) are shown as every school they could mean. Each pop-up says so in a "To confirm" note.
+7. **Short names counted as several schools for now.** Ice hockey "Brick" is shown as one entry naming Brick Township and Brick Memorial; Greg believes the two share a hockey team (December 22, still to verify). Girls' wrestling "Brick", "Middletown" (North and South) and "Toms River" (East, North and South) are shown as every school they could mean. The public pop-ups no longer carry "To confirm" notes (Greg, December 22).
 8. **Short names resolved to one school.** Softball "Brick" is shown as Brick Township and football "Red Bank" as Red Bank Regional, because each list names the other school on its own. Ice hockey "Rumson" is shown as Rumson-Fair Haven Regional, the only school it can mean.
 9. **Combined teams.** Gymnastics lists "Brick Mem./Brick Twp.", "Manchester/Jackson" and "RBR/RFH"; cross country lists "Henry Hudson/Keyport". Each is shown as one team naming both schools.
 10. **Ocean Academy in cross country.** It appears in parentheses in B South. Its status is not stated, so it is shown as printed.
