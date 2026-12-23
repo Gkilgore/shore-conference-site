@@ -375,7 +375,12 @@ function schoolMatchupSides(event, schoolSlug, ownLogo = null) {
 function schoolMatchupRow(event, listParts, schoolSlug, ownLogo = null) {
   const found = schoolMatchupSides(event, schoolSlug, ownLogo);
   const sides = found?.sides.map(matchupSide);
-  return sides?.every(side => side.childElementCount) ? conferenceGameRow(event, found.sides, sides, listParts, found.pairing) : null;
+  if (!sides?.every(side => side.childElementCount)) return null;
+  const row = conferenceGameRow(event, found.sides, sides, listParts, found.pairing);
+  // Under the time: Home or Away for this school, since the visitors-left order alone doesn't say which side is ours.
+  const homeAway = createHomeAwayBadge(event.extendedProps.home_away);
+  if (homeAway) row.querySelector('.matchup-when').after(homeAway);
+  return row;
 }
 
 // A conference row for a game, or null when its schools can't be named. The calendar's List and Day views draw each
