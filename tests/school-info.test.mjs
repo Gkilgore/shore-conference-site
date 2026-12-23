@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 class Element {
-  constructor(tag) { this.tag = tag; this.children = []; this.hidden = false; this.textContent = ''; this.className = ''; }
+  constructor(tag) { this.tag = tag; this.children = []; this.hidden = false; this.textContent = ''; this.className = ''; this.style = { setProperty() {} }; }
   append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
 }
@@ -58,4 +58,22 @@ test('the Teams tab has no banner and the header centers the logo above the name
 
 test('the caption is centered under the banner', () => {
   assert.match(read('css/site.css'), /\.info-hero figcaption \{[^}]*text-align: center;/);
+});
+
+test('the photo waits for the School info tab, and a bundled photo is listed only when its file exists', () => {
+  const { context, place } = page();
+  const panel = { hidden: true };
+  let changed;
+  context.MutationObserver = class { constructor(run) { changed = run; } observe() {} disconnect() { changed = null; } };
+  const find = context.document.getElementById;
+  context.document.getElementById = id => id === 'info' ? panel : find(id);
+  context.renderSchoolInfo(new Element('section'), { caption: 'Home' }, 'https://example.test/shore.jpg');
+  assert.equal(place.children.length, 0, 'no photo request while the tab is closed');
+  panel.hidden = false;
+  changed();
+  assert.equal(image(place).src, 'https://example.test/shore.jpg');
+  assert.equal(changed, null, 'it stops watching');
+  for (const slug of vm.runInContext('bundledSchoolPhotos', context)) {
+    assert.ok(existsSync(new URL('../assets/school-photos/' + slug + '.webp', import.meta.url)), slug);
+  }
 });

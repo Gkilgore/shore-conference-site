@@ -410,6 +410,17 @@ const listMonth = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const listDayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric' });
 const listTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
+// Filter changes redraw at once, except typing in Search: that waits for a short pause, so a long schedule is not
+// redrawn for every letter.
+function afterTyping(run, pause = 200) {
+  let timer;
+  return event => {
+    clearTimeout(timer);
+    if (event?.target?.name === 'search') timer = setTimeout(run, pause);
+    else run();
+  };
+}
+
 function renderCalendar(events, { schoolSlug = null, schoolSelection = null, schoolLogo = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
@@ -923,7 +934,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     },
   });
   filters.addEventListener('submit', event => event.preventDefault());
-  filters.addEventListener('input', () => { calendar.refetchEvents(); syncFiltersButton(); });
+  filters.addEventListener('input', afterTyping(() => { calendar.refetchEvents(); syncFiltersButton(); }));
   filters.addEventListener('reset', () => setTimeout(() => { calendar.refetchEvents(); syncFiltersButton(); }, 0));
   // A "schedules are now posted" link opens the calendar on that season's first month with games.
   window.addEventListener('shore:season-selected', ({ detail }) => {

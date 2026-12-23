@@ -220,6 +220,32 @@ function editDistance(a, b) {
 }
 
 // Helper functions for PDF text parsing
+// Turns PDF.js text pieces into lines for parsePdfScheduleText. PDF.js gives a piece's place in transform: [4] across,
+// [5] up the page. Pieces at about the same height are one row, and a wide gap in a row starts a new line, since the
+// parser reads one cell per line (a schedule table has the time, H or A, and opponent side by side).
+function pdfTextLines(items) {
+  const rows = [];
+  for (const item of items) {
+    if (!item.str?.trim()) continue;
+    const [, , c, d, x, y] = item.transform;
+    const piece = { text: item.str.trim(), spaced: /^\s/.test(item.str), spaceAfter: /\s$/.test(item.str), x, y, end: x + (item.width || 0), size: Math.hypot(c, d) || 10 };
+    const row = rows.find(row => Math.abs(row.y - y) < piece.size / 3);
+    if (row) row.pieces.push(piece);
+    else rows.push({ y, pieces: [piece] });
+  }
+  return rows.sort((a, b) => b.y - a.y).flatMap(row => {
+    const lines = [];
+    let last = null;
+    for (const piece of row.pieces.sort((a, b) => a.x - b.x)) {
+      const gap = last ? piece.x - last.end : Infinity;
+      if (gap > piece.size) lines.push(piece.text);
+      else lines[lines.length - 1] += (gap > piece.size / 10 || piece.spaced || last.spaceAfter ? ' ' : '') + piece.text;
+      last = piece;
+    }
+    return lines;
+  });
+}
+
 function parsePdfScheduleText(text) {
   const lines = text.split('\n').map(l => l.trim()).filter(l => l);
   const games = [];
@@ -297,7 +323,8 @@ function parsePdfScheduleText(text) {
         if (nextLine.match(/(?:Gym|Gymnasium|Field|School|Court|Arena|Main|North|South|East|West|Off Site)/i)
             && !nextLine.match(/^(Sport|Start Time|H\/A|Opponents|Type|Facility|Girls Varsity)$/i)) {
           if (!location) {
-            location = nextLine;
+            // "@ Marlboro / Main Gym" names the opponent, then the venue.
+            location = opMatch ? nextLine.replace(/^[^/]*\/\s*/, '') : nextLine;
           }
         }
         
@@ -309,12 +336,9 @@ function parsePdfScheduleText(text) {
         games.push({
           date: currentDate,
           start_time: timeStr,
-          home_away: homeAway || 'Home',
+          home_away: homeAway,
           opponent: opponent.replace(/\s+\/.*$/, '').trim() || 'TBD',
           location: location.replace(/\s+-.*$/, '').trim() || 'TBD',
-          sport: 'Basketball',
-          gender: 'Girls',
-          level: 'Varsity',
           status: status || 'Scheduled',
           type: type || 'Game',
           notes: ''
@@ -396,29 +420,16 @@ async function previewScheduleFiles(files, check, teamInfo) {
         errors.push(file.name + ': PDF could not be converted. Try uploading as CSV instead.');
         continue;
       }
+      let allText = '';
       try {
-        const pdf = await window.pdfjsLib.getDocument(await file.arrayBuffer()).promise;
-        let allText = '';
+        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
         
         // Extract all text from all pages
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
           const page = await pdf.getPage(pageNum);
           const textContent = await page.getTextContent();
           
-          // Build text from items, grouping by Y position for better line preservation
-          const itemsByY = {};
-          textContent.items.forEach(item => {
-            const y = Math.round(item.y);
-            if (!itemsByY[y]) itemsByY[y] = [];
-            itemsByY[y].push(item.str);
-          });
-          
-          // Sort by Y coordinate (descending, since PDF Y goes top to bottom)
-          const sortedLines = Object.keys(itemsByY)
-            .sort((a, b) => Number(b) - Number(a))
-            .map(y => itemsByY[y].join(' '));
-          
-          allText += sortedLines.join('\n') + '\n';
+          allText += pdfTextLines(textContent.items).join('\n') + '\n';
         }
         
         // Parse the extracted text
@@ -429,7 +440,8 @@ async function previewScheduleFiles(files, check, teamInfo) {
           continue;
         }
 
-        // Build CSV
+        // Build CSV. The PDF's own sport isn't read, so the games belong to the team being imported; without one, and
+        // for a missing H or A, the preview asks for it instead of guessing.
         const header = 'date,start_time,home_away,opponent,location,sport,notes,type';
         const csvRows = [header];
         
@@ -440,7 +452,7 @@ async function previewScheduleFiles(files, check, teamInfo) {
             game.home_away || '',
             game.opponent || '',
             game.location || '',
-            game.sport || '',
+            teamInfo?.sport || '',
             game.notes || '',
             game.type || ''
           ];
@@ -730,11 +742,13 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     const haTd = document.createElement('td');
     const haSelect = document.createElement('select');
     haSelect.className = 'import-home-away';
-    haSelect.append(...['Home', 'Away'].map(val => {
+    // A file that left it out shows "Choose", so the row never looks like Home was already picked.
+    const sides = ['Home', 'Away'].includes(game.home_away) ? ['Home', 'Away'] : ['', 'Home', 'Away'];
+    haSelect.append(...sides.map(val => {
       const opt = document.createElement('option');
       opt.value = val;
-      opt.textContent = val;
-      if (game.home_away === val) opt.selected = true;
+      opt.textContent = val || 'Choose';
+      if ((sides[0] ? game.home_away : '') === val) opt.selected = true;
       return opt;
     }));
     if (typeof haSelect.addEventListener === 'function') {

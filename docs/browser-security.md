@@ -12,7 +12,7 @@ The initial policy should permit only:
 
 - Scripts: this site, `cdn.jsdelivr.net` for the two SRI-pinned libraries, and `www.instagram.com` for the embed.
 - Connections: this site and the configured Supabase project. Confirm whether Instagram requires additional connections before allowing them.
-- Styles/fonts: this site and Google Fonts. Confirm whether FullCalendar or Instagram injects styles; avoid broad `unsafe-inline` if the tested pages do not need it.
+- Styles/fonts: this site (Jost is in `assets/fonts/`). Confirm whether FullCalendar or Instagram injects styles; avoid broad `unsafe-inline` if the tested pages do not need it.
 - Images/frames: this site, the configured Supabase Storage host, and the observed Instagram image/frame hosts. Keep `object-src 'none'` and `base-uri 'self'` unless a tested flow proves otherwise.
 
 On GitHub Pages, a meta policy can cover some directives, but it cannot replace every HTTP header directive. On Hostinger, use an HTTP header and a report-only phase before enforcing. The policy must not change `js/supabase-config.js` or redirect the public site away from its production database, ShoreConfNJSite (`jrtcyihpdrcnhxgproyw`). Local/test development must use a separate environment.

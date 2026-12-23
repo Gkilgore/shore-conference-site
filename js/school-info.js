@@ -45,6 +45,18 @@ function showSchoolHero(row, photoUrl) {
   return place;
 }
 
+// Waits until the School info tab is open, so a visitor who only reads the schedule never downloads the photo.
+function whenSchoolInfoOpens(run) {
+  const panel = document.getElementById('info');
+  if (!panel?.hidden) { run(); return; }
+  const watcher = new MutationObserver(() => {
+    if (panel.hidden) return;
+    watcher.disconnect();
+    run();
+  });
+  watcher.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+}
+
 function renderSchoolInfo(target, row, photoUrl) {
   const info = schoolInfoParts(row);
   const part = (tag, text, className) => {
@@ -64,7 +76,7 @@ function renderSchoolInfo(target, row, photoUrl) {
     wrap.append(part('h3', label), ...content);
     return wrap;
   };
-  showSchoolHero(row, photoUrl);
+  whenSchoolInfoOpens(() => showSchoolHero(row, photoUrl));
   const cells = [];
   if (info.address) {
     // One span per saved line: stacked on phones, one line with commas between on wider screens (css/site.css).
@@ -113,6 +125,9 @@ const samplePhoto = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><rect width="800" height="500" fill="#9aadbc"/>' +
   '<text x="400" y="260" font-family="sans-serif" font-size="40" fill="#fff" text-anchor="middle">School photo</text></svg>');
 
+// Schools whose photo is a file in assets/school-photos (<school>.webp), used until they upload their own.
+const bundledSchoolPhotos = ['marlboro'];
+
 async function loadSchoolInfo(slug, { sample = false } = {}) {
   const target = document.getElementById('school-info');
   if (target && sample) { renderSchoolInfo(target, sampleSchoolInfo, samplePhoto); return; }
@@ -125,10 +140,10 @@ async function loadSchoolInfo(slug, { sample = false } = {}) {
       headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
       signal: AbortSignal.timeout(10000) });
     const [row] = response.ok ? await response.json() : [];
-    // The saved photo, else a file placed in assets/school-photos (for example marlboro.jpg); no banner if it is missing.
+    // The saved photo, else the bundled one if the school has one; no banner without either.
     const photo = row?.photo_path && row.photo_path.startsWith(slug + '/')
       ? shoreSupabase.url + '/storage/v1/object/public/school-photos/' + row.photo_path.split('/').map(encodeURIComponent).join('/')
-      : 'assets/school-photos/' + encodeURIComponent(slug) + '.jpg';
+      : bundledSchoolPhotos.includes(slug) ? 'assets/school-photos/' + slug + '.webp' : '';
     renderSchoolInfo(target, row, photo);
   } catch {
     // The card stays hidden when the details can't load; the rest of the page is unaffected.

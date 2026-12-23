@@ -1,5 +1,30 @@
 /* Shared styles for the public pages and calendar: modern Bauhaus — flat color, full frames, clear type. */
-/* Jost loads from Google Fonts in each page's head. */
+/* Jost is served with the site (assets/fonts, SIL Open Font License); each page preloads the Latin file. One variable file
+   covers every weight, but only these four are declared, so text that asks for 600 still draws at 700. */
+@font-face { font-family: Jost; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/jost-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/jost-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 700; font-display: swap; src: url('../assets/fonts/jost-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 800; font-display: swap; src: url('../assets/fonts/jost-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/jost-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 500; font-display: swap; src: url('../assets/fonts/jost-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 700; font-display: swap; src: url('../assets/fonts/jost-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Jost; font-style: normal; font-weight: 800; font-display: swap; src: url('../assets/fonts/jost-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
   scrollbar-gutter: stable;
@@ -55,7 +80,8 @@ h2 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; }
 }
 .section { padding-block: clamp(1.5rem, 4vw, 3rem); }
 .skip-link { position: absolute; left: 1rem; top: -10rem; }
-.skip-link:focus { top: 1rem; z-index: 5; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
+/* Above the masthead (z-index 10), or the header covers it. */
+.skip-link:focus { top: 1rem; z-index: 20; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
 
 /* Masthead: brand, main navigation, and the staff sign-in link. */
 /* Raised above the page bands so nothing in the header slips behind them. */
@@ -353,6 +379,9 @@ a.division-school:is(:hover, :focus-visible) { color: var(--navy); text-decorati
 .school-masthead .hero-inner { flex-direction: column; justify-content: center; gap: 0.45rem; padding-block: clamp(1rem, 3vw, 1.6rem); text-align: center; }
 .school-masthead .school-name { flex: none; }
 .school-masthead #school-logo { width: clamp(5rem, 12vw, 8rem); }
+/* The logo's room is kept while the page loads, so the page does not drop when it appears. A school that isn't found
+   shows its message instead, and no logo. */
+.school-hero:has(#school-welcome[hidden]) #school-logo[hidden] { display: block !important; visibility: hidden; aspect-ratio: 1; }
 .school-masthead .actions { flex-basis: auto; justify-content: center; }
 /* The conference calendar page lists today's games right under the calendar, except in the List view, which shows the
    same games. */
@@ -720,6 +749,9 @@ textarea { display: block; resize: vertical; }
    room for both. */
 #calendar-filters .tournament-filter { flex: 2 1 19rem; }
 #public-schedule-status:empty { display: none; }
+/* The conference calendar's loading line sits above the filters without taking up room, so the calendar does not jump
+   when it goes. School pages keep theirs in the page. */
+section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin: 0; transform: translateY(-1.5rem); }
 #filter-count { margin-block: 0 0.6rem; }
 /* Replaces the game count when nothing matches. */
 .calendar-empty {
@@ -807,6 +839,8 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-button:hover { color: var(--ink); }
 #calendar .fc-button-active, #calendar .fc-button-active:hover { color: var(--school-ink); background: var(--school-color); }
 #calendar .fc-button:focus { box-shadow: none; }
+/* Keyboard focus only: the ring the rest of the site uses, raised so the next button does not cover it. */
+#calendar .fc-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; position: relative; z-index: 2; }
 #calendar .fc-scrollgrid { border: 0; }
 #calendar .fc-scrollgrid-section-header > *, #calendar .fc-col-header-cell { background: var(--ink); border-color: var(--ink); }
 #calendar .fc-col-header-cell-cushion {

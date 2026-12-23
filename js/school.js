@@ -21,7 +21,8 @@ if (schoolMasthead) {
 
 async function loadSchoolProfile(slug) {
   const url = new URL('/rest/v1/schools', shoreSupabase.url);
-  url.searchParams.set('select', 'slug,name,primary_color,accent_color,logo_path');
+  // Every column: the branding ones arrive with their migration, and naming a missing one fails the whole request.
+  url.searchParams.set('select', '*');
   url.searchParams.set('slug', 'eq.' + slug);
   const response = await fetch(url, {
     headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
@@ -169,10 +170,11 @@ if (school) {
     setSubscriptionLink({ scope: 'school', school: schoolSlug });
   } catch (error) {
     gamesLoaded([]);
-    status.textContent = '';
+    // The Schedule tab is the one that opens, so its status line says what happened.
+    status.textContent = error.message;
     document.getElementById('subscribe-calendar').hidden = true;
     document.getElementById('calendar-filters').hidden = true;
-    // One message is enough; the sections that depend on the schedule stay hidden.
+    // Next games is on the School info tab, so it says so too; the other sections that depend on the schedule stay hidden.
     document.getElementById('upcoming').textContent = error.message;
     document.getElementById('recent-updates').hidden = true;
   }

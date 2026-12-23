@@ -346,3 +346,18 @@ test('multi-team wording: every team at home, the host first when away', () => {
   // A posted game's public copy uses extra_opponents.
   assert.equal(c.matchupOpponents({ home_away: 'Home', extra_opponents: [{ opponent_school_id: 'colts-neck' }] }, 'Wall', nameOf), 'Wall & Colts Neck');
 });
+
+test('a row with no home or away asks for one instead of showing Home', async () => {
+  const {controller, elements} = mountImport();
+  const input = elements.get('import-file');
+  const choices = () => elements.get('import-preview').tBodies[0].children[0].children[3].children[0].children;
+  input.files = [new File([header+'\n2031-09-01,3:00 PM,Soccer,Girls,Varsity,,Visitor,Field'],'missing.csv')];
+  await input.onchange();
+  assert.deepEqual([...choices()].map(option => option.textContent), ['Choose', 'Home', 'Away']);
+  assert.equal(choices()[0].selected, true);
+  assert.equal(choices()[0].value, '');
+  input.files = [new File([header+'\n'+row],'given.csv')];
+  await input.onchange();
+  assert.deepEqual([...choices()].map(option => option.textContent), ['Home', 'Away']);
+  controller.stop();
+});

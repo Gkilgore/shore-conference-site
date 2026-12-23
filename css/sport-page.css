@@ -392,3 +392,9 @@
   .sport-events .sport-stepper { width: 100%; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
   .sport-events .sport-stepper > select { width: 100%; min-width: 0; }
 }
+
+/* Until js/sport-page.js draws the page, the content under the header and the footer wait unseen, so filling in the
+   header does not push them down the screen. If the script never runs, they appear after three seconds. */
+main:not(:has(#sport-tournament > :not(noscript))) > .wrap,
+main:not(:has(#sport-tournament > :not(noscript))) ~ .site-footer { visibility: hidden; animation: sport-reveal 0s 3s forwards; }
+@keyframes sport-reveal { to { visibility: visible; } }
