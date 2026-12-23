@@ -77,3 +77,71 @@ test('folding does not encode text one character at a time', t => {
   assert.equal(encode.mock.callCount(), 0);
 });
 
+// Conference games on the dates given: both schools' matching entries for each.
+const schools = ['marlboro', 'colts-neck'].map(slug => ({ slug, name: slug, is_conference_member: true, schedule_published: true, on_platform: true }));
+const games = dates => dates.flatMap((date, index) => ['Home', 'Away'].map(side => ({ id: String(index).padStart(3, '0') + side, revision: 1,
+  updated_at: '2031-01-01T00:00:00Z', school_id: side === 'Home' ? 'marlboro' : 'colts-neck',
+  opponent_school_id: side === 'Home' ? 'colts-neck' : 'marlboro', home_away: side, game_date: date,
+  start_time: String(10 + index % 8) + ':00:00', location: 'Field ' + index, status: index % 5 ? 'Scheduled' : 'Postponed', notes: '',
+  teams: { sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' } })));
+const day = offset => new Date(Date.UTC(2031, 8, 10 + offset)).toISOString().slice(0, 10);
+const bracket = id => ({ id, document: { name: 'Cup ' + id } });
+const tournamentGame = (id, date) => ({ id: 'tournament-' + id, tournament_id: id, tournament_name: 'Cup', match_id: 'f', match_label: 'Final',
+  revision: 1, updated_at: '2031-01-01T00:00:00Z', game_date: date, start_time: '12:00', location: 'Main', status: 'Scheduled',
+  teams: { sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' }, a: { name: 'A', school_id: 'marlboro' }, b: { name: 'B', school_id: null } });
+const one = '7f2d23ed-3c84-4ba7-854c-41dd7b834c51', two = '7f2d23ed-3c84-4ba7-854c-41dd7b834c52';
+const ask = async (query, data, now = '2031-09-10T15:00:00Z') => {
+  const response = await createHandler(async () => data, () => new Date(now))(new Request('https://example.org/public-calendar?' + query));
+  return response.status === 200 ? response.json() : response.status;
+};
+// What Home draws from a schedule (renderUpcoming in js/site.js): the first six games from today on.
+const drawn = (schedule, today) => schedule.events.filter(game => !game.moved_to && game.start.slice(0, 10) >= today)
+  .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 6);
+
+test('view=upcoming gives Home the same six games as the whole schedule', async () => {
+  const cases = { busy: Array.from({ length: 90 }, (_, index) => day(Math.floor(index / 3) - 15)),
+    'nothing today': [...Array(8).fill(day(-1)), ...Array(9).fill(day(5))], 'few left': [day(-3), day(1), day(2)], 'season over': [day(-9)], empty: [] };
+  for (const [name, dates] of Object.entries(cases)) {
+    const data = { schools, games: games(dates), moves: [{ game_id: '000Home', from_date: day(1), from_time: '09:00:00' }],
+      tournament_games: [tournamentGame(one, day(0))], tournaments: [bracket(one)] };
+    const whole = await ask('scope=conference&format=json', data), short = await ask('scope=conference&view=upcoming&format=json', data);
+    // A visitor's clock can be a day off the server's, either way.
+    for (const today of [day(-1), day(0), day(1)]) assert.deepEqual(drawn(short, today), drawn(whole, today), name + ' ' + today);
+    assert.ok(short.events.every(game => game.start.slice(0, 10) >= day(-1) && !game.moved_to), name);
+    assert.deepEqual(short.tournaments, [], 'Home draws no brackets');
+  }
+});
+
+test('view=upcoming stays small when many seasons are posted', async () => {
+  const data = { schools, games: games(Array.from({ length: 900 }, (_, index) => day(Math.floor(index / 3) - 150))) };
+  assert.equal((await ask('scope=conference&format=json', data)).events.length, 900);
+  assert.ok((await ask('scope=conference&view=upcoming&format=json', data)).events.length <= 12);
+});
+
+test('tournament=<id> gives the bracket page its bracket and nothing else', async () => {
+  const data = { schools, games: games([day(0)]), tournaments: [bracket(one), bracket(two)],
+    tournament_games: [tournamentGame(one, day(0)), tournamentGame(two, day(0))] };
+  const whole = await ask('scope=conference&format=json', data), short = await ask('scope=conference&tournament=' + one + '&format=json', data);
+  assert.deepEqual(short.tournaments, whole.tournaments.filter(item => item.id === one));
+  assert.deepEqual(short.events, whole.events.filter(event => event.tournament_id === one));
+  // An address typed in capitals finds the bracket only if the whole schedule did: ids are compared as written.
+  assert.deepEqual((await ask('scope=conference&tournament=' + one.toUpperCase() + '&format=json', data)).tournaments, []);
+});
+
+test('the page options are for the website only, so a subscribed calendar is never cut short', () => {
+  const parse = query => parseOptions(new URL('https://example.org/?' + query));
+  for (const option of ['view=upcoming', 'tournament=' + one]) {
+    assert.ok(parse('scope=conference&format=json&' + option));
+    assert.throws(() => parse('scope=conference&' + option), /Invalid/);
+    assert.throws(() => parse('school=marlboro&format=json&' + option), /Invalid/);
+  }
+  assert.throws(() => parse('format=json&view=all'), /Invalid view/);
+  assert.throws(() => parse('format=json&tournament=1%27'), /Invalid tournament/);
+});
+
+test('without a page option the reply is the whole schedule, as before', async () => {
+  const data = { schools, games: games([day(-200), day(0), day(200)]), tournaments: [bracket(one)] };
+  const { events, tournaments } = await ask('scope=conference&format=json', data);
+  assert.deepEqual(events, JSON.parse(JSON.stringify(publicSchedule(schools, data.games, { scope: 'conference' }).events)));
+  assert.deepEqual(tournaments, data.tournaments);
+});

@@ -1,10 +1,10 @@
 // Handles read-only public calendar requests and one consistent server-side data projection.
-import { parseOptions, publicSchedule, buildCalendar } from './calendar.mjs';
+import { parseOptions, publicSchedule, pageSchedule, buildCalendar } from './calendar.mjs';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' };
 
-export function createHandler(load) {
+export function createHandler(load, now = () => new Date()) {
   return async request => {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (!['GET', 'HEAD'].includes(request.method)) {
@@ -19,8 +19,8 @@ export function createHandler(load) {
       if (options.school && !schools.some(school => school.slug === options.school)) {
         return new Response('School not found.', { status: 404, headers: cors });
       }
-      const schedule = { ...publicSchedule(schools, games, options, tournament_games, moves, builder_games, combined_sports, meets),
-        seasons, updates, tournaments };
+      const schedule = pageSchedule({ ...publicSchedule(schools, games, options, tournament_games, moves, builder_games, combined_sports, meets),
+        seasons, updates, tournaments }, options, now());
       const json = options.format === 'json';
       const body = json ? JSON.stringify(schedule) : buildCalendar(schedule);
       return new Response(request.method === 'HEAD' ? null : body, {
