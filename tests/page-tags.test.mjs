@@ -133,3 +133,21 @@ test('Home names the conference and the site for search engines', () => {
   assert.equal(site.url, home);
   assert.equal(site.publisher['@id'], conference['@id']);
 });
+
+test('the sample view of Home and Calendar stays out of search; the real one does not', async () => {
+  for (const page of ['index.html', 'calendar.html']) {
+    const html = read(page);
+    assert.ok(html.indexOf('js/page-tags.js') > 0 && html.indexOf('js/page-tags.js') < html.indexOf('js/conference.js'), page);
+  }
+  for (const [search, expected] of [['?sample=1', true], ['', false]]) {
+    let hidden = false;
+    const box = vm.createContext({ URL, URLSearchParams, AbortSignal, location: { search }, shoreSupabase: { url: 'https://example.test' },
+      sampleSchools: {}, sampleGames: [], document: { getElementById: id => id === 'upcoming' || id === 'public-schedule-status' || id === 'calendar'
+        ? { textContent: '' } : null },
+      fetch: async () => ({ ok: false }), loadPublicCalendar: async () => { throw new Error('down'); },
+      hidePageFromSearch() { hidden = true; } });
+    vm.runInContext(read('js/conference.js'), box);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(hidden, expected, search);
+  }
+});
