@@ -808,6 +808,8 @@ textarea { display: block; resize: vertical; }
 #calendar .fc-button:hover { color: var(--ink); }
 #calendar .fc-button-active, #calendar .fc-button-active:hover { color: var(--school-ink); background: var(--school-color); }
 #calendar .fc-button:focus { box-shadow: none; }
+/* Keyboard focus only: the ring the rest of the site uses, raised so the next button does not cover it. */
+#calendar .fc-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; position: relative; z-index: 2; }
 #calendar .fc-scrollgrid { border: 0; }
 #calendar .fc-scrollgrid-section-header > *, #calendar .fc-col-header-cell { background: var(--ink); border-color: var(--ink); }
 #calendar .fc-col-header-cell-cushion {
