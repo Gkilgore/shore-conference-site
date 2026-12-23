@@ -122,3 +122,14 @@ test('every public page has a link preview that matches its description and uses
     }
   }
 });
+
+test('Home names the conference and the site for search engines', () => {
+  const data = JSON.parse(one('index.html', /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g));
+  const [conference, site] = data['@graph'];
+  assert.equal(conference['@type'], 'SportsOrganization');
+  assert.equal(site['@type'], 'WebSite');
+  const home = one('index.html', /<link rel="canonical" href="([^"]*)">/g);
+  assert.equal(conference.url, home);
+  assert.equal(site.url, home);
+  assert.equal(site.publisher['@id'], conference['@id']);
+});

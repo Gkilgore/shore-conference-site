@@ -31,6 +31,31 @@
   <script defer src="js/social-links.js"></script>
   <script defer src="js/social.js"></script>
   <script defer src="js/outside-links.js"></script>
+  <!-- Tells search engines who runs the site. This is data, not a script that runs. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SportsOrganization",
+        "@id": "https://gkilgore.github.io/shore-conference-site/#conference",
+        "name": "The Shore Conference",
+        "alternateName": "Shore Conference NJ",
+        "url": "https://gkilgore.github.io/shore-conference-site/",
+        "logo": "https://gkilgore.github.io/shore-conference-site/assets/logos/shore-conference-share.png",
+        "foundingDate": "1936-02",
+        "areaServed": ["Monmouth County, New Jersey", "Ocean County, New Jersey"]
+      },
+      {
+        "@type": "WebSite",
+        "name": "The Shore Conference",
+        "alternateName": "Shore Conference NJ",
+        "url": "https://gkilgore.github.io/shore-conference-site/",
+        "publisher": { "@id": "https://gkilgore.github.io/shore-conference-site/#conference" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
