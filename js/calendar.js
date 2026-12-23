@@ -393,6 +393,18 @@ function schoolMatchupRow(event, listParts, schoolSlug, ownLogo = null) {
   return row;
 }
 
+// The button that opens a game's row, for keyboards and screen readers. It lies over the row unseen and lets the mouse
+// through, so the row looks the same and its Directions link stays a separate link rather than one inside a button.
+// site.css draws the focus ring on the row. opensDialog is false for a "moved" note, which jumps to another date.
+function rowOpenButton(label, opensDialog = true) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'row-open';
+  button.setAttribute('aria-label', label);
+  if (opensDialog) button.setAttribute('aria-haspopup', 'dialog');
+  return button;
+}
+
 // A conference row for a game, or null when its schools can't be named. The calendar's List and Day views draw each
 // game with it, and the calendar page's games list under the calendar (renderUpcoming in js/site.js) does too.
 function conferenceMatchupRow(event, listParts) {
@@ -657,7 +669,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     navLinkDayClick: 'listDay',
     eventOrder: 'start,title',
     eventInteractive: true,
-    eventClick({ event }) {
+    eventClick({ event, el }) {
+      // A mouse click on a List row focuses its button too, so closing the pop-up comes back to that row.
+      el?.querySelector?.('.row-open')?.focus({ preventScroll: true });
       // A "moved" note on the old date jumps to the game's new date instead of opening details.
       const movedTo = event.extendedProps.moved_to;
       if (movedTo) calendar.gotoDate(movedTo.start.slice(0, 10));
@@ -719,6 +733,14 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
           for (const [name, value] of [['--fc-event-bg-color', homeColor], ['--fc-event-border-color', homeColor],
             ['--fc-event-text-color', ink], ['background', homeColor], ['color', ink]]) el.style.setProperty(name, value);
         }
+      }
+      // A List or Day row is a table row, so its button goes inside the title cell; the click reaches the row.
+      const rowTitle = el.querySelector?.('.fc-list-event-title');
+      if (rowTitle) {
+        const moved = Boolean(event.extendedProps.moved_to);
+        rowTitle.prepend(rowOpenButton((moved ? 'Go to the new date: ' : 'View details: ') + event.title, !moved));
+        el.classList.add('is-openable');
+        return;
       }
       el.tabIndex = 0;
       el.setAttribute('role', 'button');
