@@ -53,3 +53,27 @@ test('a PDF that cannot be opened is reported, not thrown', async () => {
   const { errors } = await context.previewScheduleFiles([{ name: 'locked.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(1) }], () => ({}), null);
   assert.equal(errors.length, 1);
 });
+
+test('PDF.js is fetched once for a PDF, never for a CSV, and tried again after a failed load', async () => {
+  const scripts = [];
+  let online = false;
+  const window = {};
+  const document = { createElement: () => ({}), head: { append(script) {
+    scripts.push(script);
+    setImmediate(() => {
+      if (!online) return script.onerror(new Error('blocked'));
+      window.pdfjsLib = { getDocument: () => ({ promise: Promise.reject(new Error('Password')) }) };
+      script.onload();
+    });
+  } } };
+  const context = vm.createContext({ window, document, console });
+  vm.runInContext(source, context);
+  const pdf = { name: 'a.pdf', size: 1, arrayBuffer: async () => new ArrayBuffer(1) };
+  await context.previewScheduleFiles([{ name: 'a.csv', size: 1, text: async () => 'x' }], () => ({}), null);
+  assert.equal(scripts.length, 0);
+  assert.match((await context.previewScheduleFiles([pdf], () => ({}), null)).errors[0], /could not be converted\. Try uploading as CSV/);
+  online = true;
+  await context.previewScheduleFiles([pdf, pdf], () => ({}), null);
+  assert.equal(scripts.length, 2, 'one failed load, one good one');
+  assert.match(scripts[1].integrity, /^sha384-/);
+});

@@ -25,7 +25,13 @@ test('fixed CDN scripts use their verified hashes and anonymous CORS', () => {
       checked++;
     }
   }
-  assert.ok(checked >= 4, 'expected fixed CDN scripts on staff and calendar pages');
-  const admin = readFileSync(new URL('admin.html', root), 'utf8');
-  assert.match(admin, /pdfjs-dist@3\.11\.174\/build\/pdf\.min\.js/, 'staff PDF import needs the browser PDF.js script');
+  assert.ok(checked >= 3, 'expected fixed CDN scripts on staff and calendar pages');
+});
+
+test('PDF.js loads only when a PDF is chosen, checked against its verified hash', () => {
+  assert.doesNotMatch(readFileSync(new URL('admin.html', root), 'utf8'), /pdfjs-dist/);
+  const [, url, integrity] = readFileSync(new URL('js/staff-import.js', root), 'utf8')
+    .match(/pdfReaderScript = \['([^']+)',\s*'([^']+)'\]/);
+  assert.ok(digests.has(url));
+  assert.equal(integrity, digests.get(url));
 });
