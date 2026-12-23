@@ -25,6 +25,7 @@ function fixArchivedText(text) {
     return element;
   };
   if (!page) {
+    globalThis.hidePageFromSearch?.();
     content.replaceChildren(node('p', 'This saved list was not found. Browse the division lists instead.'));
     return;
   }

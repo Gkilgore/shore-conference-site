@@ -91,6 +91,7 @@ function renderTournamentInfo(tournament, target) {
   const status = document.getElementById('tournament-status');
   const id = new URLSearchParams(location.search).get('id');
   if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    globalThis.hidePageFromSearch?.();
     status.textContent = 'Open a tournament from one of its games on the calendar.';
     return;
   }
@@ -98,6 +99,7 @@ function renderTournamentInfo(tournament, target) {
     const schedule = await loadPublicCalendar({ scope: 'conference' });
     const record = (schedule.tournaments || []).find(tournament => tournament.id === id);
     if (!record) {
+      globalThis.hidePageFromSearch?.();
       status.textContent = 'This tournament’s bracket isn’t published yet.';
       return;
     }

@@ -83,3 +83,23 @@ test('the shared functions change a tag that is there and add one that is not', 
   assert.deepEqual(tags.map(tag => tag.content ?? tag.href),
     ['Two', vm.runInContext('shoreSiteAddress', box) + 'school.html?school=marlboro']);
 });
+
+// Runs the school page for an address whose school is not in the directory; load answers for Supabase.
+async function hiddenSchoolPage(search, load) {
+  let hidden = false;
+  const element = { hidden: false, textContent: '', replaceChildren() {} };
+  const box = vm.createContext({ URL, URLSearchParams, AbortSignal, location: { search, hostname: 'example.github.io' }, shoreSchools: {},
+    shoreSupabase: { url: 'https://example.test' }, fetch: load,
+    document: { getElementById: () => element, querySelector: () => null },
+    hidePageFromSearch() { hidden = true; } });
+  vm.runInContext(read('js/school.js'), box);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  return hidden;
+}
+
+test('a school that does not exist stays out of search, but one that failed to load does not', async () => {
+  assert.equal(await hiddenSchoolPage('?school=nope', async () => ({ ok: true, json: async () => [] })), true);
+  assert.equal(await hiddenSchoolPage('?school=nope', async () => ({ ok: false, status: 503 })), false);
+  assert.equal(await hiddenSchoolPage('?school=nope', async () => { throw new TypeError('Failed to fetch'); }), false);
+  assert.equal(await hiddenSchoolPage('?school=nope&sample=1', async () => ({ ok: false })), true);
+});

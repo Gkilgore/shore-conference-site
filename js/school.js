@@ -42,6 +42,7 @@ async function loadSchoolProfile(slug) {
 }
 
 (async () => {
+if (sample) globalThis.hidePageFromSearch?.();
 let school = schoolDirectory[schoolSlug] ?? null;
 let profileError = null;
 if (!school && !sample) {
@@ -52,7 +53,7 @@ if (school) {
   const title = school.name + ' Athletics';
   document.title = title + ' | The Shore Conference';
   globalThis.setPageDescription?.(title + ': high school game schedule, teams, divisions and school information from the Shore Conference in New Jersey.');
-  globalThis.setPageAddress?.('school.html?school=' + encodeURIComponent(schoolSlug));
+  if (!sample) globalThis.setPageAddress?.('school.html?school=' + encodeURIComponent(schoolSlug));
   const emphasis = document.createElement('em');
   emphasis.textContent = 'Athletics';
   document.getElementById('page-title').replaceChildren(school.name + ' ', emphasis);
@@ -181,6 +182,8 @@ if (school) {
     document.getElementById('recent-updates').hidden = true;
   }
 } else {
+  // Only when the school does not exist, not when its details failed to load.
+  if (!profileError) globalThis.hidePageFromSearch?.();
   document.getElementById('page-title').textContent = profileError ? 'Schedule unavailable' : 'School not found';
   document.getElementById('school-welcome').hidden = false;
   document.getElementById('school-welcome').textContent =

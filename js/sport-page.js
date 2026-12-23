@@ -938,6 +938,7 @@ function startSportPage() {
   let sport = sportPageFor(slug, shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
   const panel = document.getElementById('sport-tournament');
   if (!sport) {
+    globalThis.hidePageFromSearch?.();
     const note = sportNode('p', 'That sport does not have a page. ');
     const back = sportNode('a', 'See all tournaments');
     back.href = 'tournaments.html';
@@ -990,7 +991,9 @@ function startSportPage() {
   const pageTitle = () => (viewOf(active).year ? viewOf(active).year + ' · ' : '') + active.name + ' · ' + sport.name + ' | The Shore Conference';
   // The browser tab's title and what search engines read, kept in step with the tournament and year in view.
   const showPageTags = () => {
-    globalThis.setPageAddress?.(sportPageAddress(sport, active, viewOf(active).year, viewChoices.years));
+    // The preview can show a made-up season.
+    if (previewing) globalThis.hidePageFromSearch?.();
+    else globalThis.setPageAddress?.(sportPageAddress(sport, active, viewOf(active).year, viewChoices.years));
     document.title = pageTitle();
     globalThis.setPageDescription?.(sportPageDescription(sport, active, viewOf(active).year));
   };
