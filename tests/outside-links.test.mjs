@@ -10,7 +10,8 @@ const pages = readdirSync(new URL('..', import.meta.url)).filter(name => name.en
   .filter(name => !/http-equiv="refresh"/.test(read(name)) && name !== 'inside.html');
 
 test('every page loads the outside-links helper', () => {
-  for (const page of pages) assert.match(read(page), /<script defer src="js\/outside-links\.js"><\/script>/, page);
+  // The not-found page has no outside links and loads no scripts.
+  for (const page of pages.filter(name => name !== '404.html')) assert.match(read(page), /<script defer src="js\/outside-links\.js"><\/script>/, page);
 });
 
 test('the helper opens other websites in a new tab and leaves on-site, mailto and chosen-target links alone', () => {
