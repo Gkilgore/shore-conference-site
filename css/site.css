@@ -1572,6 +1572,7 @@ textarea { display: block; resize: vertical; }
   .social-accounts:not(.social-scroll) { grid-template-columns: minmax(0, 1fr); }
 }
 .social-scroll-controls[hidden] + .social-link-cards { margin-top: 1rem; }
+.section-heading .social-scroll-controls { margin: 0; }
 .social-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.75rem; }
 .social-note { margin: 0.75rem 0 0; font-size: 0.92rem; color: var(--muted); }
 .social-note[hidden] { display: none; }
