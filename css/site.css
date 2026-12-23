@@ -787,14 +787,22 @@ textarea { display: block; resize: vertical; }
   border-bottom: var(--frame);
 }
 #calendar .fc-toolbar-title { color: var(--ink); font-size: clamp(1.25rem, 4vw, 1.9rem); font-weight: 800; line-height: 1.15; }
+/* The toolbar's buttons are big, easy targets on every calendar: Month, List and Day wide enough to read as one
+   control, Today and the arrows sized to match. Phones share the width instead (see the phone rules). */
 #calendar .fc-button {
   border-width: 1px;
   border-radius: 0;
   box-shadow: none;
   font-family: inherit;
-  font-weight: 700;
-  min-height: 2.5rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  min-height: 3rem;
+  padding-inline: 1.1rem;
 }
+#calendar .fc-toolbar-chunk:nth-child(2) .fc-button-group .fc-button { min-width: 7rem; }
+#calendar .fc-today-button { min-width: 6.5rem; }
+#calendar :is(.fc-prev-button, .fc-next-button) { min-width: 3.25rem; padding-inline: 0.5rem; }
+#calendar :is(.fc-prev-button, .fc-next-button) .fc-icon { font-size: 1.5em; }
 #calendar .fc-button-group > .fc-button:not(:first-child) { margin-left: -1px; }
 #calendar .fc-button:hover { color: var(--ink); }
 #calendar .fc-button-active, #calendar .fc-button-active:hover { color: var(--school-ink); background: var(--school-color); }
@@ -1100,8 +1108,12 @@ textarea { display: block; resize: vertical; }
   #calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2) { display: flex; gap: 0.5rem; }
   #calendar .fc-toolbar-chunk:nth-child(2) > * { margin: 0; }
   #calendar .fc-toolbar-chunk:nth-child(2) .fc-button-group { flex: 1; }
-  #calendar .fc-toolbar-chunk:nth-child(2) .fc-button-group .fc-button { flex: 1; }
+  #calendar .fc-toolbar-chunk:nth-child(2) .fc-button-group .fc-button { flex: 1; min-width: 0; padding-inline: 0.5rem; }
   #calendar .fc-toolbar-chunk:nth-child(2) { order: 1; flex-basis: 100%; }
+  /* Today and the arrows fill their row too, Today taking what the arrows leave. */
+  #calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(3) { display: flex; flex: 1 1 auto; gap: 0.5rem; }
+  #calendar .fc-toolbar-chunk:nth-child(3) > * { margin: 0; }
+  #calendar .fc-toolbar-chunk:nth-child(3) .fc-today-button { flex: 1; }
   #calendar .fc-daygrid-event { margin-inline: 0.1rem; padding-inline: 0.15rem; }
   #calendar .fc-daygrid-more-link { font-size: 0.72rem; }
 }
