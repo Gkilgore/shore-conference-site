@@ -8,6 +8,17 @@ const subdomain = hostname.length >= 3 && !location.hostname.endsWith('.github.i
   : '';
 const schoolSlug = schoolQuery ?? (Object.hasOwn(schoolDirectory, subdomain) ? subdomain : 'marlboro');
 
+// The side column sticks just under the site header on wider screens (css/site.css), and the header grows when its
+// links wrap, so its height is measured.
+const schoolMasthead = document.querySelector('.masthead');
+function measureMasthead() {
+  document.documentElement.style.setProperty('--masthead-height', (schoolMasthead?.offsetHeight ?? 0) + 'px');
+}
+if (schoolMasthead) {
+  measureMasthead();
+  globalThis.addEventListener?.('resize', measureMasthead);
+}
+
 async function loadSchoolProfile(slug) {
   const url = new URL('/rest/v1/schools', shoreSupabase.url);
   url.searchParams.set('select', 'slug,name,primary_color,accent_color,logo_path');

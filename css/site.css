@@ -1599,6 +1599,11 @@ textarea { display: block; resize: vertical; }
   .school-links { display: grid; }
   .school-link { min-height: 3.25rem; font-size: 1.05rem; }
 }
+/* Wider screens tall enough for the whole column: the tabs and links stay in view under the masthead while the page
+   scrolls. */
+@media (min-width: 840px) and (min-height: 600px) {
+  .school-side { position: sticky; top: calc(var(--masthead-height, 3.9rem) + 1rem); }
+}
 
 /* School page, Schedule tab: the calendar fills the same column as its framed filter bar. */
 .school-calendar { display: grid; gap: 0.85rem; min-width: 0; }
