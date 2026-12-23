@@ -1,3 +1,23 @@
+/* A school's workspace takes its whole palette from the school's color, as its public page does (:root.school-page in
+   site.css): fills in the color, text in a darkened version, frames and backgrounds in light tints. The variables built
+   from others on :root, and the text color, are set again here, since they would keep the conference values. Text on
+   a fill in the school's color uses --school-ink, white or dark as the color needs. js/staff-branding.js adds the
+   class with the school's colors; the conference tabs (Tournaments, Website, Staff access) go back to navy. */
+#workspace.school-themed {
+  --navy: var(--school-color);
+  --ink: color-mix(in srgb, var(--school-color) 55%, #000);
+  --muted: color-mix(in srgb, var(--school-color) 25%, #4a4f55);
+  --steel: color-mix(in srgb, var(--school-color) 32%, #d3d8dc);
+  --steel-dark: color-mix(in srgb, var(--school-color) 55%, #7f8a93);
+  --rule: color-mix(in srgb, var(--school-color) 13%, #e4e7e9);
+  --paper: color-mix(in srgb, var(--school-color) 7%, #f7f7f5);
+  --hover: var(--steel);
+  --frame: 1px solid var(--steel);
+  --control-frame: 1px solid var(--steel-dark);
+  /* Text inherits the page's conference ink otherwise. */
+  color: var(--ink);
+}
+
 /* Staff sign-in and dashboard: same flat frames, full-color hovers, and color-as-status as the public site. */
 .staff-main { display: grid; align-content: start; gap: 1rem; }
 .saved-schedules-list { display: grid; gap: 1px; list-style: none; margin: 0; padding: 1px; background: var(--steel); }
@@ -79,6 +99,11 @@
 }
 .staff-heading .eyebrow { color: var(--school-accent); }
 .staff-heading h1 { font-size: clamp(1.8rem, 5vw, 2.75rem); line-height: 1; }
+/* The open tab's name fills the banner's middle (js/admin.js); the panel's own title is kept only for screen readers,
+   so each tab starts with its content. */
+.staff-section-title { flex: 1 1 auto; margin: 0; font-size: clamp(1.5rem, 3.2vw, 2.4rem); font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
+.staff-section-title:empty { display: none; }
+#workspace .staff-panel > h3[tabindex="-1"]:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #workspace-account { margin-top: 0.5rem; opacity: 0.85; overflow-wrap: anywhere; }
 #workspace-logo, .branding-preview-logo {
   flex: none;
@@ -123,10 +148,24 @@
 .staff-tab[aria-current] { background: var(--school-color); color: var(--school-ink); }
 .staff-tab[aria-current]:is(:hover, :focus-visible) { background: var(--ink); color: white; }
 .staff-tab:focus-visible { outline-offset: -5px; outline-color: white; }
-#workspace #add-calendar-game { background: var(--school-accent); border-color: var(--ink); color: var(--accent-ink); }
+/* Schedule: Add game floats inside the calendar's bounds, at its bottom right, while the calendar scrolls (sticky), and
+   at the end rests on the calendar's bottom edge, half below it, so it covers little of the last row: large, in the
+   school's accent, and rounded like the phones' floating Subscribe pill, the design guide's one floating control. It
+   lives in the Schedule panel, so it shows only on that tab. */
+.schedule-actions { position: sticky; bottom: 1.25rem; z-index: 40; display: flex; justify-content: flex-end; margin: 0;
+  padding-right: 1rem; pointer-events: none; }
+.schedule-actions:has(> #add-calendar-game:not([hidden])) { margin-top: -1.875rem; }
+#workspace #add-calendar-game { gap: 0.5rem; min-height: 3.75rem; padding: 0 1.75rem; border-radius: 999px; border-color: var(--ink);
+  background: var(--school-accent); color: var(--accent-ink); font-size: 1.2rem; box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 0.25);
+  pointer-events: auto; }
+#workspace #add-calendar-game > span { font-size: 1.6rem; font-weight: 700; line-height: 1; }
 #workspace #add-calendar-game:is(:hover, :focus-visible) { background: var(--school-color); color: var(--school-ink); }
-/* Schedule: Add game sits above the games. My Teams: season setup buttons sit under the heading. */
-.schedule-actions { margin: 0 0 0.75rem; }
+@media (max-width: 640px) {
+  .schedule-actions { bottom: 1rem; padding-right: 0.6rem; }
+  .schedule-actions:has(> #add-calendar-game:not([hidden])) { margin-top: -1.625rem; }
+  #workspace #add-calendar-game { min-height: 3.25rem; padding: 0 1.4rem; font-size: 1.05rem; }
+}
+/* My Teams: season setup buttons sit under the heading. */
 .teams-intro { margin: 0.25rem 0 0.75rem; }
 .teams-actions { margin: 0 0 0.75rem; }
 .teams-actions + #games-feedback:empty { display: none; }
@@ -365,7 +404,7 @@
 .opponent-result { cursor: pointer; }
 .opponent-result small { color: var(--muted); }
 .opponent-result:is(:hover, [aria-selected="true"]) { background: var(--hover); }
-.opponent-result-heading { background: var(--navy); color: white; font-size: 0.75rem; }
+.opponent-result-heading { background: var(--navy); color: var(--school-ink); font-size: 0.75rem; }
 .opponent-inline-add { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; padding: 0.75rem; border: var(--frame); }
 .opponent-inline-add[hidden], #game-opponent-results[hidden], .extra-opponent [role="listbox"][hidden] { display: none; }
 /* Opponent, any added teams (a tri-meet, a quad) and "+ Add another team", stacked beside Venue. */
@@ -826,6 +865,11 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* AD workflow: compact heading, what is not public yet, and the import section on the Games tab. */
 .staff-heading { flex-wrap: wrap; padding: clamp(0.7rem, 2vw, 1rem) clamp(0.85rem, 2.5vw, 1.25rem); }
 .staff-heading > div { flex: 1 1 12rem; min-width: 0; }
+.staff-heading:has(> .staff-section-title:not(:empty)) > div { flex: 0 1 auto; }
+@media (max-width: 640px) {
+  /* Phones: the highlighted tab right under the banner already names it. */
+  .staff-section-title { display: none; }
+}
 .staff-heading h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); overflow-wrap: anywhere; }
 .staff-heading .eyebrow { margin-bottom: 0.25rem; }
 #workspace-account { margin-top: 0.3rem; font-size: 0.92rem; }
@@ -1050,9 +1094,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .access-table-wrap { max-width: 100%; overflow-x: auto; border: var(--frame); }
 .access-table { width: 100%; min-width: 42rem; border-collapse: collapse; font-size: 0.9rem; }
 .access-table th, .access-table td { padding: 0.6rem; border: var(--frame); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
-.access-table th { background: var(--navy); color: white; }
+.access-table th { background: var(--navy); color: var(--school-ink); }
 .access-table th:has(button) { padding: 0; }
-.access-table th button { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0.6rem; border: 0; background: var(--navy); color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.access-table th button { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0.6rem; border: 0; background: var(--navy); color: var(--school-ink); font: inherit; font-weight: 700; cursor: pointer; }
 .access-table th button:is(:hover, :focus-visible) { background: var(--red); }
 .access-table th button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
 .access-table td:first-child { font-weight: 700; }
@@ -1342,7 +1386,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .tournament-chooser { display: grid; gap: 0.5rem; }
 .tournament-chooser h4 { margin: 0; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red); }
 .tournament-current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-  padding: 0.75rem 1rem; background: var(--navy); color: white; border: var(--frame); }
+  padding: 0.75rem 1rem; background: var(--navy); color: var(--school-ink); border: var(--frame); }
 .tournament-current p { margin: 0; font-size: 1.05rem; }
 .tournament-current strong { font-size: 1.25rem; }
 .tournament-current .button.secondary { border-color: white; }
@@ -1476,12 +1520,12 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
    mistaken for the lists that are live now; its seasons say Live or Not published yet. */
 .divisions-year { display: grid; gap: 0.6rem; padding: 1rem 1.1rem 1.15rem; border: var(--frame); background: white; }
 .divisions-year + .divisions-year { margin-top: 0.75rem; }
-.divisions-year.is-next { border: 2px solid var(--navy); border-top-width: 0.45rem; background: #eef4fb; }
+.divisions-year.is-next { border: 2px solid var(--navy); border-top-width: 0.45rem; background: color-mix(in srgb, var(--navy) 7%, white); }
 .divisions-year.is-empty { border-style: dashed; border-top-style: solid; justify-items: start; }
 .divisions-year.is-empty .staff-hint { margin: 0; }
 .divisions-year-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .divisions-year h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0; font-size: 1.35rem; }
-.divisions-year-tag { padding: 0.25rem 0.55rem; background: var(--navy); color: white; font-size: 0.72rem; font-weight: 800;
+.divisions-year-tag { padding: 0.25rem 0.55rem; background: var(--navy); color: var(--school-ink); font-size: 0.72rem; font-weight: 800;
   text-transform: uppercase; letter-spacing: 0.1em; }
 .divisions-season { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0; }
 .divisions-state { padding: 0.15rem 0.45rem; border: 1px solid currentColor; font-size: 0.68rem; letter-spacing: 0.08em; }
@@ -1518,13 +1562,13 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .platform-tools input { flex: 1 1 12rem; max-width: 20rem; }
 .platform-filter { display: flex; }
 .platform-filter .button { min-width: 3.5rem; }
-.platform-filter .button[aria-pressed="true"] { background: var(--navy); color: white; }
+.platform-filter .button[aria-pressed="true"] { background: var(--navy); color: var(--school-ink); }
 .platform-table { width: 100%; border-collapse: collapse; }
-.platform-table th, .platform-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line, #d6dde6); text-align: left; vertical-align: middle; }
+.platform-table th, .platform-table td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
 .platform-table tbody th { font-weight: 700; }
 .platform-switch { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.2rem; border: 0; background: none;
   color: var(--ink); font: inherit; font-weight: 800; cursor: pointer; }
-.platform-switch-track { position: relative; width: 2.75rem; height: 1.5rem; border-radius: 1rem; background: #b8c2cf; transition: background 0.15s; }
+.platform-switch-track { position: relative; width: 2.75rem; height: 1.5rem; border-radius: 1rem; background: var(--steel); transition: background 0.15s; }
 .platform-switch-track::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%;
   background: white; transition: transform 0.15s; }
 .platform-switch.is-on .platform-switch-track { background: #1d6b34; }
@@ -1547,7 +1591,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .limited-panel { display: grid; gap: 1rem; }
 .limited-panel h3, .limited-panel .staff-hint { margin: 0; }
 .limited-offer { display: grid; gap: 0.6rem; justify-items: start; padding: 1rem 1.15rem; border: 2px solid var(--navy);
-  border-top-width: 0.4rem; background: #eef4fb; }
+  border-top-width: 0.4rem; background: color-mix(in srgb, var(--navy) 7%, white); }
 .limited-offer h4 { margin: 0; font-size: 1.15rem; }
 .limited-offer ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
 .limited-requested { margin: 0; font-weight: 800; color: #1d5e2c; }
@@ -1556,16 +1600,16 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .limited-schedule { display: grid; gap: 0.5rem; }
 .limited-schedule h4 { margin: 0.5rem 0 0; }
 .limited-table { width: 100%; border-collapse: collapse; background: white; }
-.limited-table th, .limited-table td { padding: 0.5rem 0.7rem; border: 1px solid var(--line, #d6dde6); text-align: left; }
-.limited-table thead th { background: var(--navy); color: white; font-size: 0.85rem; letter-spacing: 0.04em; }
-.limited-table tr.is-home td { background: #f2f6fb; font-weight: 700; }
+.limited-table th, .limited-table td { padding: 0.5rem 0.7rem; border: 1px solid var(--rule); text-align: left; }
+.limited-table thead th { background: var(--navy); color: var(--school-ink); font-size: 0.85rem; letter-spacing: 0.04em; }
+.limited-table tr.is-home td { background: color-mix(in srgb, var(--navy) 5%, white); font-weight: 700; }
 @media (max-width: 640px) {
   /* A phone shows each game as a short card: date and opponent, then home/away, time and place. */
   .limited-table thead { display: none; }
   .limited-table, .limited-table tbody, .limited-table tr, .limited-table td { display: block; }
-  .limited-table tr { padding: 0.6rem 0.75rem; border: 1px solid var(--line, #d6dde6); border-top: 0; line-height: 1.5; }
-  .limited-table tr:first-child { border-top: 1px solid var(--line, #d6dde6); }
-  .limited-table tr.is-home { background: #f2f6fb; }
+  .limited-table tr { padding: 0.6rem 0.75rem; border: 1px solid var(--rule); border-top: 0; line-height: 1.5; }
+  .limited-table tr:first-child { border-top: 1px solid var(--rule); }
+  .limited-table tr.is-home { background: color-mix(in srgb, var(--navy) 5%, white); }
   .limited-table td { display: inline; padding: 0; border: 0; background: none !important; }
   .limited-table td:first-child { margin-right: 0.5rem; }
   .limited-table td:nth-child(2)::after { content: '\A'; white-space: pre; }
@@ -1600,7 +1644,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .gold-check input { flex: none; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--navy); }
 .gold-form > .button { justify-self: start; }
 .gold-return { margin: 0; color: var(--muted, #4b5d73); }
-.gold-message { margin: 0; padding: 0.7rem 0.9rem; background: #eef4fb; border: 1px solid var(--navy); font-weight: 700; }
+.gold-message { margin: 0; padding: 0.7rem 0.9rem; background: color-mix(in srgb, var(--navy) 7%, white); border: 1px solid var(--navy); font-weight: 700; }
 .gold-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .gold-item { display: grid; gap: 0.6rem; padding: 1rem 1.1rem; background: white; border: var(--frame); }
 .gold-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.35rem 1rem; }
@@ -1622,7 +1666,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .gold-choice { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
 .gold-decision .gold-field { max-width: 32rem; }
 .gold-filter { display: flex; }
-.gold-filter .button[aria-pressed="true"] { background: var(--navy); color: white; }
+.gold-filter .button[aria-pressed="true"] { background: var(--navy); color: var(--school-ink); }
 @media (min-width: 760px) {
   .gold-fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gold-fieldset > :is(.gold-check, .gold-hint), .gold-fieldset > .gold-field:has(textarea) { grid-column: 1 / -1; }
@@ -1635,15 +1679,28 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
    (Greg, December 15). Each date is the big line, its weekday small above it. A sport with no rounds has one
    Championship cell across the round columns, the word in big faded letters behind its date. A note is a tag under
    the sport's name; no footnotes. */
-.quick-chart { display: grid; gap: 0.75rem; }
+.quick-chart { display: grid; gap: 0.75rem; container: quick-chart / inline-size; }
 .quick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-.quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
-.quick-years { display: flex; flex-wrap: wrap; }
-.quick-years .button[aria-pressed="true"] { background: var(--navy); color: white; }
+.quick-pickers { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 0.5rem 1rem; }
+/* The season and school year share the toolbar evenly, and each group's buttons share its half, so the toolbar lines
+   up with the table's edges. */
+.quick-years { display: flex; flex: 1 1 0; flex-wrap: wrap; }
+.quick-years > .button { flex: 1 1 0; min-width: 0; padding-inline: 0.5rem; }
+.quick-years .button[aria-pressed="true"] { background: var(--navy); color: var(--school-ink); }
 .quick-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; }
+.quick-tools:empty { display: none; }
+/* Phones and narrow charts: the season and school year each fill a row of their own. */
+@container quick-chart (max-width: 640px) {
+  .quick-pickers { display: grid; gap: 0.5rem; width: 100%; }
+  .quick-years > .button { padding-inline: 0.35rem; }
+}
 .quick-wrap { overflow-x: auto; container-type: inline-size; }
 .quick-table { width: 100%; table-layout: fixed; border-collapse: collapse; background: white; border: var(--frame); font-variant-numeric: tabular-nums; }
-.quick-title { caption-side: top; padding: 0.5rem 1rem; background: var(--navy); color: white; font-size: 1.6rem; font-weight: 800; line-height: 1.2; text-align: left; }
+.quick-title { caption-side: top; padding: 0.5rem 1rem; background: var(--navy); color: var(--school-ink); font-size: 1.6rem; font-weight: 800; line-height: 1.2; text-align: left; }
+.quick-title-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1rem; }
+/* The season's original chart: a small white button in the bar, like View public page in the school's banner. */
+.quick-pdf { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.2rem 0.8rem; border: 1px solid white; background: white; color: var(--ink); font-size: 0.85rem; font-weight: 800; line-height: 1.2; text-decoration: none; }
+.quick-pdf:is(:hover, :focus-visible) { border-color: var(--hover); background: var(--hover); color: var(--ink); }
 .quick-table thead th { padding: 0.45rem 0.5rem; background: var(--steel); color: var(--ink); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.1em; text-align: center; text-transform: uppercase; white-space: nowrap; }
 /* The Sport column and the dates scale with the table's width, so the finals' spans fit beside six columns. */
 .quick-table thead th:first-child { width: clamp(9rem, 17cqi, 13rem); }
@@ -1660,7 +1717,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-flag.is-tentative { border-color: var(--yellow); background: var(--yellow); }
 .quick-flag.is-check { border-color: var(--yellow); }
 .quick-updated { margin: 0; color: var(--muted); font-size: 0.85rem; }
-@media (min-width: 701px) {
+/* The table's layout follows the room the chart has (.quick-wrap is its container), not the window: the staff side
+   column can leave a wide window's chart narrow. */
+@container (min-width: 641px) {
   /* A sport with no rounds: its date over the word CHAMPIONSHIP in big faded letters across the round columns, like the
      school names behind the logos in the calendar's rows. */
   .quick-table td.is-championship { position: relative; isolation: isolate; overflow: hidden; }
@@ -1668,10 +1727,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
     place-items: center; color: color-mix(in srgb, var(--navy) 10%, transparent); font-size: min(3rem, 5.6cqi); font-weight: 800;
     line-height: 1; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
 }
-}
-@media (max-width: 700px) {
-  /* Phones: each sport is a card listing its dates, each with its round's name. */
-  .quick-tools { margin-left: 0; }
+@media (max-width: 700px) { .quick-tools { margin-left: 0; } }
+@container (max-width: 640px) {
+  /* Too narrow for seven columns (phones, or a squeezed window): each sport is a card listing its dates, each with its
+     round's name. */
   .quick-title { display: block; font-size: 1.3rem; }
   .quick-table { border: 0; background: none; }
   .quick-table tbody :is(th, td) { height: auto; text-align: left; }
@@ -1690,7 +1749,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-sport-label { display: inline-grid; justify-items: center; gap: 0.25rem; }
 .quick-play { display: inline-block; padding: 0.08rem 0.4rem; border: 1px solid var(--navy); color: var(--navy); font-size: 0.62rem; font-weight: 800; line-height: 1.3; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 /* Play on is softly shaded so it stands apart from the outlined Play by at a glance. */
-.quick-play.is-on { background: #dbe6f4; }
+.quick-play.is-on { background: color-mix(in srgb, var(--navy) 14%, white); }
 .quick-play-key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; margin: -0.35rem 0 0; color: var(--muted); font-size: 0.9rem; }
 .quick-play-key .quick-play { display: inline-block; margin: 0; }
 .quick-play-choice { display: grid; gap: 0.35rem; justify-items: start; }
@@ -1700,17 +1759,17 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
    The open sport's row is outlined and a roomy panel opens right under it: big date boxes, the weekday spelled out,
    and plain buttons for everything else. */
 .quick-edit { display: block; margin: 0.35rem auto 0; padding: 0.15rem 0.65rem; border: 1px solid var(--navy); background: white; color: var(--navy); font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; vertical-align: middle; }
-.quick-edit:is(:hover, :focus-visible), .quick-edit[aria-expanded="true"] { background: var(--navy); color: white; }
-.quick-table tr.is-open > :is(th, td) { background: #e8eef7; }
+.quick-edit:is(:hover, :focus-visible), .quick-edit[aria-expanded="true"] { background: var(--navy); color: var(--school-ink); }
+.quick-table tr.is-open > :is(th, td) { background: color-mix(in srgb, var(--navy) 9%, white); }
 .quick-table tr.quick-editor-row > td { height: auto; padding: 0; border-top: 3px solid var(--navy); }
-.quick-editor { display: grid; gap: 1rem; padding: 1rem 1.1rem 1.1rem; background: #f7f9fc; }
+.quick-editor { display: grid; gap: 1rem; padding: 1rem 1.1rem 1.1rem; background: var(--paper); }
 .quick-editor-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem; }
 .quick-caption { display: block; margin-bottom: 0.25rem; color: var(--muted, #4b5d73); font-size: 0.8rem; font-weight: 700; }
 .quick-name-box { flex: 1 1 16rem; max-width: 24rem; }
-.quick-sport-input, .quick-label-input, .quick-note-input, .quick-flag-input, .quick-date-box input { width: 100%; min-height: 2.6rem; padding: 0.35rem 0.55rem; border: 1px solid #b8c4d3; background: white; font: inherit; font-size: 1rem; }
+.quick-sport-input, .quick-label-input, .quick-note-input, .quick-flag-input, .quick-date-box input { width: 100%; min-height: 2.6rem; padding: 0.35rem 0.55rem; border: 1px solid var(--steel); background: white; font: inherit; font-size: 1rem; }
 .quick-sport-input { font-weight: 800; }
 .quick-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.75rem; }
-.quick-field { display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem 0.85rem; background: white; border: 1px solid var(--line, #d6dde6); }
+.quick-field { display: grid; align-content: start; gap: 0.5rem; padding: 0.75rem 0.85rem; background: white; border: 1px solid var(--rule); }
 .quick-field-name { margin: 0; color: var(--navy); font-size: 0.95rem; letter-spacing: 0.02em; text-transform: uppercase; }
 .quick-field-line { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.5rem; }
 .quick-date-box { display: grid; gap: 0.15rem; }
@@ -1721,31 +1780,30 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-field-tools .quick-act { padding: 0.15rem 0; border: 0; background: none; color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 700; text-decoration: underline; text-decoration-color: #b8c4d3; text-underline-offset: 0.2em; cursor: pointer; }
 .quick-field-tools .quick-act:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .quick-editor-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.quick-editor-tools .quick-act { padding: 0.35rem 0.7rem; border: 1px solid #b8c4d3; background: white; color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
-.quick-editor-tools .quick-act:is(:hover, :focus-visible) { border-color: var(--navy); background: var(--navy); color: white; }
+.quick-editor-tools .quick-act { padding: 0.35rem 0.7rem; border: 1px solid var(--steel); background: white; color: var(--navy); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.quick-editor-tools .quick-act:is(:hover, :focus-visible) { border-color: var(--navy); background: var(--navy); color: var(--school-ink); }
 .quick-editor-tools .quick-act.is-danger { margin-left: auto; border-color: #d9a3a1; color: #8a1f1b; }
 .quick-editor-tools .quick-act.is-danger:is(:hover, :focus-visible) { border-color: #8a1f1b; background: #8a1f1b; color: white; }
 .quick-label-input { border-color: #e7c768; background: #fff8e1; }
 .quick-note-box { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 0.75rem; }
 .quick-note-input { resize: vertical; background: #fff8e1; border-color: #e7c768; }
 .quick-flag-input { font-weight: 700; }
-.quick-editor-tools { padding-top: 0.75rem; border-top: 1px solid var(--line, #d6dde6); }
+.quick-editor-tools { padding-top: 0.75rem; border-top: 1px solid var(--rule); }
 .quick-add-sport { justify-self: start; }
-.quick-save-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem 0; background: var(--paper, #f3f5f8); border-top: 1px solid var(--line, #d6dde6); }
+.quick-save-bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.7rem 0; background: var(--paper); border-top: 1px solid var(--rule); }
 .quick-save-state { color: var(--muted, #4b5d73); font-size: 0.9rem; }
-.quick-message { padding: 0.6rem 0.9rem; border: 1px solid var(--line, #d6dde6); background: #eef6ee; }
+.quick-message { padding: 0.6rem 0.9rem; border: 1px solid var(--rule); background: #eef6ee; }
 .quick-message p { margin: 0; font-weight: 700; }
 .quick-message ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
 .quick-message.is-error { background: #fdecec; border-color: #d9534f; }
 .quick-warning { color: #8a1f1b; }
-@media (max-width: 700px) {
-  /* Phones: the edit panel fills the sport's card; each round's box takes the full width. */
+@container (max-width: 640px) {
+  /* In the cards: the edit panel fills the sport's card; each round's box takes the full width. */
   .quick-table td.quick-editor-cell { display: block; border-top: 0; }
   .quick-table td.quick-editor-cell::before { content: none; }
   .quick-editor { padding: 0.75rem; }
   .quick-fields { grid-template-columns: minmax(0, 1fr); }
   .quick-note-box { grid-template-columns: minmax(0, 1fr); }
-}
 }
 
 /* Conference office: the Schedule / School settings switch under its Schools tab. */
@@ -1754,7 +1812,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* The active tools and the person's other assignments share the staff sidebar. */
 .staff-nav[hidden], .staff-nav-heading[hidden] { display: none; }
 .is-role-preview :is(#staff-other-schools, #staff-other-office, #staff-group-title) { display: none; }
-.staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: white; }
+.staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: var(--school-ink); }
 /* Working as: a drop-down like the School picker, for someone with more than one kind of staff access. */
 .staff-role-picker { display: grid; flex: 1 1 100%; gap: 0.3rem; padding: 0.75rem; border-bottom: var(--frame); background: white; }
 .staff-role-picker label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -1778,7 +1836,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .sct-rules-soon { margin: 0; color: var(--navy); font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; line-height: 1.1; }
 .sct-rules-note { margin: 0; color: var(--muted, #4b5d73); }
 .sct-rules-picker .has-rules { display: grid; justify-items: center; gap: 0.25rem; }
-.sct-rules-tag { padding: 0.05rem 0.4rem; background: var(--navy); color: white; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase; }
+.sct-rules-tag { padding: 0.05rem 0.4rem; background: var(--navy); color: var(--school-ink); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase; }
 .sct-rules-file { display: grid; justify-items: start; gap: 0.5rem; }
 .sct-rules-file-name { margin: 0; color: var(--navy); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
 .sct-rules-upload { display: grid; justify-items: start; gap: 0.5rem; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--steel); }

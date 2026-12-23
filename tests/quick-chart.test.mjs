@@ -84,7 +84,9 @@ test('every date reads the same way; a span of days stays on one line', () => {
   assert.equal(tables.length, 1, 'one table per season and school year');
   const heads = all(tables[0]).filter(item => item.tag === 'th' && item.scope === 'col').map(item => item.textContent);
   assert.deepEqual(heads, ['Sport', 'Cut-off', 'Start', '2nd round', '3rd round', 'Semifinals', 'Finals']);
-  assert.equal(text(all(tables[0]).find(item => item.tag === 'caption')), 'Winter 2026–27', 'the bar over the table names them');
+  const bar = all(tables[0]).find(item => item.tag === 'caption');
+  assert.equal(text(all(bar).find(item => item.className === 'quick-title-text')), 'Winter 2026–27', 'the bar over the table names them');
+  assert.ok(all(bar).some(item => item.tag === 'a'), 'with the season’s original chart beside it');
 });
 
 test('seasons and years switch; names match the division lists; flags and labels stay', () => {

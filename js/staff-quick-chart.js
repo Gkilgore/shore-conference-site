@@ -473,17 +473,11 @@ function startQuickChart(section, {
     const year = season.years.find(item => item.schoolYear === shownYear);
     const source = chart.seasons.find(item => item.season === season.season)?.source ?? '';
 
-    // One toolbar: the season and school year on the left, the original PDF and Edit chart on the right.
+    // One toolbar: the season and school year, and for the office Edit chart at the right. The original PDF sits in the
+    // bar naming the season (see table below).
     const head = node('div', '', 'quick-head');
     head.append(node('h4', 'Conference Tournament Quick Chart', 'visually-hidden'));
     const tools = node('div', '', 'quick-tools');
-    if (source) {
-      const link = node('a', 'Original chart (PDF)', 'button secondary');
-      link.href = source;
-      link.target = '_blank';
-      link.rel = 'noopener';
-      tools.append(link);
-    }
     if (mayEdit && !editing) {
       const edit = button(loadState === 'ready' ? 'Edit chart' : loadState === 'failed' ? 'Edit chart (unavailable)' : 'Loading…', 'button primary', startEditing);
       edit.disabled = loadState !== 'ready';
@@ -536,10 +530,20 @@ function startQuickChart(section, {
     head.append(pickers, tools);
 
     // One table: sports with tournament rounds, then those with just a championship. Its caption is the bar naming the
-    // season and school year.
+    // season and school year, with that season's original chart (PDF) at its right.
     const table = (entries, columns) => {
       const element = node('table', '', 'quick-table' + (editing ? ' is-editing' : ''));
-      const caption = node('caption', season.season + ' ' + year.label, 'quick-title');
+      const caption = node('caption', '', 'quick-title');
+      const bar = node('span', '', 'quick-title-bar');
+      bar.append(node('span', season.season + ' ' + year.label, 'quick-title-text'));
+      if (source) {
+        const link = node('a', 'Original chart (PDF)', 'quick-pdf');
+        link.href = source;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        bar.append(link);
+      }
+      caption.append(bar);
       const headRow = node('tr');
       const corner = node('th', 'Sport');
       corner.scope = 'col';
