@@ -11,13 +11,17 @@ async function loadSocialRows(school) {
     for (let pageCount = 0; pageCount < 50; pageCount++) {
       const response = await fetch(shoreSupabase.url + '/rest/v1/school_social_accounts?' + query +
         '&order=id.asc&limit=500&offset=' + rows.length, {
-        headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey },
+        headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey, Prefer: 'count=exact' },
         signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error('Social accounts request failed (' + response.status + ').');
       const page = await response.json();
       if (!Array.isArray(page)) throw new Error('Social accounts response was not a list.');
       if (!page.length) return rows;
       rows.push(...page);
+      // The reply says how many there are in all ("0-6/7"), so one that holds them all needs no second request.
+      // Without that count, it keeps asking until a page comes back empty.
+      const total = response.headers?.get('Content-Range')?.match(/\/(\d+)$/)?.[1];
+      if (total && rows.length >= Number(total)) return rows;
     }
     throw new Error('Social accounts kept coming back past 50 pages.');
   } catch (error) {
