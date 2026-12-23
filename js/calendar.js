@@ -1034,20 +1034,40 @@ function createDirectionsLink(location, schools) {
   return link;
 }
 
-// The game pop-up. A colored band names the team and the matchup: maroon on the conference calendar, and on a
-// school page (schoolColors) the school color for home games and its accent for away games. A postponed or
-// canceled game's band is grey everywhere, with its yellow or red label. Below it: when, where (the venue's
-// saved address and directions), the original slot of a moved game, bus, early dismissal and notes.
-// Staff pages pass onEdit to add an Edit game button, and canEdit to hide it from read-only viewers.
-// The game pop-up, in the viewer's frame (docs/design-guide.md): a bar in the game's color with the team, the
-// matchup and a square Close; both schools' logos with their names faded behind them, as in the List rows; the
-// details in rows; then Directions and any staff actions. Parts are joined by 1px steel lines. school is a school
-// page's slug, so the logos read from its side; schoolLogo is its uploaded logo, when it has one.
+// Live stream pages, which schools save in School settings and anyone may read. Loaded once, on first use, as a map
+// of school to its checked link (liveStreamLink in js/live-stream-links.js, where the page loads it).
+let liveStreamList = null;
+function loadLiveStreams() {
+  return liveStreamList ??= (async () => {
+    if (typeof shoreSupabase === 'undefined') return new Map();
+    try {
+      const url = new URL('/rest/v1/school_live_streams', shoreSupabase.url);
+      url.searchParams.set('select', 'school_id,url');
+      const response = await fetch(url, { signal: AbortSignal.timeout(8000),
+        headers: { apikey: shoreSupabase.publishableKey, Authorization: 'Bearer ' + shoreSupabase.publishableKey } });
+      if (!response.ok) return new Map();
+      const checked = url => typeof liveStreamLink === 'function' ? liveStreamLink(url).url : (/^https:\/\/\S+$/.test(url ?? '') ? url : '');
+      return new Map((await response.json()).map(row => [row.school_id, checked(row.url)]).filter(([, url]) => url));
+    } catch { return new Map(); }
+  })();
+}
+
+// The game pop-up, in the viewer's frame (docs/design-guide.md), saying each thing once:
+// - a bar in the game's color with the team (and Home or Away on a school page) over the date and time, and a square
+//   Close. The bar is navy on conference pages; on a school page it is the school's color for a home game and paper
+//   for an away game; steel when the game is postponed or canceled.
+// - both schools' logos, visitors on the left, with their names faded behind them as in the List rows (or the
+//   matchup in words when the logos can't be shown), then the venue and its address, the bus and early dismissal
+//   times, and any notes, as plain centered lines;
+// - Directions, centered, with the home school's live stream beside it when it has one, and any staff actions.
+// school is a school page's slug, so the logos read from its side; schoolLogo is its uploaded logo, when it has one.
+// Staff pages pass onEdit to add an Edit game button (canEdit hides it from read-only viewers), and onDelete and
+// canDelete for the conference office's Delete game.
 function createGameDetails(calendar, { schoolColors = false, school = null, schoolLogo = null, onEdit = null,
   canEdit = () => true, onDelete = null, canDelete = () => false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'game-details game-card';
-  dialog.setAttribute('aria-labelledby', 'game-details-title');
+  dialog.setAttribute('aria-labelledby', 'game-details-versus game-details-title');
   dialog.innerHTML = `
     <div class="game-card-band">
       <div class="game-card-heading">
@@ -1056,12 +1076,16 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
       </div>
       <form method="dialog"><button class="button secondary game-card-close" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button></form>
     </div>
-    <div class="game-card-matchup" aria-hidden="true" hidden></div>
-    <dl></dl>
+    <div class="game-card-matchup">
+      <div class="game-card-logos" aria-hidden="true" hidden></div>
+      <p class="game-card-versus" id="game-details-versus"></p>
+      <div class="game-card-info"></div>
+    </div>
     <div class="game-card-actions">
-      <a class="button secondary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="button primary" data-directions target="_blank" rel="noopener">Directions<span class="visually-hidden"> (opens in a new tab)</span></a>
+      <a class="button dark" data-live-stream target="_blank" rel="noopener" hidden>Live stream<span class="visually-hidden"> (opens in a new tab)</span></a>
       <a class="button secondary" data-tournament-bracket hidden>View tournament bracket</a>
-      <button class="button primary" type="button" data-edit hidden>Edit game</button>
+      <button class="button dark" type="button" data-edit hidden>Edit game</button>
       <button class="button secondary" type="button" data-delete hidden>Delete game</button>
     </div>
   `;
@@ -1073,6 +1097,7 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
   const dayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
   const clock = value => value ? timeFormat.format(new Date('2000-01-01T' + value)) : '';
+  const piece = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
   return event => {
     const editButton = dialog.querySelector('[data-edit]');
     editButton.hidden = !onEdit || !canEdit();
@@ -1093,93 +1118,85 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
     const sport = details.sport ?? teams.sport, gender = details.gender ?? teams.gender, level = details.level ?? teams.level;
     const status = details.status ?? game.status ?? 'Scheduled';
     const homeAway = details.home_away ?? game.home_away;
-    // "Girls Varsity Soccer" in the band's small line; the rest of the title ("@ Marlboro") is the heading.
+    const off = status === 'Postponed' || status === 'Canceled';
+
+    // The bar: "Girls Varsity Soccer" (with Home or Away, the status and any tags) over "Tue, Nov 3 · 3:45 PM". Every
+    // calendar page already says times are Eastern.
     const team = [gender, level, sport].filter(Boolean).join(' ');
     let rest = event.title.replace(new RegExp(' · (' + status + '|TBD)$'), '').replace(/ · TBD$/, '');
     if (team && rest.startsWith(team)) rest = rest.slice(team.length).replace(/^\s*·?\s*/, '');
-    const heading = dialog.querySelector('h2');
-    const formatted = matchupParts(rest || event.title);
-    heading.textContent = formatted.matchup;
-    splitWithTeams(heading);
     const teamLine = dialog.querySelector('.game-card-team');
     teamLine.textContent = rest ? cardTeam({ gender, level, sport }) : '';
-    if (status !== 'Scheduled') {
-      const label = document.createElement('span');
-      label.className = 'game-status is-' + status.toLowerCase();
-      label.textContent = status;
-      teamLine.append(label);
-    }
+    const badge = schoolColors && typeof createHomeAwayBadge === 'function' ? createHomeAwayBadge(homeAway) : null;
+    if (badge) teamLine.append(' ', badge);
+    if (status !== 'Scheduled') teamLine.append(' ', piece('span', 'game-status is-' + status.toLowerCase(), status));
     if (isScrimmage(event)) teamLine.append(' ', createScrimmageTag());
     if (isDivisional(event)) teamLine.append(' ', createDivisionalTag());
+    dialog.querySelector('h2').textContent = event.start
+      ? dayFormat.format(event.start) + ' · ' + (event.allDay ? 'Time TBD' : timeFormat.format(event.start))
+      : 'Date to be announced';
     dialog.className = 'game-details game-card is-' + status.toLowerCase() +
       (schoolColors ? ' uses-school-colors is-' + (homeAway === 'Away' ? 'away' : 'home') : '');
 
-    // The logos, visitors on the left, when both sides can be named and at least one has a logo. A meet has no
-    // pairing, so it has none. Every calendar page loads the school list; without it there are no logos to show.
-    const strip = dialog.querySelector('.game-card-matchup');
+    // The logos, when both sides can be named and at least one has a logo. A meet has no pairing, so it has none.
+    // Every calendar page loads the school list; without it there are no logos to show. The matchup in words
+    // ("@ Marlboro") stands in for the logos, and is kept for screen readers when they show.
+    const logos = dialog.querySelector('.game-card-logos');
     const directory = typeof shoreSchools !== 'undefined' || typeof sampleSchools !== 'undefined';
     const sideData = details.meet || !directory ? null : school ? schoolMatchupSides(event, school, schoolLogo)?.sides : matchupSides(event);
-    const showStrip = Boolean(sideData?.every(side => side.some(item => item.logo || item.name)) &&
+    const showLogos = Boolean(sideData?.every(side => side.some(item => item.logo || item.name)) &&
       sideData.flat().some(item => item.logo));
-    strip.hidden = !showStrip;
-    if (showStrip) {
+    logos.hidden = !showLogos;
+    if (showLogos) {
       const [away, home] = sideData.map(matchupSide);
       for (const [side, className, schoolsOnSide] of [[away, 'is-away', sideData[0]], [home, 'is-home', sideData[1]]]) {
         side.classList.add(className);
         addMatchupGhost(side, schoolsOnSide.map(item => item.name).filter(Boolean).join(' & '));
       }
-      const at = Object.assign(document.createElement('span'), { className: 'matchup-at',
-        textContent: details.tournament_id && /(?:^| )vs\. /.test(event.title) ? 'vs.' : '@' });
-      strip.replaceChildren(away, at, home);
+      const at = piece('span', 'matchup-at', details.tournament_id && /(?:^| )vs\. /.test(event.title) ? 'vs.' : '@');
+      logos.replaceChildren(away, at, home);
     }
+    const versus = dialog.querySelector('.game-card-versus');
+    versus.textContent = matchupParts(rest || event.title).matchup;
+    splitWithTeams(versus);
+    versus.className = 'game-card-versus' + (showLogos ? ' visually-hidden' : '');
 
-    // "Tue, Nov 3 · 3:45 PM" fits on one line; every calendar page already says times are Eastern.
-    const when = event.start ? dayFormat.format(event.start) + ' · ' + (event.allDay ? 'Time TBD' : timeFormat.format(event.start))
-      : 'Date and time to be announced';
+    // The venue, then the times that matter to the school's own families, then notes: each a plain line.
+    const place = piece('p', 'game-card-place', details.location || 'Location to be announced');
     const bus = details.bus || (game.transportation?.bus_departure ? 'Bus ' + clock(game.transportation.bus_departure) : '');
-    const rows = [['When', when], ['Where', details.location || 'To be announced']];
-    if (details.moved_from) rows.push(['Originally', details.moved_from.text]);
-    if (details.pickup) rows.push(['Pickup', details.pickup]);
-    if (bus) rows.push(['Bus', bus.replace(/^Bus /, '')]);
-    if (details.earlyDismissal) rows.push(['Early dismissal', details.earlyDismissal]);
-    // A game from the conference's divisional schedule says what that means.
-    if (isDivisional(event)) rows.push(['Divisional', divisionalMeaning]);
+    const times = [details.pickup && 'Pickup ' + details.pickup, bus, details.earlyDismissal && 'Early dismissal ' + details.earlyDismissal]
+      .filter(Boolean).join(' · ');
     const notes = (details.notes ?? game.notes ?? '')
       .replace(/(?:^|\s*·\s*)VS\/JV\s+\d+\s+quarters?\s*$/i, '').trim();
-    if (notes) rows.push(['Notes', notes]);
-    // Each row is a label and its value; a school page adds Home or Away after the time.
-    dialog.querySelector('dl').replaceChildren(...rows.map(([label, value]) => {
-      const row = document.createElement('div');
-      const term = document.createElement('dt');
-      const description = document.createElement('dd');
-      term.textContent = label;
-      description.textContent = value;
-      if (label === 'When') {
-        description.className = 'game-card-when';
-        const badge = schoolColors && typeof createHomeAwayBadge === 'function' ? createHomeAwayBadge(homeAway) : null;
-        if (badge) description.append(' ', badge);
-      }
-      row.append(term, description);
-      return row;
-    }));
+    dialog.querySelector('.game-card-info').replaceChildren(...[
+      place,
+      details.moved_from && piece('p', 'game-card-note', 'Originally ' + details.moved_from.text),
+      times && piece('p', 'game-card-times', times),
+      // A game from the conference's divisional schedule says what that means.
+      isDivisional(event) && piece('p', 'game-card-note', divisionalMeaning),
+      notes && piece('p', 'game-card-notes', notes),
+    ].filter(Boolean));
 
     const directions = dialog.querySelector('[data-directions]');
     directions.hidden = !details.location;
     if (details.location) directions.href = directionsUrl(details.location);
-    // Fill in the address once the venue list has loaded, unless another game was opened meanwhile.
+    // Fill in the address and the live stream once they have loaded, unless another game was opened meanwhile.
     const opened = ++shown;
     const schools = details.schools ?? [game.school_id, game.opponent_school_id].filter(Boolean);
     if (details.location) loadVenueAddresses().then(map => {
       const address = findVenueAddress(map, details.location, schools);
       if (!address || opened !== shown) return;
-      const where = [...dialog.querySelectorAll('dt')].find(term => term.textContent === 'Where')?.nextElementSibling;
-      if (where) {
-        const line = document.createElement('span');
-        line.className = 'game-card-address';
-        line.textContent = address;
-        where.append(line);
-      }
+      place.append(piece('span', 'game-card-address', address));
       directions.href = directionsUrl(details.location + ', ' + address);
+    });
+    // The home school's live stream page, for a game that is still on.
+    const stream = dialog.querySelector('[data-live-stream]');
+    stream.hidden = true;
+    const host = sideData?.[1]?.length === 1 ? sideData[1][0].slug : (schoolColors && homeAway === 'Home' ? school : null);
+    if (host && !off && !details.moved_to) loadLiveStreams().then(map => {
+      if (opened !== shown || !map.get(host)) return;
+      stream.href = map.get(host);
+      stream.hidden = false;
     });
     const bracket = dialog.querySelector('[data-tournament-bracket]');
     // The bracket page is switched off for now. Use "!details.tournament_id" here to bring the link back.

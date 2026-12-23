@@ -1194,60 +1194,66 @@ textarea { display: block; resize: vertical; }
   .embed-viewer h2 { font-size: 1rem; }
 }
 
-/* Game pop-up (createGameDetails in js/calendar.js), in the viewer's frame: a bar in the game's color with a square
-   Close, both schools' logos with their names faded behind, the details in rows, then the actions, joined by 1px steel
-   lines. The bar is navy on conference pages; on school pages it is the school's color for a home game and paper for
-   an away game, as the date blocks are; steel when the game is postponed or canceled. */
+/* Game pop-up (createGameDetails in js/calendar.js), in the viewer's frame, saying each thing once: a bar in the
+   game's color with the team over the date and time and a square Close; both schools' logos with their names faded
+   behind, then the venue and times as plain centered lines; then Directions (and the live stream) centered. 1px steel
+   lines join the parts. The bar is navy on conference pages; on school pages it is the school's color for a home game
+   and paper for an away game, as the date blocks are; steel when the game is postponed or canceled. */
 .game-details.game-card { width: min(36rem, calc(100% - 2rem)); max-width: none; padding: 0; overflow: hidden auto;
   overscroll-behavior: contain; background: var(--steel); }
 .game-details.game-card[open] { display: flex; flex-direction: column; gap: 1px; }
 .game-card-band { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.9rem 0.6rem 0.9rem 1.25rem; background: var(--navy); color: white; }
 .game-card-heading { display: grid; flex: 1 1 auto; gap: 0.3rem; min-width: 0; padding-top: 0.15rem; }
-.game-card-band h2 { margin: 0; color: inherit; font-size: clamp(1.3rem, 4vw, 1.7rem); line-height: 1.15; overflow-wrap: anywhere; }
+.game-card-band h2 { margin: 0; color: inherit; font-size: clamp(1.4rem, 4vw, 1.8rem); line-height: 1.15; overflow-wrap: anywhere; }
 .game-card-team { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .game-card-team:empty { display: none; }
 .game-card-team .game-status { margin: 0; border: 1px solid var(--ink); }
+.game-card-team .home-away-badge { padding: 0.05rem 0.5rem; font-size: 0.68rem; }
+.game-card-team .home-away-badge.is-home { background: white; border-color: white; color: var(--ink); }
 .game-card-band form { display: flex; flex: none; }
 .game-card-band .game-card-close { display: inline-grid; place-items: center; width: 2.5rem; min-height: 2.5rem; padding: 0; }
 .game-card-close svg { display: block; }
 .game-card.uses-school-colors .game-card-band { background: var(--school-color); color: var(--school-ink); }
 .game-card.uses-school-colors.is-away .game-card-band { background: var(--paper); color: var(--ink); }
 .game-card:is(.is-postponed, .is-canceled) .game-card-band { background: var(--steel); color: var(--ink); }
-/* The logos: visitors on the left, home on the right, a big faded "@" between, and each school's name in big faded
-   letters behind its logo (sized by ghostFit in js/calendar.js), as in the List rows, kept within its half. */
-.game-card-matchup { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center; gap: 1rem; padding: 1.1rem 1rem; overflow: hidden; background: white; }
-.game-card-matchup .matchup-side { position: relative; container-type: inline-size; display: flex; flex-wrap: wrap; justify-content: center;
-  align-items: center; gap: 0.25rem; min-height: 5.25rem; }
-.game-card-matchup .matchup-logo { display: block; width: 7.5rem; height: 5.25rem; max-width: 100%; object-fit: contain; }
-.game-card-matchup .is-several .matchup-logo { width: 2.75rem; height: 2.75rem; }
-.game-card-matchup .matchup-logo.is-initials { display: grid; place-items: center; width: 4rem; height: 4rem; background: var(--rule);
-  color: var(--navy); font-size: 1.1rem; font-weight: 800; letter-spacing: 0.04em; }
-.game-card-matchup .matchup-label { color: var(--navy); font-weight: 800; line-height: 1.15; letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
-.game-card-matchup .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 100cqi; padding-left: 0.12em;
+/* The matchup: the logos (visitors on the left, home on the right, a big faded "@" between, each school's name in big
+   faded letters behind its logo, kept within its half and sized by ghostFit in js/calendar.js), or the matchup in
+   words when there are no logos; under it the venue, the times and any notes. */
+.game-card-matchup { display: grid; gap: 1rem; justify-items: center; padding: 1.5rem 1.25rem 1.4rem; background: white; text-align: center; }
+.game-card-logos { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 1rem; width: 100%; overflow: hidden; }
+.game-card-logos .matchup-side { position: relative; container-type: inline-size; display: flex; flex-wrap: wrap; justify-content: center;
+  align-items: center; gap: 0.25rem; min-height: 6.5rem; }
+.game-card-logos .matchup-logo { display: block; width: 9rem; height: 6.5rem; max-width: 100%; object-fit: contain; }
+.game-card-logos .is-several .matchup-logo { width: 3rem; height: 3rem; }
+.game-card-logos .matchup-logo.is-initials { display: grid; place-items: center; width: 4.5rem; height: 4.5rem; background: var(--rule);
+  color: var(--navy); font-size: 1.2rem; font-weight: 800; letter-spacing: 0.04em; }
+.game-card-logos .matchup-label { color: var(--navy); font-size: 1.15rem; font-weight: 800; line-height: 1.15; letter-spacing: 0.06em; text-transform: uppercase; }
+.game-card-logos .matchup-ghost { position: absolute; top: 50%; left: 50%; z-index: -1; width: 100cqi; padding-left: 0.12em;
   transform: translate(-50%, -50%); color: color-mix(in srgb, var(--navy) 8%, transparent);
   font-size: min(var(--ghost-cap), calc(100cqi * var(--ghost-k))); font-weight: 800; line-height: 0.85; letter-spacing: 0.12em;
   word-spacing: 0.25em; text-align: center; text-transform: uppercase; text-wrap: balance; pointer-events: none; }
-.game-card-matchup .matchup-at { color: color-mix(in srgb, var(--navy) 12%, transparent); font-size: 4.5rem; font-weight: 800; line-height: 1; }
-/* The details: a label and its value per row. */
-.game-details.game-card dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; margin: 0; background: var(--steel); }
-.game-card dl > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.8rem; align-items: baseline; padding: 0.75rem 1.25rem; background: white; }
-.game-card dt { padding-top: 0; }
-.game-card dd { font-weight: 500; }
-.game-card-when .home-away-badge { margin-left: 0.3rem; padding: 0.05rem 0.5rem; font-size: 0.68rem; vertical-align: 0.1em; }
-.game-card-when .home-away-badge.is-home { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
-.game-card-address { display: block; color: var(--muted); font-weight: 400; }
-.game-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.85rem 1.25rem; background: white; }
+.game-card-logos .matchup-at { color: color-mix(in srgb, var(--navy) 12%, transparent); font-size: 5rem; font-weight: 800; line-height: 1; }
+.game-card-versus { margin: 0; color: var(--ink); font-size: clamp(1.3rem, 4vw, 1.7rem); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.game-card-info { display: grid; gap: 0.35rem; justify-items: center; }
+.game-card-info p { max-width: 30rem; margin: 0; overflow-wrap: anywhere; }
+.game-card-place { font-weight: 600; }
+.game-card-address { display: block; color: var(--muted); font-size: 0.92rem; font-weight: 400; }
+.game-card-times { font-weight: 800; }
+.game-card-note { color: var(--muted); font-size: 0.9rem; }
+/* Directions (and the home school's live stream) centered, large; staff actions join them. */
+.game-card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; padding: 1rem 1.25rem; background: white; }
+.game-card-actions .button { min-width: 11rem; min-height: 3rem; font-size: 1.05rem; }
 .game-card-actions:not(:has(> :not([hidden]))) { display: none; }
 @media (max-width: 640px) {
   .game-details.game-card { width: calc(100% - 1.5rem); }
   .game-card-band { padding-left: 1rem; }
-  .game-card-matchup { padding: 0.9rem 0.75rem; }
-  .game-card-matchup .matchup-side { min-height: 3.75rem; }
-  .game-card-matchup .matchup-logo { width: 5rem; height: 3.75rem; }
-  .game-card-matchup .matchup-at { font-size: 3rem; }
-  .game-card dl > div { grid-template-columns: 5.75rem minmax(0, 1fr); gap: 0.6rem; padding-inline: 1rem; }
+  .game-card-matchup { padding: 1.1rem 0.9rem; }
+  .game-card-logos .matchup-side { min-height: 4.25rem; }
+  .game-card-logos .matchup-logo { width: 6rem; height: 4.25rem; }
+  .game-card-logos .matchup-at { font-size: 3.25rem; }
   .game-card-actions { padding-inline: 1rem; }
+  .game-card-actions .button { flex: 1 1 0; min-width: 0; }
 }
 
 /* Information stories: About and History, set like an editorial page: light large type, hairline rules and room to
