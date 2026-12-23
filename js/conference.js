@@ -92,13 +92,15 @@ function showTodaysGames(games) {
   const status = document.getElementById('public-schedule-status');
   try {
     // The conference calendar shows varsity by default; its Level filter can turn on JV or freshman games, so the
-    // page loads every level (level=All). A calendar function older than that refuses the option, so it falls back
-    // to varsity only. Scrimmages never show here, and the home page list stays varsity. School pages keep every
+    // page loads every level (level=All). A calendar function older than that refuses the option (400), so it falls
+    // back to varsity only; any other failure is shown at once rather than waiting through a second try. Scrimmages never show here, and the home page list stays varsity. School pages keep every
     // level and their scrimmages.
     const allLevels = Boolean(document.getElementById('calendar-filters')?.elements.level);
     const [schedule, { colors, logos }] = sample ? [null, { colors: {}, logos: {} }] : await Promise.all([
-      (allLevels ? loadPublicCalendar({ scope: 'conference', level: 'All' }) : Promise.reject())
-        .catch(() => loadPublicCalendar({ scope: 'conference' })),
+      loadPublicCalendar({ scope: 'conference', ...(allLevels ? { level: 'All' } : {}) }).catch(error => {
+        if (!allLevels || error.status !== 400) throw error;
+        return loadPublicCalendar({ scope: 'conference' });
+      }),
       loadSchoolBranding()]);
     const games = (sample ? conferenceEvents(sampleGames) : publicCalendarEvents(schedule))
       .filter(game => (allLevels || game.level === 'Varsity') && game.game_type !== 'Scrimmage');

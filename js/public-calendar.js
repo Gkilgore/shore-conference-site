@@ -15,7 +15,7 @@ function sportKey(sport) {
 
 async function loadPublicCalendar(options) {
   // A refused or timed-out request has browser wording such as "Failed to fetch", so it gets the site's own message.
-  const failed = () => new Error('The schedule didn’t load. Refresh to try again.');
+  const failed = status => Object.assign(new Error('The schedule didn’t load. Refresh to try again.'), { status });
   let response;
   try {
     response = await fetch(calendarFeedUrl(options, 'json'), { cache: 'no-store', signal: AbortSignal.timeout(20000) });
@@ -25,7 +25,7 @@ async function loadPublicCalendar(options) {
     error.status = 404;
     throw error;
   }
-  if (!response.ok) throw failed();
+  if (!response.ok) throw failed(response.status);
   try { return await response.json(); } catch { throw failed(); }
 }
 
