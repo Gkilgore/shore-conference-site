@@ -187,21 +187,25 @@
 #workspace #calendar .fc-list-event.staff-game:is(:hover, :focus-visible) td { background: var(--school-accent); color: var(--accent-ink); }
 #workspace #calendar.staff-table-mode .fc-view-harness { display: none; }
 .schedule-list-wrap { max-width: 100%; background: white; border: var(--frame); container: schedule-list / inline-size; }
-.staff-schedule-agenda { display: grid; gap: 1rem; padding: 0.85rem; }
+.staff-schedule-agenda { display: grid; gap: 0; padding: 0; }
+.staff-schedule-agenda > .list-earlier { width: auto; margin: 0.75rem; }
 .schedule-agenda-day { min-width: 0; }
+/* A thin steel strip over each day, "TUESDAY · DEC 22", as on the public calendars. */
 .schedule-agenda-heading {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0 0.35rem;
-  padding: 0.55rem 0.7rem;
-  background: var(--ink);
-  color: white;
-  font-size: 0.95rem;
+  justify-content: center;
+  margin: 0;
+  padding: 0.2rem 1rem;
+  background: var(--steel);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .schedule-agenda-heading span { color: inherit; font-size: 0.78rem; font-weight: 500; white-space: nowrap; }
-.schedule-agenda-games { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.schedule-agenda-games { display: grid; gap: 1px; margin: 0; padding: 0; background: var(--steel); list-style: none; }
 .schedule-agenda-game {
   display: grid;
   grid-template-columns: minmax(6.75rem, 0.18fr) minmax(0, 1fr) auto;
@@ -209,6 +213,7 @@
   gap: 0.5rem 1rem;
   min-width: 0;
   padding: 0.65rem 0.7rem;
+  background: white;
 }
 /* Home games carry a pale wash of the school color; postponed yellow and hover still win. */
 .schedule-agenda-game.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
@@ -238,6 +243,18 @@
 .schedule-agenda-status.is-postponed { background: var(--yellow); border-color: var(--yellow); }
 .schedule-agenda-status.is-canceled { background: var(--red); border-color: var(--red); color: white; }
 .schedule-agenda-empty { margin: 0; padding: 1rem; color: var(--muted); }
+/* Rows drawn like the public school calendar (matchupAgendaRow in js/staff-schedule.js; the logos, faded names and
+   middle lines are styled in site.css under .staff-schedule-agenda): the game fills the row and Edit sits at its end.
+   The times stay quick edits that look like the times. */
+.schedule-agenda-game.is-matchup { position: relative; grid-template-columns: minmax(0, 1fr) auto; padding: 0.75rem 1rem; overflow: hidden; }
+.schedule-agenda-game.is-matchup.staff-game-postponed { background: color-mix(in srgb, var(--yellow) 45%, white); }
+.schedule-agenda-game.is-matchup .matchup-sport { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.35rem; }
+.schedule-agenda-game.is-matchup .schedule-agenda-open { letter-spacing: inherit; text-align: center; text-transform: inherit; }
+.schedule-agenda-game.is-matchup .game-directions { text-decoration: none; }
+.schedule-agenda-game.is-matchup .quick-edit-time { width: auto; min-height: 0; padding: 0 0.3rem; font-weight: 800; }
+.schedule-agenda-game.is-matchup .matchup-bus .quick-edit-time { display: inline; font-weight: inherit; }
+.schedule-agenda-game.is-matchup .quick-edit-controls { justify-items: center; }
+.schedule-agenda-game.is-matchup.quick-time-editing { align-items: center; }
 .schedule-agenda-game.quick-time-editing { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .schedule-agenda-game.quick-time-editing .schedule-agenda-main { grid-column: 1 / -1; grid-row: 1; }
 .schedule-agenda-game.quick-time-editing .schedule-agenda-time { grid-column: 1; grid-row: 2; width: min(100%, 8rem); }
@@ -305,6 +322,12 @@
   .schedule-agenda-actions { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; }
   .schedule-agenda-game.quick-time-editing { grid-template-columns: minmax(0, 1fr) auto; }
   .schedule-agenda-game.quick-time-editing .schedule-agenda-time { width: min(100%, 8rem); }
+  /* Rows drawn like the public calendar: one list under thin date strips, as on wider screens, and the game takes the
+     whole row. Tapping it opens the pop-up, which has Edit game, so the row's own Edit is left out. */
+  .staff-schedule-agenda:has(.is-matchup) { gap: 0; padding: 0; }
+  .staff-schedule-agenda:has(.is-matchup) .schedule-agenda-games { border: 0; }
+  .schedule-agenda-game.is-matchup { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding: 0.6rem 0.4rem; }
+  .schedule-agenda-game.is-matchup .schedule-agenda-actions { display: none; }
   .opponent-list > li:not(.staff-empty) { grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem; }
   .opponent-list > li .button { grid-column: auto; grid-row: auto; }
 }

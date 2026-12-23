@@ -266,7 +266,6 @@ function startStaffSchedule(client, invite) {
   let canEdit = invite.role !== 'conference_office';
   const options = (schools) => schools.map(school => new Option(school.name, school.slug));
   const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const scheduleDateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   const weekdayFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
   let calendar;
@@ -870,12 +869,13 @@ function startStaffSchedule(client, invite) {
       classNames: ['staff-game', 'staff-game-' + game.status.toLowerCase(), ...(unpublished.has(game.id) ? ['staff-game-unposted'] : []),
         ...(game.status === 'Scheduled' && game.home_away === 'Away' ? ['staff-game-away'] : [])],
       extendedProps: { game, location: game.location, status: game.status, unpublished: unpublished.get(game.id),
+        home_away: game.home_away, schools: gameSchools(game),
         pickup: game.transportation?.pickup_location || '',
         earlyDismissal: game.transportation?.early_dismissal_time
           ? timeFormat.format(new Date(game.game_date + 'T' + game.transportation.early_dismissal_time)) : '' },
     }));
     if (!calendar) {
-      showDetails = createGameDetails(calendarTarget, { schoolColors: true,
+      showDetails = createGameDetails(calendarTarget, { schoolColors: true, school: () => currentSchool()?.slug,
         onEdit: event => openEditor(event.extendedProps.game), canEdit: () => canEdit,
         // School schedules are read-only for the conference office, except removing a divisional game.
         onDelete: event => confirmDelete(event.extendedProps.game),
@@ -992,15 +992,16 @@ function startStaffSchedule(client, invite) {
       day.className = 'schedule-agenda-day';
       const heading = document.createElement('h4');
       heading.className = 'schedule-agenda-heading';
+      // A thin strip over each day, "Tuesday · Dec 22", as on the public calendars.
       const dateLabel = document.createElement('time');
       dateLabel.dateTime = date;
-      dateLabel.textContent = scheduleDateFormat.format(new Date(date + 'T12:00'));
-      const count = document.createElement('span');
-      count.textContent = dayGames.length + (dayGames.length === 1 ? ' event' : ' events');
-      heading.append(dateLabel, count);
+      dateLabel.textContent = agendaDayName.format(new Date(date + 'T12:00')) + ' · ' + agendaDayMonth.format(new Date(date + 'T12:00'));
+      heading.append(dateLabel);
       const rows = document.createElement('ul');
       rows.className = 'schedule-agenda-games';
       for (const game of dayGames) {
+        const matchupRow = matchupAgendaRow(game);
+        if (matchupRow) { rows.append(matchupRow); continue; }
         const row = document.createElement('li');
         row.className = 'schedule-agenda-game staff-game-' + game.status.toLowerCase() + (game.home_away === 'Home' ? ' is-home' : '');
         const start = document.createElement('span');
@@ -1100,6 +1101,95 @@ function startStaffSchedule(client, invite) {
       agenda.append(day);
     }
     scheduleList.replaceChildren(agenda);
+  }
+
+  // The schools in a game: this school, its opponent and any other teams at a meet.
+  function gameSchools(game) {
+    return [game.school_id, game.opponent_school_id, ...(game.game_opponents ?? []).map(item => item.opponent_school_id)].filter(Boolean);
+  }
+  const agendaDayName = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+  const agendaDayMonth = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+  // A List row as the public school calendar draws it (schoolMatchupRow in js/calendar.js): both schools' logos with
+  // their names faded behind, visitors on the left, and between them the team, the time, Home or Away, the bus and the
+  // venue. The game and bus times stay quick edits, the staff tags join the middle, and Edit (or View) sits at the end.
+  // Null when the schools can't be named, so the plain row is drawn instead.
+  function matchupAgendaRow(game) {
+    const school = currentSchool();
+    if (!school || typeof schoolMatchupRow !== 'function') return null;
+    const off = game.status === 'Postponed' || game.status === 'Canceled';
+    const event = {
+      title: gameTitle(game) + (game.status === 'Scheduled' ? '' : ' · ' + game.status),
+      allDay: !game.start_time,
+      start: new Date(game.game_date + 'T' + (game.start_time || '12:00')),
+      extendedProps: { game, status: game.status, location: game.location, home_away: game.home_away, schools: gameSchools(game) },
+    };
+    const matchup = schoolMatchupRow(event, { team: cardTeam(game.teams) }, school.slug);
+    if (!matchup) return null;
+    const row = document.createElement('li');
+    row.className = 'schedule-agenda-game is-matchup staff-game-' + game.status.toLowerCase() + (game.home_away === 'Home' ? ' is-home' : '');
+    const middle = matchup.querySelector('.matchup-middle');
+    // The team opens the game pop-up, by keyboard too; a click anywhere else on the row does the same.
+    const sport = matchup.querySelector('.matchup-sport');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'schedule-agenda-open';
+    open.textContent = cardTeam(game.teams);
+    open.onclick = () => {
+      const event = calendar.getEventById(game.id);
+      if (event) showDetails(event);
+      else if (canEdit) openEditor(game);
+    };
+    sport.firstChild.replaceWith(open);
+    row.addEventListener('click', click => {
+      if (!click.target.closest('button, a, input, select, textarea, .quick-edit-controls')) open.click();
+    });
+    const pending = unpublished.get(game.id);
+    if (pending) {
+      const tag = document.createElement('span');
+      tag.className = 'staff-tag';
+      tag.textContent = pending === 'Draft' ? 'Not posted' : 'Change not posted';
+      sport.after(tag);
+    }
+    // The game time, a quick edit while the game is on (a postponed or canceled game keeps its struck time).
+    if (!off) {
+      const time = document.createElement('span');
+      time.className = 'matchup-time';
+      matchup.querySelector('.matchup-time').replaceWith(time);
+      renderQuickTime(time, game, 'start_time');
+    }
+    // The bus, pickup and early dismissal, the bus time a quick edit too.
+    const transport = game.transportation ?? {};
+    if (transport.bus_departure || transport.pickup_location || transport.early_dismissal_time) {
+      const line = document.createElement('span');
+      line.className = 'matchup-bus';
+      if (transport.bus_departure) {
+        const departure = document.createElement('span');
+        departure.className = 'schedule-agenda-departure';
+        const departureTime = document.createElement('span');
+        departure.append('Bus ', departureTime);
+        renderQuickTime(departureTime, game, 'bus_departure');
+        line.append(departure);
+      }
+      const more = [transport.pickup_location && 'Pickup ' + transport.pickup_location,
+        transport.early_dismissal_time && 'Early dismissal ' + timeFormat.format(new Date(game.game_date + 'T' + transport.early_dismissal_time))];
+      for (const text of more.filter(Boolean)) line.append(line.childNodes.length ? ' · ' : '', text);
+      if (transport.notes) line.title = transport.notes;
+      (middle.querySelector('.home-away-badge') ?? middle.querySelector('.matchup-when')).after(line);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'schedule-agenda-actions';
+    const actionButton = document.createElement('button');
+    actionButton.type = 'button';
+    actionButton.className = 'button secondary';
+    actionButton.textContent = canEdit ? 'Edit' : 'View';
+    actionButton.setAttribute('aria-label', (canEdit ? 'Edit ' : 'View ') + gameTitle(game));
+    actionButton.onclick = () => {
+      if (canEdit) openEditor(game);
+      else showDetails(calendar.getEventById(game.id));
+    };
+    actions.append(actionButton);
+    row.append(matchup, actions);
+    return row;
   }
 
   function renderQuickTime(cell, game, field) {

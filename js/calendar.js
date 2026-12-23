@@ -1067,8 +1067,8 @@ function loadLiveStreams() {
 //   matchup in words when the logos can't be shown), then the venue and its address, the bus and early dismissal
 //   times, and any notes, as plain centered lines;
 // - Directions, centered, with the home school's live stream beside it when it has one, and any staff actions.
-// school is a school page's slug, so the logos read from its side; schoolLogo is its uploaded logo, when it has one.
-// Staff pages pass onEdit to add an Edit game button (canEdit hides it from read-only viewers), and onDelete and
+// school is a school page's slug (or a function returning the school in view, on staff pages), so the logos read from
+// its side; schoolLogo is its uploaded logo, when it has one. Staff pages pass onEdit to add an Edit game button (canEdit hides it from read-only viewers), and onDelete and
 // canDelete for the conference office's Delete game.
 function createGameDetails(calendar, { schoolColors = false, school = null, schoolLogo = null, onEdit = null,
   canEdit = () => true, onDelete = null, canDelete = () => false } = {}) {
@@ -1150,7 +1150,8 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
     // ("@ Marlboro") stands in for the logos, and is kept for screen readers when they show.
     const logos = dialog.querySelector('.game-card-logos');
     const directory = typeof shoreSchools !== 'undefined' || typeof sampleSchools !== 'undefined';
-    const sideData = details.meet || !directory ? null : school ? schoolMatchupSides(event, school, schoolLogo)?.sides : matchupSides(event);
+    const inView = typeof school === 'function' ? school() : school;
+    const sideData = details.meet || !directory ? null : inView ? schoolMatchupSides(event, inView, schoolLogo)?.sides : matchupSides(event);
     const showLogos = Boolean(sideData?.every(side => side.some(item => item.logo || item.name)) &&
       sideData.flat().some(item => item.logo));
     logos.hidden = !showLogos;
@@ -1199,7 +1200,7 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
     // The home school's live stream page, for a game that is still on.
     const stream = dialog.querySelector('[data-live-stream]');
     stream.hidden = true;
-    const host = sideData?.[1]?.length === 1 ? sideData[1][0].slug : (schoolColors && homeAway === 'Home' ? school : null);
+    const host = sideData?.[1]?.length === 1 ? sideData[1][0].slug : (schoolColors && homeAway === 'Home' ? inView : null);
     if (host && !off && !details.moved_to) loadLiveStreams().then(map => {
       if (opened !== shown || !map.get(host)) return;
       stream.href = map.get(host);
