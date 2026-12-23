@@ -55,7 +55,8 @@ h2 { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.1; }
 }
 .section { padding-block: clamp(1.5rem, 4vw, 3rem); }
 .skip-link { position: absolute; left: 1rem; top: -10rem; }
-.skip-link:focus { top: 1rem; z-index: 5; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
+/* Above the masthead (z-index 10), or the header covers it. */
+.skip-link:focus { top: 1rem; z-index: 20; background: var(--hover); color: var(--ink); padding: 0.75rem; border: var(--frame); }
 
 /* Masthead: brand, main navigation, and the staff sign-in link. */
 /* Raised above the page bands so nothing in the header slips behind them. */
