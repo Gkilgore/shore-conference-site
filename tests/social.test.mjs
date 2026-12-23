@@ -149,6 +149,26 @@ test('social account loading reads every page and does not return a partial resu
   assert.equal(errors.length, 1);
 });
 
+test('social account loading stops once the reply says every account is here', async () => {
+  const ask = async (perPage, contentRange) => {
+    const requests = [];
+    const page = vm.createContext({ document: { getElementById: () => null }, AbortSignal, console,
+      shoreSupabase: { url: 'https://example.test', publishableKey: 'public' },
+      fetch: async (url, options) => {
+        assert.equal(options.headers.Prefer, 'count=exact');
+        const offset = Number(new URL(url).searchParams.get('offset'));
+        requests.push(offset);
+        return { ok: true, headers: new Headers({ 'Content-Range': contentRange(offset) }),
+          json: async () => [0, 1, 2].slice(offset, offset + perPage).map(id => ({ id })) };
+      } });
+    vm.runInContext(read('js/social.js') + ';globalThis.load = loadSocialRows;', page);
+    return { count: (await page.load('marlboro')).length, requests };
+  };
+  assert.deepEqual(await ask(500, () => '0-2/3'), { count: 3, requests: [0] }, 'one request when they all fit');
+  assert.deepEqual(await ask(2, offset => offset ? '2-2/3' : '0-1/3'), { count: 3, requests: [0, 2] }, 'a smaller server page is followed');
+  assert.deepEqual(await ask(500, () => '0-2/*'), { count: 3, requests: [0, 3] }, 'no total: ask until empty, as before');
+});
+
 test('the social sections sit directly beneath the upcoming games and load no platform script up front', () => {
   for (const page of ['school.html', 'index.html']) {
     const html = read(page);

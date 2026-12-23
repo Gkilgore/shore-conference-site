@@ -73,7 +73,7 @@ function renderSchoolInfo(target, row, photoUrl) {
   const cell = (label, ...content) => {
     const wrap = document.createElement('div');
     wrap.className = 'info-block';
-    wrap.append(part('h3', label), ...content);
+    wrap.append(part('h2', label), ...content);
     return wrap;
   };
   whenSchoolInfoOpens(() => showSchoolHero(row, photoUrl));

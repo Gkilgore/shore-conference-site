@@ -407,6 +407,26 @@ function escapeCsvCell(value) {
   return value;
 }
 
+// PDF.js reads PDF schedules. It is a large library, so it loads the first time a PDF is chosen, from the same CDN as
+// the site's other libraries and checked against its published hash. It fetches its own worker file from beside it.
+const pdfReaderScript = ['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'];
+let pdfReader;
+// Resolves to PDF.js, or null when it can't load; the next PDF chosen tries again.
+function loadPdfReader() {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  pdfReader ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    [script.src, script.integrity] = pdfReaderScript;
+    script.crossOrigin = 'anonymous';
+    script.onload = () => resolve(window.pdfjsLib);
+    script.onerror = reject;
+    document.head.append(script);
+  }).catch(() => { pdfReader = null; return null; });
+  return pdfReader;
+}
+
 // Combines file previews before any saves, with one duplicate set and accurate file/row labels.
 async function previewScheduleFiles(files, check, teamInfo) {
   const rows = [], errors = [], seen = new Set();
@@ -414,15 +434,16 @@ async function previewScheduleFiles(files, check, teamInfo) {
   for (const file of files) {
     if (file.size > 1048576) { errors.push(file.name + ': over 1 MB. Split this file into smaller files.'); continue; }
     
-    // Handle PDF files: attempt extraction via PDF.js if available
+    // Handle PDF files: attempt extraction via PDF.js if it loads
     if (/\.pdf$/i.test(file.name)) {
-      if (typeof window === 'undefined' || !window.pdfjsLib) {
+      const pdfjs = await loadPdfReader();
+      if (!pdfjs) {
         errors.push(file.name + ': PDF could not be converted. Try uploading as CSV instead.');
         continue;
       }
       let allText = '';
       try {
-        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+        const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
         
         // Extract all text from all pages
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {

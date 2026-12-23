@@ -256,10 +256,12 @@ function startStaffSettings(client, currentSchool, onSaved) {
     save.disabled = true;
     status.textContent = 'Saving…';
     if (file) {
-      const extension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file.type];
+      const logo = await shrinkForUpload(file, 'logo');
+      if (!active) return;
+      const extension = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[logo.type];
       logoPath = school.slug + '/logo-' + Date.now() + '.' + extension;
       const { error } = await client.storage.from('school-logos')
-        .upload(logoPath, file, { contentType: file.type, cacheControl: '3600', upsert: false });
+        .upload(logoPath, logo, { contentType: logo.type, cacheControl: uploadCacheSeconds, upsert: false });
       if (!active) return;
       if (error) {
         status.textContent = 'The logo could not be uploaded. Check the file and try again.';

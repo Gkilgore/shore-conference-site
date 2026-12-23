@@ -126,13 +126,14 @@ function renderMatchupList(list, games, school = null, schoolLogo = null) {
     const row = school ? schoolMatchupRow(event, parts, school, schoolLogo) : conferenceMatchupRow(event, parts);
     item.append(block, row ?? piece('div', 'matchup-plain', game.title));
     if (upcomingDetails) {
-      item.tabIndex = 0;
-      item.setAttribute('role', 'button');
-      item.setAttribute('aria-haspopup', 'dialog');
-      item.addEventListener('click', click => { if (!click.target.closest('a')) upcomingDetails(event); });
-      item.addEventListener('keydown', key => {
-        if (key.key !== 'Enter' && key.key !== ' ') return;
-        key.preventDefault();
+      // The row's button is for keyboards and screen readers (rowOpenButton in js/calendar.js). Its click reaches the
+      // row, which opens the pop-up for a click anywhere except the Directions link.
+      item.prepend(rowOpenButton('View details: ' + game.title));
+      item.classList.add('is-openable');
+      item.addEventListener('click', click => {
+        if (click.target.closest('a')) return;
+        // Focus the button on a mouse click too, so closing the pop-up comes back to this row.
+        item.querySelector('.row-open').focus({ preventScroll: true });
         upcomingDetails(event);
       });
     }
@@ -291,6 +292,7 @@ if (directory) {
     const starred = favoriteList ? matches.filter(([slug]) => favorites.has(slug)) : [];
     if (favoriteList) favoriteList.replaceChildren(...starred.map(schoolCard));
     if (favoriteGroup) favoriteGroup.hidden = !starred.length;
+    directory.classList?.add('is-drawn');
     directory.replaceChildren(...matches.filter(entry => !starred.includes(entry)).map(schoolCard));
   }
   function schoolCard([slug, school]) {

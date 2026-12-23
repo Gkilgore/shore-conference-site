@@ -1,6 +1,6 @@
 # Browser script protections
 
-The fixed scripts on `admin.html`, `calendar.html`, and `school.html` use SHA-384 Subresource Integrity (SRI) and anonymous CORS. The hashes were computed from the exact bytes served by jsDelivr for FullCalendar `6.1.22` and Supabase JS `2.119.0`. `tests/external-scripts.test.mjs` fails if a fixed CDN script loses its verified hash. Changing a version requires downloading the new file, checking its source/release, and updating the hash and test in one reviewed change.
+The fixed scripts on `admin.html`, `calendar.html`, and `school.html` use SHA-384 Subresource Integrity (SRI) and anonymous CORS. The hashes were computed from the exact bytes served by jsDelivr for FullCalendar `6.1.22` and Supabase JS `2.119.0`. PDF.js loads only when staff choose a PDF to import (`loadPdfReader` in `js/staff-import.js`), with the same checks. `tests/external-scripts.test.mjs` fails if a fixed CDN script loses its verified hash. Changing a version requires downloading the new file, checking its source/release, and updating the hash and test in one reviewed change.
 
 Instagram's `embed.js` is loaded only when a visible school account needs it. Its URL is not versioned, so a durable SRI hash is not available. The fallback remains a plain profile link if the embed fails. Do not add an inline script or copy Instagram posts into this repository to work around that limitation.
 

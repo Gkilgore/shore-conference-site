@@ -397,8 +397,8 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .matchup-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; cursor: pointer; }
 /* A school page's home games carry a pale wash of the school color, as on its calendar. */
 #upcoming .matchup-item.is-home { background: color-mix(in srgb, var(--school-color) 12%, white); }
-#upcoming .matchup-item:is(:hover, :focus-visible) { background: var(--rule); }
-.matchup-item:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+#upcoming .matchup-item:is(:hover, :has(> .row-open:focus-visible)) { background: var(--rule); }
+.matchup-item:has(> .row-open:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
 .matchup-item > :is(.matchup, .matchup-plain) { padding: 0.75rem 1rem; }
 #upcoming .matchup-item .list-date { display: none; }
 /* The calendar leads the school page; the next games follow it. */
@@ -424,7 +424,7 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .info-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--steel); }
 .info-empty { color: var(--muted); font-weight: 600 !important; }
 .info-block { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; padding: 1.4rem 1.6rem 1.6rem; background: white; }
-.info-block h3 { margin: 0 0 0.7rem; font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.info-block h2 { margin: 0 0 0.7rem; font-size: 0.76rem; font-weight: 700; line-height: inherit; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .info-block p { margin: 0 0 0.6rem; font-size: 1.1rem; line-height: 1.4; }
 .info-block a { font-weight: 700; }
 .info-address span { display: block; }
@@ -438,12 +438,12 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
   .info-grid { display: flex; flex-wrap: wrap; }
   .info-grid .info-block { flex: 1 1 auto; min-width: 12rem; padding: 1rem 2.25rem 1.1rem 1.5rem; }
   .info-contact { display: flex; flex-wrap: wrap; gap: 0.2rem 1.25rem; }
-  .info-block h3 { margin-bottom: 0.4rem; }
+  .info-block h2 { margin-bottom: 0.4rem; }
   .info-big { font-size: 1.2rem !important; }
   /* The address on one line, with Map and directions after it. */
   .info-block:has(> .info-address) { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center;
     column-gap: 1.25rem; }
-  .info-block:has(> .info-address) h3 { grid-column: 1 / -1; }
+  .info-block:has(> .info-address) h2 { grid-column: 1 / -1; }
   .info-grid .info-block p { margin: 0; }
   .info-address span { display: inline; }
   .info-address span + span::before { content: ', '; }
@@ -664,6 +664,11 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .game-list li.is-openable:is(:hover, :focus-within) { background: var(--hover); }
 .game-open { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .game-open:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* A calendar List row's button (rowOpenButton in js/calendar.js) covers the row unseen; the row draws the focus ring. */
+.row-open { position: absolute; inset: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+.row-open:focus-visible { outline: none; box-shadow: none; }
+#calendar .fc-list-event.is-openable { cursor: pointer; }
+#calendar .fc-list-event.is-openable td.fc-list-event-title { position: relative; }
 /* On wide screens, upcoming games sit two to a row instead of stretching across the page. */
 @media (min-width: 64rem) {
   .game-list:has(> li + li) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; padding: 0; background: none; }
@@ -726,6 +731,14 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .filters label { flex: 1 1 9rem; }
 .directory-search { max-width: 28rem; margin-inline: auto; }
 #directory-count { text-align: center; }
+/* Lists drawn by scripts (Schools, Divisions, Tournaments) hold their space until they appear, so the footer doesn't
+   show first and then jump down. A search with no matches holds none, and nor does a browser with scripts off. */
+@media (scripting: enabled) {
+  #directory-count:empty { min-height: 1lh; }
+  #school-directory:not(.is-drawn), .season-tile-list:has(> noscript) { min-height: 100vh; }
+  /* On wide screens the tiles are only about this tall. */
+  @media (min-width: 64rem) { .season-tile-list:has(> noscript) { min-height: 30rem; } }
+}
 input, select, textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -818,6 +831,7 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
   margin: 0;
   border-bottom: var(--frame);
 }
+#calendar .fc-toolbar-title:focus { outline: none; } /* Focus moves here when a key press changes the view; no ring needed. */
 #calendar .fc-toolbar-title { color: var(--ink); font-size: clamp(1.25rem, 4vw, 1.9rem); font-weight: 800; line-height: 1.15; }
 /* The toolbar's buttons are big, easy targets on every calendar: Month, List and Day wide enough to read as one
    control, Today and the arrows sized to match. Phones share the width instead (see the phone rules). */
@@ -1199,10 +1213,7 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
   outline-offset: -3px;
   box-shadow: 0 0 0 3px var(--ink);
 }
-#calendar .fc-list-event[aria-haspopup="dialog"]:focus-visible {
-  outline-color: var(--ink);
-  box-shadow: none;
-}
+#calendar .fc-list-event:has(.row-open:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
 /* FullCalendar dims a focused event with an overlay. On a list row it covers the whole list and adds a column,
    which showed after closing the pop-up (focus returns to the row). The outline above marks focus instead. */
 #calendar .fc-list-event:focus::before, #calendar .fc-list-event:focus::after { content: none; }
