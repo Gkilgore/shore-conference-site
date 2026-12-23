@@ -67,7 +67,10 @@ function renderSchoolInfo(target, row, photoUrl) {
   showSchoolHero(row, photoUrl);
   const cells = [];
   if (info.address) {
-    cells.push(cell('Address', part('p', info.address, 'info-address info-big'),
+    // One span per saved line: stacked on phones, one line with commas between on wider screens (css/site.css).
+    const address = part('p', '', 'info-address info-big');
+    address.append(...info.address.split('\n').map(line => line.trim()).filter(Boolean).map(line => part('span', line)));
+    cells.push(cell('Address', address,
       link('Map and directions', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(info.address))));
   }
   if (info.office) {
