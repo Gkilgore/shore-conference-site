@@ -1633,7 +1633,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
    and Edit chart on the right), then one table under a navy bar naming the season and school year, its column titles
    centered on a steel strip like the calendar's date strips. The sports stand out in their own tinted column, centered
    (Greg, December 15). Each date is the big line, its weekday small above it. A sport with no rounds has one
-   Championship cell across the round columns. A note is a tag under the sport's name; no footnotes. */
+   Championship cell across the round columns, the word in big faded letters behind its date. A note is a tag under
+   the sport's name; no footnotes. */
 .quick-chart { display: grid; gap: 0.75rem; }
 .quick-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .quick-pickers { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
@@ -1660,10 +1661,13 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .quick-flag.is-check { border-color: var(--yellow); }
 .quick-updated { margin: 0; color: var(--muted); font-size: 0.85rem; }
 @media (min-width: 701px) {
-  /* The Championship cell names itself on one line: "CHAMPIONSHIP  THU Jan 28". */
-  .quick-table td.is-championship::before { content: attr(data-label); margin-right: 0.75rem; color: var(--ink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-  .quick-table td.is-championship .quick-date { display: inline-flex; align-items: baseline; gap: 0.4rem; }
-  .quick-table td.is-championship.is-empty::before { margin-right: 0.5rem; }
+  /* A sport with no rounds: its date over the word CHAMPIONSHIP in big faded letters across the round columns, like the
+     school names behind the logos in the calendar's rows. */
+  .quick-table td.is-championship { position: relative; isolation: isolate; overflow: hidden; }
+  .quick-table td.is-championship::before { content: attr(data-label); position: absolute; inset: 0; z-index: -1; display: grid;
+    place-items: center; color: color-mix(in srgb, var(--navy) 10%, transparent); font-size: min(3rem, 5.6cqi); font-weight: 800;
+    line-height: 1; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; pointer-events: none; }
+}
 }
 @media (max-width: 700px) {
   /* Phones: each sport is a card listing its dates, each with its round's name. */
