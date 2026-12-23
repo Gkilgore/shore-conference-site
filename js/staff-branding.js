@@ -39,6 +39,9 @@ function applySchoolTheme(client, school) {
   const logo = document.getElementById('workspace-logo');
   const colors = school ? schoolColors(school) : { primary: '#002857', accent: '#9aadbc' };
   setSchoolColors(workspace, colors.primary, colors.accent);
+  // With a school in view the whole workspace takes its palette from the school's color, as its public page does
+  // (#workspace.school-themed in css/staff.css); conference tabs go back to navy.
+  workspace.classList.toggle('school-themed', Boolean(school));
   const url = schoolLogoUrl(client, school);
   heading.querySelector('.logo-wall')?.remove();
   logo.hidden = !url;
