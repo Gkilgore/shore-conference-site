@@ -30,9 +30,12 @@ function chartDatesText({ start, end }) {
   return start === end ? day(start) : day(start) + ' to ' + day(end);
 }
 
-// Whether a saved season follows the chart: its office chose to, or its dates already say the same.
-const followsChart = (current, dates) => Boolean(dates && current && (current.fromChart ||
-  ((current.start ?? '') === dates.start && (current.end ?? '') === dates.end)));
+// Whether a saved season follows the chart: the office's own choice, or before one is made, whether it has no dates yet
+// or its dates already say the same.
+function followsChart(current, dates) {
+  return Boolean(dates && current && (current.fromChart ??
+    ((!current.start && !current.end) || ((current.start ?? '') === dates.start && (current.end ?? '') === dates.end))));
+}
 
 // Moves the dates of every tournament that follows the chart, in place. Returns the sports that changed. A sport the
 // chart no longer dates keeps what it has.

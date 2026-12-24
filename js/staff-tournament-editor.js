@@ -329,8 +329,8 @@ function startStaffTournamentEditor(client, { chart = () => null, ensureChart = 
       chartRow.hidden = !chartDates;
       if (chartDates) {
         followText.textContent = ' Use the Quick Chart’s dates: ' + chartDatesText(chartDates);
-        // A year entered before keeps its choice; a new one, or one with no dates yet, starts from the chart.
-        follow.checked = current.season !== season.value.trim() || (!current.start && !current.end) || followsChart(current, chartDates);
+        // A year entered before keeps its choice; a new one starts from the chart.
+        follow.checked = current.season !== season.value.trim() || followsChart(current, chartDates);
       }
       showDates();
     };
@@ -345,7 +345,7 @@ function startStaffTournamentEditor(client, { chart = () => null, ensureChart = 
       change((next, item) => {
         const old = item.current?.season === season.value.trim() ? item.current : {};
         item.current = { ...old, season: season.value.trim(), start: start.value || undefined, end: end.value || undefined,
-          fromChart: (chartDates && follow.checked) || undefined, site: site.value.trim() || undefined, finalSite: undefined };
+          fromChart: chartDates ? follow.checked : old.fromChart, site: site.value.trim() || undefined, finalSite: undefined };
       });
     }, 'button primary');
     const actions = node('div', '', 'actions');
