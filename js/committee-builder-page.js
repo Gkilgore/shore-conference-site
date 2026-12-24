@@ -738,11 +738,13 @@
   releaseButton.addEventListener('click', () => {
     if (releaseButton.disabled) return;
     try { model.ready(schedule); } catch (error) { status.textContent = error.message; return; }
-    confirmChange('Send assignments to ADs', `Send ${schedule.games.length} matchups to ${schedule.setup.roster.length} schools?${schedule.setup.gender === 'Boys and Girls' ? ' Each school gets a boys\' and a girls\' assignment for every matchup.' : ''} ADs receive private assignments, finish the details and approve posting. No school calendar is posted by this action.`, 'Send to ADs', () => runShared(async () => {
+    confirmChange('Send assignments to ADs', `Send ${schedule.games.length} matchups to ${schedule.setup.roster.length} schools?${schedule.setup.gender === 'Boys and Girls' ? ' Each school gets a boys\' and a girls\' assignment for every matchup.' : ''} ADs get an email and private assignments, finish the details and approve posting. No school calendar is posted by this action.`, 'Send to ADs', () => runShared(async () => {
       model.ready(schedule);
       await sharedSave();
       remote = await store.send(remote);
       fillSetup(); save('Assignments sent to ADs. Finished work removed from unfinished saves. School calendars have not been posted.');
+      const emailed = await store.email?.(remote.id);
+      if (emailed) status.textContent += ' ' + emailed.text;
       try { await refreshSaved(); } catch { status.textContent += ' Reopen Saved schedules to refresh its list.'; }
     }));
   });

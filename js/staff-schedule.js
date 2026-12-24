@@ -96,10 +96,11 @@ function startStaffSchedule(client, invite) {
   const scheduleList = document.getElementById('schedule-list');
   const addGame = document.getElementById('add-calendar-game');
   const scheduleTab = document.getElementById('staff-schedule-tab');
-  // Overview: a school's workspace opens here. The conference views open on Schools and have no Overview.
+  // Overview: every workspace opens here. A school's shows its games; the conference views show the office's own list.
   const startTab = document.getElementById('staff-start-tab');
   const startPanel = document.getElementById('staff-start-panel');
   let scheduleState = 'loading';
+  let officeStart = { office: true, ready: false }, officeRequest = 0, startFor = null;
   const opponentsTab = document.getElementById('staff-opponents-tab');
   const opponentsPanel = document.getElementById('staff-opponents-panel');
   const venuesTab = document.getElementById('staff-venues-tab');
@@ -183,7 +184,7 @@ function startStaffSchedule(client, invite) {
     schoolName: slug => schools.find(school => school.slug === slug)?.name ?? '',
   });
   const start = startStaffStart(startPanel, {
-    read: () => ({ ready: scheduleState === 'ready', failed: scheduleState === 'failed', games: allGames,
+    read: () => conferenceView() ? officeStart : ({ ready: scheduleState === 'ready', failed: scheduleState === 'failed', games: allGames,
       assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved,
       differs: game => teams.otherListing(game), checking: overview.links() === null, checkFailed: overview.links() === 'unavailable' }),
     title: game => gameTitle(game),
@@ -196,6 +197,11 @@ function startStaffSchedule(client, invite) {
       unposted: () => openTeams(),
       different: item => openEditor(item.games[0]),
       buses: () => { openTransportation(); busSheet.showMissing(); },
+      // The conference office's Overview.
+      requests: () => { accessTab.click(); document.getElementById('staff-access-platform')?.scrollIntoView?.({ block: 'start' }); },
+      goldPass: () => { openAdResources(); showAdResourcesSection('gold-pass'); },
+      drafts: () => savedSchedulesTab.click(), builder: () => committeeTab.click(),
+      sent: row => { openSavedSchedules(); savedSchedules.showSent(row?.id); },
     },
   });
   const teams = startStaffTeams(client, {
@@ -335,8 +341,7 @@ function startStaffSchedule(client, invite) {
   coachesTab.hidden = true;
   selector.disabled = true;
   form.hidden = true;
-  if (invite.role === 'ad') openStart(false);
-  else showSchedule();
+  openStart(false);
   status.textContent = 'Loading schools…';
   loadSchools();
   opponents.loadDirectory();
@@ -374,7 +379,7 @@ function startStaffSchedule(client, invite) {
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
-  // The tab with no name in the address: Overview for a school, Schools for the conference.
+  // The tab with no name in the address: Overview, except for a school with no Overview (off the platform).
   const homeName = () => hasStart() ? 'overview' : 'schedule';
   const addressName = () => {
     const name = location.hash.slice(1) === 'opponents' && !listAdmin ? 'settings' : location.hash.slice(1);
@@ -638,15 +643,19 @@ function startStaffSchedule(client, invite) {
     discardDialog.showModal();
   }
 
-  // A school on the platform, as its AD sees it. An off-platform school has only its Conference schedules page.
+  // The conference views, and a school on the platform as its AD sees it. An off-platform school has only its Conference
+  // schedules page.
   function hasStart() {
+    if (conferenceView()) return true;
     const school = workspaceSchool();
     return Boolean(canEdit && school && school.platform_access !== false);
   }
 
   function selectSchool() {
-    // Moving into a school's view from the Schools tab opens its Overview, where its AD would land.
-    const showStart = hasStart() && (!startPanel.hidden || (startTab.hidden && !schedulePanel.hidden));
+    // Moving between the conference view and a school's from the schedule opens the new view's Overview, where it lands.
+    const view = !hasStart() ? null : conferenceView() ? 'office' : 'school';
+    const showStart = view && (!startPanel.hidden || (startFor !== view && !schedulePanel.hidden));
+    startFor = view;
     startTab.hidden = !hasStart();
     const showContact = canEdit && !transportationPanel.hidden;
     const showSettings = !settingsPanel.hidden;
@@ -1455,11 +1464,22 @@ function startStaffSchedule(client, invite) {
     filterForm.hidden = true;
   }
 
-  // Overview, a school's first tab. The Quick Chart's published dates arrive on their own.
+  async function loadOfficeStart() {
+    const request = ++officeRequest;
+    const loaded = await readOfficeStart(client, builderStore, !accessTab.hidden);
+    if (stopped || request !== officeRequest) return;
+    officeStart = loaded;
+    if (conferenceView()) start.render();
+  }
+  // Overview, the first tab. The Quick Chart's published dates arrive on their own.
   function openStart(focus = true) {
     hidePanels();
     startPanel.hidden = false;
     startTab.setAttribute('aria-current', 'true');
+    if (conferenceView()) {
+      selector.parentElement.hidden = addGame.hidden = publicLink.hidden = true;
+      loadOfficeStart();
+    }
     start.render();
     if (quickChart.ensure) quickChart.ensure().then(() => { if (!stopped) start.render(); });
     if (focus) {
@@ -1747,13 +1767,16 @@ function startStaffSchedule(client, invite) {
     const id = queuedSavedBuild; queuedSavedBuild = undefined;
     committeeFrame.contentWindow.openScheduleBuilderSave(id);
   }
-  savedSchedulesTab.onclick = () => {
-    if (savedSchedulesTab.hidden) return;
+  function openSavedSchedules() {
     hidePanels();
     savedSchedulesPanel.hidden = false; savedSchedulesTab.setAttribute('aria-current', 'true');
     selector.parentElement.hidden = true; addGame.hidden = true; publicLink.hidden = true;
-    savedSchedules.load();
     document.getElementById('staff-saved-schedules-title').focus();
+  }
+  savedSchedulesTab.onclick = () => {
+    if (savedSchedulesTab.hidden) return;
+    openSavedSchedules();
+    savedSchedules.load();
   };
   meetsTab.onclick = () => {
     if (meetsTab.hidden || !conferenceView()) return;
