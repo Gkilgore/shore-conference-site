@@ -1,7 +1,7 @@
 // The Tournaments tab (conference office view): conference admins keep each sport's tournament pages up to date.
 //   1. Pick a sport, then its tournament (SCT, Coaches Cup, Kim Cole Cup).
-//   2. This season: dates, site, its regulations PDF (Information archive only; the public tournament pages show no
-//      rules, Greg, December 7) and the Bracket buttons (upload a PDF, or give the bracket a website).
+//   2. This season: dates, site and the Bracket buttons (upload a PDF, or give the bracket a website). Rules are for
+//      staff only, so they are uploaded in AD Resources → SCT Rules and Regulations, not here.
 //   3. Add a result: the year's champion, runner-up and score, or its individual champions; or mark a year not held.
 //   4. Past champions: every year, each with Edit and Delete.
 // Changes save as a private draft of the "sports" site page ({ sports: { <slug>: { tournaments } } }); Publish
@@ -318,8 +318,8 @@ function startStaffTournamentEditor(client) {
       'Take ' + tournament.current.season + ' off the public page? Its dates, site and buttons are removed.', 'Yes, clear it',
       () => change((next, item) => { delete item.current; }))));
     card.append(grid, actions, problem);
-    if (tournament.current) card.append(regulationsBox(sport, tournament), bracketBox(sport, tournament));
-    else card.append(node('p', 'Save the season first, then add its regulations and bracket.', 'staff-hint'));
+    if (tournament.current) card.append(regulationsBox(tournament), bracketBox(sport, tournament));
+    else card.append(node('p', 'Save the season first, then add its bracket.', 'staff-hint'));
     return card;
   }
 
@@ -342,7 +342,7 @@ function startStaffTournamentEditor(client) {
   }
 
   // A PDF upload control that saves the new document's link into one button's slot.
-  function uploadControl(sport, tournament, kind, slot, buttonName, problem) {
+  function uploadControl(sport, tournament, slot, buttonName, problem) {
     const file = input('', { type: 'file', accept: '.pdf,application/pdf' });
     const upload = button('Upload PDF', async () => {
       problem.textContent = '';
@@ -350,7 +350,7 @@ function startStaffTournamentEditor(client) {
       if (!chosen) { problem.textContent = 'Choose a PDF file.'; return; }
       upload.disabled = true;
       say('Uploading ' + chosen.name + '…');
-      const href = await uploadPdf(sport, tournament, kind, chosen).catch(error => { problem.textContent = error.message; return null; });
+      const href = await uploadPdf(sport, tournament, chosen).catch(error => { problem.textContent = error.message; return null; });
       if (!active) return;
       upload.disabled = false;
       if (!href) { say('The PDF was not uploaded.'); return; }
@@ -360,24 +360,25 @@ function startStaffTournamentEditor(client) {
         if (slot === 'bracketPdf' && links.bracket && !/^https?:/i.test(links.bracket)) delete links.bracket;
         item.current.links = links;
       });
-      say(kind === 'regulations' ? 'Uploaded. It is in the Information archive now.'
-        : 'Uploaded. The ' + buttonName + ' button goes public when you publish.');
+      say('Uploaded. The ' + buttonName + ' button goes public when you publish.');
     });
     const controls = node('div', '', 'tournament-upload');
     controls.append(field('PDF file', file), upload);
     return controls;
   }
 
-  // Regulations: one PDF, kept in the Information archive. The public tournament pages show no rules (Greg, December 7).
-  function regulationsBox(sport, tournament) {
+  // Regulations: nothing uploads here, because files uploaded in this tab are public and rules are for staff only.
+  // A PDF added before that changed is still listed, so it can be taken off.
+  function regulationsBox(tournament) {
     const links = tournament.current.links ?? {};
     const box = node('div', '', 'tournament-file');
-    const problem = node('p', '', 'edit-problem');
     box.append(node('h5', 'Regulations'),
-      slotRow('Rules and regulations PDF', 'Rules and Regulations', links.regulations, uploadControl(sport, tournament, 'regulations', 'regulations', 'Rules and Regulations', problem),
-        () => change((next, item) => { delete item.current.links.regulations; }), 'Information archive only'),
-      node('p', 'To take it out of the archive, delete it in Website updates, Documents.', 'staff-hint'),
-      problem);
+      node('p', 'Rules are for staff only. Upload them in AD Resources, SCT Rules and Regulations.', 'staff-hint'));
+    if (links.regulations) {
+      box.append(slotRow('Rules and regulations PDF', '', links.regulations, '',
+        () => change((next, item) => { delete item.current.links.regulations; }), 'Public in the Information archive'),
+        node('p', 'To take it off the public site, delete it in Website updates, Documents.', 'staff-hint'));
+    }
     return box;
   }
 
@@ -391,7 +392,7 @@ function startStaffTournamentEditor(client) {
     box.append(node('h5', 'Bracket'), node('p', 'Post a PDF, a live website, or both. Each gets its own button.', 'staff-hint'));
 
     box.append(slotRow('1. Bracket PDF', site ? 'Bracket (PDF)' : 'Bracket', pdf,
-      uploadControl(sport, tournament, 'bracket', 'bracketPdf', 'Bracket', problem),
+      uploadControl(sport, tournament, 'bracketPdf', 'Bracket', problem),
       () => change((next, item) => {
         delete item.current.links.bracketPdf;
         if (!/^https?:/i.test(item.current.links.bracket ?? '')) delete item.current.links.bracket;
@@ -427,14 +428,14 @@ function startStaffTournamentEditor(client) {
     return box;
   }
 
-  // Uploads a PDF as a conference document (Tournament regulations or Bracket) and returns the link the button uses.
-  async function uploadPdf(sport, tournament, kind, file) {
+  // Uploads a bracket PDF as a public conference document and returns the link the button uses.
+  async function uploadPdf(sport, tournament, file) {
     const season = tournament.current.season;
     const name = sport.name ?? selected.label;
-    const label = kind === 'regulations' ? 'Regulations' : 'Bracket';
+    const label = 'Bracket';
     const fields = {
       title: season + ' ' + name + ' ' + tournament.short + ' ' + label,
-      type: kind === 'regulations' ? 'Tournament regulations' : 'Bracket',
+      type: 'Bracket',
       sport: name,
       school_year: tournamentSchoolYear(season, sport.season ?? selected.seasonName),
       description: label + ' for the ' + season + ' ' + name + ' ' + tournament.name + '.',

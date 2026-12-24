@@ -38,7 +38,8 @@ function startStaffDocuments(client) {
   const status = get('document-status');
   const list = get('document-list');
   const submit = get('document-submit');
-  const types = Object.keys(documentTypeTabs);
+  // Files uploaded here are public. Tournament rules are for staff only, so they go in AD Resources instead.
+  const types = Object.keys(documentTypeTabs).filter(type => type !== 'Tournament regulations');
   let active = true;
   let request = 0;
   const node = (tag, text, className) => {

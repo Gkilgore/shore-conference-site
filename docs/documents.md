@@ -87,6 +87,8 @@ Division lists are different: an uploaded alignment PDF shows in the Archive, bu
 
 Added December 21, 2026 (Alexa). Each sport's Shore Conference Tournament rules PDF lives on its tile in **AD Resources → SCT Rules and Regulations** on the staff page. These are not public.
 
+The staff upload form in Website updates → Documents doesn't offer the Tournament regulations type (December 24, 2026), because files uploaded there are public. Regulations already in the Archive stay until someone removes them.
+
 - **Who uploads:** the conference office and site admins only, in the conference office view. A sport's pop-up has **Upload PDF** (or **Replace PDF** once one is posted). PDF only, up to 10 MB; the first bytes must read `%PDF`.
 - **Who views:** any signed-in staff account (ADs, the conference office, site admins). For an AD, a sport with its rules posted is a link marked **PDF**: one click opens the PDF itself in a new browser tab, with no pop-up. A sport without rules opens a pop-up that says "Coming soon". For the conference office, every tile opens the pop-up (it also uploads); **View PDF** there opens the file in a new tab the same way.
 - **Not through the document viewer (Alexa, December 22, 2026):** these PDFs are an exception to the rule that saved PDFs open in `document.html`. The viewer is a public page, so its menu put staff on the Information tab and added a click. The files open through signed links that last an hour, made in one batch when the tab loads and made again when a link is more than 50 minutes old (the new tab opens at once and the file loads in it).

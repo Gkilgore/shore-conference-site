@@ -67,3 +67,11 @@ test('only the conference office view uploads; a posted PDF opens straight into 
   assert.doesNotMatch(migration, /to anon/, 'the public reads nothing');
   assert.doesNotMatch(migration, /for (update|delete) to authenticated using \(shore_private\.can_manage_documents\(\)\);/, 'listings are never edited or removed');
 });
+
+test('no public upload takes tournament rules: they go in AD Resources only', () => {
+  assert.match(read('js/staff-documents.js'), /Object\.keys\(documentTypeTabs\)\.filter\(type => type !== 'Tournament regulations'\)/);
+  const editor = read('js/staff-tournament-editor.js');
+  assert.doesNotMatch(editor, /'Tournament regulations'/);
+  assert.doesNotMatch(editor, /uploadControl\([^)]*regulations/);
+  assert.match(editor, /Upload them in AD Resources/);
+});
