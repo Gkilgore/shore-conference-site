@@ -358,22 +358,45 @@
     status.textContent = text;
   };
   byId('builder-open-file-top').onclick = () => backupFile.click();
+  const describe = ({ setup, games }) => [setup.year, setup.gender, setup.level, setup.sport].filter(Boolean).join(' ') +
+    ' \u00b7 ' + (setup.division || 'no division') + ', ' + counted(games.length, 'game');
+  // Puts a schedule from a file on screen as a new, unsent draft.
+  function useFile(candidate, message) {
+    schedule = candidate; remote = null;
+    endDraftEdit(); fillSetup(); save(message);
+    showFileStatus(message + (store ? ' Save to shared workspace to keep it in Shared schedules.' : ''));
+  }
+  const replaces = () => `It replaces the work on this screen${store ? '; use Start a new schedule first to keep your current schedule in Shared schedules' : ''}.`;
+  // An Excel, CSV or PDF schedule goes through the check step first (js/builder-import-page.js).
+  const importer = builderImportPage.mount(byId('builder-import'), { schools: model.schools, onUse(contents, fileName) {
+    const candidate = model.restore(contents);
+    const use = () => {
+      importer.close();
+      useFile(candidate, `Read ${describe(candidate)} from ${fileName}.`);
+      byId('committee-title').focus();
+    };
+    if (hasWork()) confirmChange('Use this schedule', `Use ${describe(candidate)}? ${replaces()}`, 'Use this schedule', use);
+    else use();
+  } });
   backupFile.onchange = async () => {
     const file = backupFile.files[0];
     backupFile.value = '';
     if (!file) return;
     try {
+      if (!/\.json$/i.test(file.name)) {
+        showFileStatus('Reading ' + file.name + '\u2026');
+        await importer.read(file);
+        showFileStatus('');
+        return;
+      }
       if (file.size > 2 * 1024 * 1024) throw new Error('Choose a Schedule Builder file smaller than 2 MB.');
       let contents;
-      try { contents = JSON.parse(await file.text()); } catch { throw new Error(file.name + ' isn’t a Schedule Builder file. Choose a .json file saved from the builder.'); }
+      try { contents = JSON.parse(await file.text()); } catch { throw new Error(file.name + ' isn\u2019t a Schedule Builder file. Choose a .json file saved from the builder.'); }
       const candidate = model.restore(contents);
-      const name = [candidate.setup.year, candidate.setup.gender, candidate.setup.level, candidate.setup.sport].filter(Boolean).join(' ') +
-        ' \u00b7 ' + (candidate.setup.division || 'no division');
       showFileStatus('');
-      confirmChange('Open schedule file', `Open “${name}” (${candidate.games.length} games) from ${file.name}? It replaces the work on this screen${store ? '; use Start a new schedule first to keep your current schedule in Shared schedules' : ''}.`, 'Open this schedule', () => {
-        schedule = candidate; remote = null;
-        endDraftEdit(); fillSetup(); save('Schedule file opened as an unsent draft.');
-        showFileStatus(`Opened ${file.name}: ${name}, ${candidate.games.length} games.${store ? ' Save to shared workspace to keep it in Shared schedules.' : ''}`);
+      confirmChange('Open schedule file', `Open ${describe(candidate)} from ${file.name}? ${replaces()}`, 'Open this schedule', () => {
+        importer.close();
+        useFile(candidate, `Opened ${file.name}: ${describe(candidate)}.`);
         byId('committee-setup').scrollIntoView({ block: 'start' });
       });
     } catch (error) { showFileStatus('Schedule file not opened. ' + error.message, true); }

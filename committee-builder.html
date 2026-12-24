@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/committee-builder.css">
   <link rel="stylesheet" href="css/builder-dates.css">
+  <link rel="stylesheet" href="css/builder-import.css">
   <script defer src="data/school-directory.js"></script>
   <script defer src="data/team-sports.js"></script>
   <script defer src="data/conference-resources.js"></script>
@@ -24,6 +25,10 @@
   <script defer src="js/builder-references.js"></script>
   <script defer src="js/builder-dialog.js"></script>
   <script defer src="js/playing-dates.js"></script>
+  <script defer src="js/staff-import.js"></script>
+  <script defer src="js/builder-file-reader.js"></script>
+  <script defer src="js/builder-import.js"></script>
+  <script defer src="js/builder-import-page.js"></script>
   <script defer src="js/committee-builder-page.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -38,7 +43,7 @@
     <section class="intro">
       <div class="wrap">
         <h1>Schedule Builder</h1>
-        <p>Build and review divisional matchups.</p>
+        <p>Build divisional matchups, or open a finished Excel or PDF schedule.</p>
       </div>
     </section>
     <div class="wrap section committee-workspace" id="committee-preview">
@@ -59,6 +64,7 @@
           </div>
         </div>
         <p class="builder-file-status" id="builder-file-status" role="status" hidden></p>
+        <section class="builder-import" id="builder-import" aria-label="Schedule from a file" hidden></section>
         <nav class="builder-progress" aria-label="Schedule Builder steps"><ol>
           <li><a href="#builder-basics" data-builder-link="setup"><span class="builder-step-number">01</span><span><strong>Set up</strong><small id="builder-school-count">Choose schools</small></span></a></li>
           <li><a href="#builder-dates" data-builder-link="dates"><span class="builder-step-number">02</span><span><strong>Choose dates</strong><small id="builder-date-count">Select playing dates</small></span></a></li>
@@ -161,7 +167,7 @@
       </section>
       <details class="builder-files" id="builder-files"><summary>Saved work and backup files</summary>
         <p class="committee-game-meta">Back up your work before starting over, or open a saved file to continue on this computer.</p>
-        <div class="actions"><button class="button secondary" type="button" id="committee-backup">Save backup file</button><button class="button secondary" type="button" id="committee-restore">Open backup file</button><button class="button secondary" type="button" id="committee-new">New schedule</button><input id="committee-backup-file" type="file" accept=".json,application/json" hidden></div>
+        <div class="actions"><button class="button secondary" type="button" id="committee-backup">Save backup file</button><button class="button secondary" type="button" id="committee-restore">Open backup file</button><button class="button secondary" type="button" id="committee-new">New schedule</button><input id="committee-backup-file" type="file" accept=".json,.xlsx,.xlsm,.xls,.csv,.pdf,application/json,application/pdf" hidden></div>
       </details>
       <p id="committee-storage" class="committee-game-meta"></p>
       <p id="committee-status" role="status"></p>
