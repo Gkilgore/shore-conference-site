@@ -206,11 +206,16 @@ function gamesFromOtherSchools(schools, games, slug) {
     // Two visitors at the same event: the host stays the opponent, and the posting school is another visitor.
     const [opponent, ...extras] = game.home_away === 'Away' && !hosting ? [first, poster, ...others.slice(1)] : [poster, ...others];
     return { ...game, ...opponent, extra_opponents: extras, school_id: slug, home_away: hosting ? 'Home' : 'Away',
-      transportation: null, feed_id: game.id + '-' + slug, not_confirmed: true, posted_by: game.school_id };
+      transportation: null, feed_id: game.id + '-' + slug, not_confirmed: true };
   });
-  // An entry left from when this school used the calendar gives way to the active school's.
-  const replaced = game => listed.some(item => JSON.stringify(day(item)) === JSON.stringify(day(game)) &&
-    gameOpponents(game).some(other => other.opponent_school_id === item.posted_by));
+  // This school's own old entries, from when it used the calendar, never count against a school that still does: that
+  // school may have moved or removed the game since. The conference calendar follows the same rule.
+  const directory = new Map(schools.map(school => [school.slug, school]));
+  const following = directory.get(slug)?.is_conference_member && directory.get(slug).on_platform === false;
+  const replaced = game => following && gameOpponents(game).some(({ opponent_school_id: other }) => {
+    const active = directory.get(other);
+    return active?.is_conference_member && active.on_platform !== false && active.schedule_published === true;
+  });
   return { listed, replaced };
 }
 

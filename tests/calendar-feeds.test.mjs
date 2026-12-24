@@ -392,8 +392,13 @@ test('an edit, a postponement and a removal by the active school carry over', ()
 });
 
 test('an old entry from before the school left gives way to the active school\'s version', () => {
-  const events = project([{ ...home, start_time: '17:00:00' }, away, { ...away, id: 'other-day', game_date: '2026-11-20' }], coltsNeck, optedOut).events;
-  assert.deepEqual(events.map(event => event.id), ['game-one-colts-neck', 'other-day']);
+  const ids = games => project(games, coltsNeck, optedOut).events.map(event => event.id);
+  assert.deepEqual(ids([{ ...home, start_time: '17:00:00' }, away]), ['game-one-colts-neck']);
+  // Also after the active school moves the game to another day, or removes it.
+  assert.deepEqual(ids([{ ...home, game_date: '2026-11-20' }, away]), ['game-one-colts-neck']);
+  assert.deepEqual(ids([away]), []);
+  // Its games against schools nobody else posts for stay.
+  assert.deepEqual(ids([{ ...away, id: 'outside', opponent_school_id: null, opponent_name: 'Princeton' }]), ['outside']);
 });
 
 test('two schools that both use the calendar never change each other\'s', () => {
