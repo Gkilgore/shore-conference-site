@@ -161,12 +161,12 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     return { text: 'Posted', tone: 'is-public' };
   }
   // A quiet note when the other school lists an upcoming game differently, from the match check's reason ("Time,
-  // Location doesn't match"). Nothing has to be done about it, and a school that hasn't entered the game, or follows other schools' schedules, gets no note.
+  // Location doesn't match"). Overview shows it as an alert. Nothing is blocked, and a school that hasn't entered the game, gets no note. Neither does a game where either school follows other schools' schedules.
   function otherListing(game) {
     const link = links() instanceof Map && links().get(game.id);
     const [, details] = (link && !link.linked && game.status === 'Scheduled' && game.game_date >= today() &&
       /^(.+) doesn['’]t match$/.exec(link.reason)) || [];
-    if (!details || followsSchedules(game.opponent_school_id)) return '';
+    if (!details || followsSchedules(game.opponent_school_id) || followsSchedules(currentSchool()?.slug)) return '';
     const words = details.toLowerCase().split(', ');
     return opponentName(game) + ' lists a different ' + (words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' : '') + words.at(-1) + '.';
   }
@@ -625,6 +625,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     },
     // Open the team page a conference assignment belongs to (the My Teams notice's "Go to Sport Page"),
     // switching to its season and school year first. Returns false when no listed team matches.
+    otherListing,
     openForAssignment(assignment) {
       const doc = assignment?.document;
       if (!doc?.season || !doc.game_date) return false;

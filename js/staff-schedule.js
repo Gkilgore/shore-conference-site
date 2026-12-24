@@ -146,7 +146,7 @@ function startStaffSchedule(client, invite) {
   const overview = startStaffOverview(client, {
     currentSchool, gameTitle, canEdit: () => canEdit,
     openEditor: game => openEditor(game),
-    onLinks: () => teams.render(),
+    onLinks: () => { teams.render(); start.render(); },
   });
   const coachesTab = document.getElementById('staff-coaches-tab');
   const coachesPanel = document.getElementById('staff-coaches-panel');
@@ -184,7 +184,8 @@ function startStaffSchedule(client, invite) {
   });
   const start = startStaffStart(startPanel, {
     read: () => ({ ready: scheduleState === 'ready', failed: scheduleState === 'failed', games: allGames,
-      assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved }),
+      assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved,
+      differs: game => teams.otherListing(game), checking: overview.links() === null, checkFailed: overview.links() === 'unavailable' }),
     title: game => gameTitle(game),
     opponent: game => matchupOpponents(game, schoolNameOf(game.opponent_school_id) || game.opponent_name || 'Opponent', schoolNameOf),
     chart: () => quickChart.current?.(),
@@ -193,6 +194,7 @@ function startStaffSchedule(client, invite) {
       // The team is picked first: opening My Teams reloads the assignments, and this one would no longer be found.
       assignments: () => { const first = builderInbox.pending()[0]; if (first) teams.openForAssignment(first); openTeams(); },
       unposted: () => openTeams(),
+      different: item => openEditor(item.games[0]),
       buses: () => { openTransportation(); busSheet.showMissing(); },
     },
   });

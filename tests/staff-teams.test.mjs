@@ -30,7 +30,7 @@ function descendants(element) {
 
 // years: the yearly team lists ({ team_id, season_year } rows). Leave it out for a database without them.
 // starts: seasons already started, as "Fall|2026"; by default every season and year in years.
-function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map(), assignments = [], links = [] } = {}) {
+function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map(), assignments = [], links = [], followers = [] } = {}) {
   const started = new Set(starts ?? (years ?? []).map(row => records.find(team => team.id === row.team_id)?.season + '|' + row.season_year));
   const elements = new Map();
   const document = {
@@ -148,6 +148,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     groups: () => groups,
     states: () => ({ map: pending }),
     links: () => checked,
+    followsSchedules: slug => followers.includes(slug),
     coaches: () => null,
     schoolName: () => '',
     filterValues: () => ({}),
@@ -648,6 +649,15 @@ test('a team’s conference games are finished in one table: fill home and away,
   await findButton(table, 'Save privately').onclick();
   assert.equal(app.finished[1].posting, false);
   assert.equal(app.finished[1].rows.length, 4);
+});
+
+test('no note or alert when either school follows other schools\' schedules', () => {
+  const game = { id: 'a', status: 'Scheduled', game_date: '2999-01-20', opponent_school_id: 'colts-neck', opponent_name: 'Colts Neck' };
+  const links = [['a', { linked: false, reason: "Time doesn't match" }]];
+  const note = followers => mount({ links, followers }).controller.otherListing(game);
+  assert.equal(note([]), 'Colts Neck lists a different time.');
+  assert.equal(note(['colts-neck']), '');
+  assert.equal(note(['marlboro']), '');
 });
 
 test('a game the other school lists differently gets a quiet note, not a warning or a second list', async () => {
