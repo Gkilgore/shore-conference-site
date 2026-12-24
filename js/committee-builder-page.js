@@ -182,10 +182,12 @@
   // setup or Generate loses nothing. They come back as unsaved changes. from is the setup they were made on: choices
   // made on another schedule are dropped.
   const unsavedKey = () => storageKey + ':unsaved-setup';
+  // A reload can list the same setup's fields in another order, so they are sorted before comparing.
+  const setupMark = setup => JSON.stringify(Object.entries(setup).sort(([a], [b]) => a.localeCompare(b)));
   function keepUnsavedSetup() {
     if (sent()) return;
     try {
-      localStorage.setItem(unsavedKey(), JSON.stringify({ from: JSON.stringify(schedule.setup), setup: readSetup() }));
+      localStorage.setItem(unsavedKey(), JSON.stringify({ from: setupMark(schedule.setup), setup: readSetup() }));
       byId('committee-storage').textContent = 'Your setup choices are kept on this browser as you make them.';
     } catch {
       byId('committee-storage').textContent = 'Browser storage is unavailable. Save a backup file before leaving.';
@@ -194,7 +196,7 @@
   function restoreUnsavedSetup() {
     let kept = null;
     try { kept = JSON.parse(localStorage.getItem(unsavedKey()) || 'null'); } catch { /* Nothing usable to bring back. */ }
-    if (!kept?.setup || sent() || kept.from !== JSON.stringify(schedule.setup)) return;
+    if (!kept?.setup || sent() || kept.from !== setupMark(schedule.setup)) return;
     const { setup } = kept, fields = setupForm.elements;
     for (const key of ['sport', 'gender', 'level', 'season', 'year', 'meetings', 'maxStreak']) fields[key].value = setup[key] ?? '';
     refreshDivisions(setup.division, true);

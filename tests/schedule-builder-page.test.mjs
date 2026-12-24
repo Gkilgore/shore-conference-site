@@ -320,6 +320,16 @@ test('schools and dates picked before Save setup come back after a refresh, as u
   assert.equal(again.get('committee-release').disabled, true);
 });
 
+test('choices made right after Start a new schedule come back too', () => {
+  const first = mount();
+  first.get('committee-new').click(); // Stores the empty schedule, which reloads with its setup in another key order.
+  pick(first, 'B North', ['2027-09-08']);
+  const again = mount(null, { kept: first.storage });
+  assert.equal(again.setup.elements.division.value, 'B North');
+  assert.equal(again.setup.elements.dates.value, '2027-09-08');
+  assert.equal(again.get('builder-state').textContent, 'Unsaved setup changes');
+});
+
 test('saving the setup clears the kept choices, and choices made on another schedule are not brought back', () => {
   const f = mount(), key = 'shore-schedule-builder-v3:unsaved-setup';
   pick(f, 'B North', ['2027-09-08']);
