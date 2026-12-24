@@ -886,6 +886,8 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
   color: var(--ink);
   font-weight: 700;
 }
+/* Days of the neighboring month: lighter than this month's, but dark enough to read (FullCalendar fades them to 30%). */
+#calendar .fc-day-other .fc-daygrid-day-top { opacity: 0.7; }
 #calendar a.fc-daygrid-day-number:is(:hover, :focus-visible) { background: var(--hover); }
 #calendar .fc-day-today .fc-daygrid-day-number { background: var(--red); color: white; border-radius: 50%; }
 #calendar .fc-daygrid-event-dot { display: none; }
@@ -998,6 +1000,9 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
     font-size: min(var(--ghost-cap), calc((100cqi + 2rem) * var(--ghost-k)));
     font-weight: 800; line-height: 0.85; letter-spacing: 0.12em; word-spacing: 0.25em; text-align: center; text-transform: uppercase;
     text-wrap: balance; pointer-events: none; }
+  /* With no logo in front of it, the big name is the only one on screen, so it is dark enough to read (3:1 or better on
+     every school's page). */
+  :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-side:not(:has(.matchup-logo)) .matchup-ghost { color: color-mix(in srgb, var(--ink) 60%, transparent); }
   :is(#calendar, #upcoming, .staff-schedule-agenda) .matchup-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 /* Tablets and narrow windows: a smaller year and "@", so the row still fits. */

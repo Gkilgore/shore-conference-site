@@ -1249,7 +1249,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-tab[aria-current="true"] { background: var(--school-color); color: var(--school-ink); }
 .website-tab:focus-visible { outline-offset: -5px; outline-color: white; }
 .website-tab[hidden] { display: none; }
-.website-tab.is-tool { flex: 0 1 auto; font-size: 0.85rem; color: var(--muted); }
+.website-tab.is-tool { flex: 0 1 auto; font-size: 0.85rem; }
+/* Quieter only at rest: selected, hovered and focused, these tabs keep the same readable text color as the others. */
+.website-tab.is-tool:not([aria-current="true"], :hover, :focus-visible) { color: var(--muted); }
 .website-tabs-divider { display: flex; align-items: center; padding: 0 0.75rem; background: var(--paper); color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .website-sections { display: grid; min-width: 0; }
 @media (max-width: 700px) {
