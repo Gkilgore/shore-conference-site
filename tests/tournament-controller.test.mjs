@@ -442,7 +442,9 @@ function mountStaffSchedule(role) {
       return registry.get(id);
     },
     createElement(tag){return new Element(tag,registry);},
+    querySelectorAll:()=>officeHeadings,
   };
+  const officeHeadings=[{hidden:true}];
   const el=id=>document.getElementById(id);
   const makeSelect=id=>{
     const element=el(id);element.tagName='SELECT';

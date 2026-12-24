@@ -1227,6 +1227,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-status:empty { display: none; }
 /* Sticks just below the masthead (about 3.9rem tall; on phones only its bottom 3.1rem stays in view). */
 .website-banner { position: sticky; top: 4rem; z-index: 5; display: grid; gap: 0.5rem; padding: 1rem; border: 2px solid var(--ink); background: var(--yellow); color: var(--ink); }
+/* Divisions and Tournaments are always editable, so their banner is yellow only while changes are unpublished. */
+.website-banner.is-calm:not(.has-changes) { border: var(--frame); background: white; }
 .website-banner p { margin: 0; font-size: 1.05rem; line-height: 1.45; }
 .website-banner .website-banner-title { font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 .website-banner .website-banner-title:focus { outline: none; }
@@ -1815,6 +1817,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .staff-nav[hidden], .staff-nav-heading[hidden] { display: none; }
 .is-role-preview :is(#staff-other-schools, #staff-other-office, #staff-group-title) { display: none; }
 .staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: var(--school-ink); }
+/* The office's tabs in three named groups. */
+.staff-nav-group { flex-basis: 100%; padding: 0.7rem 0.85rem 0.35rem; border-bottom: var(--frame); background: var(--paper); color: var(--muted);
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.staff-nav-group[hidden] { display: none; }
 /* Working as: a drop-down like the School picker, for someone with more than one kind of staff access. */
 .staff-role-picker { display: grid; flex: 1 1 100%; gap: 0.3rem; padding: 0.75rem; border-bottom: var(--frame); background: white; }
 .staff-role-picker label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -1957,7 +1963,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* Signed in on a phone, the site's own menu folds too. */
 @media (max-width: 640px) {
   .site-header:has(#sign-out:not([hidden])) { grid-template-columns: 1fr auto; }
-  .site-header:has(#sign-out:not([hidden])) > .brand { display: block; }
+  .site-header:has(#sign-out:not([hidden])) > .brand { display: flex; }
   .site-header:has(#sign-out:not([hidden])) > #staff-menu-toggle { display: grid; min-height: 2.75rem; }
   .site-header:has(#sign-out:not([hidden])) > :is(nav, #sign-out) { grid-column: 1 / -1; }
   .site-header:has(#sign-out:not([hidden])):not(.is-open) > :is(nav, #sign-out) { display: none; }

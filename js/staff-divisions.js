@@ -152,6 +152,8 @@ function startStaffDivisions(client, { onPublished = () => {} } = {}) {
   // ----- Drawing -----
   function render() {
     publishButton.disabled = !ready || !hasDraft;
+    // Yellow only while something here is not public yet.
+    document.getElementById('divisions-banner').classList.toggle('has-changes', hasDraft || undoStack.length > 0);
     discardButton.disabled = !ready || (!hasDraft && !undoStack.length);
     undoButton.disabled = !undoStack.length;
     const list = findList(selected);

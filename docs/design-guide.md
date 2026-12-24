@@ -41,6 +41,9 @@ Motion: a group of cards may ease in once as it first scrolls into view (a fade 
 ## Reuse these pieces
 
 - Buttons: `.button` with `.primary` (red), `.secondary` (white), or `.dark` (navy).
+- Top bar: the conference logo beside "The Shore Conference" (`.brand` in `site.css`, Greg, December 24). Tablets show the logo alone; phones show only the six tabs.
+- Staff editors that are always open (Divisions, Tournaments): the banner is white, and turns yellow only while changes are unpublished.
+- The office's staff tabs sit under three headings (`.staff-nav-group`): Schools and ADs, Scheduling, Website and access. Put a new office tab under the one it fits.
 - Page header: `.intro` (light band like the Home hero, with the faint logo wall; Greg, December 6). School pages use `.school-hero` with `.school-masthead`: the logo, large and centered, with the school's name beneath (Greg, December 14). The school's links (Subscribe, its athletic site, live stream and NJ.com) sit under the tabs in the side column (on phones Subscribe floats as a pill instead), and the Teams tab has no banner; a school photo shows only on School info.
 - Small uppercase labels: `.eyebrow`, or the label style used by `.filters`.
 - Form fields: plain `input`, `select`, and `textarea` are already styled. Wrap rows of fields in `.filters`.
