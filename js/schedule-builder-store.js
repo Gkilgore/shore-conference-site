@@ -4,10 +4,10 @@ function startScheduleBuilderStore(client, { owner, onManage } = {}) {
   async function result(request) {
     const { data, error } = await request;
     if (error) throw new Error(error.code === '40001'
-      ? 'Someone changed this schedule. Back up your work and reopen the shared copy.'
+      ? 'Someone saved this schedule after you. Download a copy of yours, then open the latest from Saved schedules.'
       : error.code === '22023' ? error.message
         : error.code === '42501' ? 'This account cannot access that saved schedule.'
-          : 'Shared schedules are unavailable. Your browser work is still saved.');
+          : 'Saved schedules can’t be reached. Your work is still in this browser.');
     return data;
   }
   return {

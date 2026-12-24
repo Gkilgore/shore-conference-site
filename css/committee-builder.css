@@ -8,15 +8,17 @@
 .builder-state { padding: 0.5rem 0.75rem; border: var(--frame); background: white; font-weight: 700; }
 .builder-state.needs-attention { background: var(--yellow); }
 .builder-progress ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; list-style: none; padding: 0; margin: 0; }
-.builder-progress a { display: flex; align-items: center; gap: 0.65rem; height: 100%; padding: 0.8rem; border: var(--control-frame); background: white; text-decoration: none; color: var(--ink); }
-.builder-progress a[aria-current="step"] { background: var(--navy); color: white; }
-.builder-progress a:hover { background: var(--hover); color: var(--ink); }
-.builder-progress a[aria-current="step"]:hover { background: var(--red); color: white; }
+.builder-progress button { display: flex; align-items: center; gap: 0.65rem; width: 100%; height: 100%; font: inherit; text-align: left; cursor: pointer; padding: 0.8rem; border: var(--control-frame); background: white; color: var(--ink); }
+.builder-progress button[aria-current="step"] { background: var(--navy); color: white; }
+.builder-progress button:hover { background: var(--hover); color: var(--ink); }
+.builder-progress button[aria-current="step"]:hover { background: var(--red); color: white; }
 .builder-step-number { font-size: 1.35rem; font-weight: 800; }
 .builder-progress :is(strong, small) { display: block; }
 .builder-progress small { margin-top: 0.15rem; font-size: 0.8rem; }
 .builder-guidance { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem; background: white; border: var(--frame); }
 .builder-guidance p { flex: 1 1 20rem; margin: 0; }
+.builder-steps-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+#builder-build-error { scroll-margin-top: 7rem; }
 .builder-card { min-width: 0; border: var(--frame); background: white; scroll-margin-top: 7rem; }
 .builder-card-heading { padding: 0.75rem 1rem; background: var(--navy); color: white; }
 .builder-card-heading :is(h2, h3) { margin: 0; color: inherit; font-size: clamp(1.2rem, 2.5vw, 1.5rem); }
@@ -124,7 +126,7 @@
 }
 .builder-review-filters { align-items: end; }
 .builder-review-filters p { align-self: center; }
-#builder-build-error { grid-column: 1 / -1; }
+#builder-build-error { margin: 0; }
 #builder-manual, #builder-references { min-width: 0; background: white; }
 #builder-manual form, #builder-manual p:not(:empty) { padding-inline: 0.75rem; }
 .builder-grid-game { flex-wrap: wrap; }
@@ -146,6 +148,11 @@
   background: white;
 }
 
+.committee-games li.is-editing { display: block; background: var(--paper); }
+.builder-edit-game { align-items: end; }
+.builder-edit-game p { flex-basis: 100%; margin: 0; font-weight: 700; }
+.builder-edit-game p:empty { display: none; }
+
 .committee-game-meta { color: var(--muted); font-size: 0.9rem; }
 .committee-game-meta.is-pending { color: var(--ink); background: var(--yellow); padding-inline: 0.3rem; }
 .committee-details form { display: grid; gap: 1rem; margin-top: 0.65rem; }
@@ -156,6 +163,7 @@
 .committee-embedded .committee-workspace { width: 100%; padding-block: 1rem 0; }
 
 @media (min-width: 48rem) {
+  #builder-save { margin-left: auto; }
   .builder-progress ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .builder-card-heading { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: 1.5rem; align-items: center; }
   .builder-card-heading :is(.eyebrow, h2, h3) { grid-column: 1; }

@@ -4,8 +4,6 @@
   const byId = id => document.getElementById(id);
   const form = byId('committee-game-form');
   const committeeGames = byId('committee-games');
-  const addButton = byId('committee-add');
-  const cancelEdit = byId('committee-cancel-edit');
   const releaseButton = byId('committee-release');
   const status = byId('committee-status');
   let storageKey = builderStorageKey();
@@ -21,9 +19,18 @@
   let automaticRoster = false;
   const dates = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   const counted = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
-  let editId;
-  let guideStep = 'setup';
+  let editId, editRow; // The matchup being changed, and its fields, shown in place of its row in the list.
   let reviewCount = 0;
+  let savedCopy = ''; // What Saved schedules holds of the schedule on screen, to tell whether changes are saved.
+  let shown;          // The schedule the steps were last opened for.
+  // One step is on screen at a time.
+  const steps = [
+    { key: 'setup', name: 'Set up', title: 'builder-basics-title', panes: ['builder-basics'] },
+    { key: 'dates', name: 'Choose dates', title: 'builder-dates-title', panes: ['builder-dates'] },
+    { key: 'build', name: 'Build matchups', title: 'builder-build-title', panes: ['builder-build', 'builder-manual', 'builder-references'] },
+    { key: 'review', name: 'Review & send', title: 'committee-title', panes: ['committee-panel'] },
+  ];
+  let step = 'setup';
 
   function loadSchedule() {
     // A staff frame waits for its signed-in account before reading any browser draft.
@@ -32,11 +39,11 @@
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
       if (saved) {
         const schedule = model.restore(saved);
-        byId('committee-storage').textContent = 'Saved work reopened from this browser. Save a backup file to continue on another computer.';
+        byId('committee-storage').textContent = 'Your work was reopened from this browser.';
         return schedule;
       }
     } catch {
-      byId('committee-storage').textContent = 'Saved work could not be opened. Start a new schedule or open a backup; the saved file has not been changed.';
+      byId('committee-storage').textContent = 'The work kept in this browser could not be opened. Start a new schedule or open a schedule file; what was kept has not been changed.';
     }
     // Older browser previews remain in their original storage key; never treat them as sent work.
     const legacy = localStorage.getItem('shore-schedule-building-v2');
@@ -88,6 +95,53 @@
     }
     if (form.elements.away.options[1]) form.elements.away.options[1].defaultSelected = true;
     setupDirty = false;
+    byId('builder-build-error').hidden = true;
+    // Opening, generating or starting a schedule shows the step it is ready for.
+    if (shown !== schedule) {
+      shown = schedule;
+      const { roster: chosen, dates: playing } = schedule.setup;
+      showStep(schedule.games.length ? 'review' : chosen.length < 2 ? 'setup' : playing.length ? 'build' : 'dates');
+    }
+  }
+
+  function showStep(key) {
+    step = key;
+    const at = steps.findIndex(item => item.key === key);
+    for (const item of steps) for (const id of item.panes) byId(id).hidden = item.key !== key;
+    byId('builder-back').hidden = !at;
+    byId('builder-back').textContent = 'Back' + (at ? ': ' + steps[at - 1].name : '');
+    byId('builder-forward').hidden = at === steps.length - 1;
+    byId('builder-forward').textContent = 'Next' + (steps[at + 1] ? ': ' + steps[at + 1].name : '');
+    // On Build, generating is the main button.
+    byId('builder-forward').className = 'button ' + (key === 'build' && !schedule.games.length ? 'secondary' : 'primary');
+  }
+
+  // Leaving a step keeps its choices, so nothing has to be saved between steps. Choices that don't fit yet stay in the
+  // form with the reason shown above the steps.
+  function goToStep(key) {
+    if (busy) return;
+    if (editId !== undefined) { finishEditFirst(); return; }
+    const fits = applySetup();
+    showStep(key);
+    if (fits) render(); else updateGuide();
+    const { title, panes } = steps.find(item => item.key === key);
+    byId(title).focus({ preventScroll: true });
+    byId(fits ? panes[0] : 'builder-build-error').scrollIntoView({ block: 'start' });
+  }
+  function applySetup() {
+    if (!setupDirty || sent()) return true;
+    try {
+      model.configure(schedule, readSetup());
+      fillSetup(); persistBrowserSave();
+      return true;
+    } catch (error) { buildError(error); return false; }
+  }
+  // A required choice on another step can't show its message there, so that step opens first.
+  function fieldsComplete() {
+    if (setupForm.reportValidity()) return true;
+    const pane = setupForm.querySelector(':invalid')?.closest('[data-builder-step]');
+    if (pane) { showStep(pane.dataset.builderStep); updateGuide(); setupForm.reportValidity(); }
+    return false;
   }
 
   function refreshDivisions(selected = setupForm.elements.division.value, keepSaved = false) {
@@ -133,31 +187,38 @@
       (selected.length > 6 ? ` · +${selected.length - 6} more selected` : '') : 'Choose at least two schools below.';
     byId('builder-date-count').textContent = `${dateCount} playing ${dateCount === 1 ? 'date' : 'dates'}`;
     byId('builder-game-count').textContent = `${schedule.games.length} ${schedule.games.length === 1 ? 'matchup' : 'matchups'}`;
-    byId('builder-review-count').textContent = released ? 'Sent to ADs' : drafts ? `${drafts} matchups to check` : 'Review before sending';
-    let step = 'build', label = 'Ready to build';
-    let next = 'Next: generate the matchups from your schools and dates, then review the division grid.';
-    if (setupDirty) {
-      step = guideStep; label = 'Unsaved setup changes';
-      next = 'Your selections have changed. Save setup to keep them, or Generate matchups to build from the new choices.';
-    } else if (editId !== undefined) {
-      step = 'review'; label = 'Editing a matchup';
-      next = 'Save or cancel the individual matchup edit before sending assignments.';
-    } else if (released) {
-      step = 'review'; label = 'Sent to ADs';
-      next = 'Assignments are with the schools. ADs finish and approve their own games before posting.';
-    } else if (drafts) {
-      step = 'review'; label = reviewCount ? `${reviewCount} ${reviewCount === 1 ? 'item' : 'items'} to check` : 'Ready for handoff';
+    byId('builder-review-count').textContent = released ? 'Sent to ADs' : !drafts ? 'Review before sending' : reviewCount ? counted(reviewCount, 'item') + ' to check' : 'Ready to send';
+    let next = '';
+    if (released) next = 'Assignments are with the schools. ADs finish and approve their own games before posting.';
+    else if (step === 'review' && setupDirty) next = 'Go back and fix the setup before changing or sending matchups.';
+    else if (step === 'review' && drafts) {
       next = reviewCount ? 'Next: check the highlighted schedule review, then confirm the grid and home/away totals before sending.'
         : 'Next: confirm the division grid and home/away totals, then send private assignments to the ADs.';
     }
-    byId('builder-state').textContent = label;
-    byId('builder-state').classList.toggle('needs-attention', setupDirty || editId !== undefined || Boolean(drafts && reviewCount));
+    const saved = savedState();
+    byId('builder-state').textContent = editId !== undefined ? 'Editing a matchup' : saved;
+    byId('builder-state').hidden = !byId('builder-state').textContent;
+    byId('builder-state').classList.toggle('needs-attention', editId !== undefined || /ot saved/.test(saved));
     byId('builder-next').textContent = next;
+    byId('builder-guidance').hidden = !next;
+    byId('builder-save').disabled = busy || released;
     byId('builder-start-another').hidden = !released;
     for (const link of document.querySelectorAll('[data-builder-link]')) {
       if (link.dataset.builderLink === step) link.setAttribute('aria-current', 'step');
       else link.removeAttribute('aria-current');
     }
+  }
+
+  // One word for where the work stands: Saved means Saved schedules has exactly what is on screen.
+  function comparable(document) {
+    try { return JSON.stringify(model.restore(document)); } catch { return ''; }
+  }
+  function savedState() {
+    if (sent()) return 'Sent to ADs';
+    if (!hasWork()) return ''; // Nothing to save yet.
+    if (!store) return setupDirty ? 'Changes not saved yet' : 'Kept in this browser';
+    if (!remote) return 'Not saved yet';
+    return !setupDirty && comparable(schedule) === savedCopy ? 'Saved' : 'Changes not saved yet';
   }
 
   function confirmChange(title, message, label, action) {
@@ -178,8 +239,8 @@
   };
   confirmation.addEventListener('close', () => { pendingChange = undefined; });
 
-  // Setup choices are kept in this browser as they are made, apart from the saved schedule, so a refresh before Save
-  // setup or Generate loses nothing. They come back as unsaved changes. from is the setup they were made on: choices
+  // Setup choices are kept in this browser as they are made, apart from the saved schedule, so a refresh before
+  // the next step or Generate loses nothing. They come back as unsaved changes. from is the setup they were made on: choices
   // made on another schedule are dropped.
   const unsavedKey = () => storageKey + ':unsaved-setup';
   // A reload can list the same setup's fields in another order, so they are sorted before comparing.
@@ -188,9 +249,9 @@
     if (sent()) return;
     try {
       localStorage.setItem(unsavedKey(), JSON.stringify({ from: setupMark(schedule.setup), setup: readSetup() }));
-      byId('committee-storage').textContent = 'Your setup choices are kept on this browser as you make them.';
+      byId('committee-storage').textContent = 'Your choices are kept in this browser as you make them.';
     } catch {
-      byId('committee-storage').textContent = 'Browser storage is unavailable. Save a backup file before leaving.';
+      byId('committee-storage').textContent = 'This browser can’t keep your work. Download a copy before leaving.';
     }
   }
   function restoreUnsavedSetup() {
@@ -204,7 +265,8 @@
     for (const check of roster.querySelectorAll('input')) check.checked = (setup.roster ?? []).includes(check.value);
     datePicker.refresh(fields.season.value, Number(fields.year.value), false, setup.blackouts ?? []);
     setupDirty = true;
-    byId('committee-storage').textContent = 'Your unsaved setup choices were brought back from this browser.';
+    showStep('setup');
+    byId('committee-storage').textContent = 'Your last choices were brought back from this browser.';
   }
 
   function persistBrowserSave() {
@@ -213,14 +275,15 @@
     try {
       if (sent()) {
         removeBuilderBrowserSave(store?.identity, remote.id, browserSnapshot);
-        byId('committee-storage').textContent = 'Finished work removed from unfinished saves. The sent delivery record is retained.';
+        byId('committee-storage').textContent = 'This schedule was sent, so it moved from unfinished to sent in Saved schedules.';
       } else {
         browserSnapshot = JSON.parse(JSON.stringify({ ...schedule, shared: remote ? { id:remote.id, revision:remote.revision } : null }));
         localStorage.setItem(storageKey, JSON.stringify(browserSnapshot));
-        byId('committee-storage').textContent = 'Saved on this browser' + (store?.identity ? ' for your account' : '') + '. Save a backup to continue on another computer.';
+        byId('committee-storage').textContent = 'Your work is kept in this browser as you go. ' +
+          (store ? 'Save schedule puts it in Saved schedules, on any computer.' : 'Download a copy to continue on another computer.');
       }
     } catch {
-      byId('committee-storage').textContent = 'Browser storage is unavailable. Save a backup file before leaving.';
+      byId('committee-storage').textContent = 'This browser can’t keep your work. Download a copy before leaving.';
     }
   }
   function save(message) {
@@ -271,7 +334,6 @@
     if (event.target.name === 'roster') automaticRoster = false;
     setupDirty = true;
     releaseButton.disabled = true;
-    guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
     keepUnsavedSetup();
     updateGuide();
   }
@@ -285,24 +347,14 @@
       setupChanged(event);
     };
   }
-  setupForm.addEventListener('submit', event => {
-    event.preventDefault();
-    try {
-      if (editId !== undefined) throw new Error('Save or cancel the game edit first.');
-      model.configure(schedule, readSetup());
-      fillSetup();
-      save('Schedule setup saved. Review the games against the new choices.');
-    } catch (error) { buildError(error); }
-  });
   function buildError(error) {
     const warning = byId('builder-build-error');
     warning.hidden = false;
     warning.textContent = error.message;
   }
   byId('committee-generate').onclick = () => {
-    if (!setupForm.reportValidity()) return;
+    if (!fieldsComplete()) return;
     try {
-      if (editId !== undefined) throw new Error('Save or cancel the game edit first.');
       if (sent()) throw new Error('This schedule has already been sent. Start another schedule for a new handoff.');
       const candidate = model.restore(schedule);
       candidate.games = candidate.games.filter(game => game.locked || game.pinned);
@@ -323,27 +375,29 @@
   };
 
   byId('committee-backup').onclick = () => {
-    if (setupDirty || editId !== undefined) { status.textContent = 'Save or cancel your edits before saving a backup.'; return; }
+    if (editId !== undefined) { finishEditFirst(); return; }
+    if (!applySetup()) return;
+    render();
     const blob = new Blob([JSON.stringify(schedule, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const tab = window.open('', '_blank');
     if (tab) {
       tab.opener = null;
       tab.location.href = url;
-      status.textContent = 'Backup opened in a new tab. Save that page as a JSON file, then open it in Schedule Builder on your other computer.';
+      status.textContent = 'Your copy opened in a new tab. Save that page as a JSON file, then open it in Schedule Builder on your other computer.';
     } else {
       const link = document.createElement('a');
       link.href = url; link.download = `schedule-builder-${schedule.setup.year}.json`;
       document.body.append(link); link.click(); link.remove();
-      status.textContent = 'The browser blocked the new tab, so the backup was downloaded. Open it in Schedule Builder on your other computer.';
+      status.textContent = 'Your copy was downloaded. Open it in Schedule Builder on your other computer.';
     }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
   const backupFile = byId('committee-backup-file');
   // Start a new schedule (the button at the top, the one under Saved work, and Start another schedule after sending).
-  // With the shared workspace connected, the schedule on screen is first saved to Shared schedules, so it can be
+  // Signed in, the schedule on screen is first saved to Saved schedules, so it can be
   // reopened from that list; an unsaved setup change is kept by saving the setup first. A sent or empty schedule
-  // needs no save. Without the shared workspace (development mode) it asks before clearing, as before.
+  // needs no save. Without a sign-in (development mode) it asks before clearing, as before.
   const scheduleName = () => {
     const { year, gender, level, sport, division } = schedule.setup;
     return [year, gender, level, sport].filter(Boolean).join(' ') + ' \u00b7 ' + (division || 'no division yet');
@@ -355,24 +409,24 @@
   }
   function startNewSchedule() {
     if (busy) return;
-    if (editId !== undefined) { status.textContent = 'Save or cancel the matchup edit first, then start a new schedule.'; return; }
+    if (editId !== undefined) { finishEditFirst(); return; }
     if (sent() || !hasWork()) {
       clearForNew('New schedule started. Choose the team, division and playing dates.');
       return;
     }
     const name = scheduleName();
     if (!store) {
-      confirmChange('Start a new schedule', 'Shared saving isn’t connected here, so “' + name + '” stays only as a backup file you save. Replace the work on this screen with an empty schedule?', 'Start new schedule', () =>
+      confirmChange('Start a new schedule', 'You aren’t signed in here, so “' + name + '” is lost unless you download a copy first. Replace the work on this screen with an empty schedule?', 'Start new schedule', () =>
         clearForNew('New schedule started. Choose the team, division and playing dates.'));
       return;
     }
-    confirmChange('Start a new schedule', '“' + name + '” will be saved to Shared schedules, where you can open it again from the list. Then the screen clears for a new schedule.', 'Save and start new', () => runShared(async () => {
+    confirmChange('Start a new schedule', '“' + name + '” will be saved to Saved schedules, where you can open it again from the list. Then the screen clears for a new schedule.', 'Save and start new', () => runShared(async () => {
       if (setupDirty) {
         model.configure(schedule, readSetup());
         fillSetup();
       }
       await sharedSave();
-      clearForNew('“' + name + '” is saved in Shared schedules. New schedule started.');
+      clearForNew('“' + name + '” is saved in Saved schedules. New schedule started.');
       byId('builder-saved').value = '';
     }));
   }
@@ -402,10 +456,10 @@
       const name = [candidate.setup.year, candidate.setup.gender, candidate.setup.level, candidate.setup.sport].filter(Boolean).join(' ') +
         ' \u00b7 ' + (candidate.setup.division || 'no division');
       showFileStatus('');
-      confirmChange('Open schedule file', `Open “${name}” (${candidate.games.length} games) from ${file.name}? It replaces the work on this screen${store ? '; use Start a new schedule first to keep your current schedule in Shared schedules' : ''}.`, 'Open this schedule', () => {
+      confirmChange('Open schedule file', `Open “${name}” (${candidate.games.length} games) from ${file.name}? It replaces the work on this screen${store ? '; use Start a new schedule first to keep your current schedule in Saved schedules' : ''}.`, 'Open this schedule', () => {
         schedule = candidate; remote = null;
         endDraftEdit(); fillSetup(); save('Schedule file opened as an unsent draft.');
-        showFileStatus(`Opened ${file.name}: ${name}, ${candidate.games.length} games.${store ? ' Save to shared workspace to keep it in Shared schedules.' : ''}`);
+        showFileStatus(`Opened ${file.name}: ${name}, ${candidate.games.length} games.${store ? ' Save schedule to keep it in Saved schedules.' : ''}`);
         byId('committee-setup').scrollIntoView({ block: 'start' });
       });
     } catch (error) { showFileStatus('Schedule file not opened. ' + error.message, true); }
@@ -445,22 +499,59 @@
   }
 
   function endDraftEdit() {
-    editId = undefined;
+    editId = editRow = undefined;
     form.reset();
-    addButton.textContent = 'Pin matchup';
-    cancelEdit.hidden = true;
-    updateGuide();
+  }
+  function finishEditFirst() {
+    status.textContent = 'Save or cancel the matchup you are editing first.';
+    if (editRow) { editRow.problem.textContent = status.textContent; editRow.date.focus(); }
   }
 
+  // Edit turns the matchup's own row into its fields. The row is kept until Save or Cancel, so redrawing the list
+  // never loses what was typed.
   function startDraftEdit(game) {
+    const item = document.createElement('li'), fields = document.createElement('form'), actions = document.createElement('div');
+    const field = (label, control) => {
+      const wrap = document.createElement('label');
+      wrap.append(label + ' ', control);
+      return wrap;
+    };
+    const schoolPicker = value => {
+      const select = document.createElement('select');
+      select.append(...schedule.setup.roster.map(id => new Option(model.schools[id], id)));
+      select.value = value;
+      return select;
+    };
+    const date = document.createElement('input');
+    date.type = 'date'; date.required = true; date.value = game.date;
+    const away = schoolPicker(game.away), home = schoolPicker(game.home);
+    const problem = document.createElement('p');
+    problem.setAttribute('role', 'alert');
+    const done = () => { endDraftEdit(); render(); byId('edit-game-' + game.id)?.focus({ preventScroll: true }); };
+    const keep = button('Save change', () => {
+      try {
+        model.update(schedule, game.id, { date: date.value, home: home.value, away: away.value });
+      } catch (error) { problem.textContent = error.message; return; }
+      // Keep the matchup in view when it moved off the date being reviewed.
+      if (selections.date) selections.date = date.value;
+      endDraftEdit();
+      save('Matchup changed. It stays put when you regenerate.');
+      byId('edit-game-' + game.id)?.focus({ preventScroll: true });
+    });
+    keep.className = 'button primary';
+    fields.className = 'filters builder-edit-game';
+    fields.setAttribute('aria-label', `Edit ${model.schools[game.away]} at ${model.schools[game.home]}, ${game.date}`);
+    fields.addEventListener('submit', event => { event.preventDefault(); keep.click(); });
+    fields.addEventListener('keydown', event => { if (event.key === 'Escape') done(); });
+    actions.className = 'actions';
+    actions.append(keep, button('Cancel', done));
+    fields.append(field('Date', date), field('Away', away), field('Home', home), actions, problem);
+    item.className = 'is-editing';
+    item.append(fields);
     editId = game.id;
-    for (const key of ['date', 'home', 'away']) form.elements[key].value = game[key];
-    addButton.textContent = 'Save game change';
-    cancelEdit.hidden = false;
-    byId('builder-manual').open = true;
-    releaseButton.disabled = true;
-    updateGuide();
-    form.elements.date.focus();
+    editRow = { item, date, away, home, problem };
+    render();
+    date.focus();
   }
 
   const reviewView = byId('builder-view'), reviewFilter = byId('builder-filter');
@@ -492,10 +583,8 @@
 
   function gameAction(action) {
     if (sent() || busy) return;
-    if (setupDirty || editId !== undefined) {
-      byId('builder-filter-count').textContent = 'Save setup or finish your matchup edit first.';
-      return;
-    }
+    if (editId !== undefined) { finishEditFirst(); return; }
+    if (setupDirty) { status.textContent = 'Go back and fix the setup first.'; return; }
     action();
   }
 
@@ -516,13 +605,12 @@
   }
 
   function render() {
-    // What is on screen, so it is clear which schedule is open and whether it is in Shared schedules.
+    // What is on screen, so it is clear which schedule is open.
     const { year, gender, level, sport, division } = schedule.setup;
-    const shared = !store ? '' : sent() ? ' \u00b7 Sent to ADs' : remote ? ' \u00b7 In Shared schedules' : ' \u00b7 Not yet in Shared schedules';
     // A blank schedule (no division, schools or games yet) says so, rather than naming the form's starting choices.
     const blank = !division && !schedule.setup.roster.length && !schedule.games.length;
     byId('builder-current').textContent = blank ? 'Working on: a new schedule. Choose the team and division below.'
-      : 'Working on: ' + [year, gender, level, sport].filter(Boolean).join(' ') + ' \u00b7 ' + (division || 'no division chosen yet') + shared;
+      : 'Working on: ' + [year, gender, level, sport].filter(Boolean).join(' ') + ' \u00b7 ' + (division || 'no division chosen yet');
     const report = model.review(schedule);
     if (report.issues.length && !reviewCount) byId('builder-review').open = true;
     reviewCount = report.issues.length;
@@ -531,6 +619,7 @@
     updateGuide();
     const { setup } = schedule;
     const view = filteredReview();
+    reviewView.disabled = reviewFilter.disabled = editId !== undefined;
     byId('builder-review-layout').classList.toggle('has-wide-grid', view.dates.length > 4);
     byId('committee-summary').textContent = `${setup.year} ${setup.gender} ${setup.level} ${setup.sport} · ${setup.division} · ${setup.roster.length} schools · ${schedule.games.length} games`;
     byId('committee-review-title').textContent = `Schedule review · ${counted(reviewCount, 'conflict')} · ${counted(report.preferences.length, 'preference note')}`;
@@ -545,7 +634,7 @@
     byId('builder-unlock').hidden = sent() || !schedule.games.some(game => game.locked && !game.pinned);
     releaseButton.disabled = busy || !store || sent() || setupDirty || editId !== undefined || !schedule.games.length || Boolean(reviewCount);
     releaseButton.textContent = sent() ? 'Sent to ADs' : 'Send to ADs';
-    byId('builder-send-help').textContent = !store ? 'Shared delivery is not connected. Work can be saved here and backed up; nothing has been sent.'
+    byId('builder-send-help').textContent = !store ? 'Sign in on the staff page to send. Work can be kept here and downloaded; nothing has been sent.'
       : sent() ? 'School assignments were created. School calendars have not been posted.'
       : reviewCount ? 'Resolve the schedule checks before sending. Checks cover this division only; school conflicts are checked when ADs finish their assignments.'
       : setup.gender === 'Boys and Girls' ? 'Sending gives each school a boys\' and a girls\' assignment for every game. It does not post school calendars.'
@@ -564,6 +653,7 @@
     }
     tally.replaceChildren(tallyHead, tallyBody); tally.parentElement.hidden = !report.totals.length;
     committeeGames.replaceChildren(...view.games.map(game => {
+      if (game.id === editId) return editRow.item;
       const info = sent() ? 'Sent to ADs' : game.pinned ? 'Pinned' : game.locked ? 'Locked' : 'Unlocked';
       const protectedGame = game.pinned || game.locked;
       const lockButton = button(protectedGame ? 'Unlock' : 'Lock', () => gameAction(() => {
@@ -572,8 +662,10 @@
         byId('lock-game-' + game.id)?.focus({ preventScroll: true });
       }));
       lockButton.id = 'lock-game-' + game.id;
+      const editButton = button('Edit', () => gameAction(() => startDraftEdit(game)));
+      editButton.id = 'edit-game-' + game.id;
       const actions = sent() ? [] : [
-        button('Edit', () => gameAction(() => startDraftEdit(game))),
+        editButton,
         lockButton,
         button('Remove', () => gameAction(() => confirmChange('Remove matchup?', `Remove ${model.schools[game.away]} at ${model.schools[game.home]} on ${game.date} from this draft?`, 'Remove matchup', () => {
           model.remove(schedule, game.id);
@@ -672,23 +764,20 @@
     table.replaceChildren(caption, head, body);
   }
 
-  // New entries are pins: generation keeps their date and host. Edits keep the game's pin and lock it.
+  // New entries are pins: generation keeps their date and host.
   form.addEventListener('submit', event => {
     event.preventDefault();
     const entry = Object.fromEntries(new FormData(form));
     const pinStatus = byId('builder-pin-status');
     try {
       if (sent()) throw new Error('This schedule has already been sent.');
-      if (setupDirty) throw new Error('Save setup before pinning or changing a matchup.');
-      const adding = editId === undefined;
-      if (adding && entry.date && !schedule.setup.dates.includes(entry.date)) {
-        throw new Error(`Add ${entry.date} to the playing dates and save setup before pinning a game on it.`);
+      if (!applySetup()) throw new Error('Fix the setup problem above before pinning a matchup.');
+      if (entry.date && !schedule.setup.dates.includes(entry.date)) {
+        throw new Error(`Add ${entry.date} to the playing dates before pinning a game on it.`);
       }
-      if (adding) model.add(schedule, { ...entry, pinned: true });
-      else model.update(schedule, editId, entry);
-      const message = adding ? `Pinned: ${model.schools[entry.away]} at ${model.schools[entry.home]} on ${entry.date}.`
-        : 'Matchup updated and locked.';
-      endDraftEdit();
+      model.add(schedule, { ...entry, pinned: true });
+      form.reset();
+      const message = `Pinned: ${model.schools[entry.away]} at ${model.schools[entry.home]} on ${entry.date}.`;
       save(message);
       pinStatus.textContent = message;
     } catch (error) {
@@ -696,11 +785,10 @@
     }
   });
 
-  cancelEdit.addEventListener('click', endDraftEdit);
   async function sharedSave() {
-    if (!store || sent() || setupDirty || editId !== undefined) throw new Error('Save or cancel your edits before saving shared work.');
+    if (!store || sent() || setupDirty || editId !== undefined) throw new Error('Finish your changes before saving.');
     const result = await store.save(remote, schedule);
-    remote = result; persistBrowserSave(); await refreshSaved(); return result;
+    remote = result; savedCopy = comparable(schedule); persistBrowserSave(); await refreshSaved(); return result;
   }
   async function refreshSaved() {
     const records = await store.list();
@@ -713,27 +801,41 @@
   async function runShared(action) {
     if (busy) return;
     busy = true; byId('committee-preview').inert = true; render();
-    byId('builder-open').disabled = byId('builder-save-shared').disabled = true;
+    byId('builder-open').disabled = true;
     try { await action(); }
-    catch (error) { status.textContent = error.message || 'The shared action failed. Your browser copy is still here.'; }
-    finally { busy = false; byId('committee-preview').inert = false; byId('builder-open').disabled = false; byId('builder-save-shared').disabled = sent(); render(); }
+    catch (error) { status.textContent = error.message || 'That didn’t work. Your work is still in this browser.'; }
+    finally { busy = false; byId('committee-preview').inert = false; byId('builder-open').disabled = false; render(); }
   }
-  byId('builder-save-shared').onclick = () => runShared(async () => { await sharedSave(); save('Saved to the shared workspace.'); });
+  // The one way to save: into Saved schedules when signed in, otherwise in this browser.
+  byId('builder-save').onclick = () => {
+    if (busy || sent()) return;
+    if (editId !== undefined) { finishEditFirst(); return; }
+    if (!hasWork()) { status.textContent = 'There is nothing to save yet. Choose a team and division first.'; return; }
+    if (!applySetup()) { status.textContent = 'Not saved. Fix the setup problem above first.'; return; }
+    if (!store) { save('Kept in this browser. Sign in on the staff page to save it to Saved schedules.'); return; }
+    runShared(async () => { await sharedSave(); save('Saved. Open it any time from Saved schedules.'); });
+  };
+  byId('builder-back').onclick = () => goToStep(steps[steps.findIndex(item => item.key === step) - 1].key);
+  byId('builder-forward').onclick = () => {
+    if (step === 'setup' && !sent() && !fieldsComplete()) return;
+    goToStep(steps[steps.findIndex(item => item.key === step) + 1].key);
+  };
+  for (const link of document.querySelectorAll('[data-builder-link]')) link.onclick = () => goToStep(link.dataset.builderLink);
   window.openScheduleBuilderSave = id => {
     if (busy || !store) return;
-    confirmChange('Open shared schedule', 'Replace the work on this screen with the saved shared schedule? Back up local changes you need to keep first.', 'Open schedule', () => runShared(async () => {
+    confirmChange('Open saved schedule', 'Replace the work on this screen with the saved schedule? Save the one on screen first if you need it.', 'Open schedule', () => runShared(async () => {
       const local = id === null ? readBuilderBrowserSave(store.identity) : null;
       if (id === null && (!local || local.shared?.id)) throw new Error('This browser draft changed. Refresh Saved schedules before opening it.');
       const record = id === null ? { document:local } : await store.get(id);
       const candidate = model.restore(record.document);
-      schedule = candidate; remote = id === null ? null : record; endDraftEdit(); fillSetup(); save('Saved schedule opened.');
+      schedule = candidate; remote = id === null ? null : record; savedCopy = remote ? comparable(record.document) : ''; endDraftEdit(); fillSetup(); save('Saved schedule opened.');
     }));
   };
   byId('builder-open').onclick = () => { const id = byId('builder-saved').value; if (id) window.openScheduleBuilderSave(id); };
   byId('builder-manage-saved').onclick = () => store?.manage?.();
   window.discardScheduleBuilderSave = id => {
     if (busy || (remote?.id ?? null) !== id) return false;
-    schedule = model.create(); remote = null; endDraftEdit(); fillSetup(); save('Deleted save cleared. Start a new schedule when ready.'); return true;
+    schedule = model.create(); remote = null; endDraftEdit(); fillSetup(); save('That schedule was deleted. Start a new one when ready.'); return true;
   };
   releaseButton.addEventListener('click', () => {
     if (releaseButton.disabled) return;
@@ -742,7 +844,7 @@
       model.ready(schedule);
       await sharedSave();
       remote = await store.send(remote);
-      fillSetup(); save('Assignments sent to ADs. Finished work removed from unfinished saves. School calendars have not been posted.');
+      fillSetup(); save('Assignments sent to ADs. School calendars have not been posted.');
       const emailed = await store.email?.(remote.id);
       if (emailed) status.textContent += ' ' + emailed.text;
       try { await refreshSaved(); } catch { status.textContent += ' Reopen Saved schedules to refresh its list.'; }
@@ -765,18 +867,18 @@
           try {
             const checked = await store.get(local.shared.id);
             if (checked.state === 'sent') { remote = checked; schedule = model.restore(checked.document); persistBrowserSave(); }
-            else if (checked.revision === local.shared.revision) remote = checked;
-            else notice = 'The shared copy changed. Back up your browser work and reopen the latest shared save before saving.';
-          } catch { notice = 'The linked shared save was deleted or is unavailable. Your browser copy is kept for backup; it will not create another shared save.'; }
+            else if (checked.revision === local.shared.revision) { remote = checked; savedCopy = comparable(checked.document); }
+            else notice = 'Someone saved this schedule after you. Download a copy of yours, then open the latest from Saved schedules.';
+          } catch { notice = 'This schedule was deleted from Saved schedules or can’t be reached. Your work is still in this browser; download a copy to keep it.'; }
         }
         endDraftEdit(); fillSetup(); restoreUnsavedSetup();
       }
       byId('builder-shared').hidden = false;
       byId('builder-manage-saved').hidden = !connection.manage;
-      byId('builder-connection').textContent = 'Shared workspace connected \u00b7 Sending assignments leaves school calendars private.';
+      byId('builder-connection').textContent = 'Sending assignments leaves school calendars private.';
       await refreshSaved(); render(); if (notice) status.textContent = notice;
     } catch {
-      byId('builder-connection').textContent = 'Development mode \u00b7 Shared delivery is not connected. Work stays in this browser.';
+      byId('builder-connection').textContent = 'Development mode \u00b7 Not signed in. Work stays in this browser.';
     }
   };
 

@@ -28,6 +28,8 @@ function mount(saved, { published = null, kept = null } = {}) {
     }
     closest() { return null; }
     focus() {}
+    scrollIntoView() {}
+    querySelector() { return null; }
     reset() {}
     showModal() { this.open = true; }
     close() { this.open = false; for (const listener of this.listeners.close || []) listener(); }
@@ -48,7 +50,8 @@ function mount(saved, { published = null, kept = null } = {}) {
   new Element().append(get('builder-planned-games'));
   new Element().append(get('builder-totals'));
   const links = ['setup', 'dates', 'build', 'review'].map(step => { const el = new Element(); el.dataset.builderLink = step; return el; });
-  const document = { getElementById: get, createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),
+  const document = { getElementById: id => /^(edit|lock|flip)-/.test(id) ? null : get(id), // Rows are made by the page.
+    createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag),
     querySelectorAll: () => links, body: new Element() };
   const requests = [];
   const window = { listeners: {}, innerWidth: 390, innerHeight: 800, addEventListener(name, fn) { this.listeners[name] = fn; },
@@ -161,7 +164,7 @@ test('automatic schools can be adjusted manually and saved as the schedule roste
   const f = mount(); choose(f, 'division', 'B North');
   const school = f.setup.querySelectorAll('input').find(input => input.name === 'roster' && input.value === 'marlboro');
   school.checked = false; f.setup.listeners.change[0]({target:school,type:'change'});
-  f.submit(f.setup);
+  f.get('builder-forward').click();
   assert.equal(f.stored().setup.roster.length, 6);
   assert.ok(!f.stored().setup.roster.includes('marlboro'));
 });
@@ -220,7 +223,7 @@ test('reopening a browser copy retains the checked shared identity instead of cr
   await f.window.connectScheduleBuilder({identity:'office@example.test',list:async()=>[],
     get:async()=>({id:'master',revision:3,state:'draft',document:prepared}),
     save:async(record,document)=>{saves.push(record);return {id:'master',revision:4,state:'draft',document};}});
-  f.get('builder-save-shared').click(); await f.settle();
+  f.get('builder-save').click(); await f.settle();
   assert.equal(saves[0].id,'master'); assert.equal(saves[0].revision,3);
   assert.equal(JSON.parse(f.storage.get(ownerKey)).shared.revision,4);
 });
@@ -234,7 +237,7 @@ test('sending removes the account browser draft and completed record from the un
   f.get('committee-release').click(); f.get('committee-confirm-apply').click(); await f.settle();
   assert.equal(sent,true); assert.equal(f.storage.has(ownerKey),false);
   assert.equal(f.get('builder-saved').children.length,1);
-  assert.match(f.get('committee-status').textContent,/Finished work removed/);
+  assert.match(f.get('committee-status').textContent,/Assignments sent/);
 });
 
 test('a stale browser tab keeps a deleted shared identity, so saving cannot quietly recreate the draft', async () => {
@@ -242,7 +245,7 @@ test('a stale browser tab keeps a deleted shared identity, so saving cannot quie
   let attempted;
   await f.window.connectScheduleBuilder({identity:'office@example.test',list:async()=>[],get:async()=>{throw new Error('Deleted');},
     save:async record=>{attempted=record;throw new Error('This schedule was deleted.');}});
-  f.get('builder-save-shared').click(); await f.settle();
+  f.get('builder-save').click(); await f.settle();
   assert.equal(attempted.id,'deleted'); assert.equal(attempted.revision,2);
   assert.ok(f.storage.has(ownerKey)); assert.match(f.get('committee-status').textContent,/deleted/);
 });
@@ -307,7 +310,7 @@ const pick = (f, division, dates) => {
   choose(f, 'dates', dates.join('\n'), 'input');
 };
 
-test('schools and dates picked before Save setup come back after a refresh, as unsaved changes', () => {
+test('schools and dates picked before moving on come back after a refresh, as unsaved changes', () => {
   const first = mount();
   pick(first, 'B North', ['2027-09-08', '2027-09-10']);
   const schools = selectedSchools(first);
@@ -316,7 +319,7 @@ test('schools and dates picked before Save setup come back after a refresh, as u
   assert.equal(again.setup.elements.division.value, 'B North');
   assert.equal(again.setup.elements.dates.value, '2027-09-08\n2027-09-10');
   assert.deepEqual(selectedSchools(again), schools);
-  assert.equal(again.get('builder-state').textContent, 'Unsaved setup changes');
+  assert.equal(again.get('builder-state').textContent, 'Changes not saved yet');
   assert.equal(again.get('committee-release').disabled, true);
 });
 
@@ -327,7 +330,7 @@ test('choices made right after Start a new schedule come back too', () => {
   const again = mount(null, { kept: first.storage });
   assert.equal(again.setup.elements.division.value, 'B North');
   assert.equal(again.setup.elements.dates.value, '2027-09-08');
-  assert.equal(again.get('builder-state').textContent, 'Unsaved setup changes');
+  assert.equal(again.get('builder-state').textContent, 'Changes not saved yet');
 });
 
 test('saving the setup clears the kept choices, and choices made on another schedule are not brought back', () => {
@@ -335,7 +338,7 @@ test('saving the setup clears the kept choices, and choices made on another sche
   pick(f, 'B North', ['2027-09-08']);
   assert.ok(f.storage.has(key));
   const kept = f.storage.get(key);
-  f.submit(f.setup);
+  f.get('builder-forward').click();
   assert.equal(f.storage.has(key), false);
   const other = mount(prepared, { kept: [[key, kept]] });
   assert.equal(other.setup.elements.division.value, 'A North');
@@ -352,4 +355,70 @@ test('kept choices belong to one account: another account on the computer never 
   assert.equal(selectedSchools(other).length, 0);
   await other.window.connectScheduleBuilder(store('one@example.org'));
   assert.equal(other.setup.elements.division.value, 'B North');
+});
+
+const panes = { setup: 'builder-basics', dates: 'builder-dates', build: 'builder-build', review: 'committee-panel' };
+const onScreen = f => Object.keys(panes).filter(key => !f.get(panes[key]).hidden);
+
+test('one step shows at a time, moving on keeps its choices, and a file or draft opens at the step it is ready for', () => {
+  const f = mount();
+  assert.deepEqual(onScreen(f), ['setup']);
+  assert.equal(f.get('builder-back').hidden, true);
+  choose(f, 'division', 'B North');
+  f.get('builder-forward').click();
+  assert.deepEqual(onScreen(f), ['dates']);
+  assert.equal(f.stored().setup.division, 'B North');
+  assert.equal(f.get('builder-forward').textContent, 'Next: Build matchups');
+  f.get('builder-back').click();
+  assert.deepEqual(onScreen(f), ['setup']);
+  assert.deepEqual(onScreen(mount(draw)), ['build']);
+  assert.deepEqual(onScreen(mount(prepared)), ['review']);
+  assert.equal(mount(prepared).get('builder-forward').hidden, true);
+});
+
+test('choices that do not fit yet are explained and stay unsaved instead of blocking the steps', () => {
+  const f = mount(prepared);
+  choose(f, 'dates', '2030-01-01', 'input');
+  f.get('builder-back').click();
+  assert.deepEqual(onScreen(f), ['build']);
+  assert.equal(f.get('builder-build-error').hidden, false);
+  assert.match(f.get('builder-build-error').textContent, /selected schedule year/);
+  assert.deepEqual(f.stored().setup.dates, ['2027-09-08']);
+  f.get('builder-save').click();
+  assert.match(f.get('committee-status').textContent, /Not saved/);
+});
+
+const listed = f => f.get('committee-games').children;
+const pickers = item => item.querySelectorAll('select').filter(select => select.options.length); // This page's options are 'select' too.
+const press = (item, label) => item.querySelectorAll('button').find(control => control.textContent === label).click();
+test('a matchup is edited in its own row; Cancel changes nothing and a refused change keeps the fields', () => {
+  const f = mount(prepared);
+  press(listed(f)[0], 'Edit');
+  const row = listed(f)[0], [date] = row.querySelectorAll('input'), [away, home] = pickers(row);
+  assert.deepEqual([date.value, away.value, home.value], ['2027-09-08', 'colts-neck', 'marlboro']);
+  assert.equal(f.get('committee-release').disabled, true);
+  home.value = 'colts-neck'; press(row, 'Save change');
+  assert.equal(listed(f)[0], row, 'the fields stay');
+  assert.ok(row.querySelectorAll('p').some(p => p.textContent === 'Pick two different schools.'));
+  f.get('builder-back').click();
+  assert.deepEqual(onScreen(f), ['review'], 'an unfinished edit is not left behind');
+  press(row, 'Cancel');
+  assert.equal(listed(f)[0].querySelectorAll('input').length, 0);
+  press(listed(f)[0], 'Edit');
+  const again = listed(f)[0], picks = pickers(again);
+  picks[0].value = 'marlboro'; picks[1].value = 'colts-neck'; press(again, 'Save change');
+  const [game] = f.stored().games;
+  assert.deepEqual([game.away, game.home, game.locked], ['marlboro', 'colts-neck', true]);
+});
+
+test('Saved means Saved schedules has exactly what is on screen', async () => {
+  const f = mount(prepared), state = () => f.get('builder-state').textContent;
+  assert.equal(state(), 'Kept in this browser');
+  await f.window.connectScheduleBuilder({ list: async () => [], save: async (_, document) => ({ id: 'x', revision: 1, state: 'draft', document }) });
+  assert.equal(state(), 'Not saved yet');
+  f.get('builder-save').click(); await f.settle();
+  assert.equal(state(), 'Saved');
+  press(listed(f)[0], 'Unlock'); assert.equal(state(), 'Changes not saved yet');
+  f.get('builder-save').click(); await f.settle();
+  assert.equal(state(), 'Saved');
 });

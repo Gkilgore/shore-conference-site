@@ -28,7 +28,7 @@ const builderReferences = (() => {
       if (!kind || !Array.isArray(source.games)) continue;
       const imported = record === backup;
       if (!imported && record.state !== 'sent' && !(kind === 'varsity' && record.state === 'draft')) continue;
-      const status = imported ? 'Backup: ' + backup.name : record.state === 'sent' ? 'Sent master' : 'Unsent draft';
+      const status = imported ? 'File: ' + backup.name : record.state === 'sent' ? 'Sent master' : 'Unsent draft';
       const label = [status, source.setup.division, source.setup.year].filter(Boolean).join(' · ');
       sources.push({ kind, imported, label, year: Number(source.setup.year),
         games: source.games.filter(game => validGame(game, source.setup)) });
@@ -105,7 +105,7 @@ const builderReferences = (() => {
     if (missing) summary.textContent += ' · ' + missing + ' missing';
     if (ambiguous) summary.textContent += ' · ' + ambiguous + ' conflicting';
     if (repeated) summary.textContent += ' · prior host repeated: ' + repeated;
-    panel.replaceChildren(node('p', 'The latest planned host is a preference for the first meeting, not a result or proof the game was played. Sent masters take priority over backup files.', 'committee-game-meta'), list);
+    panel.replaceChildren(node('p', 'The latest planned host is a preference for the first meeting, not a result or proof the game was played. Sent masters take priority over schedule files.', 'committee-game-meta'), list);
   }
 
   function varsity(schedule, sources, panel, summary) {
@@ -151,8 +151,8 @@ const builderReferences = (() => {
     varsityDetail.append(varsitySummary, varsityPanel);
     const controls = node('div', '', 'actions'), file = node('input');
     file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-    const choose = node('button', 'Load reference backup', 'button secondary');
-    const remove = node('button', 'Remove reference backup', 'button secondary');
+    const choose = node('button', 'Load last season’s file', 'button secondary');
+    const remove = node('button', 'Remove that file', 'button secondary');
     choose.type = remove.type = 'button';
     choose.onclick = () => file.click();
     const message = node('p', '', 'committee-game-meta');
@@ -170,7 +170,7 @@ const builderReferences = (() => {
     }
 
     remove.onclick = () => {
-      readVersion++; backup = null; message.textContent = 'Reference backup removed.'; onChange();
+      readVersion++; backup = null; message.textContent = 'File removed.'; onChange();
       choose.focus();
     };
     file.onchange = async () => {
@@ -178,18 +178,18 @@ const builderReferences = (() => {
       file.value = '';
       if (!selected) return;
       try {
-        if (selected.size > 2 * 1024 * 1024) throw new Error('Choose a Schedule Builder backup smaller than 2 MB.');
+        if (selected.size > 2 * 1024 * 1024) throw new Error('Choose a Schedule Builder file smaller than 2 MB.');
         const contents = await selected.text();
         if (version !== readVersion) return;
         const reference = committeeBuilder.restore(JSON.parse(contents));
-        if (!current || !purpose(current.setup, reference.setup)) throw new Error('Choose an earlier backup for this team level, or a same-year Varsity backup for JV or Freshman, matching this sport, gender and season.');
+        if (!current || !purpose(current.setup, reference.setup)) throw new Error('Choose an earlier schedule file for this team level, or a same-year Varsity file for JV or Freshman, matching this sport, gender and season.');
         backup = { name: selected.name, document: reference };
         message.textContent = 'Reference loaded. Your working schedule has not changed.' +
           ' To work on this schedule instead, use Open schedule file at the top of the page.';
         onChange();
       } catch (error) {
         // A reference only informs who hosted before; a file meant to be worked on opens from the top of the page.
-        if (version === readVersion) message.textContent = (error instanceof SyntaxError ? 'Choose a valid Schedule Builder JSON backup.' : error.message) +
+        if (version === readVersion) message.textContent = (error instanceof SyntaxError ? 'Choose a schedule file downloaded from Schedule Builder.' : error.message) +
           ' To work on a schedule from a file, use Open schedule file at the top of the page.';
       }
     };
@@ -203,7 +203,7 @@ const builderReferences = (() => {
       fileNote.textContent = backup
         ? backup.name + ' · Send status unverified. This reference lasts only for this session.' +
           (purpose(schedule.setup, backup.document.setup) ? '' : ' Not used with this setup.')
-        : 'A reference backup stays in this session only. It does not replace or add games.';
+        : 'A schedule file loaded here is only for looking up earlier hosts. It does not replace or add games.';
     }
     return { render, clear, history(schedule, records = []) {
       return previousHosts(hostEvidence(new Set(schedule.setup.roster), sources(schedule, records, backup)));
