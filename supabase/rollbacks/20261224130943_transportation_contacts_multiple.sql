@@ -1,4 +1,4 @@
--- Undoes 20261224140000_transportation_contacts_multiple.sql: back to one contact per school. It stops without changing
+-- Undoes 20261224130943_transportation_contacts_multiple.sql: back to one contact per school. It stops without changing
 -- anything if a school has more than one contact, so none is lost. Run only with Greg's approval, then record it.
 begin;
 

@@ -16,6 +16,6 @@ If delivery is not configured, the game still saves, and the dashboard tells the
 
 Transportation emails do not yet update for later reschedules or cancellations.
 
-Several contacts per school need database update `20261224140000_transportation_contacts_multiple` and version 2 of the function; version 1 emails only one contact. The update keeps contacts already saved. To undo it, run the file of the same name in `supabase/rollbacks/`, which stops if a school has more than one contact.
+Several contacts per school came with database update `20261224130943_transportation_contacts_multiple` and version 2 of the function (version 1 emailed only one contact), both activated in production December 24, 2026 with Greg's approval. To undo it, run the file of the same name in `supabase/rollbacks/`, which stops if a school has more than one contact.
 
 Coach emails are a separate feature and remain off; see `docs/coach-emails.md`.
