@@ -1,5 +1,7 @@
-// Overview, the tab an AD signs in to: what needs attention (each with a button to fix it), the next games, and the
-// conference tournaments' upcoming cut-off dates. It only reads what the other tabs have already loaded.
+// Overview, the tab staff sign in to. An AD sees what needs attention (each with a button to fix it), the next games, and
+// the conference tournaments' upcoming cut-off dates; it only reads what the other tabs have already loaded. The
+// conference office sees requests and applications to answer, how far schools have got with the schedules it sent, and
+// the same cut-off dates.
 
 const startTeamName = team => [team?.gender, team?.level, String(team?.sport ?? '').replace(new RegExp('^' + (team?.gender ?? '') + ' ', 'i'), '')]
   .filter(Boolean).join(' ');
@@ -48,6 +50,21 @@ function staffStartAttention({ games = [], assignments = [], unposted = 0, diffe
       text: (buses.length === 1 ? '' : 'In the next 2 weeks. The first is ') + title(buses[0]) + ', ' +
         startDate(buses[0].game_date, { weekday: 'short', month: 'short', day: 'numeric' }) + '.' });
   }
+  return items;
+}
+
+// What only the conference office can clear. requests: schools that asked for full access; applications: Gold Pass
+// applications waiting for a decision; drafts: schedules started in Schedule Builder and not sent.
+function staffOfficeAttention({ requests = [], applications = [], drafts = [] }) {
+  const some = names => names.length > 3 ? names.slice(0, 2).join(', ') + ' and ' + (names.length - 2) + ' more' : names.join(', ');
+  const items = [];
+  if (requests.length) items.push({ kind: 'requests', count: requests.length, action: requests.length === 1 ? 'Review request' : 'Review requests',
+    title: requests.length === 1 ? 'School asking for full access' : 'Schools asking for full access', text: some(requests.map(school => school.name)) + '.' });
+  if (applications.length) items.push({ kind: 'goldPass', count: applications.length, action: 'Open Gold Pass',
+    title: applications.length === 1 ? 'Gold Pass application waiting' : 'Gold Pass applications waiting',
+    text: some(applications.map(item => item.applicant_name + ' (' + (item.school_name ?? item.school_id) + ')')) + '.' });
+  if (drafts.length) items.push({ kind: 'drafts', count: drafts.length, action: 'Open schedules',
+    title: drafts.length === 1 ? 'Schedule not sent yet' : 'Schedules not sent yet', text: some(drafts.map(row => scheduleShortTitle(row.document))) + '.' });
   return items;
 }
 
@@ -105,19 +122,48 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
   };
   const tag = text => node('span', 'start-tag', text);
 
-  function attention(state, today) {
-    const items = staffStartAttention({ ...state, today, title });
+  function attentionList(items) {
     const list = node('ul', 'start-list');
     for (const item of items) {
       list.append(node('li', 'start-item', node('strong', 'start-count', String(item.count)),
         node('div', 'start-words', node('h5', '', item.title), node('p', '', item.text)),
         button(item.action, 'button secondary', () => actions[item.kind](item))));
     }
+    return list;
+  }
+  function attention(state, today) {
+    const items = staffStartAttention({ ...state, today, title });
+    const list = attentionList(items);
     // Never say all is well before the check of the other schools' entries has answered, or when it couldn't.
     if (state.checking) list.append(node('li', 'start-note', 'Checking how the other schools list your games…'));
     else if (state.checkFailed) list.append(node('li', 'start-note', 'The other schools’ listings couldn’t be checked. Refresh to try again.'));
     else if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
     return section('start-attention', 'Needs your attention', null, list);
+  }
+
+  function officeAttention(state) {
+    const items = staffOfficeAttention(state);
+    const list = attentionList(items);
+    if (state.missing?.length) list.append(node('li', 'start-note', state.missing.join(' and ') + ' couldn’t be checked. Refresh to try again.'));
+    else if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
+    return section('start-attention', 'Needs your attention', null, list);
+  }
+
+  // The schedules sent most recently, each with how many schools have posted and which haven't.
+  function sentSchedules(state) {
+    const list = node('ul', 'start-list');
+    const sent = (state.sent ?? []).slice(0, 5);
+    for (const row of sent) {
+      const { text, waiting } = scheduleProgress((state.progress ?? []).filter(item => item.build_id === row.id));
+      const names = waiting.map(school => school.school_name);
+      const line = button('', 'start-game is-schedule', () => actions.sent(row));
+      line.append(node('span', 'start-words', node('strong', '', scheduleShortTitle(row.document)), node('span', '', text || 'Sent to ADs'),
+        names.length ? node('span', '', 'Waiting on ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.join(', ')) + '.') : ''));
+      list.append(node('li', '', line));
+    }
+    if (!sent.length) list.append(node('li', 'start-note', state.sent ? 'No schedules sent to ADs yet.' : 'Sent schedules couldn’t load. Refresh to try again.'));
+    return section('start-sent', 'Sent schedules', button('Schedule Builder', 'button primary', () => actions.builder()), list,
+      button('See all sent schedules', 'start-link', () => actions.sent(null)));
   }
 
   function nextGames(state, today) {
@@ -159,11 +205,30 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
     if (!body || panel.hidden) return;
     const state = read();
     if (!state.ready) {
-      body.replaceChildren(node('p', 'start-note', state.failed ? 'The schedule could not load. Refresh to try again.' : 'Loading your schedule…'));
+      body.replaceChildren(node('p', 'start-note', state.failed ? 'The schedule could not load. Refresh to try again.' : state.office ? 'Loading…' : 'Loading your schedule…'));
       return;
     }
     const today = startDay(now());
+    if (state.office) {
+      body.replaceChildren(officeAttention(state), node('div', 'start-columns', sentSchedules(state), cutoffs(today)));
+      return;
+    }
     body.replaceChildren(attention(state, today), node('div', 'start-columns', nextGames(state, today), cutoffs(today)));
   }
   return { render };
+}
+
+// What the office's Overview shows, read when it opens. A part that can't be read is named instead of looking clear.
+// mayManageAccess: this account has Staff access, where requests are answered.
+async function readOfficeStart(client, store, mayManageAccess) {
+  const [access, gold, builds, progress] = await Promise.all([
+    mayManageAccess ? client.rpc('read_platform_access') : { data: { schools: [] } },
+    client.rpc('read_gold_pass_applications', { p_school: null }),
+    store.list().catch(() => null), store.progress(),
+  ]);
+  return { ready: true, office: true, progress,
+    missing: [access.error && 'Access requests', gold.error && 'Gold Pass applications', !builds && 'saved schedules'].filter(Boolean),
+    requests: (access.data?.schools ?? []).filter(school => school.request),
+    applications: (gold.data?.applications ?? []).filter(item => item.status === 'submitted'),
+    drafts: builds?.filter(row => row.state === 'draft'), sent: builds?.filter(row => row.state === 'sent') };
 }

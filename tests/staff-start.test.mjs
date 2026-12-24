@@ -6,8 +6,8 @@ import vm from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const sandbox = vm.createContext({ Intl });
-vm.runInContext(read('js/staff-start.js') + '\n' + read('data/quick-chart.js') +
-  '\nthis.attention = staffStartAttention; this.cutoffs = staffStartCutoffs; this.chart = shoreQuickChart;', sandbox);
+vm.runInContext(read('js/schedule-progress.js') + '\n' + read('js/staff-start.js') + '\n' + read('data/quick-chart.js') +
+  '\nthis.attention = staffStartAttention; this.cutoffs = staffStartCutoffs; this.office = staffOfficeAttention; this.readOffice = readOfficeStart; this.progress = scheduleProgress; this.school = schoolProgress; this.chart = shoreQuickChart;', sandbox);
 const plain = value => JSON.parse(JSON.stringify(value));
 
 const today = '2026-12-24';
@@ -56,4 +56,39 @@ test('cut-off dates come from the Quick Chart, soonest first', () => {
     ['2027-02-06', 'Boys and Girls Basketball', 'Starts Feb 9', false],
   ]);
   assert.deepEqual(plain(sandbox.cutoffs(null, today)), []);
+});
+
+test('the office’s list: access requests, Gold Pass applications and unsent schedules, or nothing', () => {
+  assert.deepEqual(plain(sandbox.office({})), []);
+  const names = ['Howell', 'Marlboro', 'Wall', 'Brick'].map(name => ({ name }));
+  const found = plain(sandbox.office({ requests: names, applications: [{ applicant_name: 'Pat Doe', school_name: 'Wall' }],
+    drafts: [{ document: { setup: { year: 2027, gender: 'Girls', level: 'Varsity', sport: 'Tennis' } } }] }));
+  assert.deepEqual(found.map(item => [item.kind, item.count, item.text]), [['requests', 4, 'Howell, Marlboro and 2 more.'],
+    ['goldPass', 1, 'Pat Doe (Wall).'], ['drafts', 1, 'Girls Varsity Tennis.']]);
+});
+
+test('the office’s Overview names what it could not read, and asks for access requests only with Staff access', async () => {
+  const calls = [];
+  const client = { rpc: async name => { calls.push(name); return name === 'read_gold_pass_applications' ? { error: {} }
+    : { data: { schools: [{ name: 'Wall', request: { requested_by: 'ad@example.org' } }, { name: 'Howell' }] } }; } };
+  const store = { list: async () => { throw new Error('offline'); }, progress: async () => null };
+  const state = plain(await sandbox.readOffice(client, store, true));
+  assert.deepEqual(state.missing, ['Gold Pass applications', 'saved schedules']);
+  assert.deepEqual(state.requests.map(school => school.name), ['Wall']);
+  calls.length = 0;
+  await sandbox.readOffice(client, store, false);
+  assert.deepEqual(calls, ['read_gold_pass_applications']);
+});
+
+test('progress waits only on schools that post here', () => {
+  const row = (name, posted, extra) => ({ school_name: name, games: 12, posted, waits: true, to_email: 0, ...extra });
+  const off = row('Manasquan', 0, { waits: false, to_email: 1 });
+  const some = plain(sandbox.progress([row('Marlboro', 12), row('Howell', 3), row('Wall', 0), off]));
+  assert.equal(some.text, '1 of 3 schools have posted every game.');
+  assert.deepEqual([some.waiting.map(item => item.school_name), some.toEmail], [['Howell', 'Wall'], 1]);
+  assert.equal(sandbox.progress([row('Marlboro', 12), row('Howell', 12), off]).text, 'Both schools have posted every game.');
+  assert.equal(sandbox.progress([off]).text, 'No school in this schedule posts its own games here.');
+  assert.equal(sandbox.progress([]).text, '');
+  assert.deepEqual([row('A', 12), row('B', 3), row('C', 0), off].map(item => sandbox.school(item)),
+    ['Posted all 12', '3 of 12 posted', 'Not started', 'Shows from the conference schedule']);
 });

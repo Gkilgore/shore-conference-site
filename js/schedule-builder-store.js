@@ -27,6 +27,25 @@ function startScheduleBuilderStore(client, { owner, onManage } = {}) {
       p_id: record?.id ?? null, p_revision: record?.revision ?? null, p_document: document,
     })),
     send: record => result(client.rpc('send_schedule_build', { p_id: record.id, p_revision: record.revision })),
+    // How far each school has got with posting each sent schedule; null until the database has the update.
+    async progress() {
+      const { data, error } = await client.rpc('read_schedule_progress');
+      return error || !Array.isArray(data) ? null : data;
+    },
+    // Emails the ADs of a sent schedule who haven't had an email about it. The schedule is already delivered, so a
+    // problem here is only reported, in a sentence to show after the result.
+    async email(id) {
+      let result;
+      try { result = await client.functions.invoke('schedule-email', { body: { build_id: id } }); } catch { /* Reported below. */ }
+      const sent = result?.data?.sent;
+      if (result && !result.error && Number.isInteger(sent)) {
+        return { ok: true, text: sent ? sent + (sent === 1 ? ' AD was emailed.' : ' ADs were emailed.') : 'No ADs were left to email.' };
+      }
+      let reason = '';
+      try { reason = (await result.error.context.json()).error ?? ''; } catch { /* The function gave no answer. */ }
+      return { ok: false, text: 'The ADs weren’t all emailed' + (/set up/.test(reason) ? ' because email isn’t set up yet' : '') +
+        '. They still see the schedule when they sign in.' };
+    },
     remove: record => result(client.rpc('delete_schedule_build', { p_id: record.id, p_revision: record.revision })),
   };
 }

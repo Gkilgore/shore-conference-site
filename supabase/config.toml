@@ -5,3 +5,7 @@ verify_jwt = false
 # Transportation email is a staff-only write operation.
 [functions.transportation-email]
 verify_jwt = true
+
+# Emailing a sent schedule's ADs is a conference-only operation.
+[functions.schedule-email]
+verify_jwt = true

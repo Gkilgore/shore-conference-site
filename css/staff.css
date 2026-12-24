@@ -23,6 +23,10 @@
 .saved-schedules-list { display: grid; gap: 1px; list-style: none; margin: 0; padding: 1px; background: var(--steel); }
 .saved-schedules-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.8rem; background: white; }
 .saved-schedules-list > li > div:first-child { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+/* Each school's posting of a sent schedule, in the View window. */
+.schedule-progress { display: grid; gap: 1px; list-style: none; margin: 0 0 1rem; padding: 1px; background: var(--steel); }
+.schedule-progress > li { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; padding: 0.55rem 0.8rem; background: white; }
+.schedule-progress > li > * { flex: 1 1 9rem; margin: 0; }
 .saved-schedules-list .actions { flex: 0 1 auto; }
 
 /* Sign-in: one framed card. Once signed in, the same area becomes a slim account bar. */
@@ -1952,6 +1956,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .start-game { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; }
   .start-tags { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; justify-self: start; }
   .start-game img { grid-column: 3; grid-row: 1; }
+  .start-game.is-schedule { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Phones and small tablets: one button names the open staff tab and unfolds the rest (js/staff-menu.js). The Working as

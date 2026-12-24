@@ -12,6 +12,17 @@ The **Sent to ADs** list is read-only delivery history. Sending automatically re
 
 This tool manages unfinished schedules only. Saved schools and locations keep their existing tools. AD schedule building is deferred.
 
+## After a schedule is sent
+
+December 24, 2026 (Greg). Under **Sent to ADs**, each schedule says how many schools have posted every game, and **View** lists each school: posted, partly posted or not started, and whether its AD was emailed. The office's Overview shows the same for the latest five. A school that doesn't run its schedule here is never waited on, because its games already show from the conference schedule or the other school's post. The office sees counts only, never a school's times, places or buses.
+
+Sending also emails each AD of the schools in it once, through the `schedule-email` Edge Function. Replies go to the person who sent it. If the email fails, the schedule is still sent and the message says so; **Email ADs** on the sent schedule emails only those who haven't had one. An AD added later can be emailed the same way.
+
+**Status: not live yet; waits for Greg's approval.** Until then the pages work as before, without progress or email.
+
+1. Apply `supabase/migrations/20261224180000_schedule_progress.sql` and rename it to the version Supabase records. It only adds: the table `schedule_emails` and three functions. Undo with the same name in `supabase/rollbacks/`. `supabase/tests/schedule-progress.sql` checks it in a throwaway database.
+2. Deploy `supabase/functions/schedule-email` with JWT verification on. It uses the transportation email's provider key and sender (`RESEND_API_KEY`, `TRANSPORTATION_EMAIL_FROM`), or its own sender in `SCHEDULE_EMAIL_FROM`. `STAFF_PAGE_URL` sets the link in the email once the site has its own domain.
+
 ## Ownership and access
 
 - Conference and site admins see all shared saves, including earlier saves without a recorded creator.

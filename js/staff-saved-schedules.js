@@ -3,7 +3,7 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
   const get = id => document.getElementById('saved-schedules-' + id);
   const list = get('list'), status = get('status'), scope = get('scope');
   const state = get('state'), search = get('search'), refresh = get('refresh');
-  let records = [], generation = 0, stopped = false;
+  let records = [], progress = null, generation = 0, stopped = false;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -16,10 +16,9 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
   const dialog = node('dialog', undefined, 'game-details');
   dialog.setAttribute('aria-label', 'Saved schedule'); document.body.append(dialog);
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  const title = row => {
-    const setup = row.document?.setup ?? {};
-    return [setup.year, setup.gender, setup.level, setup.sport, setup.division || 'Unnamed division'].filter(Boolean).join(' · ');
-  };
+  const title = row => scheduleTitle(row.document);
+  // Each school's posting of a sent schedule. Null until the database has the update, and then nothing is said about it.
+  const schoolsOf = row => progress?.filter(item => item.build_id === row.id) ?? [];
   function browserRow() {
     if (!owner()) return null;
     const saved = readBuilderBrowserSave(owner());
@@ -41,7 +40,20 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
       if (row.state === 'draft') {
         if (canBuild() && (!row.local || !row.localId)) actions.append(button('Continue', () => openBuild(row.local ? null : row.id)));
         const remove = button('Delete', () => confirmDelete(row)); remove.disabled = !row.local && store.removalAvailable === false; actions.append(remove);
-      } else summary.append(node('p', 'Sent. The delivery record supports school assignments and calendar listings.', 'staff-hint'));
+      } else {
+        const { text, toEmail } = scheduleProgress(schoolsOf(row));
+        summary.append(node('p', text || 'Sent. The delivery record supports school assignments and calendar listings.', text ? undefined : 'staff-hint'));
+        if (toEmail && canManageAll()) {
+          const email = button('Email ' + toEmail + (toEmail === 1 ? ' AD' : ' ADs'), async () => {
+            email.disabled = true; status.textContent = 'Emailing…';
+            const result = await store.email(row.id);
+            if (stopped) return;
+            await load();
+            status.textContent = result.text;
+          });
+          actions.append(email);
+        }
+      }
       item.append(summary, actions); return item;
     }));
     if (!shown.length) list.append(node('li', query ? 'No saved schedules match this search.' : state.value === 'draft' ? 'No unfinished schedule saves.' : 'No sent schedules.', 'staff-empty'));
@@ -49,8 +61,9 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
   async function load() {
     const request = ++generation; status.textContent = 'Loading saved schedules…'; refresh.disabled = true;
     try {
-      const data = await store.list(); if (stopped || request !== generation) return;
-      records = data; status.textContent = store.removalAvailable === false ? 'Shared-save deletion needs the saved-schedule database update. Browser drafts can still be deleted here.' : '';
+      const [data, posting] = await Promise.all([store.list(), store.progress?.() ?? null]);
+      if (stopped || request !== generation) return;
+      records = data; progress = posting; status.textContent = store.removalAvailable === false ? 'Shared-save deletion needs the saved-schedule database update. Browser drafts can still be deleted here.' : '';
     } catch (error) {
       if (stopped || request !== generation) return;
       records = []; status.textContent = error.message || 'Saved schedules could not load. Refresh to try again.';
@@ -59,11 +72,28 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
     refresh.disabled = false; render();
   }
   function view(row) {
-    const entries = node('ul', undefined, 'game-list');
+    const entries = node('ul', undefined, 'schedule-progress');
     const schoolName = slug => typeof shoreSchools !== 'undefined' ? shoreSchools[slug]?.name ?? slug : slug;
-    for (const game of row.document?.games ?? []) entries.append(node('li', [game.date, schoolName(game.home), 'vs.', schoolName(game.away)].filter(Boolean).join(' · ')));
+    for (const game of row.document?.games ?? []) {
+      const line = node('li');
+      line.append(node('strong', game.date ? new Date(game.date + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : 'No date'),
+        node('span', schoolName(game.away) + ' @ ' + schoolName(game.home)));
+      entries.append(line);
+    }
     if (!entries.children.length) entries.append(node('li', 'No matchups saved yet.'));
-    dialog.replaceChildren(node('h2', title(row)), entries, button('Close', () => dialog.close())); dialog.showModal();
+    const schools = schoolsOf(row), posting = [];
+    if (schools.length) {
+      const list = node('ul', undefined, 'schedule-progress');
+      for (const school of schools) {
+        const line = node('li');
+        const day = school.emailed_at && new Date(school.emailed_at).toLocaleDateString([], { month: 'short', day: 'numeric' });
+        line.append(node('strong', school.school_name), node('span', schoolProgress(school)),
+          node('span', !school.has_ad ? 'No AD account' : day ? 'AD emailed ' + day : 'AD not emailed', 'staff-hint'));
+        list.append(line);
+      }
+      posting.push(node('h3', 'Schools'), node('p', scheduleProgress(schools).text), list, node('h3', 'Matchups'));
+    }
+    dialog.replaceChildren(node('h2', title(row)), ...posting, entries, button('Close', () => dialog.close())); dialog.showModal();
   }
   function confirmDelete(row) {
     const actions = node('div', undefined, 'actions'), cancel = button('Keep save', () => dialog.close());
@@ -86,7 +116,14 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
   }
   state.onchange = search.oninput = render; refresh.onclick = load;
   return { load,
-    reset() { generation++; records = []; dialog.close(); list.replaceChildren(); status.textContent = ''; refresh.disabled = false; },
+    // Opens on the sent schedules, or on one of them, from the office's Overview.
+    async showSent(id) {
+      state.value = 'sent'; search.value = '';
+      await load();
+      const row = id && records.find(item => item.id === id);
+      if (row && !stopped) view(row);
+    },
+    reset() { generation++; records = []; progress = null; dialog.close(); list.replaceChildren(); status.textContent = ''; refresh.disabled = false; },
     stop() { stopped = true; generation++; dialog.remove(); state.onchange = search.oninput = refresh.onclick = null; },
   };
 }

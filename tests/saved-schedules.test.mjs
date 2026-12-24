@@ -20,7 +20,7 @@ function mount({records=[own],admin=false,fail=false,local=null}={}){
   const document={body:new Element(),getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id);},createElement:tag=>new Element(tag)};
   document.getElementById('saved-schedules-state').value='draft';
   const context=vm.createContext({document,localStorage:{getItem:key=>storage.get(key),removeItem:key=>storage.delete(key)}});
-  vm.runInContext(read('builder-storage.js')+'\n'+read('staff-saved-schedules.js'),context);
+  vm.runInContext(read('builder-storage.js')+'\n'+read('schedule-progress.js')+'\n'+read('staff-saved-schedules.js'),context);
   if(local)storage.set(context.builderStorageKey('ad@example.test'),JSON.stringify(local));
   const store={list:async()=>records,remove:async record=>{removed.push(record);if(fail)throw new Error('This schedule changed. Refresh.');records=records.filter(item=>item.id!==record.id);}};
   const controller=context.startStaffSavedSchedules(store,{owner:()=> 'ad@example.test',canManageAll:()=>admin,canBuild:()=>admin,
@@ -83,4 +83,25 @@ test('an uninstalled ownership column leaves the earlier builder usable and mark
   const store=start({from:()=>{const query={select:value=>{fields.push(value);return query;},order:async()=>
     fields.at(-1).includes('created_by_email')?{error:{message:'column created_by_email does not exist'}}:{data:[own]}};return query;}});
   assert.equal((await store.list()).length,1);assert.equal(store.removalAvailable,false);assert.equal(fields.length,2);
+});
+
+test('a sent schedule shows how many schools have posted, and only the office can email the ADs still to email',async()=>{
+  const records=[{...own,id:'sent',state:'sent'}];
+  const rows=[{build_id:'sent',school_name:'Marlboro',games:2,posted:2,waits:true,has_ad:true,to_email:0,emailed_at:'2027-01-05T15:00:00Z'},
+    {build_id:'sent',school_name:'Howell',games:2,posted:0,waits:true,has_ad:true,to_email:1,emailed_at:null}];
+  const emailed=[];
+  for(const admin of [true,false]){
+    const f=mount({records,admin});
+    f.store.progress=async()=>rows;f.store.email=async id=>{emailed.push(id);return {ok:true,text:'1 AD was emailed.'};};
+    await f.controller.showSent();
+    const text=all(f.get('list')).map(item=>item.textContent).join('|');
+    assert.match(text,/1 of 2 schools have posted every game\./);
+    const email=buttons(f.get('list')).find(item=>item.textContent==='Email 1 AD');
+    assert.equal(Boolean(email),admin);
+    if(email){await email.onclick();assert.equal(f.get('status').textContent,'1 AD was emailed.');}
+    await f.controller.showSent('sent');
+    const words=all(f.dialog).map(item=>item.textContent).join('|');
+    assert.match(words,/Marlboro\|Posted all 2\|AD emailed Jan 5\|/);assert.match(words,/Howell\|Not started\|AD not emailed/);
+  }
+  assert.deepEqual(emailed,['sent']);
 });
