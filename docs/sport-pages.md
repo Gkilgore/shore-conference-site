@@ -54,8 +54,9 @@ rows in pairs, and with three, Live bracket takes the top row.
 Brackets show only as buttons, never as a separate list.
 
 Rules and regulations are not shown on the public tournament pages (Greg, December 7, 2026): not on sport pages,
-the Tournaments page or the bracket page (`tournament.html`). Staff still upload the regulations PDF, which files it
-in the Information archive.
+the Tournaments page or the bracket page (`tournament.html`). They are for staff only: the office uploads
+them in AD Resources → SCT Rules and Regulations, and the Tournaments and Documents tabs no longer take them
+(December 24, 2026), because files uploaded there are public.
 
 Every sport in the division lists has a page from the start, except Football: the conference runs no football
 tournament, so it has no tile, page or editor entry (`sportsWithoutTournament` in `js/resource-lists.js`). Before anything is entered, it shows the
@@ -87,8 +88,8 @@ the conference office's **Tournaments** tab (conference admins and site admins).
    - A new sport starts with the conference's main tournament, named once in `data/sport-pages.js`
      (`sportDefaultTournament`); another conference changes that one line.
 2. **This season:** the year, first and last day, and site, then Save this season. Then:
-   - **Rules and regulations PDF:** Upload PDF. The file is saved as a conference document straight away and
-     appears in the Information archive. It is not shown on the public tournament pages.
+   - **Regulations:** a pointer to AD Resources, where the rules PDF is uploaded for staff only. A PDF uploaded
+     here before December 24, 2026 is still listed, with Remove.
    - **Bracket:** two separate lines, each filling its own button. **1. Bracket PDF** (Upload PDF) fills the
      Bracket button in the page, or "Bracket (PDF)" when there is also a website. **2. Live bracket website** (a
      web address such as NJ.com or TrackWrestling, and a button label) fills the Live bracket button in the header
@@ -176,7 +177,7 @@ year and see a styled version of the winners"), from `js/sport-years.js`:
   schedule and the weather plan, from the regulations. The schedule shows until the tournament ends.
 
 **Brackets.** Upload the PDF from the Tournaments tab (or the Documents tab, with type Bracket, the
-sport, and the season's year in the title). Regulations PDFs go to the Information archive only. A file goes on the page of the
+sport, and the season's year in the title). Regulations PDFs are for staff only and go in AD Resources. A file goes on the page of the
 tournament its title or description names, whatever the conference calls its tournaments; otherwise on the
 first tournament's page. A bracket can also be a website, such as NJ.com or TrackWrestling: it becomes the header band's
 Live bracket button (or a chosen label), and opens inside the site (NJ.com) or in a new tab. With both, the PDF stays in the page as "Bracket

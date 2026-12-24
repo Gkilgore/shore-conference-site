@@ -1079,7 +1079,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 @media (max-width: 540px) {
   .access-fields { grid-template-columns: minmax(0, 1fr); }
 }
-/* Keep the five access columns aligned; narrow screens scroll within the frame. */
+/* Keep the five access columns aligned; phones show one card per person instead. */
 .access-filters { margin-top: 0.5rem; }
 .access-filters > label { flex: 1 1 8rem; min-width: 0; }
 .access-filters > label:first-child { flex-basis: 15rem; }
@@ -1096,6 +1096,20 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .access-table .button { min-height: 2.25rem; padding: 0.25rem 0.6rem; }
 @media (max-width: 760px) {
   .access-submit { flex: 1 1 100%; }
+}
+@media (max-width: 640px) {
+  .access-table { min-width: 0; }
+  .access-table, .access-table tbody { display: grid; }
+  .access-table thead { display: none; }
+  .access-table tr { display: grid; gap: 0.35rem; padding: 0.75rem; background: white; }
+  .access-table tr + tr { border-top: var(--frame); }
+  .access-table td { padding: 0; border: 0; }
+  .access-table td:first-child { font-size: 1rem; }
+  .access-table td:empty { display: none; }
+  .access-table td[data-label] { display: flex; gap: 0.75rem; }
+  .access-table td[data-label]::before { content: attr(data-label); flex: 0 0 3.5rem; color: var(--muted); font-weight: 700; }
+  .access-table .staff-actions { margin-top: 0.25rem; }
+  .access-table .button { min-height: 2.75rem; padding-inline: 1rem; }
 }
 #match-section .staff-stats { margin-block: 0.5rem 0.75rem; }
 
