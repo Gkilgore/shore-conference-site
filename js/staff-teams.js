@@ -6,7 +6,8 @@
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
   openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, postSeason = async () => 0,
   editCoach, addCoach, assignments = () => [], openAssignment = () => {},
-  homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
+  homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }),
+  followsSchedules = () => false }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -160,12 +161,12 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     return { text: 'Posted', tone: 'is-public' };
   }
   // A quiet note when the other school lists an upcoming game differently, from the match check's reason ("Time,
-  // Location doesn't match"). Nothing has to be done about it, and a school that hasn't entered the game gets no note.
+  // Location doesn't match"). Nothing has to be done about it, and a school that hasn't entered the game, or follows other schools' schedules, gets no note.
   function otherListing(game) {
     const link = links() instanceof Map && links().get(game.id);
     const [, details] = (link && !link.linked && game.status === 'Scheduled' && game.game_date >= today() &&
       /^(.+) doesn['’]t match$/.exec(link.reason)) || [];
-    if (!details) return '';
+    if (!details || followsSchedules(game.opponent_school_id)) return '';
     const words = details.toLowerCase().split(', ');
     return opponentName(game) + ' lists a different ' + (words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' : '') + words.at(-1) + '.';
   }

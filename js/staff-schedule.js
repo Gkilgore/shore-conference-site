@@ -136,6 +136,8 @@ function startStaffSchedule(client, invite) {
   const liveStream = startStaffLiveStream(client, { currentSchool: () => currentSchool() });
   // School info (photo, address, athletic director) has the same access.
   const schoolInfo = startStaffSchoolInfo(client, { currentSchool: () => currentSchool() });
+  // Whether the school runs its own schedule or follows other schools' has the same access.
+  const followSchedules = startStaffFollowSchedules(client, { currentSchool: () => currentSchool() });
   const filterForm = document.getElementById('staff-filters');
   const filterFields = filterForm.elements;
   const filterCount = document.getElementById('staff-filter-count');
@@ -201,6 +203,7 @@ function startStaffSchedule(client, invite) {
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
     links: () => overview.links(), coaches: () => null,
     schoolName: slug => schools.find(school => school.slug === slug)?.name,
+    followsSchedules: slug => Boolean(schools.find(school => school.slug === slug)?.follows_schedules),
     filterValues: () => Object.fromEntries(new FormData(filterForm)),
     openGame: game => openEditor(game),
     addGame: team => addGameFor(team),
@@ -1606,8 +1609,8 @@ function startStaffSchedule(client, invite) {
   }
 
   // School settings tabs: Logo, colors and info (School info sits under the logo and colors), Venues, Saved schools,
-  // Social media, Live Stream Link, one section shown at a time.
-  const settingsSections = ['branding', 'venues', 'opponents', 'social', 'stream'];
+  // Social media, Live Stream Link, Schedule, one section shown at a time.
+  const settingsSections = ['branding', 'venues', 'opponents', 'social', 'stream', 'schedule'];
   function showSettingsSection(name) {
     for (const section of settingsSections) {
       const tab = document.getElementById('settings-tab-' + section);
@@ -1638,7 +1641,7 @@ function startStaffSchedule(client, invite) {
     // In the conference office view, School settings sits under the Schools tab with the school's schedule.
     (conferenceView() ? scheduleTab : settingsTab).setAttribute('aria-current', 'true');
     placeOfficeSwitch(settingsPanel, 'settings');
-    // Conference admins manage only school info, social media and live stream links; logo, colors, venues and saved
+    // Conference admins manage only school info, social media, live stream links and the Schedule setting; logo, colors, venues and saved
     // schools stay with the school. They still get the first section, showing just its School info part.
     document.getElementById('branding-part').hidden = !canEdit;
     document.getElementById('settings-tab-venues').hidden = !canEdit;
@@ -1654,6 +1657,7 @@ function startStaffSchedule(client, invite) {
     social.load();
     liveStream.load();
     schoolInfo.load();
+    followSchedules.load();
     if (focus) settingsTitle.focus();
   }
 
@@ -2227,6 +2231,7 @@ function startStaffSchedule(client, invite) {
     social.stop();
     liveStream.stop();
     schoolInfo.stop();
+    followSchedules.stop();
     committeeTab.onclick = null;
     committeeTab.hidden = true;
     committeePanel.hidden = true;

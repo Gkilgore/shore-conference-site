@@ -53,6 +53,7 @@ test('the complete publication and separate builder defaults are read without a 
   t.mock.method(globalThis,'fetch',async (url,request) => {
     calls++;
     if (url.pathname.endsWith('/read_schedule_builder_defaults')) return Response.json([]);
+    if (url.pathname.endsWith('/schools')) return new Response('no such column',{status:400});
     if (url.pathname.endsWith('/calendar_combined_sports')) return Response.json([{sport:'Swimming'},{sport:'Basketball'}]);
     if (url.pathname.endsWith('/conference_meets')) return Response.json([{id:'m1',revision:1,document:{}}]);
     assert.equal(url.pathname,'/rest/v1/rpc/read_published_schedule');
@@ -64,11 +65,11 @@ test('the complete publication and separate builder defaults are read without a 
   assert.equal(data.games.length,1500);
   assert.deepEqual(data.combined_sports,['Swimming','Basketball']);
   assert.deepEqual(data.meets,[{id:'m1',revision:1,document:{}}]);
-  assert.equal(calls,4);
+  assert.equal(calls,5);
 });
 
 test('missing combined-sports and meets tables keep the calendar working', async t => {
-  t.mock.method(globalThis,'fetch',async url => /calendar_combined_sports|conference_meets/.test(url.pathname)
+  t.mock.method(globalThis,'fetch',async url => /calendar_combined_sports|conference_meets|\/schools$/.test(url.pathname)
     ? new Response('missing',{status:404}) : Response.json({schools:[],games:[]}));
   const data=await databaseLoader('https://example.org','server-only')({scope:'school',school:'marlboro'});
   assert.equal(data.combined_sports,undefined);
@@ -106,10 +107,12 @@ test('public calendars use approved copies even when the working game is changed
 test('a school that does not use the calendar also reads the games posted against it, and nobody else pays for that read', async t => {
   const schools = active => [{ slug: 'marlboro', name: 'Marlboro', is_conference_member: true, schedule_published: true, on_platform: true },
     { slug: 'colts-neck', name: 'Colts Neck', is_conference_member: true, schedule_published: false, on_platform: active }];
-  const game = (id, opponent) => ({ id, school_id: 'marlboro', opponent_school_id: opponent, home_away: 'Home', teams: { sport: 'Soccer' } });
-  const load = async active => {
+  const game = (id, opponent) => ({ id, school_id: 'marlboro', opponent_school_id: opponent, home_away: 'Home', game_date: '2026-11-09',
+    status: 'Scheduled', teams: { sport: 'Soccer' } });
+  const load = async (active, following = []) => {
     const asked = [];
     t.mock.method(globalThis, 'fetch', async (url, init) => {
+      if (url.pathname.endsWith('/schools')) return Response.json(following);
       if (!String(url).endsWith('/read_published_schedule')) return Response.json([]);
       const school = JSON.parse(init.body).p_school;
       asked.push(school);
@@ -121,9 +124,15 @@ test('a school that does not use the calendar also reads the games posted agains
   };
   const off = await load(false);
   assert.deepEqual(off.asked, ['colts-neck', null]);
-  assert.deepEqual([off.data.games, off.data.moves].map(rows => rows.map(row => row.id ?? row.game_id)), [['one'], ['one']]);
+  assert.deepEqual([off.data.games, off.data.moves].map(rows => rows.map(row => row.id ?? row.game_id)), [['one', 'two'], ['one', 'two']]);
+  const shown = data => publicSchedule(data.schools, data.games, { scope: 'school', school: 'colts-neck' }, [], data.moves).events.map(event => event.id);
+  assert.deepEqual(shown(off.data), ['one-colts-neck-moved', 'one-colts-neck']);
   assert.deepEqual(off.data.updates, ['own']);
   const on = await load(true);
   assert.deepEqual(on.asked, ['colts-neck']);
   assert.deepEqual(on.data.games, []);
+  // A school that uses the calendar but follows other schools' schedules reads them too.
+  const follows = await load(true, [{ slug: 'colts-neck' }]);
+  assert.deepEqual(follows.asked, ['colts-neck', null]);
+  assert.deepEqual(shown(follows.data), ['one-colts-neck-moved', 'one-colts-neck']);
 });

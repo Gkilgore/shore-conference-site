@@ -50,5 +50,5 @@ test('the Live stream link sits under Subscribe and School’s Athletic Site in 
   const admin = read('admin.html');
   assert.match(admin, /id="settings-tab-stream"[^>]*>Live Stream Link</);
   assert.match(admin, /id="settings-stream"[^>]*role="tabpanel"/);
-  assert.match(read('js/staff-schedule.js'), /settingsSections = \['branding', 'venues', 'opponents', 'social', 'stream'\]/);
+  assert.match(read('js/staff-schedule.js'), /settingsSections = \['branding', 'venues', 'opponents', 'social', 'stream', 'schedule'\]/);
 });
