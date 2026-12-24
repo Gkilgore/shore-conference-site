@@ -633,5 +633,8 @@ function startQuickChart(section, {
     reset() { editing = null; changed = false; message = null; openEntry = null; },
     editing: () => !!editing && changed,
     loaded: () => loading ?? Promise.resolve(),
+    // The published chart for the Overview tab, asked for once; until it arrives this is the built-in one.
+    current: () => chart,
+    ensure: () => loadState === 'idle' ? load() : loading ?? Promise.resolve(),
   };
 }

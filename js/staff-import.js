@@ -529,6 +529,17 @@ async function previewScheduleFiles(files, check, teamInfo) {
   return { rows, errors };
 }
 
+// The same team at the same time: sport, boys/girls, level, date and start time. JV and Varsity (or Boys and Girls)
+// often start together, so a different level or gender is a different game. A row whose file names no gender or level
+// can't be told apart, so it counts as the same.
+function sameImportSlot(a, b) {
+  const word = value => String(value ?? '').trim().toLowerCase();
+  const sport = game => word(sportParts(String(game.sport ?? '')).core);
+  const either = name => !a[name] || !b[name] || word(a[name]) === word(b[name]);
+  return a.game_date === b.game_date && (a.start_time ?? '').slice(0, 5) === (b.start_time ?? '').slice(0, 5) &&
+    sport(a) === sport(b) && either('gender') && either('level');
+}
+
 function startStaffImport(client, { currentSchool, schools, opponents = () => [], existingGames, onImported, sendTransportationEmail,
   getSelectedTeam = () => null, post = async () => ({ ok: true, held: [], heldIds: new Set() }) }) {
   const fileInput = document.getElementById('import-file');
@@ -547,7 +558,11 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   let rows = [];
   let fileErrors = [], requestNumber = 0;
   let active = true;
+  let confirming = false;
   let editingState = {};
+
+  const onSchedule = game => existingGames().some(saved =>
+    sameImportSlot({ ...saved.teams, game_date: saved.game_date, start_time: saved.start_time }, game));
 
   function check(cells, header, seen, teamInfo) {
     const raw = Object.fromEntries(importColumns.map(name => [name, (cells[header.indexOf(name)] ?? '').trim()]));
@@ -627,41 +642,40 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     game.notes = raw.notes || note || null;
     if ((game.notes ?? '').length > 1000 || (game.transport_notes ?? '').length > 1000) problems.push('Notes are too long');
 
-    const key = [game.sport, game.game_date, game.start_time].join('|');
     let state = problems.length ? 'problem' : 'ready';
-    if (state === 'ready' && existingGames().some(saved => {
-      const savedKey = [saved.teams.sport, 
-        saved.game_date, saved.start_time ? saved.start_time.slice(0, 5) : null].join('|');
-      return savedKey === key;
-    })) {
+    if (state === 'ready' && onSchedule(game)) {
       state = 'duplicate';
       problems.push('Already on the schedule');
-    } else if (state === 'ready' && seen.has(key)) {
+    } else if (state === 'ready' && [...seen].some(earlier => sameImportSlot(earlier, game))) {
       state = 'duplicate';
       problems.push('Repeats an earlier row');
     }
-    if (state === 'ready') seen.add(key);
-    return { game, state, problems, raw };
+    if (state === 'ready') seen.add(game);
+    // Problems the table has no box for (an unknown sport, a bad bus time) stay on the row while the others are fixed.
+    const fileProblems = problems.filter(text => /sport|^Bus departure|^Early dismissal|^Return time|^Notes/i.test(text));
+    return { game, state, problems, raw, fileProblems };
   }
 
-  function validateGameData(game) {
-    const problems = [];
-    if (!game.game_date) problems.push('Date is missing');
-    if (!game.start_time && game.start_time !== null) problems.push('Start time must be set');
-    if (!game.sport) problems.push('Sport is missing');
-    if (!game.season) problems.push('Sport is not a recognized season. Use an official New Jersey high school sport.');
-    if (!game.home_away) problems.push('Home or away is missing');
-    if (!game.opponent_name && !game.opponent_school_id) problems.push('Opponent is missing');
-    if (!game.location) problems.push('Location is missing');
-    if (game.opponent_name && game.opponent_name.length > 100) problems.push('Opponent is too long');
-    if (game.location && game.location.length > 160) problems.push('Location is too long');
-    if ((game.notes ?? '').length > 1000 || (game.transport_notes ?? '').length > 1000) problems.push('Notes are too long');
-    return problems;
+  // The same checks the game editor makes before saving: another game for the team that day, or another home game at
+  // the venue within an hour. They look at the saved schedule and the file's other rows. Neither blocks a row.
+  function warningsFor(row) {
+    if (typeof findSameDayGames !== 'function' || typeof findVenueConflicts !== 'function') return [];
+    const others = [...existingGames(), ...rows.filter(item => item !== row && item.state === 'ready')
+      .map(item => ({ ...item.game, teams: item.game }))];
+    const at = game => importClock(game.start_time) + (game.home_away === 'Home' ? ' vs. ' : ' at ') +
+      (schools().find(item => item.slug === game.opponent_school_id)?.name || game.opponent_name || 'another school');
+    const some = list => list.slice(0, 3).join('; ') + (list.length > 3 ? '; and ' + (list.length - 3) + ' more' : '');
+    const sameTeam = findSameDayGames(others, row.game);
+    const venue = findVenueConflicts(others, row.game).filter(game => !sameTeam.includes(game));
+    return [sameTeam.length && 'This team already plays that day: ' + some(sameTeam.map(at)),
+      venue.length && row.game.location + ' is booked within an hour: ' +
+        some(venue.map(game => teamLabel(game.teams) + ', ' + at(game)))].filter(Boolean);
   }
-
-  function getRowKey(game) {
-    return [game.sport, game.gender, game.level, game.game_date, game.start_time].join('|');
-  }
+  const importClock = time => {
+    if (!time) return 'Time TBD';
+    const [hour, minute] = String(time).split(':').map(Number);
+    return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
+  };
 
   let heldNote = '';
 
@@ -716,7 +730,7 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   function renderEditableRow(row, rowIndex) {
     const { game, raw, state } = row;
     const tr = document.createElement('tr');
-    tr.className = 'is-' + state;
+    tr.className = 'is-' + state + (row.state === 'ready' && row.warnings.length ? ' has-warning' : '');
 
     // Status, with the file line underneath so the AD can find the row in their spreadsheet.
     const statusTd = document.createElement('td');
@@ -854,9 +868,10 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
     if (row.emailError) {
       problemsText.push('Transportation email not sent: ' + row.emailError);
     }
+    if (row.state === 'ready') problemsText.push(...row.warnings.map(text => 'Double-check: ' + text));
     if (!problemsText.length) return [tr];
     const noteRow = document.createElement('tr');
-    noteRow.className = 'import-problem-row is-' + state;
+    noteRow.className = 'import-problem-row is-' + state + (row.state === 'ready' ? ' has-warning' : '');
     const noteTd = document.createElement('td');
     noteTd.colSpan = 5;
     noteTd.textContent = problemsText.join('; ');
@@ -866,39 +881,47 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
 
   function validateRow(row) {
     const { game } = row;
-    row.problems = [];
-    
+    row.problems = [...(row.fileProblems ?? [])];
+
     if (!game.game_date) row.problems.push('Date is missing');
     if (!game.start_time && game.start_time !== null) row.problems.push('Start time must be set');
     if (!game.sport) row.problems.push('Sport is missing');
     if (!game.home_away) row.problems.push('Home or away is missing');
     if (!game.opponent_name && !game.opponent_school_id) row.problems.push('Opponent is missing');
     if (!game.location) row.problems.push('Location is missing');
+    if ((game.opponent_name ?? '').length > 100) row.problems.push('Opponent is too long');
+    if ((game.location ?? '').length > 160) row.problems.push('Location is too long');
+    if (game.opponent_directory_slug && game.opponent_directory_slug === game.school_id) row.problems.push('A school can’t play itself');
+    row.problems = [...new Set(row.problems)];
     
-    // Check duplicates
-    const key = [game.sport, game.game_date, game.start_time].join('|');
-    if (existingGames().some(saved => {
-      const savedKey = [saved.teams.sport, 
-        saved.game_date, saved.start_time ? saved.start_time.slice(0, 5) : null].join('|');
-      return savedKey === key;
-    })) {
+    if (row.problems.length) return 'problem';
+    if (onSchedule(game)) {
       row.problems.push('Already on the schedule');
       return 'duplicate';
     }
-    
-    return row.problems.length ? 'problem' : 'ready';
+    if (rows.some(other => other !== row && ['ready', 'imported', 'held'].includes(other.state) && sameImportSlot(other.game, game))) {
+      row.problems.push('Repeats another row');
+      return 'duplicate';
+    }
+    return 'ready';
   }
 
   function show() {
     errorList.hidden = !fileErrors.length;
     errorList.replaceChildren(...fileErrors.map(text => { const item=document.createElement('li'); item.textContent=text; return item; }));
     const counts = { ready: 0, problem: 0, duplicate: 0, imported: 0, held: 0, failed: 0 };
-    rows.forEach(row => counts[row.state]++);
+    rows.forEach(row => {
+      counts[row.state]++;
+      row.warnings = row.state === 'ready' ? warningsFor(row) : [];
+    });
+    const toCheck = rows.filter(row => row.warnings.length).length;
+    // Any change to the table means the AD looks again before posting past a warning.
+    confirming = false;
     table.hidden = !rows.length;
     clear.hidden = !rows.length && !fileErrors.length;
     // Once everything ready is saved, the button goes away; the result box says what happened.
     saveBtn.hidden = !counts.ready;
-    saveBtn.textContent = 'Confirm & Save Schedule';
+    saveBtn.textContent = 'Post ' + plural(counts.ready, 'game', 'games');
     showResult();
     
     table.tBodies[0].replaceChildren(...rows.flatMap((row, index) => renderEditableRow(row, index)));
@@ -909,7 +932,9 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
         counts.ready && counts.ready + ' ready', counts.problem && counts.problem + (counts.problem === 1 ? ' needs a fix' : ' need a fix'),
         counts.duplicate && counts.duplicate + ' skipped', counts.imported && counts.imported + ' posted', counts.held && counts.held + ' saved but not posted',
         counts.failed && counts.failed + ' failed',
-      ].filter(Boolean).join(' · ') + (counts.problem ? '. Fix those rows to continue.' : '.') +
+      ].filter(Boolean).join(' · ') + '.' +
+        (counts.problem ? (counts.problem === 1 ? ' That row won’t be posted until you fix it.' : ' Those rows won’t be posted until you fix them.') : '') +
+        (toCheck ? ' ' + (toCheck === 1 ? '1 ready game may be' : toCheck + ' ready games may be') + ' double-booked. Check the notes in yellow.' : '') +
         (counts.held ? ' ' + heldNote : '') +
         (emailFailures.length ? ' ' + emailFailures.length +
           (emailFailures.length === 1 ? ' transportation email was' : ' transportation emails were') +
@@ -996,6 +1021,16 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
   saveBtn.onclick = async () => {
     const request = requestNumber;
     const ready = rows.filter(row => row.state === 'ready');
+    // Double bookings can be right (a doubleheader), so the first click asks and the second posts.
+    if (!confirming && ready.some(row => row.warnings.length)) {
+      const count = ready.filter(row => row.warnings.length).length;
+      confirming = true;
+      summary.textContent = (count === 1 ? '1 game may be' : count + ' games may be') +
+        ' double-booked. Check the notes in yellow, then choose Post anyway.';
+      saveBtn.textContent = 'Post ' + plural(ready.length, 'game', 'games') + ' anyway';
+      table.querySelector?.('.has-warning')?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
     // One batch across all files. The saved games are posted together once every row has been tried.
     const batch = crypto.randomUUID();
     ready.forEach(row => { row.game.import_batch = batch; });

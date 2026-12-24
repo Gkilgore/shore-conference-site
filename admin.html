@@ -60,6 +60,9 @@
   <script defer src="js/staff-builder-inbox.js"></script>
   <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-same-day.js"></script>
+  <script defer src="js/staff-start.js"></script>
+  <script defer src="js/public-calendar.js"></script>
+  <script defer src="js/staff-compare.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-platform-access.js"></script>
   <script defer src="js/staff-limited.js"></script>
@@ -81,6 +84,7 @@
   <script defer src="js/staff-njcom.js"></script>
   <script defer src="js/staff-roles.js"></script>
   <script defer src="js/staff-scheduler.js"></script>
+  <script defer src="js/staff-menu.js"></script>
   <script defer src="js/admin.js"></script>
   <script defer src="js/outside-links.js"></script>
 </head>
@@ -89,6 +93,8 @@
   <header class="masthead">
     <div class="site-header wrap">
       <a class="brand" href="index.html">The Shore Conference</a>
+      <!-- Phones, once signed in: folds the site menu and Sign out (js/staff-menu.js). -->
+      <button class="staff-link" id="staff-menu-toggle" type="button" aria-expanded="false">Menu</button>
       <nav aria-label="Main navigation">
         <a href="index.html">Home</a>
         <a href="schools.html">Schools</a>
@@ -104,18 +110,30 @@
   </header>
   <main id="main" class="wrap wrap-wide section staff-main">
     <div class="staff-auth">
+    <!-- Beside the form on computers, above it on phones; only the signed-out page shows it (css/staff.css). -->
+    <div class="staff-welcome">
+      <img src="assets/logos/shore-conference.svg" alt="The Shore Conference" width="95" height="56">
+      <p>Schedules, tournaments and resources for the conference’s member schools.</p>
+    </div>
+    <div class="staff-auth-form">
     <div class="staff-session">
-      <div><h1 id="staff-sign-in-title">Staff sign-in</h1><p id="auth-status" role="status">Checking sign-in setup…</p></div>
+      <div><h1 id="staff-sign-in-title">Staff sign-in</h1>
+        <p class="staff-sign-in-who">For athletic directors and the conference office.</p>
+        <p id="auth-status" role="status">Checking sign-in setup…</p></div>
     </div>
     <section id="sign-in" class="staff-sign-in" hidden aria-label="Sign-in options">
-      <button class="button primary" id="google-sign-in" type="button">Continue with Google</button>
+      <button class="button secondary" id="google-sign-in" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.700 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.5c0-1.6-.2-3.1-.4-4.5H24v9h12.900c-.6 3-2.3 5.5-4.800 7.200l7.7 6C44.400 38 47 31.800 47 24.500z"/><path fill="#FBBC05" d="M10.500 28.600c-.5-1.5-.8-3-.8-4.600s.3-3.1.8-4.600l-8-6.200C1 16.500 0 20.100 0 24s.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z"/></svg> Continue with Google</button>
       <p class="staff-divider"><span>or</span></p>
       <form id="email-sign-in" class="staff-email">
-        <label for="staff-email">Email me a sign-in link</label>
+        <label for="staff-email">School email</label>
         <input id="staff-email" type="email" autocomplete="email" required>
-        <button class="button secondary" type="submit">Send sign-in link</button>
+        <button class="button primary" type="submit">Email me a sign-in link</button>
       </form>
+      <!-- js/admin.js adds the office's address here once staffHelpEmail is set. -->
+      <p id="staff-access-help" class="staff-access-help"><strong>Need access?</strong> Ask the conference office to invite your school email.</p>
+      <p class="staff-sign-in-public">Looking for a game? <a href="calendar.html">See the calendar</a></p>
     </section>
+    </div>
     </div>
     <section id="workspace" hidden aria-labelledby="workspace-title">
       <div id="role-preview" class="staff-preview-bar" hidden>
@@ -139,10 +157,13 @@
       </header>
       <div class="staff-layout">
         <aside class="staff-sidebar" aria-label="Dashboard controls">
+          <!-- Phones: names the open tab and folds the rest away (js/staff-menu.js). -->
+          <button id="staff-tabs-toggle" class="staff-tabs-toggle" type="button" aria-expanded="false"><span id="staff-tabs-current"></span><span>All staff pages</span></button>
           <nav id="staff-other-schools" class="staff-nav" aria-label="School tools" data-all-ads hidden></nav>
           <nav class="staff-nav" aria-label="Staff dashboard">
             <strong class="staff-nav-heading" id="staff-group-title" data-all-ads hidden></strong>
             <!-- data-all-ads: shown to every AD, including one whose school is off the platform (who sees only these). -->
+            <button id="staff-start-tab" class="staff-tab" type="button" hidden>Overview</button>
             <button id="staff-conference-schedules-tab" class="staff-tab" type="button" data-all-ads hidden>Conference schedules</button>
             <button id="staff-ad-resources-tab" class="staff-tab" type="button" data-all-ads hidden>AD Resources</button>
             <button id="staff-schedule-tab" class="staff-tab" type="button" aria-current="true">Schedule</button>
@@ -186,6 +207,11 @@
             <!-- SCT Rules and Regulations: staff only (js/staff-sct-rules.js), never on the public site. -->
             <section id="sct-rules" class="staff-section sct-rules" role="tabpanel" aria-labelledby="ad-resources-tab-sct-rules" hidden></section>
             <section id="gold-pass" class="staff-section gold-pass" role="tabpanel" aria-labelledby="ad-resources-tab-gold-pass" hidden></section>
+          </section>
+          <!-- Overview: where an AD lands after signing in (js/staff-start.js). -->
+          <section id="staff-start-panel" class="staff-start" aria-labelledby="start-title" hidden>
+            <h3 id="start-title" class="visually-hidden" tabindex="-1">Overview</h3>
+            <div id="staff-start-body"></div>
           </section>
           <button id="staff-filters-toggle" class="button secondary" type="button" aria-expanded="false" aria-controls="staff-filters">Filters</button>
           <form id="staff-filters" class="filters staff-filters" role="search" aria-label="Filter games">
@@ -260,7 +286,7 @@
                   </table>
                 </div>
                 <div class="actions">
-                  <button id="import-save" class="button primary" type="button" hidden>Import and post games</button>
+                  <button id="import-save" class="button primary" type="button" hidden>Post games</button>
                   <button id="import-clear" class="button secondary" type="button" hidden>Clear</button>
                 </div>
             </section>
@@ -991,6 +1017,8 @@
               <h3 id="game-form-title">Add a game</h3>
               <p id="game-form-context" class="staff-subhead"></p>
             </div>
+            <!-- A game that doesn't match: both schools' versions (js/staff-compare.js). -->
+            <div id="game-compare" hidden></div>
             <fieldset class="prose">
               <legend>Team and game</legend>
               <div class="filters">
@@ -1058,6 +1086,11 @@
               <label>Transportation notes <textarea name="transport_notes" maxlength="1000" rows="2"></textarea></label>
               <p class="staff-hint">Bus departure, pickup, early dismissal, and return times appear on the public school calendar and subscription feed. Transportation notes stay in staff view.</p>
             </fieldset>
+            <!-- Less-used buttons end the form; the bar under them stays on screen, so it holds only Save and Cancel. -->
+            <div class="actions game-editor-more">
+              <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
+              <button class="button secondary" id="delete-game" type="button" hidden>Delete game</button>
+            </div>
             <div class="game-editor-foot">
             <p class="staff-hint">Saving posts this game to the public schedule.</p>
             <p id="game-form-status" role="status"></p>
@@ -1066,8 +1099,6 @@
               <button id="post-assignment" class="button primary" type="submit" hidden>Post game to school calendar</button>
               <button id="save-add-another" class="button secondary" type="submit" hidden>Save and add another</button>
               <button class="button secondary" id="close-game-editor" type="button">Cancel</button>
-              <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
-              <button class="button secondary" id="delete-game" type="button" hidden>Delete game</button>
             </div>
             </div>
           </form>

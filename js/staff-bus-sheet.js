@@ -136,7 +136,10 @@ function startStaffBusSheet({ games, currentSchool, schoolName = () => '', save,
           status.textContent = '';
           syncButtons();
         };
-        row.insertCell().append(input);
+        const cell = row.insertCell();
+        // On a phone each game is a card, and this names the box (css/staff.css).
+        cell.dataset.label = label === 'Bus' ? 'Bus leaves' : label;
+        cell.append(input);
       }
       row.classList.toggle('is-changed', edits.has(game.id));
     }
@@ -238,6 +241,14 @@ function startStaffBusSheet({ games, currentSchool, schoolName = () => '', save,
 
   return {
     show() { fillTeams(); update(); },
+    // From Overview: the next two weeks' away games that still need a bus.
+    showMissing() {
+      fields.team.value = fields.level.value = '';
+      fields.side.value = 'Away';
+      fields.dates.value = 'next14';
+      fields.only_missing.checked = true;
+      update();
+    },
     // Unsaved typing: the workspace asks before leaving the tab or school while this is true.
     dirty: () => edits.size > 0,
     reset() { edits.clear(); shown = []; form.reset(); sheet.replaceChildren(); count.textContent = ''; status.textContent = ''; },

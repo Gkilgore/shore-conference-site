@@ -487,7 +487,7 @@ function mountStaffSchedule(role) {
   });
   for(const file of ['staff-import.js','tournament-engine.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL('../js/tournament-public.js',import.meta.url),'utf8').split('(async () => {')[0],context);
-  for(const name of ['startStaffSavedSchedules','startStaffAccess','startStaffOverview','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
+  for(const name of ['startStaffSavedSchedules','startStaffAccess','startStaffOverview','startStaffStart','startStaffCompare','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
   context.startStaffOpponentPicker=()=>({set(){},selected(){return null;},refresh(){}});
   context.startStaffExtraOpponents=()=>({set(){},values(){return [];},problem(){return '';},reset(){},refresh(){},stop(){}});
   context.startStaffNjcom=()=>({setAccess(){},stop(){}});
@@ -504,6 +504,10 @@ for(const role of ['conference_office','site_admin','ad'])test('normal staff ent
   assert.equal(el('staff-tournaments-panel').hidden,true);
   // Bracket Builder is hidden for every view for now (December 15); a hidden tab opens nothing and loads nothing.
   assert.equal(el('staff-tournaments-tab').hidden,true);
+  // A school's AD lands on Overview; the conference views have no Overview and open on Schools.
+  assert.equal(el('staff-start-tab').hidden,role!=='ad');
+  assert.equal(el('staff-start-panel').hidden,role!=='ad');
+  assert.equal(el('staff-schedule-panel').hidden,role==='ad');
   if (true) {
     await el('staff-tournaments-tab').click();
     assert.equal(el('staff-tournaments-panel').hidden,true);

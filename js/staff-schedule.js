@@ -11,6 +11,7 @@ function startStaffSchedule(client, invite) {
   const unpublishedBar = document.getElementById('unpublished-bar');
   const discardDialog = document.getElementById('discard-dialog');
   let unpublished = new Map();
+  let unpublishedRemoved = 0;
   let dirty = false;
   let leave = null;
   const account = document.getElementById('workspace-account');
@@ -95,6 +96,10 @@ function startStaffSchedule(client, invite) {
   const scheduleList = document.getElementById('schedule-list');
   const addGame = document.getElementById('add-calendar-game');
   const scheduleTab = document.getElementById('staff-schedule-tab');
+  // Overview: a school's workspace opens here. The conference views open on Schools and have no Overview.
+  const startTab = document.getElementById('staff-start-tab');
+  const startPanel = document.getElementById('staff-start-panel');
+  let scheduleState = 'loading';
   const opponentsTab = document.getElementById('staff-opponents-tab');
   const opponentsPanel = document.getElementById('staff-opponents-panel');
   const venuesTab = document.getElementById('staff-venues-tab');
@@ -139,7 +144,7 @@ function startStaffSchedule(client, invite) {
   const overview = startStaffOverview(client, {
     currentSchool, gameTitle, canEdit: () => canEdit,
     openEditor: game => openEditor(game),
-    onLinks: () => teams.render(),
+    onLinks: () => { teams.render(); start.render(); },
   });
   const coachesTab = document.getElementById('staff-coaches-tab');
   const coachesPanel = document.getElementById('staff-coaches-panel');
@@ -158,6 +163,7 @@ function startStaffSchedule(client, invite) {
     canEdit: () => canEdit, schools: () => schools,
     onPublished: withdrawn => {
       showUnpublished();
+      start.render();
       if (calendar) showCalendar(visibleGames());
       // Posting a held-back schedule or taking one down, from Teams.
       feedback(withdrawn ? 'Schedule taken down. Families no longer see it.' : 'Schedule posted.');
@@ -174,8 +180,33 @@ function startStaffSchedule(client, invite) {
     games: () => allGames, currentSchool: () => currentSchool(), canEdit: () => canEdit,
     schoolName: slug => schools.find(school => school.slug === slug)?.name ?? '',
   });
+  const start = startStaffStart(startPanel, {
+    read: () => ({ ready: scheduleState === 'ready', failed: scheduleState === 'failed', games: allGames,
+      assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved, links: overview.links() }),
+    title: game => gameTitle(game),
+    opponent: game => matchupOpponents(game, schoolNameOf(game.opponent_school_id) || game.opponent_name || 'Opponent', schoolNameOf),
+    chart: () => quickChart.current?.(),
+    actions: {
+      add: () => addGameFor(null), game: game => openEditor(game), schedule: () => showSchedule(true), chart: () => openAdResources(),
+      // The team is picked first: opening My Teams reloads the assignments, and this one would no longer be found.
+      assignments: () => { const first = builderInbox.pending()[0]; if (first) teams.openForAssignment(first); openTeams(); },
+      unposted: () => openTeams(),
+      unmatched: item => item.games.length === 1 ? openEditor(item.games[0]) : openUnmatched(item.games[0]),
+      buses: () => { openTransportation(); busSheet.showMissing(); },
+    },
+  });
+  // Both schools' versions of a game that doesn't match, in My Teams and at the top of the editor.
+  const compare = startStaffCompare({ currentSchool, schoolName: slug => schoolNameOf(slug), games: () => allGames,
+    useTheirs: (game, values, other) => fillFromOther(game, values, other) });
+  const compareBox = document.getElementById('game-compare');
+  function showCompare(game) {
+    const links = overview.links();
+    const unmatched = game?.status === 'Scheduled' && links instanceof Map && links.get(game.id)?.linked === false;
+    compareBox.hidden = !unmatched;
+    compareBox.replaceChildren(...(unmatched ? [compare.panel(game)] : []));
+  }
   const teams = startStaffTeams(client, {
-    currentSchool,
+    currentSchool, comparePanel: game => game.status === 'Scheduled' ? compare.panel(game) : null,
     assignments: () => builderInbox.pending(), openAssignment,
     homeVenues: () => venues.homeNames(), venuesFor: slug => venues.namesFor(slug), finishAssignments,
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
@@ -310,7 +341,8 @@ function startStaffSchedule(client, invite) {
   coachesTab.hidden = true;
   selector.disabled = true;
   form.hidden = true;
-  showSchedule();
+  if (invite.role === 'ad') openStart(false);
+  else showSchedule();
   status.textContent = 'Loading schools…';
   loadSchools();
   opponents.loadDirectory();
@@ -321,6 +353,7 @@ function startStaffSchedule(client, invite) {
     const { data, error } = await client.from('schools').select('*').order('name');
     if (stopped) return;
     if (error) {
+      showSchedule();
       status.textContent = 'The school list could not load. Refresh to try again.';
       return;
     }
@@ -341,15 +374,17 @@ function startStaffSchedule(client, invite) {
   // Only these names are read from the address; anything else, such as a sign-in reply, is left alone.
   // "games" was the old Schedule table; its address now opens the Schedule tab. "opponents" was the Saved schools tab:
   // it is now a section of School settings (December 2026), and its address opens that section (see openFromAddress).
-  const addressTabs = { schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
+  const addressTabs = { overview: startTab, schedule: scheduleTab, games: scheduleTab, teams: teamsTab,
     transportation: transportationTab, reports: reportsTab, settings: settingsTab, 'bracket-builder': tournamentsTab, tournaments: tournamentsTab,
     documents: documentsTab, divisions: divisionsTab, 'tournament-pages': tournamentPagesTab, 'ad-resources': adResourcesTab, committee: committeeTab, 'saved-schedules': savedSchedulesTab, meets: meetsTab, website: websiteTab, access: accessTab,
     venues: venuesTab };
   const page = typeof window !== 'undefined' && typeof location !== 'undefined' && window.history?.pushState ? window : null;
   let addressReady = false;
+  // The tab with no name in the address: Overview for a school, Schools for the conference.
+  const homeName = () => hasStart() ? 'overview' : 'schedule';
   const addressName = () => {
     const name = location.hash.slice(1) === 'opponents' && !listAdmin ? 'settings' : location.hash.slice(1);
-    return name in addressTabs ? name : location.hash ? null : 'schedule';
+    return name in addressTabs ? name : location.hash ? null : homeName();
   };
   // School settings keeps its own address when the conference office opens it under the Schools tab.
   const currentTabName = () => !settingsPanel.hidden ? 'settings'
@@ -359,7 +394,7 @@ function startStaffSchedule(client, invite) {
     if (!page || !addressReady || stopped) return;
     const name = currentTabName();
     if (!name || name === addressName()) return;
-    page.history.pushState(null, '', name === 'schedule' ? location.pathname + location.search : '#' + name);
+    page.history.pushState(null, '', name === homeName() ? location.pathname + location.search : '#' + name);
   }
   // Runs on Back, Forward and first load: opens the tab the address names, if this account has it.
   // The tab's own click runs, so the unsaved-changes question still appears.
@@ -498,7 +533,7 @@ function startStaffSchedule(client, invite) {
     // An AD has one school, already named in the heading, so the picker would be a dead control.
     selector.parentElement.classList.toggle('is-single', allowed.length < 2);
     if (allowed.length) selectSchool();
-    else status.textContent = 'No school is assigned to this account.';
+    else { showSchedule(); status.textContent = 'No school is assigned to this account.'; }
   }
 
   // A saved opponent (the game's first, or one of its extra teams) as the school search shows it.
@@ -552,6 +587,7 @@ function startStaffSchedule(client, invite) {
         else field.value = values[field.name] ?? '';
       }
     }
+    showCompare(game);
     syncOpponentOptions(game);
     startTimeTbd.checked = Boolean(game && !game.start_time);
     syncStartTime();
@@ -595,6 +631,7 @@ function startStaffSchedule(client, invite) {
   function showUnpublished() {
     const { map, removed } = canEdit ? publication.states() : { map: new Map(), removed: 0 };
     unpublished = map;
+    unpublishedRemoved = removed;
     const count = map.size + removed;
     unpublishedBar.hidden = !count;
     document.getElementById('unpublished-text').textContent = count === 1
@@ -607,7 +644,16 @@ function startStaffSchedule(client, invite) {
     discardDialog.showModal();
   }
 
+  // A school on the platform, as its AD sees it. An off-platform school has only its Conference schedules page.
+  function hasStart() {
+    const school = workspaceSchool();
+    return Boolean(canEdit && school && school.platform_access !== false);
+  }
+
   function selectSchool() {
+    // Moving into a school's view from the Schools tab opens its Overview, where its AD would land.
+    const showStart = hasStart() && (!startPanel.hidden || (startTab.hidden && !schedulePanel.hidden));
+    startTab.hidden = !hasStart();
     const showContact = canEdit && !transportationPanel.hidden;
     const showSettings = !settingsPanel.hidden;
     const showOpponents = canEdit && !opponentsPanel.hidden;
@@ -629,6 +675,7 @@ function startStaffSchedule(client, invite) {
     liveStream.reset();
     schoolInfo.reset();
     overview.reset();
+    compare.reset();
     importer.reset();
     allGames = [];
     filterForm.reset();
@@ -654,6 +701,7 @@ function startStaffSchedule(client, invite) {
     opponentsTab.hidden = venuesTab.hidden = true;
     // Coaches are tabled for now (Greg, November 12): no tab, no coach lists, no coach emails.
     coachesTab.hidden = true;
+    if (showStart) openStart(false);
     if (showContact) openTransportation(false);
     if (showCoaches) openCoaches(false);
     if (showTeams) openTeams(false);
@@ -673,6 +721,8 @@ function startStaffSchedule(client, invite) {
     const request = ++loadNumber;
     const school = selector.value;
     builderInbox.reset();
+    // After the first load, a save refreshes Overview in place instead of blanking it.
+    if (newSchool) { scheduleState = 'loading'; start.render(); }
     status.textContent = 'Loading schedule…';
     // Each game's extra teams (multi-team events) and Divisional mark come along; until the database has them,
     // games load without them.
@@ -687,6 +737,8 @@ function startStaffSchedule(client, invite) {
     if (error) {
       list.replaceChildren();
       calendar?.removeAllEvents();
+      scheduleState = 'failed';
+      start.render();
       status.textContent = 'The schedule could not load. Refresh to try again.';
       return;
     }
@@ -705,6 +757,8 @@ function startStaffSchedule(client, invite) {
     if (canEdit) await publication.load();
     if (stopped || request !== loadNumber) return;
     showUnpublished();
+    scheduleState = 'ready';
+    start.render();
     // The schedule is usable even if the separate Teams request is slow or fails.
     showCalendar(visible, focusDate ?? (newSchool ? new Date() : null));
     if (!calendar) showList(visible);
@@ -1384,7 +1438,7 @@ function startStaffSchedule(client, invite) {
 
   // Hides every panel and clears the selected tab; each opener then shows its own panel.
   function hidePanels() {
-    for (const [panel, tab] of [[schedulePanel, scheduleTab], [teamsPanel, teamsTab],
+    for (const [panel, tab] of [[startPanel, startTab], [schedulePanel, scheduleTab], [teamsPanel, teamsTab],
       [opponentsPanel, opponentsTab], [venuesPanel, venuesTab], [transportationPanel, transportationTab], [reportsPanel, reportsTab], [coachesPanel, coachesTab], [settingsPanel, settingsTab], [tournamentsPanel, tournamentsTab],
       [documentsPanel, documentsTab], [divisionsPanel, divisionsTab], [tournamentPagesPanel, tournamentPagesTab], [committeePanel, committeeTab], [savedSchedulesPanel, savedSchedulesTab], [meetsPanel, meetsTab], [websitePanel, websiteTab]]) {
       panel.hidden = true;
@@ -1406,6 +1460,24 @@ function startStaffSchedule(client, invite) {
     setHeading();
     closeEditorDialog();
     filterForm.hidden = true;
+  }
+
+  // Overview, a school's first tab. The Quick Chart's published dates arrive on their own.
+  function openStart(focus = true) {
+    hidePanels();
+    startPanel.hidden = false;
+    startTab.setAttribute('aria-current', 'true');
+    start.render();
+    if (quickChart.ensure) quickChart.ensure().then(() => { if (!stopped) start.render(); });
+    if (focus) {
+      refreshAssignments();
+      document.getElementById('start-title').focus();
+    }
+  }
+  // Several games that don't match: the Schedule list from the first of them, where each one is flagged.
+  function openUnmatched(first) {
+    showSchedule(true);
+    calendar?.changeView('listMonth', first.game_date);
   }
 
   // The Schedule tab: every team's games, opening on the list, for day-to-day adds and changes.
@@ -1454,7 +1526,7 @@ function startStaffSchedule(client, invite) {
     await builderInbox.load();
     if (stopped || school !== selector.value || !canEdit) return;
     await teams.load();
-    if (!stopped && school === selector.value) fillTeamFilters();
+    if (!stopped && school === selector.value) { fillTeamFilters(); start.render(); }
   }
   // Import lives on each team's page in My Teams, for that team (files with no team columns use it).
   function showImport(open) {
@@ -1510,6 +1582,25 @@ function startStaffSchedule(client, invite) {
     transportation.load();
     busSheet.show();
     if (focus) transportationTitle.focus();
+  }
+
+  // "Use theirs": the editor with the other school's details filled in, for the AD to check and save as usual.
+  function fillFromOther(game, values, other) {
+    if (form.hidden || activeGame?.id !== game.id) openEditor(game);
+    if (activeGame?.id !== game.id) return;
+    fields.game_date.value = values.game_date;
+    fields.start_time.value = values.start_time ?? '';
+    startTimeTbd.checked = !values.start_time;
+    syncStartTime();
+    fields.home_away.value = values.home_away;
+    fields.game_type.value = values.game_type;
+    venues.sync(values.location);
+    // Exactly as the other school wrote it: matching compares the wording, capitals included.
+    fields.location.value = values.location;
+    syncBusSection({ venueChanged: true });
+    dirty = true;
+    formStatus.textContent = 'Filled in from ' + other + '’s posted game. Check it, then choose Save game.';
+    saveButton.focus();
   }
 
   function openEditor(game, date) {
@@ -1868,6 +1959,7 @@ function startStaffSchedule(client, invite) {
     applyFilters();
   }, 0);
   settingsTab.onclick = () => openSettings();
+  startTab.onclick = () => openStart();
   addGame.onclick = () => addGameFor(filterTeam());
   // Escape asks before dropping unsaved changes, like Cancel.
   editorDialog.addEventListener('cancel', event => { event.preventDefault(); askToLeave(leaveEditor); });
@@ -2146,6 +2238,8 @@ function startStaffSchedule(client, invite) {
     stopped = true;
     document.getElementById('workspace').classList.remove('is-role-preview');
     limitedView.hide();
+    startTab.onclick = null;
+    startTab.hidden = startPanel.hidden = true;
     sidebar?.removeEventListener('click', guardTabs, true);
     page?.removeEventListener('popstate', openFromAddress);
     page?.removeEventListener('shore:divisions-updated', showTeamInfo);
