@@ -1247,6 +1247,8 @@ function createGameDetails(calendar, { schoolColors = false, school = null, scho
       times && piece('p', 'game-card-times', times),
       // A game from the conference's divisional schedule says what that means.
       isDivisional(event) && piece('p', 'game-card-note', divisionalMeaning),
+      // Posted by the other school, against a school that doesn't use the calendar.
+      details.not_confirmed_by && piece('p', 'game-card-note', 'Not confirmed by ' + details.not_confirmed_by),
       notes && piece('p', 'game-card-notes', notes),
     ].filter(Boolean));
 
