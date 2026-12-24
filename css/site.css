@@ -877,6 +877,8 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
   color: var(--ink);
   font-weight: 700;
 }
+/* Days of the neighboring month: lighter than this month's, but dark enough to read (FullCalendar fades them to 30%). */
+#calendar .fc-day-other .fc-daygrid-day-top { opacity: 0.7; }
 #calendar a.fc-daygrid-day-number:is(:hover, :focus-visible) { background: var(--hover); }
 #calendar .fc-day-today .fc-daygrid-day-number { background: var(--red); color: white; border-radius: 50%; }
 #calendar .fc-daygrid-event-dot { display: none; }
