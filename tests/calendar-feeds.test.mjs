@@ -90,11 +90,11 @@ test('unpublished school returns an empty calendar without leaking game or bus f
   assert.doesNotMatch(buildCalendar(result), /BEGIN:VEVENT|Arrive early|School lot/);
 });
 
-test('conference requires two published members and exact mirrored entries, and keeps changed games', () => {
+test('conference requires two published members and mirrored entries, and keeps changed games', () => {
   const opts = { scope: 'conference' };
   assert.equal(project([home, away], opts).events.length, 1);
   for (const change of [
-    { start_time: '16:00:00' }, { location: 'Another field' }, { game_date: '2026-11-10' },
+    { game_date: '2026-11-10' },
     { home_away: 'Home' },
     { opponent_school_id: 'shore-regional' }, { teams: { ...away.teams, gender: 'Boys' } },
     { teams: { ...away.teams, level: 'JV' } }, { teams: { ...away.teams, sport: 'Tennis' } },
@@ -111,6 +111,46 @@ test('conference requires two published members and exact mirrored entries, and 
   assert.equal(project([home], opts).events.length, 0);
   assert.equal(project([home, away], opts, schools.map(s => ({ ...s, schedule_published: false }))).events.length, 0);
   assert.equal(project([{ ...home, start_time: null }, { ...away, start_time: null }], opts).events.length, 0);
+});
+
+test('when two schools list a game differently, the conference calendar shows the home school\'s version', () => {
+  const show = (games, directory) => project(games, { scope: 'conference' }, directory).events;
+  const agreed = show([home, away])[0];
+  for (const change of [{ start_time: '16:00:00' }, { start_time: null }, { location: 'Another field' },
+    { start_time: '16:00:00', location: '', teams: { ...away.teams, sport: 'Girls Soccer' } }]) {
+    const events = show([home, { ...away, ...change }]);
+    assert.equal(events.length, 1);
+    assert.deepEqual([events[0].start, events[0].location, events[0].title], ['2026-11-09T15:45:00', 'Marlboro Turf', agreed.title]);
+    // The same identity as when they agree, so a subscribed calendar updates the game instead of adding one.
+    assert.equal(events[0].id, agreed.id);
+    assert.equal(events[0].matched, undefined);
+  }
+  // The home school's own change shows, and a cancellation by either school does too.
+  assert.equal(show([{ ...home, start_time: '17:00:00' }, away])[0].start, '2026-11-09T17:00:00');
+  assert.equal(show([home, { ...away, start_time: '16:00:00', status: 'Canceled' }])[0].status, 'Canceled');
+  // A move only the visitor recorded is not pinned on the home school's version.
+  assert.equal(publicSchedule(schools, [home, { ...away, start_time: '16:00:00' }], { scope: 'conference' }, [],
+    [{ game_id: away.id, from_date: '2026-11-05', from_time: null }]).events.length, 1);
+  // Each school's own calendar still says what that school entered.
+  assert.equal(project([home, { ...away, start_time: '16:00:00' }], { scope: 'school', school: 'colts-neck' }).events[0].start, '2026-11-09T16:00:00');
+});
+
+test('games listed differently are never shown twice or paired with the wrong game', () => {
+  const show = games => project(games, { scope: 'conference' }, schools.map(school => ({ ...school, schedule_published: true })))
+    .events.map(event => event.start.slice(11, 16) + ' ' + event.status);
+  // A doubleheader: one game agrees, the other differs.
+  const late = { start_time: '18:00:00' };
+  assert.deepEqual(show([home, away, { ...home, id: 'late-home', ...late }, { ...away, id: 'late-away', start_time: '18:30:00' }]),
+    ['15:45 Scheduled', '18:00 Scheduled']);
+  assert.deepEqual(show([home, away, { ...home, id: 'late-home', ...late }]), ['15:45 Scheduled']);
+  // A school's entry typed twice, and a visitor's old canceled entry beside its new one.
+  assert.deepEqual(show([home, { ...home, id: 'typed-twice' }, away, { ...away, id: 'other', start_time: '16:00:00' }]), ['15:45 Scheduled']);
+  assert.deepEqual(show([home, { ...away, id: 'a-old', start_time: '14:00:00', status: 'Canceled' }, { ...away, start_time: '16:00:00' }]),
+    ['15:45 Scheduled']);
+  // A tri-meet both visitors list differently is still one event.
+  const third = { opponent_school_id: 'shore-regional', opponent_name: null };
+  assert.deepEqual(show([{ ...home, extra_opponents: [third] }, { ...away, start_time: '16:00:00' },
+    { ...away, id: 'game-three', school_id: 'shore-regional', start_time: '16:15:00' }]), ['15:45 Scheduled']);
 });
 
 test('an enrolled nonmember school can publish its calendar without entering the conference calendar', () => {

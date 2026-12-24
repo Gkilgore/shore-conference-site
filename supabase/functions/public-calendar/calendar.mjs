@@ -219,6 +219,33 @@ function gamesFromOtherSchools(schools, games, slug) {
   return { listed, replaced };
 }
 
+// Two schools on the platform that both list a game on the same day but differ on the time or place (Greg, December 24,
+// 2026): the conference calendar shows the home school's version, so nobody has to change an entry for the game to show.
+// Returns [home, away] pairs. taken: the match keys already on the calendar. A game only one school lists, or that both
+// schools list as home (or as away), has no home version to use and stays off.
+function differingGames(members, games, active, taken, homeKeys) {
+  const day = game => [game.game_date, sportKey(game.teams.sport), game.teams.gender, game.teams.level].join('|');
+  // Games that are still on pair up first, so an old canceled entry never stands in for the new one.
+  const order = (a, b) => (a.status !== 'Scheduled') - (b.status !== 'Scheduled') || a.id.localeCompare(b.id);
+  // The visitor's time may still be TBD, so these come from every posted game.
+  const visits = games.filter(game => active(game.school_id) && game.home_away === 'Away' && !taken.has(matchKey(game))).sort(order);
+  const used = new Set();
+  return members.filter(game => game.home_away === 'Home').sort(order).flatMap(home => {
+    if (homeKeys(home).some(key => taken.has(key))) return [];
+    const same = visit => (visit.start_time === home.start_time) + (visit.location === home.location);
+    const found = [];
+    for (const visitor of new Set([home, ...(home.extra_opponents ?? [])].map(item => item.opponent_school_id))) {
+      const [visit] = visits.filter(game => game.school_id === visitor && game.opponent_school_id === home.school_id &&
+        !used.has(game) && day(game) === day(home))
+        .sort((a, b) => (a.status !== 'Scheduled') - (b.status !== 'Scheduled') || same(b) - same(a));
+      if (visit) { used.add(visit); found.push(visit); }
+    }
+    if (!found.length) return [];
+    for (const key of homeKeys(home)) taken.add(key);
+    return [[home, found[0]]];
+  });
+}
+
 // moves: games that were Postponed and then posted at a new date or time ({ game_id, from_date, from_time }).
 export function publicSchedule(schools, games, options, tournamentGames = [], moves = [], builderGames = [],
   combinedSports = DEFAULT_COMBINED_SPORTS, meets = []) {
@@ -251,26 +278,34 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
     // A matched game stays listed when either school postpones or cancels it, and carries that status.
     const shared = (...statuses) => statuses.includes('Canceled') ? 'Canceled'
       : statuses.includes('Postponed') ? 'Postponed' : 'Scheduled';
+    // One event from the host's entry and a visitor's, in the host's words. The pair keeps one identity whether or not
+    // the details agree, so a subscribed calendar updates it in place.
+    const paired = (home, away) => ({ ...home, status: shared(home.status, away.status),
+      // A scrimmage on either side is shown as a scrimmage (game_link_status asks the schools to agree).
+      game_type: [home.game_type, away.game_type].includes('Scrimmage') ? 'Scrimmage' : 'Game',
+      // Divisional when either school's posted entry came from the conference schedule.
+      divisional: Boolean(home.divisional || away.divisional),
+      feed_id: [home.id, away.id].sort().join('-'),
+      revision: home.revision + away.revision,
+      updated_at: home.updated_at > away.updated_at ? home.updated_at : away.updated_at });
+    // A multi-team event has one key for each visiting school.
+    const homeKeys = home => [home.opponent_school_id, ...(home.extra_opponents ?? []).map(item => item.opponent_school_id).filter(Boolean)]
+      .map(opponent => matchKey({ ...home, opponent_school_id: opponent }));
     selected = matchingMembers.filter(game => game.home_away === 'Home')
       .sort((a, b) => a.id.localeCompare(b.id))
       .flatMap(home => {
         // A multi-team event (a tri-meet, a quad) is listed once, under the host. It pairs with any visiting
         // school's entry, and every visitor's entry for it is folded in, so it never shows once per school.
-        const keys = [home.opponent_school_id, ...(home.extra_opponents ?? []).map(item => item.opponent_school_id).filter(Boolean)]
-          .map(opponent => matchKey({ ...home, opponent_school_id: opponent }));
+        const keys = homeKeys(home);
         const key = keys.find(item => awayByKey.has(item) && !emitted.has(item));
         const away = key && awayByKey.get(key);
         if (!away || emitted.has(key)) return [];
         for (const item of keys) emitted.add(item);
-        // A scrimmage on either side is shown as a scrimmage (game_link_status asks the schools to agree).
-        const gameType = [home.game_type, away.game_type].includes('Scrimmage') ? 'Scrimmage' : 'Game';
-        // Divisional when either school's posted entry came from the conference schedule.
-        const divisional = Boolean(home.divisional || away.divisional);
-        return [{ ...home, away_id: away.id, matched: true, status: shared(home.status, away.status), game_type: gameType, divisional,
-          feed_id: [home.id, away.id].sort().join('-'),
-          revision: home.revision + away.revision,
-          updated_at: home.updated_at > away.updated_at ? home.updated_at : away.updated_at }];
+        return [{ ...paired(home, away), away_id: away.id, matched: true }];
       });
+    // away_id is left out here: a move only the visitor recorded says nothing about the home school's version.
+    const active = slug => Boolean(directory.get(slug)?.is_conference_member) && !offPlatform(slug);
+    selected.push(...differingGames(matchingMembers, publicGames, active, emitted, homeKeys).map(([home, away]) => paired(home, away)));
     // One school's listing: the opponent is a conference member that isn't on the platform (no AD account), so
     // its side can never be entered. The posting school's game shows alone, marked as listed by that school.
     // When the opponent joins, its schools row says so and the game goes back to two-school matching.
