@@ -36,8 +36,9 @@ function emailFor(recipient, schedule, { fromAddress, replyTo, staffPage }) {
   };
 }
 
-async function idempotencyKey(messages) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(messages)));
+// The same schedule and ADs always make the same key, whoever presses the button: the provider delivers a key once.
+async function idempotencyKey(build, group) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([build, group.map(({ school_id, email }) => [school_id, email])])));
   return 'shore-schedule-' + [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
@@ -80,11 +81,15 @@ export function createHandler({
         const messages = group.map(recipient => emailFor(recipient, schedule, { fromAddress, replyTo: user.email, staffPage }));
         const delivered = await fetcher('https://api.resend.com/emails/batch', {
           method: 'POST',
-          // Trying again after a lost answer sends the same batch under the same key, which the provider delivers once.
-          headers: { Authorization: 'Bearer ' + resendApiKey, 'Content-Type': 'application/json', 'Idempotency-Key': await idempotencyKey([body.build_id, messages]) },
+          headers: { Authorization: 'Bearer ' + resendApiKey, 'Content-Type': 'application/json', 'Idempotency-Key': await idempotencyKey(body.build_id, group) },
           body: JSON.stringify(messages), signal: AbortSignal.timeout(20000),
         });
-        if (!delivered.ok) throw new Error('The provider refused the emails.');
+        if (!delivered.ok) {
+          // The key was used with other wording, such as another person's reply address: these ADs already have the
+          // email and only the record is missing.
+          const refusal = await delivered.json().catch(() => null);
+          if (refusal?.name !== 'invalid_idempotent_request') throw new Error('The provider refused the emails.');
+        }
         const recorded = await rpc('record_schedule_emails', { p_build: body.build_id,
           p_sent: group.map(({ school_id, email }) => ({ school_id, email })) });
         if (!recorded.ok) throw new Error('The emails could not be recorded.');

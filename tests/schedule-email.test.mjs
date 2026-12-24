@@ -16,7 +16,7 @@ const people = [
 const request = (body = { build_id: build }, token = 'staff-token') => new Request('https://example.org/functions/v1/schedule-email', {
   method: 'POST', headers: token ? { Authorization: 'Bearer ' + token } : {}, body: JSON.stringify(body) });
 
-function backend({ recipients = people, lookup, provider, record, ...options } = {}) {
+function backend({ recipients = people, user = 'office@example.org', lookup, provider, record, ...options } = {}) {
   const batches = [], recorded = [], tokens = new Set();
   const fetcher = async (input, init = {}) => {
     const url = new URL(input);
@@ -26,7 +26,7 @@ function backend({ recipients = people, lookup, provider, record, ...options } =
       return provider ?? Response.json({ data: [] });
     }
     tokens.add(init.headers.Authorization);
-    if (url.pathname === '/auth/v1/user') return Response.json({ email: 'office@example.org', email_confirmed_at: '2031-01-01' });
+    if (url.pathname === '/auth/v1/user') return Response.json({ email: user, email_confirmed_at: '2031-01-01' });
     if (url.pathname.endsWith('/schedule_email_recipients')) return lookup ?? Response.json({ schedule, recipients });
     if (url.pathname.endsWith('/record_schedule_emails')) { recorded.push(JSON.parse(init.body)); return record ?? Response.json(1); }
     throw new Error('Unexpected request to ' + url.href);
@@ -56,6 +56,18 @@ test('nobody left to email sends nothing, and a repeat uses the same delivery ke
   const one = backend(), two = backend();
   await one.handler(request()); await two.handler(request());
   assert.equal(one.batches[0].key, two.batches[0].key);
+});
+
+test('another office account trying again never emails the ADs twice, and fills in the missing record', async () => {
+  const first = backend({ record: Response.json({}, { status: 500 }) });
+  assert.equal((await first.handler(request())).status, 502);
+  const again = backend({ user: 'other@example.org', provider: Response.json({ name: 'invalid_idempotent_request' }, { status: 409 }) });
+  assert.equal((await again.handler(request())).status, 200);
+  assert.equal(again.batches[0].key, first.batches[0].key);
+  assert.equal(again.recorded.length, 1);
+  const busy = backend({ provider: Response.json({ name: 'concurrent_idempotent_requests' }, { status: 409 }) });
+  assert.equal((await busy.handler(request())).status, 502);
+  assert.equal(busy.recorded.length, 0);
 });
 
 test('a refused, unsigned, unconfigured or failed request never records an email', async () => {
