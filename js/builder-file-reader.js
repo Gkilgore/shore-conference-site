@@ -165,36 +165,44 @@ const builderFileReader = (() => {
     });
   }
 
-  // How many different places these cells start (or end), within a point.
-  const places = values => [...values].sort((a, b) => a - b).filter((value, index, all) => !index || value - all[index - 1] > 1).length;
-
   // Finds each cell's column under a header row. A date can sit at the far side of its column from the cells below it,
-  // so the nearest header isn't always the right one: the way the cells line up decides. When that doesn't settle it,
-  // every cell must sit under one header, or the table is refused rather than read a column off.
+  // so the nearest header isn't always the right one. As many columns of cells as headers match up in order. With
+  // fewer (a date nobody plays), each cell must sit under a header. Otherwise the table is refused, not read a column off.
   function columnFinder(columns, body) {
     // The first column holds the names (or dates) and is often aligned differently from the rest.
     const edge = Math.min(...body.map(row => row[0].x)), isFirst = cell => cell.x - edge < 1 && cell.x < columns[1].x;
-    const cells = body.flat().filter(cell => !isFirst(cell)), others = columns.length - 1;
-    const rule = find => cell => isFirst(cell) ? 0 : find(cell);
-    // Columns with clear space between them: as many blocks of cells as headers, in the same order.
-    const blocks = [];
-    for (const cell of [...cells].sort((a, b) => a.x - b.x)) {
-      if (blocks.length && cell.x <= blocks.at(-1).end) blocks.at(-1).end = Math.max(blocks.at(-1).end, cell.end);
-      else blocks.push({ x: cell.x, end: cell.end });
-    }
-    if (blocks.length === others) return rule(cell => 1 + blocks.findIndex(block => cell.x >= block.x && cell.end <= block.end));
-    if (places(cells.map(cell => cell.x)) <= others) {
-      return rule(cell => { const at = columns.findIndex(column => column.end > cell.x + 1); return at < 0 ? others : at; });
-    }
-    if (places(cells.map(cell => cell.end)) <= others) return rule(cell => Math.max(0, columns.findLastIndex(column => column.x < cell.end - 1)));
+    const cells = body.flat().filter(cell => !isFirst(cell)), headers = columns.slice(1);
     const overlap = (cell, column) => Math.min(cell.end, column.end) - Math.max(cell.x, column.x);
-    return rule(cell => {
-      const shared = columns.map(column => overlap(cell, column)), best = shared.indexOf(Math.max(...shared));
-      if (shared[best] > 0) return best;
-      const next = Math.max(...shared.filter((_, index) => index !== best));
-      if (next > shared[best] * 3) throw new Error('This PDF’s columns can’t be lined up with certainty. Use the Excel file, or a PDF with wider columns.');
-      return best;
-    });
+    const under = cell => {
+      const shared = headers.map(header => overlap(cell, header)), best = shared.indexOf(Math.max(...shared));
+      return shared[best] > 0 ? best : -1;
+    };
+
+    // Cells in one column touch the same clear space, or start or end at the same place.
+    const together = [(cell, block) => cell.x <= block.end, (cell, block) => cell.x - block.lastX <= 1, (cell, block) => Math.abs(cell.end - block.lastEnd) <= 1];
+    for (const [index, joins] of together.entries()) {
+      const blocks = [];
+      for (const cell of [...cells].sort(index === 2 ? (a, b) => a.end - b.end : (a, b) => a.x - b.x)) {
+        const block = blocks.at(-1);
+        if (block && joins(cell, block)) {
+          block.cells.push(cell);
+          Object.assign(block, { x: Math.min(block.x, cell.x), end: Math.max(block.end, cell.end), lastX: cell.x, lastEnd: cell.end });
+        } else blocks.push({ x: cell.x, end: cell.end, lastX: cell.x, lastEnd: cell.end, cells: [cell] });
+      }
+      if (blocks.length !== headers.length) continue;
+      // An unheaded column can make up for an empty one: then a cell is under another header, or the sides differ.
+      const sides = new Set(blocks.map((block, at) => overlap(block, headers[at]) > 0 ? 0 : Math.sign(block.x - headers[at].x)).filter(Boolean));
+      const agrees = blocks.every((block, at) => block.cells.every(cell => overlap(cell, headers[at]) > 0 || under(cell) < 0));
+      if (sides.size < 2 && agrees) {
+        const found = new Map(blocks.flatMap((block, at) => block.cells.map(cell => [cell, at + 1])));
+        return cell => found.get(cell) ?? 0;
+      }
+    }
+    return cell => {
+      const at = isFirst(cell) ? 0 : under(cell) + 1;
+      if (!at && !isFirst(cell)) throw new Error('This PDF’s columns can’t be lined up with certainty. Use the Excel file, or a PDF with wider columns.');
+      return at;
+    };
   }
 
   // Lines a PDF's cells up under the latest header row, so an empty cell stays empty instead of closing the gap.

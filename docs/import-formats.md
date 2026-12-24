@@ -47,7 +47,7 @@ Write each column name in lowercase, exactly as the file spells it. The fields y
 
 - **Several divisions** in one file (a sheet each, a Division column, or a division name above each table) are brought in one at a time.
 - **Dates without a year** take the schedule year; January to June of a winter season is the next year. An Excel date that shows only 9/8 counts as having no year, because Excel stores the year it was typed in. A weekday that doesn't fit the date is pointed out.
-- **School codes** are listed with the school each was read as. A code that fits two schools is narrowed to the division's own schools; if it still fits two, the office picks.
+- **School codes** are listed with the school each was read as. A code that fits two schools is narrowed to the division's own schools; if it still fits two, the office picks. Games against a school that isn't on the site can be left out there.
 - **Nothing is guessed about hosts.** A game with no home or away, a disagreement between two schools' lines, or an unreadable date waits for the office to settle it or leave it out. Lines that weren't read as games are listed.
 - **PDF grids** are matched to their dates by how the columns line up. If that isn't certain the file is refused, so no game lands a column off. Scanned PDFs and old .xls files are refused with what to do instead.
 - **Times and places** are not brought in: a Schedule Builder master holds only dates, opponents and hosts.

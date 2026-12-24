@@ -301,7 +301,8 @@ const builderImport = (() => {
     return found;
   }
 
-  // Pairs up the entries of one schedule in the file. `choices` maps a printed name to the school the office picked;
+  // Pairs up the entries of one schedule in the file. `choices` maps a printed name to the school the office
+  // picked, or to false to leave its games out;
   // `fixes` maps a game's id to { date, home, away, skip }.
   function games(parsed, { names, group = parsed.groups[0], year, season, choices = new Map(), fixes = new Map() }) {
     const entries = parsed.entries.filter(entry => entry.group === group);
@@ -314,7 +315,7 @@ const builderImport = (() => {
       const key = plainName(name);
       if (!printed.has(key)) {
         const chosen = choices.get(key);
-        printed.set(key, { key, printed: name, ...(chosen ? { slug: chosen, sure: false } : names.find(name, roster)), count: 0 });
+        printed.set(key, { key, printed: name, leave: chosen === false, ...(chosen === false ? { slug: null, sure: false } : chosen ? { slug: chosen, sure: false } : names.find(name, roster)), count: 0 });
       }
       const read = printed.get(key);
       read.count++;
@@ -324,7 +325,7 @@ const builderImport = (() => {
     for (const name of rows ?? []) { const slug = names.find(name, roster).slug; if (slug) roster.add(slug); }
     const listed = new Set(roster);
     // Until every line of a grid has its school, a game with an unlisted one may still belong.
-    const allListed = Boolean(rows) && [...rows].every(name => choices.get(plainName(name)) || names.find(name, roster).slug);
+    const allListed = Boolean(rows) && [...rows].every(name => choices.has(plainName(name)) || names.find(name, roster).slug);
 
     const merged = new Map(), result = [];
     let weekdayDiffers = 0;
@@ -352,6 +353,7 @@ const builderImport = (() => {
       const home = fix.home ?? host, away = fix.away ?? (host ? (host === game.a ? game.b : game.a) ?? '' : '');
       const unnamed = !game.a || !game.b;
       const outside = allListed && [game.a, game.b].some(slug => slug && !listed.has(slug));
+      const left = [game.lines[0].a, game.lines[0].b].some(name => choices.get(plainName(name)) === false);
       const problems = [];
       if (!date) problems.push(game.lines[0].date || game.lines[0].written ? 'Check the date' : 'No date in the file');
       if (unnamed && !(fix.home && fix.away)) problems.push('School not recognized');
@@ -363,8 +365,8 @@ const builderImport = (() => {
       if (date && Number(date.slice(0, 4)) !== expected) problems.push(`Not in the ${year} ${season.toLowerCase()} season`);
       // A grid names each game in both schools' rows, so one row alone may be a slip in the file.
       const note = rows && game.lines.length === 1 && !outside && !problems.length ? `Only the ${game.lines[0].a} line lists this game` : '';
-      return { id: game.id, date, home, away, note, schools: [game.a, game.b], outside, problems,
-        skip: fix.skip ?? outside, fixed: fixes.has(game.id), lines: game.lines };
+      return { id: game.id, date, home, away, note, left, schools: [game.a, game.b], outside, problems,
+        skip: left || (fix.skip ?? outside), fixed: fixes.has(game.id), lines: game.lines };
     });
     // Two lines can become the same game once a date or school is fixed.
     const seen = new Set();

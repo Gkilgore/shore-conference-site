@@ -86,7 +86,7 @@ const builderImportPage = (() => {
     function nameList(read) {
       const uncertain = read.names.filter(name => name.key && !name.sure).sort((a, b) => Boolean(a.slug) - Boolean(b.slug));
       if (!uncertain.length) return null;
-      const missing = uncertain.filter(name => !name.slug).length;
+      const missing = uncertain.filter(name => !name.slug && !name.leave).length;
       const part = node('details', '', 'builder-import-part');
       part.open = open.names ?? Boolean(missing);
       part.addEventListener('toggle', () => { open.names = part.open; });
@@ -95,11 +95,11 @@ const builderImportPage = (() => {
       const names = node('div', '', 'builder-import-names');
       names.append(...uncertain.map(name => {
         const label = labelled(`${name.printed} (${counted(name.count, 'time')})`,
-          select('builder-import-name-' + name.key.replace(/ /g, '-'), schoolOptions('Choose a school'), name.slug ?? '', value => {
-            if (value) choices.set(name.key, value); else choices.delete(name.key);
+          select('builder-import-name-' + name.key.replace(/ /g, '-'), [...schoolOptions('Choose a school'), ['leave', 'Leave these games out']], name.leave ? 'leave' : name.slug ?? '', value => {
+            if (value) choices.set(name.key, value === 'leave' ? false : value); else choices.delete(name.key);
             open.names = true;
           }));
-        label.classList.toggle('is-missing', !name.slug);
+        label.classList.toggle('is-missing', !name.slug && !name.leave);
         return label;
       }));
       part.append(names);
@@ -157,6 +157,8 @@ const builderImportPage = (() => {
         if (gone.length) text.push(`On the ${source} ${setup.division} list but not in this file: ${gone.map(slug => schools[slug]).join(', ')}.`);
         if (extra.length) text.push(`In this file but not on the ${source} ${setup.division} list: ${extra.map(slug => schools[slug]).join(', ')}.`);
       }
+      const left = read.games.filter(game => game.skip).length;
+      if (left) text.push(`${counted(left, 'game')} will be left out.`);
       const oneSided = ready.filter(game => game.note).length;
       if (oneSided) text.push(`${counted(oneSided, 'game')} ${oneSided === 1 ? 'is' : 'are'} in only one school’s line of the grid. They are marked in the list below.`);
       if (parsed.times) text.push('The file also has times or places. Schedule Builder sends only dates, opponents and home or away, so ADs add those.');
@@ -168,7 +170,7 @@ const builderImportPage = (() => {
       // A name waiting for its school is settled once in the name list, not on every game that uses it.
       const waiting = read.games.filter(game => !game.skip && game.problems.length);
       const byName = game => !game.fixed && game.lines[0].a && game.lines[0].b && game.schools.some(slug => !slug);
-      const rows = read.games.filter(game => game.skip || game.fixed || (game.problems.length && !byName(game)));
+      const rows = read.games.filter(game => !game.left && (game.skip || game.fixed || (game.problems.length && !byName(game))));
       const ready = read.games.filter(game => !game.skip && !game.problems.length);
       const title = node('h3', 'Check the schedule from ' + file);
       title.tabIndex = -1;

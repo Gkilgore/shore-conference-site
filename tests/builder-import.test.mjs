@@ -64,6 +64,14 @@ test('unclear hosts, dates and schools wait for the office, and its answers sett
   assert.deepEqual(ready(read(list, { choices: new Map([['brick', 'brick-memorial']]) })), ['2027-09-09 marlboro at brick-memorial']);
 });
 
+test('games against a school the site doesn\'t have can be left out by name', () => {
+  const parsed = parse([['Date', 'Home', 'Away'], ['9/8', 'Marlboro', 'Holmdel'], ['9/10', 'Marlboro', 'Princeton'], ['9/14', 'Princeton', 'Holmdel']]);
+  assert.equal(read(parsed).games.filter(game => !game.skip && game.problems.length).length, 2);
+  const result = read(parsed, { choices: new Map([['princeton', false]]) });
+  assert.equal(result.games.filter(game => game.left && game.skip).length, 2);
+  assert.deepEqual(ready(result), ['2027-09-08 holmdel at marlboro']);
+});
+
 test('nothing in a file disappears silently', () => {
   const parsed = parse([['School', '9/8', 'Sept', '9/10'], ['Colts Neck', 'vs MARL', '@ MAN', '@ HOL'], ['Marlboro', '@ CN', '', ''], ['Notes', 'Rain dates to follow', '', '']]);
   assert.deepEqual(plain(parsed.undated), ['Sept']);
@@ -145,6 +153,11 @@ test('PDF: a table whose columns can\'t be matched with certainty is refused', (
   const header = [100, 150, 200].map((x, index) => piece(['9/8', '9/10', '9/14'][index], x, 100, 12));
   const cells = [[125, 7], [128, 9], [176, 6], [179, 8]].map(([x, width], index) => piece('CN', x, 80 - 20 * index, width));
   const rows = reader.pdfRows([...header, ...cells, ...cells.map((_, index) => piece('Marlboro', 20, 80 - 20 * index, 40))]);
-  // Two blocks for three dates, starting and ending at four places, between the headings.
+  // Two columns of cells for three dates, between the headings.
   assert.throws(() => reader.pdfTable(rows, importer.isHeader(names)), /lined up with certainty/);
+
+  // A date nobody plays, with cells to the right of their own heading: once read as the next date.
+  const sparse = reader.pdfRows([piece('9/8', 100, 100, 14), piece('9/10', 150, 100, 20),
+    piece('Colts Neck', 20, 80, 45), piece('MARL', 120, 80, 20), piece('Marlboro', 20, 60, 40), piece('@ CN', 120, 60, 20)]);
+  assert.throws(() => reader.pdfTable(sparse, importer.isHeader(names)), /lined up with certainty/);
 });
