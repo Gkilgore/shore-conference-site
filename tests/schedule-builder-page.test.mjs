@@ -68,7 +68,8 @@ function mount(saved, { published = null } = {}) {
   // Same order as the page's script tags.
   vm.runInContext(['data/school-directory.js', 'data/team-sports.js', 'data/conference-resources.js', 'js/resource-lists.js',
     'js/division-edits.js', 'js/builder-divisions.js', 'js/builder-storage.js', 'js/builder-generator.js',
-    'js/committee-builder.js', 'js/builder-references.js', 'js/builder-dialog.js', 'js/committee-builder-page.js'].map(read).join('\n'), context);
+    'js/committee-builder.js', 'js/builder-references.js', 'js/builder-dialog.js', 'js/staff-import.js', 'js/builder-file-reader.js',
+    'js/builder-import.js', 'js/builder-import-page.js', 'js/committee-builder-page.js'].map(read).join('\n'), context);
   const stored = () => JSON.parse(storage.get('shore-schedule-builder-v3'));
   const submit = target => target.listeners.submit[0]({ preventDefault() {} });
   return { get, window, setup, form, storage, requests, stored, submit, settle: () => new Promise(resolve => setImmediate(resolve)) };

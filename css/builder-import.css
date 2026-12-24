@@ -4,7 +4,8 @@
 .builder-import ul { margin: 0; }
 .builder-import-notes { display: grid; gap: 0.35rem; padding: 0.65rem 0.75rem 0.65rem 1.75rem; background: var(--paper); font-size: 0.95rem; }
 .builder-import-part { border: var(--frame); }
-.builder-import-part summary { padding: 0.6rem 0.75rem; font-weight: 700; cursor: pointer; }
+.builder-import > h3:focus { outline: none; }
+.builder-import-part summary { border: 0; padding: 0.6rem 0.75rem; font-weight: 700; cursor: pointer; }
 .builder-import-part.needs-attention summary { background: var(--yellow); }
 .builder-import-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; padding: 0.75rem; }
 .builder-import-names label { display: grid; gap: 0.25rem; min-width: 0; font-weight: 700; }

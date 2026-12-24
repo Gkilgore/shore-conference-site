@@ -20,8 +20,7 @@ const builderImportPage = (() => {
 
     async function read(chosen) {
       const sheets = await builderFileReader.read(chosen, builderImport.isHeader(names));
-      const divisions = [...new Set(lists.flatMap(list => Object.keys(list.divisions ?? {})))];
-      const next = builderImport.parse(sheets, { names, divisions });
+      const next = builderImport.parse(sheets, { names, divisions: allDivisions });
       if (!next.entries.length) {
         throw new Error('No games were found in ' + chosen.name + '. It needs a list with Date, Home and Away columns, or a grid with schools down the side and dates across the top.');
       }
@@ -40,10 +39,13 @@ const builderImportPage = (() => {
         year: found.year ?? new Date().getFullYear(), division: '' };
       // Without these the file left it to a guess, so the note above the fields asks for a check.
       setup.unsaid = [['sport', found.sport], ['gender', found.gender], ['schedule year', found.year]].filter(([, value]) => !value).map(([name]) => name);
-      if (divisionNames().includes(group)) setup.division = group;
+      if (named(group)) setup.division = group;
       render();
     }
-    const divisionNames = () => setup.sport ? builderDivisionChoices(lists, setup).names : [...new Set(lists.flatMap(list => Object.keys(list.divisions ?? {})))];
+    const allDivisions = [...new Set(lists.flatMap(list => Object.keys(list.divisions ?? {})))];
+    const listedDivisions = () => setup.sport ? builderDivisionChoices(lists, setup).names : allDivisions;
+    // The file's own division name stays a choice when the saved list for this team doesn't have it.
+    const named = division => listedDivisions().includes(division) || (division === group && allDivisions.includes(group));
 
     function select(id, options, value, change) {
       const control = node('select');
@@ -60,12 +62,12 @@ const builderImportPage = (() => {
       const fields = node('div', '', 'filters builder-options');
       const same = values => values.map(value => [value, value]);
       if (parsed.groups.length > 1) {
-        fields.append(labelled('Schedule in this file', select('builder-import-group',
+        fields.append(labelled('From the file', select('builder-import-group',
           parsed.groups.map(value => [value, value || 'No division named']), group, chooseGroup)));
       }
       const field = (label, key, options) => fields.append(labelled(label, select('builder-import-' + key, options, setup[key], value => {
         setup[key] = value;
-        if (!divisionNames().includes(setup.division)) setup.division = '';
+        if (!named(setup.division)) setup.division = '';
       })));
       field('Sport', 'sport', [['', 'Choose a sport'], ...same(teamSports)]);
       field('Gender', 'gender', same(['Girls', 'Boys', 'Boys and Girls', 'Coed']));
@@ -75,7 +77,8 @@ const builderImportPage = (() => {
       Object.assign(year, { id: 'builder-import-year', type: 'number', min: 2000, max: 2100, value: setup.year });
       year.addEventListener('change', () => { setup.year = Number(year.value); render(year.id); });
       fields.append(labelled('Schedule year', year));
-      field('Division', 'division', [['', 'Choose a division'], ...same(divisionNames())]);
+      field('Division', 'division', [['', 'Choose a division'], ...same(listedDivisions()),
+        ...(named(group) && !listedDivisions().includes(group) ? [[group, group + ' (named in the file)']] : [])]);
       return fields;
     }
 
@@ -145,6 +148,7 @@ const builderImportPage = (() => {
     function notes(read, ready) {
       const text = [];
       if (setup.unsaid.length) text.push(`The file doesn’t name the ${setup.unsaid.join(' or ')}. Check the choices below.`);
+      if (parsed.undated.length) text.push(`Some games are missing: these column headings have games under them but couldn’t be read as dates: ${parsed.undated.join(', ')}. Fix the headings in the file and open it again.`);
       if (read.weekdayDiffers) text.push(`${counted(read.weekdayDiffers, 'date')} in the file ${read.weekdayDiffers === 1 ? 'falls' : 'fall'} on a different weekday in ${setup.year}. Check the schedule year.`);
       if (parsed.versus) text.push('Lines written “A vs B” were read with the first school at home.');
       if (setup.division) {

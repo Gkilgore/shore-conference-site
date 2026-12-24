@@ -106,6 +106,7 @@ const builderImport = (() => {
     matchup: ['matchup', 'match up', 'game', 'match', 'teams', 'event', 'contest'],
     division: ['division', 'div', 'conference division'],
     time: ['time', 'start time', 'game time'],
+    sport: ['sport', 'activity', 'sport name'],
     place: ['location', 'facility', 'venue', 'site', 'field', 'place'],
   };
   function listColumns(cells) {
@@ -124,6 +125,12 @@ const builderImport = (() => {
   function isDateRow(cells) {
     const values = filled(cells), dated = values.filter(dateParts);
     return dated.length > 1 && values.length - dated.length <= 3 && dated.length >= values.length / 2;
+  }
+
+  // Schools across the top and dates down the side: every cell a different school, and the next row starts with a date.
+  function isSchoolRow(cells, next, names) {
+    const values = filled(cells).map(squash).filter(cell => !/^(?:date|day|week)s?$/i.test(cell));
+    return values.length > 2 && Boolean(dateParts(filled(next)[0])) && values.every(names.known) && new Set(values.map(plainName)).size === values.length;
   }
 
   // Free slots in a grid, and marks that aren't a game.
@@ -152,17 +159,11 @@ const builderImport = (() => {
   // Reads every sheet into entries: { group, date, a, b, side, sheet, row, text }. side is the host, 'a' or 'b', or
   // null when the file doesn't say. A grid and a per-school list name each game twice; games() pairs them up.
   function parse(sheets, { names, divisions = [] }) {
-    const entries = [], headings = [], unread = [], grids = new Map();
+    const entries = [], headings = [], unread = [], undated = new Set(), grids = new Map();
     let times = false, versus = false;
     const layouts = new Set();
     const byLength = [...divisions].sort((a, b) => b.length - a.length);
     const divisionIn = text => byLength.find(name => new RegExp(`(?:^|[^a-z])${name}(?![a-z])`, 'i').test(text));
-
-    // Schools across the top and dates down the side: the row below starts with a date.
-    const isSchoolRow = (cells, next = []) => {
-      const values = filled(cells).filter(cell => !/^(?:date|day|week)s?$/i.test(squash(cell)));
-      return values.length > 2 && dateParts(filled(next)[0]) && values.filter(names.known).length >= values.length - 1;
-    };
 
     for (const sheet of sheets) {
       const sheetSchool = names.certain(sheet.name) ? sheet.name : null;
@@ -184,10 +185,10 @@ const builderImport = (() => {
           const dates = cells.map(cell => dateParts(cell));
           const label = cells.slice(0, dates.findIndex(Boolean)).map(squash).find(cell => divisionIn(cell));
           if (label) group = divisionIn(label);
-          layout = { kind: 'dates', dates };
+          layout = { kind: 'dates', dates, headers: cells.map(squash) };
           return;
         }
-        if (isSchoolRow(cells, sheet.rows[index + 1])) {
+        if (isSchoolRow(cells, sheet.rows[index + 1] ?? [], names)) {
           layout = { kind: 'schools', schools: cells.map(cell => names.known(squash(cell)) ? squash(cell) : '') };
           const rows = grids.get(group) ?? grids.set(group, new Set()).get(group);
           for (const name of layout.schools) if (name) rows.add(name);
@@ -213,6 +214,10 @@ const builderImport = (() => {
           const rows = grids.get(group) ?? grids.set(group, new Set()).get(group);
           rows.add(label);
           layouts.add('grid');
+          // A column of opponents under a heading that isn't a date would otherwise vanish without a word.
+          cells.forEach((text, column) => {
+            if (column > first && !layout.dates[column] && names.known(gridCell(squash(text))?.opponent ?? '')) undated.add(layout.headers[column] || 'no heading');
+          });
           layout.dates.forEach((day, column) => {
             const cell = day && gridCell(squash(cells[column]));
             if (squash(cells[column]).match(timeText)) times = true;
@@ -251,6 +256,7 @@ const builderImport = (() => {
           if (own || entry.written) date = own;
           if (value('time') && !/^tb[ad]$/i.test(value('time')) || value('place')) times = true;
           layouts.add('list');
+          if (value('sport') && !headings.includes(value('sport'))) headings.push(value('sport'));
           const division = value('division');
           add({ ...entry, date, group: division ? divisionIn(division) ?? division : group });
           return;
@@ -268,7 +274,7 @@ const builderImport = (() => {
       });
     }
     const groups = [...new Set(entries.map(entry => entry.group))];
-    return { entries, groups, headings, unread, grids, times, versus, layouts: [...layouts], years: [...new Set(entries.map(entry => entry.date?.year).filter(Boolean))] };
+    return { entries, groups, headings, unread, undated: [...undated], grids, times, versus, layouts: [...layouts], years: [...new Set(entries.map(entry => entry.date?.year).filter(Boolean))] };
   }
 
   // What the title, sheet and file names say about the team. Anything they don't say is left out.
@@ -317,6 +323,8 @@ const builderImport = (() => {
     // A grid row's own school joins the roster before the cells are read against it.
     for (const name of rows ?? []) { const slug = names.find(name, roster).slug; if (slug) roster.add(slug); }
     const listed = new Set(roster);
+    // Until every line of a grid has its school, a game with an unlisted one may still belong.
+    const allListed = Boolean(rows) && [...rows].every(name => choices.get(plainName(name)) || names.find(name, roster).slug);
 
     const merged = new Map(), result = [];
     let weekdayDiffers = 0;
@@ -343,7 +351,7 @@ const builderImport = (() => {
       const date = fix.date ?? game.date;
       const home = fix.home ?? host, away = fix.away ?? (host ? (host === game.a ? game.b : game.a) ?? '' : '');
       const unnamed = !game.a || !game.b;
-      const outside = Boolean(rows) && [game.a, game.b].some(slug => slug && !listed.has(slug));
+      const outside = allListed && [game.a, game.b].some(slug => slug && !listed.has(slug));
       const problems = [];
       if (!date) problems.push(game.lines[0].date || game.lines[0].written ? 'Check the date' : 'No date in the file');
       if (unnamed && !(fix.home && fix.away)) problems.push('School not recognized');
@@ -390,8 +398,7 @@ const builderImport = (() => {
   }
 
   // Tells the PDF reader which rows set the columns.
-  const isHeader = names => (cells, next) => Boolean(listColumns(cells)) || isDateRow(cells) ||
-    (filled(cells).length > 2 && Boolean(dateParts(next[0])) && !dateParts(filled(cells)[0]) && filled(cells).filter(names.known).length >= filled(cells).length - 1);
+  const isHeader = names => (cells, next) => Boolean(listColumns(cells)) || isDateRow(cells) || isSchoolRow(cells, next, names);
 
   return { dateParts, dateValue, schoolNames, plainName, parse, details, games, schedule, isHeader };
 })();
