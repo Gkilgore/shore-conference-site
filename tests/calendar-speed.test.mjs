@@ -6,9 +6,9 @@ import { createHandler, databaseLoader } from '../supabase/functions/public-cale
 import { buildCalendar, parseOptions, publicSchedule } from '../supabase/functions/public-calendar/calendar.mjs';
 
 const reads = { schedule: '/read_published_schedule', defaults: '/read_schedule_builder_defaults',
-  combined: '/calendar_combined_sports', meets: '/conference_meets' };
+  combined: '/calendar_combined_sports', meets: '/conference_meets', followers: '/schools' };
 const replies = { schedule: () => Response.json({ schools: [], games: [] }), defaults: () => Response.json([{ id: 'd' }]),
-  combined: () => Response.json([{ sport: 'Track' }]), meets: () => Response.json([{ id: 'm' }]) };
+  combined: () => Response.json([{ sport: 'Track' }]), meets: () => Response.json([{ id: 'm' }]), followers: () => Response.json([]) };
 const named = url => Object.keys(reads).find(name => url.pathname.endsWith(reads[name]));
 const load = (t, changes = {}, options = { scope: 'conference' }) => {
   t.mock.method(globalThis, 'fetch', async url => ({ ...replies, ...changes })[named(url)]());
@@ -16,8 +16,8 @@ const load = (t, changes = {}, options = { scope: 'conference' }) => {
 };
 
 test('every lookup starts before the schedule answers', async t => {
-  for (const [options, expected] of [[{ scope: 'conference' }, ['combined', 'defaults', 'meets', 'schedule']],
-    [{ scope: 'school', school: 'marlboro' }, ['combined', 'meets', 'schedule']]]) {
+  for (const [options, expected] of [[{ scope: 'conference' }, ['combined', 'defaults', 'followers', 'meets', 'schedule']],
+    [{ scope: 'school', school: 'marlboro' }, ['combined', 'followers', 'meets', 'schedule']]]) {
     const started = [];
     let answer;
     t.mock.method(globalThis, 'fetch', url => {
@@ -42,6 +42,7 @@ test('a lookup that fails is treated as it was when they ran in turn', async t =
     await assert.rejects(load(t, { schedule: failure }), 'no schedule, no calendar');
     assert.deepEqual(await load(t, { combined: failure }), without('combined_sports'), 'the built-in sport list applies');
     assert.deepEqual(await load(t, { meets: failure }), without('meets'), 'the calendar works without meets');
+    assert.deepEqual(await load(t, { followers: failure }), all, 'every school runs its own schedule');
   }
   assert.deepEqual(await load(t, { defaults: status(404) }), without('builder_games'), 'a missing defaults reader is allowed');
   for (const failure of [down, status(500)]) await assert.rejects(load(t, { defaults: failure }), 'any other defaults failure is an error');

@@ -50,6 +50,7 @@
   <script defer src="js/live-stream-links.js"></script>
   <script defer src="js/staff-live-stream.js"></script>
   <script defer src="js/staff-school-info.js"></script>
+  <script defer src="js/staff-follow-schedules.js"></script>
   <script defer src="js/schedule-pdf.js"></script>
   <script defer src="js/staff-reports.js"></script>
   <script defer src="js/staff-bus-sheet.js"></script>
@@ -521,6 +522,7 @@
               <button id="settings-tab-opponents" class="settings-tab" type="button" role="tab" aria-controls="settings-opponents" aria-selected="false" tabindex="-1">Saved schools</button>
               <button id="settings-tab-social" class="settings-tab" type="button" role="tab" aria-controls="settings-social" aria-selected="false" tabindex="-1">Social media</button>
               <button id="settings-tab-stream" class="settings-tab" type="button" role="tab" aria-controls="settings-stream" aria-selected="false" tabindex="-1">Live Stream Link</button>
+              <button id="settings-tab-schedule" class="settings-tab" type="button" role="tab" aria-controls="settings-schedule" aria-selected="false" tabindex="-1" hidden>Schedule</button>
             </div>
             <section id="settings-branding" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-branding">
             <h4 class="visually-hidden">Logo, colors and school info</h4>
@@ -595,6 +597,16 @@
                 <label class="staff-check venue-offsite" id="venue-add-offsite"><input name="venue_needs_bus" type="checkbox"> Off-site, needs a bus</label>
                 <button class="button primary" type="submit">Add venue</button>
                 <p id="venue-offsite-note" class="staff-hint" hidden></p>
+              </form>
+            </section>
+            <!-- Whether the school runs its own schedule here or follows other schools' (js/staff-follow-schedules.js). -->
+            <section id="settings-schedule" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-schedule" hidden>
+              <h4 class="visually-hidden">Schedule</h4>
+              <form id="follow-form" class="stream-form">
+                <label class="staff-check"><input name="follows_schedules" type="checkbox"> Follow other schools' schedules</label>
+                <p class="staff-hint">For a school that keeps its schedule somewhere else. When you play a school that runs its schedule here, that school's date, time and place show on your page and the conference calendar, home or away. If it moves or removes the game, your page follows. Games against anyone else stay as you enter them, and you keep all your tools.</p>
+                <div class="actions"><button class="button primary" type="submit">Save</button></div>
+                <p id="follow-status" class="venue-status" role="status"></p>
               </form>
             </section>
             <section id="settings-social" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-social" hidden>

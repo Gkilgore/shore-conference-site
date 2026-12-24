@@ -44,7 +44,8 @@ test('transportation list shows scheduled away buses without a confirmation step
 
 test('match checks include games whose directory opponent has since enrolled', async () => {
   const overview = context.startStaffOverview({
-    async rpc() {
+    async rpc(name) {
+      if (name !== 'game_link_status') return {error: {code: 'PGRST202'}};
       return {data: [
         {game_id: 'linked', linked: true, reason: 'Both schools entered the same game'},
         {game_id: 'unlinked', linked: false, reason: 'Time doesn’t match'},
@@ -62,4 +63,14 @@ test('match checks include games whose directory opponent has since enrolled', a
   assert.equal(elements.get('overview-stats').children[2].children[0].textContent, 1);
   assert.equal(elements.get('link-list').children.length, 1);
   assert.equal(elements.get('link-list').children[0].children[1].textContent, 'Unlinked game');
+});
+
+test('a game the other school lists on another date reads as a different date, for that game only', async () => {
+  const overview = context.startStaffOverview({
+    rpc: async name => ({data: name === 'games_on_other_dates' ? [{game_id: 'moved'}]
+      : ['moved', 'missing'].map(id => ({game_id: id, linked: false, reason: 'Colts Neck has no matching game on this date'}))}),
+  }, { currentSchool: () => ({slug: 'marlboro'}), gameTitle: game => game.title, canEdit: () => false, openEditor() {} });
+  await overview.load([]);
+  assert.equal(overview.links().get('moved').reason, "Date doesn't match");
+  assert.equal(overview.links().get('missing').reason, 'Colts Neck has no matching game on this date');
 });

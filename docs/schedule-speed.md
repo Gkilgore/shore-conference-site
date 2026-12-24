@@ -2,6 +2,8 @@
 
 Prepared December 23, 2026 from the site audit (DB-01, DB-02, DB-04, DB-06, DB-07). **Nothing here is live yet.** The two database updates and the calendar function each need Greg's go-ahead. Pages, calendars and feeds show exactly what they did before.
 
+**Live function, December 24:** production runs `public-calendar` version 21: version 19 plus the games of schools that don't use the calendar (PR 195), the "follow other schools' schedules" setting and the home school's version rule (PR 197), without step 3. The copy in this repository also holds step 3, so deploying it turns that on. Save the live source first, for the undo. Get Greg's go-ahead for step 3, or deploy the live source plus only the approved change.
+
 | Step | What it changes | 48 schools, before | After |
 |---|---|---|---|
 | 1. Database: `20261223220000_schedule_speed_public_read` | Reads the public schedule once per request instead of six times, and finds divisional games through an index | Conference 3.7-5.8 s, one school 0.12-0.17 s | 0.6-0.7 s, about 0.02 s |
@@ -33,7 +35,7 @@ Each step works without the others. Between steps, check that the Home page, the
 ## To undo
 
 - Database: run the matching file in `supabase/rollbacks/`. No records are changed either way.
-- Function: redeploy version 19. Home and bracket pages go back to the full schedule by themselves.
+- Function: redeploy the version that was live just before (see the note above). Home and bracket pages go back to the full schedule by themselves.
 
 ## The short replies
 

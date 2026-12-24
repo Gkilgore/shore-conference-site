@@ -14,8 +14,7 @@ const today = '2026-12-24';
 const teams = { gender: 'Boys', level: 'Varsity', sport: 'Basketball', season: 'Winter' };
 const game = (id, extra) => ({ id, game_date: '2027-01-05', status: 'Scheduled', home_away: 'Away', teams, ...extra });
 const title = item => 'Game ' + item.id;
-const linkMap = entries => vm.runInContext('new Map(' + JSON.stringify(entries) + ')', sandbox);
-const items = input => plain(sandbox.attention({ today, title, links: linkMap([]), ...input }));
+const items = input => plain(sandbox.attention({ today, title, ...input }));
 
 test('buses: scheduled away games in the next two weeks with no departure time', () => {
   const [bus, ...rest] = items({ games: [
@@ -28,10 +27,17 @@ test('buses: scheduled away games in the next two weeks with no departure time',
   assert.match(bus.text, /^In the next 2 weeks\. The first is Game today, Thu, Dec 24\.$/);
 });
 
-test('a game the other school lists differently, or has not entered, never needs attention', () => {
-  const links = linkMap([['a', { linked: false, reason: 'Time doesn’t match' }], ['b', { linked: false, reason: 'Colts Neck has no matching game on this date' }]]);
-  assert.deepEqual(items({ games: [game('a', { home_away: 'Home' }), game('b', { home_away: 'Home' })], links }), []);
-  assert.doesNotMatch(read('js/staff-start.js'), /Not matched/);
+test('a game the other school lists differently is an alert; one it has not entered is not', () => {
+  const home = { home_away: 'Home' };
+  const differs = item => ['a', 'c', 'past', 'off'].includes(item.id) ? 'Colts Neck lists a different time.' : '';
+  const [one, ...rest] = items({ games: [game('past', { ...home, game_date: '2026-12-23' }), game('a', home), game('b', home),
+    game('off', { ...home, status: 'Canceled' })], differs });
+  assert.deepEqual(rest, []);
+  assert.deepEqual([one.kind, one.count, one.action, one.title], ['different', 1, 'Check game', 'Game the other school lists differently']);
+  assert.equal(one.text, 'Game a, Jan 5. Colts Neck lists a different time. Correct yours if it’s wrong.');
+  const [two] = items({ games: [game('a', home), game('c', home)], differs });
+  assert.deepEqual([two.count, two.action, two.games.map(item => item.id)], [2, 'Check first game', ['a', 'c']]);
+  assert.doesNotMatch(read('js/staff-start.js'), /Not matched|Use theirs/);
 });
 
 test('conference assignments come first, named by team once each, then games not posted', () => {

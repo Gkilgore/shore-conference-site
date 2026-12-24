@@ -1,5 +1,5 @@
 // Handles read-only public calendar requests and one consistent server-side data projection.
-import { parseOptions, publicSchedule, listedForSchool, pageSchedule, buildCalendar } from './calendar.mjs';
+import { parseOptions, publicSchedule, pageSchedule, buildCalendar } from './calendar.mjs';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' };
@@ -50,18 +50,25 @@ export function databaseLoader(base, key) {
     if (!response.ok) throw new Error('Calendar data unavailable.');
     return response.json();
   };
+  // Notes which schools follow other schools' schedules. Before that database update there are none.
+  const mark = (data, following) => {
+    const slugs = new Set((following ?? []).map(row => row.slug));
+    if (slugs.size) data.schools = data.schools.map(school => slugs.has(school.slug) ? { ...school, follows_schedules: true } : school);
+    return data;
+  };
   const schedule = async options => {
-    if (options.scope !== 'school') return published(null);
-    const data = await published(options.school);
-    // A school that doesn't use the calendar also shows the games other schools posted against it, which only the
-    // conference-wide read has. Its own tournaments and history stay as read above.
+    const followers = rows('schools?select=slug&follows_schedules=eq.true');
+    if (options.scope !== 'school') return mark(...await Promise.all([published(null), followers]));
+    const [data, following] = await Promise.all([published(options.school), followers]);
+    mark(data, following);
+    // A school that doesn't use the calendar, or follows other schools' schedules, also shows the games those schools
+    // posted, which only the conference-wide read has. Its own tournaments and history stay as read above.
     const school = data.schools?.find(item => item.slug === options.school);
-    if (!school?.is_conference_member || school.on_platform !== false) return data;
-    const everyone = await published(null);
-    const listed = listedForSchool(everyone.schools, everyone.games, options.school);
-    const ids = new Set(listed.map(game => game.id));
-    return { ...data, schools: everyone.schools, games: [...data.games, ...listed],
-      moves: [...(data.moves ?? []), ...(everyone.moves ?? []).filter(move => ids.has(move.game_id))] };
+    if (!school?.is_conference_member || (school.on_platform !== false && !school.follows_schedules)) return data;
+    const everyone = mark(await published(null), following);
+    return { ...data, schools: everyone.schools,
+      games: [...data.games, ...everyone.games.filter(game => game.school_id !== options.school)],
+      moves: [...(data.moves ?? []), ...(everyone.moves ?? [])] };
   };
   const builderDefaults = async () => {
     const response = await call('read_schedule_builder_defaults', {});

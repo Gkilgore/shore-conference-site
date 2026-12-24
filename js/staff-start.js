@@ -12,9 +12,11 @@ const startTime = time => {
   return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
 };
 
-// The things only the AD can clear, in the order to do them. A game the other school lists differently is not one: two
-// schools' entries never have to match (Greg, December 24, 2026). Buses look two weeks ahead, the same games the Transportation tab opens on.
-function staffStartAttention({ games = [], assignments = [], unposted = 0, today, title = () => '' }) {
+// The things only the AD can clear, in the order to do them. Buses look two weeks ahead, the same games the
+// Transportation tab opens on. `differs` says how the other school lists a game ("Colts Neck lists a different time."),
+// or nothing. When both schools run their schedules here, both ADs see that alert (Greg, December 24, 2026). It never
+// blocks anything, never shows the other school's version, and a game only one school has entered is left alone. A different date counts too (games_on_other_dates).
+function staffStartAttention({ games = [], assignments = [], unposted = 0, differs = () => '', today, title = () => '' }) {
   const end = new Date(today + 'T12:00:00Z');
   end.setUTCDate(end.getUTCDate() + 13);
   const twoWeeks = end.toISOString().slice(0, 10);
@@ -30,6 +32,14 @@ function staffStartAttention({ games = [], assignments = [], unposted = 0, today
     items.push({ kind: 'unposted', count: unposted, action: 'Open My Teams',
       title: unposted === 1 ? 'Game not on the public schedule' : 'Games not on the public schedule',
       text: 'Families can’t see ' + (unposted === 1 ? 'it' : 'them') + ' as saved until you post the schedule.' });
+  }
+  const different = upcoming.filter(game => differs(game));
+  if (different.length) {
+    const [first] = different;
+    items.push({ kind: 'different', count: different.length, action: different.length === 1 ? 'Check game' : 'Check first game', games: different,
+      title: different.length === 1 ? 'Game the other school lists differently' : 'Games the other schools list differently',
+      text: (different.length === 1 ? '' : 'The first is ') + title(first) + ', ' + startDate(first.game_date) + '. ' + differs(first) +
+        ' Correct yours if it’s wrong.' });
   }
   const buses = upcoming.filter(game => game.home_away === 'Away' && game.game_date <= twoWeeks && !game.transportation?.bus_departure);
   if (buses.length) {
@@ -103,7 +113,10 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
         node('div', 'start-words', node('h5', '', item.title), node('p', '', item.text)),
         button(item.action, 'button secondary', () => actions[item.kind](item))));
     }
-    if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
+    // Never say all is well before the check of the other schools' entries has answered, or when it couldn't.
+    if (state.checking) list.append(node('li', 'start-note', 'Checking how the other schools list your games…'));
+    else if (state.checkFailed) list.append(node('li', 'start-note', 'The other schools’ listings couldn’t be checked. Refresh to try again.'));
+    else if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
     return section('start-attention', 'Needs your attention', null, list);
   }
 
