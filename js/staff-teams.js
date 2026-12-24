@@ -6,7 +6,7 @@
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
   openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, postSeason = async () => 0,
   editCoach, addCoach, assignments = () => [], openAssignment = () => {},
-  comparePanel = () => null, homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
+  homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -159,11 +159,15 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     if (group.pending_count) return { text: group.pending_count + (group.pending_count === 1 ? ' change' : ' changes') + ' not posted', tone: 'is-draft' };
     return { text: 'Posted', tone: 'is-public' };
   }
-  // Upcoming games against active platform schools whose entry differs from the other school's.
-  function unmatched(team) {
-    const map = links();
-    if (!(map instanceof Map)) return [];
-    return team.games.filter(game => game.game_date >= today() && map.has(game.id) && !map.get(game.id).linked);
+  // A quiet note when the other school lists an upcoming game differently, from the match check's reason ("Time,
+  // Location doesn't match"). Nothing has to be done about it, and a school that hasn't entered the game gets no note.
+  function otherListing(game) {
+    const link = links() instanceof Map && links().get(game.id);
+    const [, details] = (link && !link.linked && game.status === 'Scheduled' && game.game_date >= today() &&
+      /^(.+) doesn['’]t match$/.exec(link.reason)) || [];
+    if (!details) return '';
+    const words = details.toLowerCase().split(', ');
+    return opponentName(game) + ' lists a different ' + (words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' : '') + words.at(-1) + '.';
   }
   // The opponent's name alone: Home/Away has its own tag. Imported names sometimes start with "vs", "at" or "@".
   const opponentName = game => String(schoolName(game.opponent_school_id) || game.opponent_name || 'Opponent')
@@ -226,7 +230,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     }));
   }
 
-  // One row per team: Team, Games, Next game, Matched, Posted, for the season on screen.
+  // One row per team: Team, Games, Next game, Posted, for the season on screen.
   function summary(teamsIn) {
     const pending = teamsIn.flatMap(team => team.assignments ?? []);
     const upcoming = [...teamsIn.flatMap(team => team.games), ...pending.map(row => row.document)].filter(game => game.game_date >= today())
@@ -241,17 +245,6 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       host.append(flag, node('span', words, 'visually-hidden'));
       return host;
     };
-    // Matched counts only games against schools that can match: "2/3", or a check when all of them do.
-    const map = links();
-    const matchable = map instanceof Map ? teamsIn.flatMap(team => team.games).filter(game => map.has(game.id)) : [];
-    const linked = matchable.filter(game => map.get(game.id).linked).length;
-    let matched = node('span', '—', 'team-meta team-matched');
-    if (matchable.length && linked === matchable.length) {
-      matched = mark('✓', 'team-flag is-done', 'All ' + linked + ' matched');
-    } else if (matchable.length) {
-      matched = mark(linked + '/' + matchable.length, 'team-tag is-problem', linked + ' of ' + matchable.length + ' matched');
-    }
-    matched.classList.add('team-matched');
     // Posted: a check when the schedule is on the public site, "Edits" when some changes are not posted yet,
     // "No" when it has never been posted. A team with no games that year shows a dash.
     const team = teamsIn[0];
@@ -265,7 +258,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     // On a phone the column labels are hidden, so the number carries its own word.
     count.dataset.unit = total === 1 ? ' game' : ' games';
     return { cells: [count,
-      node('span', upcoming ? shortDate.format(when(upcoming)) : '—', 'team-meta team-next'), matched, tags] };
+      node('span', upcoming ? shortDate.format(when(upcoming)) : '—', 'team-meta team-next'), tags] };
   }
   function teamRow(team) {
     const open = node('button', undefined, 'team-row');
@@ -285,7 +278,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   function renderList(all) {
     const head = node('li', undefined, 'team-columns');
     head.setAttribute('aria-hidden', 'true');
-    head.append(node('span', 'Team'), node('span', 'Games'), node('span', 'Next game'), node('span', 'Matched'), node('span', 'Posted'));
+    head.append(node('span', 'Team'), node('span', 'Games'), node('span', 'Next game'), node('span', 'Posted'));
     const rows = all.map(team => {
       const row = node('li');
       row.append(teamRow(team));
@@ -300,7 +293,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
   // One row per game, in date order: date, day and time, Home/Away, opponent (with any tags), venue, Edit.
   // seasonUnposted: the whole season isn't public yet, which the banner above the schedule says once, so the
   // rows carry no per-game tag. On a posted schedule only the games with unposted changes are marked.
-  function gameRow(game, reason, seasonUnposted = false, assignment = null) {
+  function gameRow(game, seasonUnposted = false, assignment = null) {
     const row = node('li', undefined, game.home_away === 'Away' ? 'is-away' : '');
     if (assignment) row.classList.add('is-assignment');
     const date = node('time', shortDate.format(when(game)));
@@ -328,7 +321,8 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const edit = button(assignment ? 'Finish assignment' : 'Edit', 'secondary', () => assignment ? openAssignment(assignment) : openGame(game));
     edit.setAttribute('aria-label', (assignment ? 'Finish assignment for ' : 'Edit ') + shortDate.format(when(game)) + ' ' + opponent(game));
     row.append(date, whenCell, homeAway, title, venue, edit);
-    if (reason) row.append(node('em', reason, 'staff-reason'));
+    const listing = assignment ? '' : otherListing(game);
+    if (listing) row.append(node('small', listing, 'team-game-note'));
     return row;
   }
   function section(title, ...children) {
@@ -416,23 +410,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       parts.push(buildAssignmentTable({ assignments: team.assignments, homeVenues, venuesFor, schoolName,
         finish: finishAssignments, openOne: openAssignment, existingGames: team.games ?? [] }));
     }
-    const misses = unmatched(team);
-    if (misses.length) {
-      const games = node('ul', undefined, 'game-list staff-attention team-games');
-      games.append(...misses.map(game => {
-        const row = gameRow(game, links().get(game.id).reason, seasonUnposted);
-        const compare = comparePanel(game);
-        if (compare) row.append(compare);
-        return row;
-      }));
-      parts.push(section('Not matched with the other school',
-        node('p', 'These aren’t on the conference calendar yet. What differs is in yellow. Use theirs, or ask the other school to fix it.', 'staff-hint'), games));
-    }
-
     const schedule = node('ul', undefined, 'game-list staff-attention team-games');
     // Earliest game first, by date and then start time (a game with no time yet sorts first that day).
     const orderedGames = [...team.games].sort((a, b) => (a.game_date + (a.start_time ?? '')).localeCompare(b.game_date + (b.start_time ?? '')));
-    schedule.append(...(orderedGames.length ? orderedGames.map(game => gameRow(game, undefined, seasonUnposted))
+    schedule.append(...(orderedGames.length ? orderedGames.map(game => gameRow(game, seasonUnposted))
       : [node('li', 'No games yet.', 'staff-empty')]));
     parts.push(section('Schedule', schedule));
 

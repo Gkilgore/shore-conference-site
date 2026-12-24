@@ -61,8 +61,6 @@
   <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-same-day.js"></script>
   <script defer src="js/staff-start.js"></script>
-  <script defer src="js/public-calendar.js"></script>
-  <script defer src="js/staff-compare.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-platform-access.js"></script>
   <script defer src="js/staff-limited.js"></script>
@@ -165,6 +163,8 @@
             <!-- data-all-ads: shown to every AD, including one whose school is off the platform (who sees only these). -->
             <button id="staff-start-tab" class="staff-tab" type="button" hidden>Overview</button>
             <button id="staff-conference-schedules-tab" class="staff-tab" type="button" data-all-ads hidden>Conference schedules</button>
+            <!-- data-office-group: headings the conference office and site admins see over their tabs; ADs have one short list. -->
+            <strong class="staff-nav-group" data-office-group hidden>Schools and ADs</strong>
             <button id="staff-ad-resources-tab" class="staff-tab" type="button" data-all-ads hidden>AD Resources</button>
             <button id="staff-schedule-tab" class="staff-tab" type="button" aria-current="true">Schedule</button>
             <button id="staff-teams-tab" class="staff-tab" type="button" hidden>My Teams</button>
@@ -176,11 +176,13 @@
             <button id="staff-settings-tab" class="staff-tab" type="button" hidden>School settings</button>
             <button id="staff-tournaments-tab" class="staff-tab" type="button" hidden>Bracket Builder</button>
             <button id="staff-documents-tab" class="staff-tab" type="button" hidden>Documents</button>
-            <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
-            <button id="staff-tournament-pages-tab" class="staff-tab" type="button" hidden>Tournaments</button>
+            <strong class="staff-nav-group" data-office-group hidden>Scheduling</strong>
             <button id="staff-committee-tab" class="staff-tab" type="button" hidden>Schedule Builder</button>
             <button id="staff-saved-schedules-tab" class="staff-tab" type="button" hidden>Saved schedules</button>
+            <button id="staff-divisions-tab" class="staff-tab" type="button" hidden>Divisions</button>
+            <button id="staff-tournament-pages-tab" class="staff-tab" type="button" hidden>Tournaments</button>
             <button id="staff-meets-tab" class="staff-tab" type="button" hidden>Meets</button>
+            <strong class="staff-nav-group" data-office-group hidden>Website and access</strong>
             <button id="staff-website-tab" class="staff-tab" type="button" hidden>Website updates</button>
             <button id="staff-access-tab" class="staff-tab" type="button" hidden>Staff access</button>
           </nav>
@@ -349,11 +351,11 @@
               </ul>
               <p id="schedule-status" role="status"></p>
             </div>
-            <!-- Kept for the overview script's totals; unmatched games are flagged on their rows above. -->
+            <!-- Kept for the overview script's totals, and not shown: two schools' entries never have to match. -->
             <section id="match-section" class="staff-section" aria-labelledby="overview-title" hidden>
               <h4 id="overview-title" tabindex="-1">Match checks</h4>
               <ul id="overview-stats" class="staff-stats" aria-label="Schedule totals"></ul>
-              <p class="staff-hint">Games below don’t match what the other school entered, so they aren’t on the conference calendar yet. Fix the detail shown in red.</p>
+              <p class="staff-hint">Games below are listed differently by the other school.</p>
               <ul id="link-list" class="game-list staff-attention"></ul>
             </section>
           </section>
@@ -590,7 +592,7 @@
             </section>
             <section id="settings-venues" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-venues" hidden>
               <h4 id="venues-title" class="visually-hidden">Venues</h4>
-              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so the venue always matches. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
+              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so a venue is always spelled the same way. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
               <p id="venue-status" class="venue-status" role="status"></p>
               <ul id="venue-list" class="venue-list"></ul>
               <form id="venue-add" class="filters venue-add">
@@ -766,7 +768,7 @@
             <h3 id="staff-tournament-pages-title" tabindex="-1">Tournaments</h3>
             <p class="staff-hint">Each sport's tournament page: this season's dates, site, regulations and bracket, and past champions.</p>
             <div id="website-tournaments-editor" class="website-editor">
-              <div id="tournaments-banner" class="website-banner" role="region" aria-label="Editing tournaments">
+              <div id="tournaments-banner" class="website-banner is-calm" role="region" aria-label="Editing tournaments">
                 <p class="website-banner-title" tabindex="-1">Editing tournaments</p>
                 <p>Your changes save as a private draft. Visitors keep seeing the current tournament pages until you press Publish changes.</p>
                 <div class="actions">
@@ -795,7 +797,7 @@
             <!-- Divisions: pick a sport, then add, rename, reorder or remove divisions and move, add or remove schools.
                  Changes are a private draft until Publish changes; sports nobody changed keep the official lists. -->
             <div id="divisions-editor" class="website-editor">
-              <div id="divisions-banner" class="website-banner" role="region" aria-label="Editing divisions">
+              <div id="divisions-banner" class="website-banner is-calm" role="region" aria-label="Editing divisions">
                 <p class="website-banner-title" tabindex="-1">Editing divisions</p>
                 <p>Publish changes to update division information throughout the site. Until then, your changes stay private.</p>
                 <div class="actions">
@@ -1017,8 +1019,6 @@
               <h3 id="game-form-title">Add a game</h3>
               <p id="game-form-context" class="staff-subhead"></p>
             </div>
-            <!-- A game that doesn't match: both schools' versions (js/staff-compare.js). -->
-            <div id="game-compare" hidden></div>
             <fieldset class="prose">
               <legend>Team and game</legend>
               <div class="filters">

@@ -28,13 +28,10 @@ test('buses: scheduled away games in the next two weeks with no departure time',
   assert.match(bus.text, /^In the next 2 weeks\. The first is Game today, Thu, Dec 24\.$/);
 });
 
-test('matching: only upcoming games the check found unmatched, and nothing while it is still running', () => {
-  const games = [game('a', { home_away: 'Home' }), game('b', { home_away: 'Home' }), game('old', { game_date: '2026-12-01' })];
-  const links = linkMap([['a', { linked: true, reason: '' }], ['b', { linked: false, reason: 'Time doesn’t match' }], ['old', { linked: false, reason: '' }]]);
-  const [match] = items({ games, links });
-  assert.deepEqual([match.kind, match.count, match.action, match.text], ['unmatched', 1, 'Check game', 'Game b, Jan 5: Time doesn’t match.']);
-  assert.deepEqual(items({ games, links: null }), []);
-  assert.deepEqual(items({ games, links: 'unavailable' }), []);
+test('a game the other school lists differently, or has not entered, never needs attention', () => {
+  const links = linkMap([['a', { linked: false, reason: 'Time doesn’t match' }], ['b', { linked: false, reason: 'Colts Neck has no matching game on this date' }]]);
+  assert.deepEqual(items({ games: [game('a', { home_away: 'Home' }), game('b', { home_away: 'Home' })], links }), []);
+  assert.doesNotMatch(read('js/staff-start.js'), /Not matched/);
 });
 
 test('conference assignments come first, named by team once each, then games not posted', () => {

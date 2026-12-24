@@ -12,9 +12,9 @@ const startTime = time => {
   return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' AM' : ' PM');
 };
 
-// The things only the AD can clear, in the order to do them. `links` is the match check's answers by game id, or null
-// while it is still running. Buses look two weeks ahead, the same games the Transportation tab opens on.
-function staffStartAttention({ games = [], assignments = [], unposted = 0, links = null, today, title = () => '' }) {
+// The things only the AD can clear, in the order to do them. A game the other school lists differently is not one: two
+// schools' entries never have to match (Greg, December 24, 2026). Buses look two weeks ahead, the same games the Transportation tab opens on.
+function staffStartAttention({ games = [], assignments = [], unposted = 0, today, title = () => '' }) {
   const end = new Date(today + 'T12:00:00Z');
   end.setUTCDate(end.getUTCDate() + 13);
   const twoWeeks = end.toISOString().slice(0, 10);
@@ -30,13 +30,6 @@ function staffStartAttention({ games = [], assignments = [], unposted = 0, links
     items.push({ kind: 'unposted', count: unposted, action: 'Open My Teams',
       title: unposted === 1 ? 'Game not on the public schedule' : 'Games not on the public schedule',
       text: 'Families can’t see ' + (unposted === 1 ? 'it' : 'them') + ' as saved until you post the schedule.' });
-  }
-  const unmatched = links instanceof Map ? upcoming.filter(game => links.get(game.id) && !links.get(game.id).linked) : [];
-  if (unmatched.length) {
-    const [first] = unmatched;
-    items.push({ kind: 'unmatched', count: unmatched.length, action: unmatched.length === 1 ? 'Check game' : 'Check games', games: unmatched,
-      title: unmatched.length === 1 ? 'Game not matched with the other school' : 'Games not matched with the other school',
-      text: (unmatched.length === 1 ? '' : 'The first is ') + title(first) + ', ' + startDate(first.game_date) + ': ' + links.get(first.id).reason + '.' });
   }
   const buses = upcoming.filter(game => game.home_away === 'Away' && game.game_date <= twoWeeks && !game.transportation?.bus_departure);
   if (buses.length) {
@@ -104,17 +97,13 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
 
   function attention(state, today) {
     const items = staffStartAttention({ ...state, today, title });
-    const checking = state.links === null;
     const list = node('ul', 'start-list');
     for (const item of items) {
       list.append(node('li', 'start-item', node('strong', 'start-count', String(item.count)),
         node('div', 'start-words', node('h5', '', item.title), node('p', '', item.text)),
         button(item.action, 'button secondary', () => actions[item.kind](item))));
     }
-    // Never say all is well before the match check has answered, or when it couldn't.
-    if (checking) list.append(node('li', 'start-note', 'Checking which games match the other school…'));
-    else if (!(state.links instanceof Map)) list.append(node('li', 'start-note', 'Match checks couldn’t load. Refresh to try again.'));
-    else if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
+    if (!items.length) list.append(node('li', 'start-note', 'You’re all caught up.'));
     return section('start-attention', 'Needs your attention', null, list);
   }
 
@@ -125,8 +114,7 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
     for (const game of games) {
       const date = node('time', 'start-date', node('span', '', startDate(game.game_date, { weekday: 'short' })), startDate(game.game_date));
       date.dateTime = game.game_date;
-      const tags = [game.status === 'Postponed' && 'Postponed', noBus.has(game.id) && 'No bus yet',
-        state.links instanceof Map && state.links.get(game.id)?.linked === false && 'Not matched'].filter(Boolean).map(tag);
+      const tags = [game.status === 'Postponed' && 'Postponed', noBus.has(game.id) && 'No bus yet'].filter(Boolean).map(tag);
       const row = button('', 'start-game', () => actions.game(game));
       row.append(date, node('span', 'start-words', node('span', '', startTeamName(game.teams) + (game.game_type === 'Scrimmage' ? ' (Scrimmage)' : '')),
         node('strong', '', (game.home_away === 'Home' ? 'vs. ' : '@ ') + opponent(game)),

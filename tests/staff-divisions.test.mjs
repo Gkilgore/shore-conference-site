@@ -5,7 +5,8 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 class Element {
-  constructor() { this.children = []; this.dataset = {}; }
+  constructor() { this.children = []; this.dataset = {}; this.classes = new Set();
+    this.classList = { toggle: (name, on) => { if (on) this.classes.add(name); else this.classes.delete(name); } }; }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children = items; }
   setAttribute() {}
@@ -25,7 +26,7 @@ const findButton = (element, text) => {
 };
 function mount({ failPublish = false, draft = { lists: [] }, published = null } = {}) {
   const ids = ['divisions-editor','divisions-picker','divisions-list','divisions-status','divisions-confirm',
-    'divisions-publish','divisions-undo','divisions-discard','divisions-versions','divisions-version-list','division-editor-title'];
+    'divisions-banner','divisions-publish','divisions-undo','divisions-discard','divisions-versions','divisions-version-list','division-editor-title'];
   const elements = new Map(ids.map(id => [id,new Element()]));
   const document = { getElementById: id => { assert.ok(elements.has(id),'Independent editor requested unexpected element: '+id); return elements.get(id); },
     createElement: () => new Element() };
@@ -198,4 +199,12 @@ test('a season replaced on the site by its newer year says so in the editor', as
   assert.ok(picker.includes('Replaced on the site by Fall ' + next));
   assert.ok(!picker.some(text => /Replaced on the site by Winter/.test(text)), 'winter is still live');
   f.controller.stop();
+});
+
+test('the banner is yellow only while there are unpublished changes', async () => {
+  for (const [draft, yellow] of [[null, false], [{ lists: [] }, true]]) {
+    const f = mount({ draft });
+    await f.controller.open();
+    assert.equal(f.elements.get('divisions-banner').classes.has('has-changes'), yellow);
+  }
 });
