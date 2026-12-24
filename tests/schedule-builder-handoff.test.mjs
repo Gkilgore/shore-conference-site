@@ -131,7 +131,7 @@ test('shared save uses a checked revision and reports send failures without manu
   } });
   const receipt = await store.save({ id: 'master', revision: 3 }, { games: [] });
   assert.equal(receipt.state, 'draft');
-  await assert.rejects(() => store.send(receipt), /Someone changed/);
+  await assert.rejects(() => store.send(receipt), /Someone saved this schedule after you/);
   assert.deepEqual(calls, [
     { name: 'save_schedule_build', args: { p_id: 'master', p_revision: 3, p_document: { games: [] } } },
     { name: 'send_schedule_build', args: { p_id: 'master', p_revision: 4 } },

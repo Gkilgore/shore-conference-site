@@ -90,20 +90,20 @@ test('a standalone backup is read-only, unverified, context-bound and superseded
   await load(JSON.stringify(past));
   assert.equal(controller.history(current).get(key), m);
   assert.equal(JSON.stringify(current), snapshot);
-  assert.match(root.visibleText(), /Backup: prior.json/);
+  assert.match(root.visibleText(), /File: prior.json/);
   assert.match(root.visibleText(), /Send status unverified/);
   const source = sent(schedule(2025, 'JV', [game('2025-09-09', c, m)]));
   assert.equal(controller.history(current, [source]).get(key), c);
   assert.equal(controller.history(schedule(2027, 'Freshman')).size, 0);
   await load('broken');
-  assert.match(root.visibleText(), /valid Schedule Builder JSON/);
+  assert.match(root.visibleText(), /downloaded from Schedule Builder/);
   assert.equal(controller.history(current).get(key), m, 'failed loading must preserve the selected reference');
   await load(JSON.stringify(schedule(2026, 'Varsity', [game('2026-09-01', m, c)])));
-  assert.match(root.visibleText(), /Choose an earlier backup for this team level/);
+  assert.match(root.visibleText(), /Choose an earlier schedule file for this team level/);
   await load(JSON.stringify(schedule(2027, 'Varsity', [game('2027-09-11', c, m)])), 'current.json');
   assert.match(root.visibleText(), /Varsity coordination · 1 reference game/);
-  assert.match(root.visibleText(), /2027-09-11 · Marlboro at Colts Neck — Backup: current.json/);
-  root.all().find(node => node.textContent === 'Remove reference backup').onclick();
+  assert.match(root.visibleText(), /2027-09-11 · Marlboro at Colts Neck — File: current.json/);
+  root.all().find(node => node.textContent === 'Remove that file').onclick();
   assert.doesNotMatch(root.visibleText(), /current.json/);
 });
 

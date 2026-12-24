@@ -26,14 +26,14 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
     return { local:true, localId:saved.shared?.id ?? null, state:'draft', document:saved, created_by_email:owner() };
   }
   function render() {
-    scope.textContent = canManageAll() ? 'All shared schedule saves. Browser drafts are for this account on this device.' : canBuild() ? 'Your schedule saves.' : 'Only schedule saves you created. School schedule building is coming later.';
+    scope.textContent = canManageAll() ? 'Every saved schedule. Work you haven’t saved yet shows only to you, on this computer.' : canBuild() ? 'Your schedule saves.' : 'Only schedule saves you created. School schedule building is coming later.';
     const local = browserRow(), query = search.value.trim().toLowerCase();
     const shown = [...(local ? [local] : []), ...records].filter(row =>
       (canManageAll() || row.created_by_email === owner()) && row.state === state.value &&
       (title(row) + ' ' + (row.created_by_email ?? '')).toLowerCase().includes(query));
     list.replaceChildren(...shown.map(row => {
       const item = node('li'), summary = node('div'), count = row.document?.games?.length ?? 0;
-      summary.append(node('strong', title(row)), node('p', (row.local ? 'Browser draft · ' : '') + count +
+      summary.append(node('strong', title(row)), node('p', (row.local ? 'Not saved yet, only on this computer · ' : '') + count +
         (count === 1 ? ' matchup' : ' matchups') + ' · ' + (row.created_by_email || 'Earlier save — creator not recorded') +
         (row.updated_at ? ' · Saved ' + new Date(row.updated_at).toLocaleString() : ''), 'staff-hint'));
       const actions = node('div', undefined, 'actions'); actions.append(button('View', () => view(row)));
@@ -63,7 +63,7 @@ function startStaffSavedSchedules(store, { owner, canManageAll, canBuild, openBu
     try {
       const [data, posting] = await Promise.all([store.list(), store.progress?.() ?? null]);
       if (stopped || request !== generation) return;
-      records = data; progress = posting; status.textContent = store.removalAvailable === false ? 'Shared-save deletion needs the saved-schedule database update. Browser drafts can still be deleted here.' : '';
+      records = data; progress = posting; status.textContent = store.removalAvailable === false ? 'Saved schedules can’t be deleted until the database update is applied.' : '';
     } catch (error) {
       if (stopped || request !== generation) return;
       records = []; status.textContent = error.message || 'Saved schedules could not load. Refresh to try again.';

@@ -37,10 +37,19 @@ test('a saved chart moves only the tournaments that follow it', () => {
   assert.deepEqual(plain(sandbox.applyChartDates(sports, sandbox.chart)), [], 'a second save changes nothing');
 });
 
-test('the choice to follow the chart survives saving, and nothing but true counts', () => {
+test('choosing not to follow the chart holds even while the dates still match', () => {
+  const chart = { start: '2027-02-09', end: '2027-02-21' };
+  assert.equal(sandbox.followsChart({ ...chart, fromChart: false }, chart), false);
+  assert.equal(sandbox.followsChart({ ...chart }, chart), true);
+  assert.equal(sandbox.followsChart({}, chart), true);
+  assert.equal(sandbox.followsChart({ start: '2027-02-06' }, chart), false);
+});
+
+test('the choice to follow the chart or not survives saving, and nothing else counts', () => {
   const saved = fromChart => sandbox.cleanSportEdits({ sports: { 'boys-basketball': { tournaments: [{ key: 'sct', name: 'SCT',
     current: { season: '2027', fromChart } }] } } })['boys-basketball'].tournaments[0].current.fromChart;
   assert.equal(saved(true), true);
+  assert.equal(saved(false), false);
   assert.equal(saved('yes'), undefined);
 });
 
