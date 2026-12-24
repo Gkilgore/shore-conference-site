@@ -1,0 +1,20 @@
+/* The check step for a schedule opened from an Excel, CSV or PDF file. */
+.builder-import { display: grid; gap: 0.85rem; min-width: 0; padding: clamp(0.75rem, 2vw, 1rem); background: white; border: var(--frame); }
+.builder-import > :is(h3, h4, p) { margin: 0; overflow-wrap: anywhere; }
+.builder-import ul { margin: 0; }
+.builder-import-notes { display: grid; gap: 0.35rem; padding: 0.65rem 0.75rem 0.65rem 1.75rem; background: var(--paper); font-size: 0.95rem; }
+.builder-import-part { border: var(--frame); }
+.builder-import > h3:focus { outline: none; }
+.builder-import-part summary { border: 0; padding: 0.6rem 0.75rem; font-weight: 700; cursor: pointer; }
+.builder-import-part.needs-attention summary { background: var(--yellow); }
+.builder-import-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; padding: 0.75rem; }
+.builder-import-names label { display: grid; gap: 0.25rem; min-width: 0; font-weight: 700; }
+.builder-import-names .is-missing select { background: var(--yellow); }
+.builder-import-lines { max-height: 20rem; overflow: auto; padding: 0.25rem 0.75rem 0.75rem 1.75rem; line-height: 1.6; font-size: 0.95rem; }
+.builder-import-problems { display: grid; gap: 1px; padding: 0; list-style: none; background: var(--steel); border: var(--frame); }
+.builder-import-problems li { display: grid; gap: 0.4rem; min-width: 0; padding: 0.75rem; background: white; }
+.builder-import-problems p { margin: 0; overflow-wrap: anywhere; }
+.builder-import-problems .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.builder-import-problems .filters label:not(.builder-import-skip) { flex: 1 1 11rem; min-width: 0; max-width: 18rem; }
+.builder-import-problems .filters .builder-import-skip { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.builder-import-problems .filters .builder-import-skip input { min-height: 0; margin: 0; width: 1.1rem; height: 1.1rem; accent-color: var(--navy); }
