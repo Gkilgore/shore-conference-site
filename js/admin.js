@@ -5,6 +5,12 @@ const signOut = document.getElementById('sign-out');
 const workspace = document.getElementById('workspace');
 const googleButton = document.getElementById('google-sign-in');
 const emailForm = document.getElementById('email-sign-in');
+// Set this to the conference office's address to show it under "Need access?" on the sign-in page. Empty shows none.
+const staffHelpEmail = '';
+if (staffHelpEmail) {
+  const link = Object.assign(document.createElement('a'), { href: 'mailto:' + staffHelpEmail, textContent: staffHelpEmail });
+  document.getElementById('staff-access-help').append(' ', link);
+}
 const workspaceTitles = {
   ad: 'Athletic Director workspace',
   conference_office: 'Conference admin workspace',

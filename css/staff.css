@@ -922,7 +922,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 #staff-filters-toggle { display: none; margin-bottom: 0.75rem; }
 @media (max-width: 839px) {
   #staff-filters-toggle { display: inline-flex; }
-  #staff-filters-toggle:has(+ #staff-filters[hidden]) { display: none; }
+  .staff-content:has(#staff-filters[hidden]) #staff-filters-toggle { display: none; }
   #staff-filters:not(.is-open) { display: none; }
   /* With the calendar showing, Filters moves into the calendar header beside Month, List and Day. */
   .staff-content:has(#staff-schedule-panel:not([hidden]) #calendar:not([hidden])) #staff-filters-toggle { display: none; }
@@ -1434,7 +1434,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 #staff-transportation-panel #transportation-contact-form div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 #staff-transportation-panel #transportation-contact-form input { flex: 1 1 16rem; min-width: 0; }
 /* The sheet scrolls sideways inside its frame on phones instead of widening the section. */
-#bus-section, #bus-section > *, #bus-section .report-result { min-width: 0; max-width: 100%; }
+#bus-section, #bus-section > *, #bus-section .report-result { min-width: 0; }
+#bus-section, #bus-section > :not(h4), #bus-section .report-result { max-width: 100%; }
 
 /* Game or scrimmage, in the game editor beside Home or away. */
 .game-type-field { display: grid; gap: 0.3rem; flex: 0 0 auto; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -1852,3 +1853,110 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .assignment-rows tr.has-clash > td { background: #fff8e1; }
 .assignment-clash { display: block; margin-top: 0.3rem; color: #8a1f1b; font-size: 0.85rem; font-weight: 800; }
 .builder-inbox-clash { color: #8a1f1b; }
+
+/* Sign-in page: the conference's logo on navy beside the form, edge to edge; stacked on phones. Once someone signs in,
+   the same area is the slim status box above. */
+.staff-welcome, .staff-sign-in-who { display: none; }
+.staff-auth-form { display: grid; gap: 1.25rem; min-width: 0; }
+.staff-main:has(#staff-sign-in-title:not([hidden])) { width: 100%; padding: 0; align-content: stretch; }
+.staff-main:has(#staff-sign-in-title:not([hidden])) .staff-auth {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  align-content: stretch;
+  border: 0;
+}
+.staff-main:has(#staff-sign-in-title:not([hidden])) .staff-welcome {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2rem;
+  padding: 3rem 2rem;
+  background: var(--navy);
+  color: white;
+}
+.staff-welcome img { width: min(100%, 26rem); height: auto; padding: 2rem 2.5rem; background: white; }
+.staff-welcome p { max-width: 26rem; font-size: 1.5rem; line-height: 1.35; text-align: center; }
+.staff-main:has(#staff-sign-in-title:not([hidden])) .staff-auth-form {
+  align-content: center;
+  width: min(100%, 30rem);
+  margin-inline: auto;
+  padding: 3rem 2rem;
+}
+.staff-main:has(#staff-sign-in-title:not([hidden])) .staff-sign-in-who { display: block; margin-top: 0.6rem; font-size: 1.1rem; font-weight: 500; }
+#google-sign-in { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+.staff-access-help { padding: 0.85rem 1rem; background: var(--paper); border: var(--frame); line-height: 1.45; }
+.staff-access-help strong { display: block; }
+@media (max-width: 839px) {
+  .staff-main:has(#staff-sign-in-title:not([hidden])) .staff-auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .staff-main:has(#staff-sign-in-title:not([hidden])) .staff-welcome { padding: 1.25rem 1rem; }
+  .staff-welcome img { width: 12rem; padding: 0.85rem 1.25rem; }
+  .staff-welcome p { display: none; }
+  .staff-main:has(#staff-sign-in-title:not([hidden])) .staff-auth-form { align-content: start; padding: 1.5rem 1rem 2rem; }
+}
+
+/* Overview (js/staff-start.js): framed lists whose dividing lines are 1px gaps over steel. */
+#staff-start-body, .start-columns { display: grid; gap: 1rem; }
+@media (min-width: 1100px) { .start-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.start-section { display: grid; grid-template-rows: auto 1fr auto; gap: 1px; min-width: 0; background: var(--steel); border: var(--frame); }
+.start-section > *, .start-list > li { background: white; }
+.start-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 4rem; padding: 0.6rem 1rem; }
+.start-heading h4 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.start-section > .start-list { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; background: var(--steel); }
+.start-item { display: flex; align-items: center; gap: 1rem; padding: 0.85rem 1rem; }
+.start-item > .button { flex: none; min-width: 9rem; }
+.start-count { flex: none; display: grid; place-items: center; min-width: 3.25rem; height: 3.25rem; padding-inline: 0.4rem; background: var(--yellow); color: #002857;
+  font-size: 1.6rem; font-weight: 800; }
+.start-words { flex: 1 1 0; display: grid; min-width: 0; overflow-wrap: break-word; }
+.start-words h5 { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.3; }
+.start-words :is(p, span) { color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+.start-words strong { font-size: 1.1rem; line-height: 1.25; }
+.start-cutoff { flex: none; width: 4.25rem; font-size: 1.1rem; font-weight: 800; }
+.start-note { padding: 0.85rem 1rem; color: var(--muted); }
+#staff-start-body > .start-note { background: white; border: var(--frame); }
+.start-game { display: flex; align-items: center; gap: 0.85rem; width: 100%; height: 100%; padding: 0.75rem 1rem; border: 0; background: white; color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; }
+.start-game:is(:hover, :focus-visible) { background: var(--hover); }
+.start-game:is(:hover, :focus-visible) .start-words span { color: var(--ink); }
+.start-game:focus-visible { outline-offset: -4px; }
+.start-date { flex: none; display: grid; place-content: center; justify-items: center; width: 4rem; min-height: 3.75rem; background: var(--school-color);
+  color: var(--school-ink); font-size: 1.1rem; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.start-date span { font-size: 0.82rem; font-weight: 700; }
+.start-game img { flex: none; object-fit: contain; }
+.start-tags { display: grid; justify-items: end; gap: 0.25rem; }
+.start-tag { padding: 0.05rem 0.5rem; background: var(--yellow); color: #002857; font-size: 0.85rem; font-weight: 700; white-space: nowrap; }
+.start-more { padding: 0.35rem 1rem; }
+.start-link { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline;
+  text-underline-offset: 0.2em; cursor: pointer; }
+.start-link:is(:hover, :focus-visible) { color: var(--red); }
+@media (max-width: 640px) {
+  .start-item { flex-wrap: wrap; }
+  .start-item > .button { width: 100%; }
+  /* A game's tags drop under its words, lined up with them; the logo stays at the right. */
+  .start-game { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; }
+  .start-tags { grid-column: 2; grid-row: 2; display: flex; flex-wrap: wrap; justify-self: start; }
+  .start-game img { grid-column: 3; grid-row: 1; }
+}
+
+/* Phones and small tablets: one button names the open staff tab and unfolds the rest (js/staff-menu.js). The Working as
+   and School pickers stay out. */
+.staff-tabs-toggle, #staff-menu-toggle { display: none; }
+@media (max-width: 839px) {
+  .staff-tabs-toggle { display: flex; align-items: center; justify-content: space-between; gap: 1rem; order: 0; min-height: 3rem; padding: 0.5rem 1rem; border: 0;
+    background: var(--school-color); color: var(--school-ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .staff-tabs-toggle:focus-visible { outline-color: var(--school-ink); outline-offset: -5px; }
+  .staff-tabs-toggle span:last-child { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; }
+  .staff-tabs-toggle span:last-child::after { content: ''; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border: solid currentColor; border-width: 0 2px 2px 0;
+    transform: rotate(45deg); }
+  .staff-tabs-toggle[aria-expanded="true"] span:last-child::after { margin-top: 0.25rem; transform: rotate(225deg); }
+  .staff-sidebar:not(.is-open) .staff-nav[aria-label="Staff dashboard"] { display: none; }
+}
+/* Signed in on a phone, the site's own menu folds too. */
+@media (max-width: 640px) {
+  .site-header:has(#sign-out:not([hidden])) { grid-template-columns: 1fr auto; }
+  .site-header:has(#sign-out:not([hidden])) > .brand { display: block; }
+  .site-header:has(#sign-out:not([hidden])) > #staff-menu-toggle { display: grid; min-height: 2.75rem; }
+  .site-header:has(#sign-out:not([hidden])) > :is(nav, #sign-out) { grid-column: 1 / -1; }
+  .site-header:has(#sign-out:not([hidden])):not(.is-open) > :is(nav, #sign-out) { display: none; }
+}
