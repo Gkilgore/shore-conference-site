@@ -178,7 +178,36 @@
   };
   confirmation.addEventListener('close', () => { pendingChange = undefined; });
 
+  // Setup choices are kept in this browser as they are made, apart from the saved schedule, so a refresh before Save
+  // setup or Generate loses nothing. They come back as unsaved changes. from is the setup they were made on: choices
+  // made on another schedule are dropped.
+  const unsavedKey = () => storageKey + ':unsaved-setup';
+  function keepUnsavedSetup() {
+    if (sent()) return;
+    try {
+      localStorage.setItem(unsavedKey(), JSON.stringify({ from: JSON.stringify(schedule.setup), setup: readSetup() }));
+      byId('committee-storage').textContent = 'Your setup choices are kept on this browser as you make them.';
+    } catch {
+      byId('committee-storage').textContent = 'Browser storage is unavailable. Save a backup file before leaving.';
+    }
+  }
+  function restoreUnsavedSetup() {
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(unsavedKey()) || 'null'); } catch { /* Nothing usable to bring back. */ }
+    if (!kept?.setup || sent() || kept.from !== JSON.stringify(schedule.setup)) return;
+    const { setup } = kept, fields = setupForm.elements;
+    for (const key of ['sport', 'gender', 'level', 'season', 'year', 'meetings', 'maxStreak']) fields[key].value = setup[key] ?? '';
+    refreshDivisions(setup.division, true);
+    fields.dates.value = (setup.dates ?? []).join('\n');
+    for (const check of roster.querySelectorAll('input')) check.checked = (setup.roster ?? []).includes(check.value);
+    datePicker.refresh(fields.season.value, Number(fields.year.value), false, setup.blackouts ?? []);
+    setupDirty = true;
+    byId('committee-storage').textContent = 'Your unsaved setup choices were brought back from this browser.';
+  }
+
   function persistBrowserSave() {
+    // Saving, generating, opening or starting over settles the setup, so the kept choices are no longer needed.
+    if (!setupDirty) try { localStorage.removeItem(unsavedKey()); } catch { /* Storage is reported below. */ }
     try {
       if (sent()) {
         removeBuilderBrowserSave(store?.identity, remote.id, browserSnapshot);
@@ -241,6 +270,7 @@
     setupDirty = true;
     releaseButton.disabled = true;
     guideStep = event.target.closest('[data-builder-step]')?.dataset.builderStep || 'setup';
+    keepUnsavedSetup();
     updateGuide();
   }
   setupForm.addEventListener('input', setupChanged);
@@ -735,7 +765,7 @@
             else notice = 'The shared copy changed. Back up your browser work and reopen the latest shared save before saving.';
           } catch { notice = 'The linked shared save was deleted or is unavailable. Your browser copy is kept for backup; it will not create another shared save.'; }
         }
-        endDraftEdit(); fillSetup();
+        endDraftEdit(); fillSetup(); restoreUnsavedSetup();
       }
       byId('builder-shared').hidden = false;
       byId('builder-manage-saved').hidden = !connection.manage;
@@ -755,11 +785,13 @@
   }
 
   fillSetup();
+  // The staff page restores after its account connects, from that account's own copy.
+  if (frame?.id !== 'staff-committee-frame') restoreUnsavedSetup();
   render();
   window.addEventListener('shore:divisions-updated', () => {
     refreshDivisions(setupForm.elements.division.value, true);
     // Finish a new selection against the published list if it arrived after the user picked the division.
-    if (automaticRoster) { checkDivisionSchools(); updateGuide(); }
+    if (automaticRoster) { checkDivisionSchools(); keepUnsavedSetup(); updateGuide(); }
   });
   // The staff workspace calls this when returning from the conference alignment editor.
   window.refreshScheduleBuilderDivisions = () => startPublicDivisionEdits();

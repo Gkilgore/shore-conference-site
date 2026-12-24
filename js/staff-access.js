@@ -120,10 +120,13 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
       const heading = document.createElement('td');
       heading.textContent = account.name || account.email;
       const mail = document.createElement('td');
+      mail.setAttribute('data-label', 'Email');
       mail.textContent = account.email;
       const assignedSchool = document.createElement('td');
+      assignedSchool.setAttribute('data-label', 'School');
       assignedSchool.textContent = schoolName(account.school_id) || 'No school assigned';
       const accessRole = document.createElement('td');
+      accessRole.setAttribute('data-label', 'Role');
       accessRole.textContent = labelRole(account.role);
       const actionCell = document.createElement('td');
       row.append(heading, mail, assignedSchool, accessRole, actionCell);

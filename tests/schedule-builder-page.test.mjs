@@ -5,9 +5,10 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-function mount(saved, { published = null } = {}) {
+function mount(saved, { published = null, kept = null } = {}) {
   const ids = new Set([...read('committee-builder.html').matchAll(/id="([^"]+)"/g)].map(match => match[1]));
   const registry = new Map(), storage = new Map(saved ? [['shore-schedule-builder-v3', JSON.stringify(saved)]] : []);
+  for (const [key, value] of kept ?? []) storage.set(key, value); // What an earlier visit left in this browser.
   class Element {
     constructor(tag = 'div') {
       this.tag = tag; this.children = []; this.value = ''; this.dataset = {}; this.listeners = {}; this.attributes = {};
@@ -298,4 +299,47 @@ test('three games per opponent send like any other master once the review is cle
   f.get('committee-confirm-apply').click(); await f.settle();
   assert.deepEqual(calls, ['save', 'send']);
   assert.match(f.get('committee-status').textContent, /Assignments sent/);
+});
+
+const pick = (f, division, dates) => {
+  choose(f, 'sport', 'Soccer');
+  choose(f, 'division', division);
+  choose(f, 'dates', dates.join('\n'), 'input');
+};
+
+test('schools and dates picked before Save setup come back after a refresh, as unsaved changes', () => {
+  const first = mount();
+  pick(first, 'B North', ['2027-09-08', '2027-09-10']);
+  const schools = selectedSchools(first);
+  assert.ok(schools.length > 1);
+  const again = mount(null, { kept: first.storage });
+  assert.equal(again.setup.elements.division.value, 'B North');
+  assert.equal(again.setup.elements.dates.value, '2027-09-08\n2027-09-10');
+  assert.deepEqual(selectedSchools(again), schools);
+  assert.equal(again.get('builder-state').textContent, 'Unsaved setup changes');
+  assert.equal(again.get('committee-release').disabled, true);
+});
+
+test('saving the setup clears the kept choices, and choices made on another schedule are not brought back', () => {
+  const f = mount(), key = 'shore-schedule-builder-v3:unsaved-setup';
+  pick(f, 'B North', ['2027-09-08']);
+  assert.ok(f.storage.has(key));
+  const kept = f.storage.get(key);
+  f.submit(f.setup);
+  assert.equal(f.storage.has(key), false);
+  const other = mount(prepared, { kept: [[key, kept]] });
+  assert.equal(other.setup.elements.division.value, 'A North');
+  assert.deepEqual(selectedSchools(other), ['colts-neck', 'marlboro']);
+});
+
+test('kept choices belong to one account: another account on the computer never sees them', async () => {
+  const store = identity => ({ identity, list: async () => [] });
+  const f = mount();
+  await f.window.connectScheduleBuilder(store('one@example.org'));
+  pick(f, 'B North', ['2027-09-08']);
+  const other = mount(null, { kept: f.storage });
+  await other.window.connectScheduleBuilder(store('two@example.org'));
+  assert.equal(selectedSchools(other).length, 0);
+  await other.window.connectScheduleBuilder(store('one@example.org'));
+  assert.equal(other.setup.elements.division.value, 'B North');
 });
