@@ -1950,7 +1950,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .staff-tabs-toggle span:last-child::after { content: ''; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border: solid currentColor; border-width: 0 2px 2px 0;
     transform: rotate(45deg); }
   .staff-tabs-toggle[aria-expanded="true"] span:last-child::after { margin-top: 0.25rem; transform: rotate(225deg); }
-  .staff-sidebar:not(.is-open) .staff-nav[aria-label="Staff dashboard"] { display: none; }
+  /* An off-platform school's AD has only two tabs and no button, so theirs stay open. */
+  .staff-layout:not(.is-limited) .staff-sidebar:not(.is-open) .staff-nav[aria-label="Staff dashboard"] { display: none; }
 }
 /* Signed in on a phone, the site's own menu folds too. */
 @media (max-width: 640px) {
