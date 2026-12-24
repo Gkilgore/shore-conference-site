@@ -83,6 +83,8 @@ function startStaffOpponentPicker({ currentSchool, directory, saveSchool, onSele
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     index = -1;
+    // Phones: move the box to the top of the form, so the results open above the Save bar and the keyboard.
+    if (typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches) input.closest?.('label')?.scrollIntoView?.({ block: 'start' });
   }
 
   function highlight(next) {

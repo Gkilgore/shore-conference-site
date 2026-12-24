@@ -61,6 +61,8 @@
   <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-same-day.js"></script>
   <script defer src="js/staff-start.js"></script>
+  <script defer src="js/public-calendar.js"></script>
+  <script defer src="js/staff-compare.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-platform-access.js"></script>
   <script defer src="js/staff-limited.js"></script>
@@ -284,7 +286,7 @@
                   </table>
                 </div>
                 <div class="actions">
-                  <button id="import-save" class="button primary" type="button" hidden>Import and post games</button>
+                  <button id="import-save" class="button primary" type="button" hidden>Post games</button>
                   <button id="import-clear" class="button secondary" type="button" hidden>Clear</button>
                 </div>
             </section>
@@ -1015,6 +1017,8 @@
               <h3 id="game-form-title">Add a game</h3>
               <p id="game-form-context" class="staff-subhead"></p>
             </div>
+            <!-- A game that doesn't match: both schools' versions (js/staff-compare.js). -->
+            <div id="game-compare" hidden></div>
             <fieldset class="prose">
               <legend>Team and game</legend>
               <div class="filters">
@@ -1082,6 +1086,11 @@
               <label>Transportation notes <textarea name="transport_notes" maxlength="1000" rows="2"></textarea></label>
               <p class="staff-hint">Bus departure, pickup, early dismissal, and return times appear on the public school calendar and subscription feed. Transportation notes stay in staff view.</p>
             </fieldset>
+            <!-- Less-used buttons end the form; the bar under them stays on screen, so it holds only Save and Cancel. -->
+            <div class="actions game-editor-more">
+              <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
+              <button class="button secondary" id="delete-game" type="button" hidden>Delete game</button>
+            </div>
             <div class="game-editor-foot">
             <p class="staff-hint">Saving posts this game to the public schedule.</p>
             <p id="game-form-status" role="status"></p>
@@ -1090,8 +1099,6 @@
               <button id="post-assignment" class="button primary" type="submit" hidden>Post game to school calendar</button>
               <button id="save-add-another" class="button secondary" type="submit" hidden>Save and add another</button>
               <button class="button secondary" id="close-game-editor" type="button">Cancel</button>
-              <button class="button secondary" id="preview-editor-transportation-email" type="button" hidden>Preview saved transportation email</button>
-              <button class="button secondary" id="delete-game" type="button" hidden>Delete game</button>
             </div>
             </div>
           </form>

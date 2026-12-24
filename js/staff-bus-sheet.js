@@ -136,7 +136,10 @@ function startStaffBusSheet({ games, currentSchool, schoolName = () => '', save,
           status.textContent = '';
           syncButtons();
         };
-        row.insertCell().append(input);
+        const cell = row.insertCell();
+        // On a phone each game is a card, and this names the box (css/staff.css).
+        cell.dataset.label = label === 'Bus' ? 'Bus leaves' : label;
+        cell.append(input);
       }
       row.classList.toggle('is-changed', edits.has(game.id));
     }

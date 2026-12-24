@@ -195,8 +195,18 @@ function startStaffSchedule(client, invite) {
       buses: () => { openTransportation(); busSheet.showMissing(); },
     },
   });
+  // Both schools' versions of a game that doesn't match, in My Teams and at the top of the editor.
+  const compare = startStaffCompare({ currentSchool, schoolName: slug => schoolNameOf(slug), games: () => allGames,
+    useTheirs: (game, values, other) => fillFromOther(game, values, other) });
+  const compareBox = document.getElementById('game-compare');
+  function showCompare(game) {
+    const links = overview.links();
+    const unmatched = game?.status === 'Scheduled' && links instanceof Map && links.get(game.id)?.linked === false;
+    compareBox.hidden = !unmatched;
+    compareBox.replaceChildren(...(unmatched ? [compare.panel(game)] : []));
+  }
   const teams = startStaffTeams(client, {
-    currentSchool,
+    currentSchool, comparePanel: game => game.status === 'Scheduled' ? compare.panel(game) : null,
     assignments: () => builderInbox.pending(), openAssignment,
     homeVenues: () => venues.homeNames(), venuesFor: slug => venues.namesFor(slug), finishAssignments,
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
@@ -577,6 +587,7 @@ function startStaffSchedule(client, invite) {
         else field.value = values[field.name] ?? '';
       }
     }
+    showCompare(game);
     syncOpponentOptions(game);
     startTimeTbd.checked = Boolean(game && !game.start_time);
     syncStartTime();
@@ -664,6 +675,7 @@ function startStaffSchedule(client, invite) {
     liveStream.reset();
     schoolInfo.reset();
     overview.reset();
+    compare.reset();
     importer.reset();
     allGames = [];
     filterForm.reset();
@@ -1570,6 +1582,25 @@ function startStaffSchedule(client, invite) {
     transportation.load();
     busSheet.show();
     if (focus) transportationTitle.focus();
+  }
+
+  // "Use theirs": the editor with the other school's details filled in, for the AD to check and save as usual.
+  function fillFromOther(game, values, other) {
+    if (form.hidden || activeGame?.id !== game.id) openEditor(game);
+    if (activeGame?.id !== game.id) return;
+    fields.game_date.value = values.game_date;
+    fields.start_time.value = values.start_time ?? '';
+    startTimeTbd.checked = !values.start_time;
+    syncStartTime();
+    fields.home_away.value = values.home_away;
+    fields.game_type.value = values.game_type;
+    venues.sync(values.location);
+    // Exactly as the other school wrote it: matching compares the wording, capitals included.
+    fields.location.value = values.location;
+    syncBusSection({ venueChanged: true });
+    dirty = true;
+    formStatus.textContent = 'Filled in from ' + other + '’s posted game. Check it, then choose Save game.';
+    saveButton.focus();
   }
 
   function openEditor(game, date) {

@@ -27,6 +27,7 @@ function mountImport(existingGames = [], client = {}, sendTransportationEmail, d
   const context = vm.createContext({document, seasonOf: () => 'Fall', crypto: {randomUUID: () => 'import-batch'}});
   vm.runInContext(readFileSync(new URL('../js/seasons.js',import.meta.url),'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-import.js',import.meta.url),'utf8'), context);
+  vm.runInContext(readFileSync(new URL('../js/staff-same-day.js',import.meta.url),'utf8'), context);
   const controller = context.startStaffImport(client, {
     currentSchool: () => ({slug:'marlboro'}), schools: () => schoolList, opponents: () => directory,
     existingGames: () => existingGames,
@@ -360,4 +361,53 @@ test('a row with no home or away asks for one instead of showing Home', async ()
   await input.onchange();
   assert.deepEqual([...choices()].map(option => option.textContent), ['Home', 'Away']);
   controller.stop();
+});
+
+// Mounted with the same-day and venue checks the page also loads.
+async function importRows(lines, existing = [], client = {}, post) {
+  const mounted = mountImport(existing, client, undefined, [], [], post);
+  const input = mounted.elements.get('import-file');
+  input.files = [new File([[header, ...lines].join('\n')], 'games.csv')];
+  await input.onchange();
+  return { ...mounted, rows: () => mounted.elements.get('import-preview').tBodies[0].children };
+}
+const savedGame = (gender, level, time = '15:00:00', location = 'Other Field') => ({ id: gender + level, status: 'Scheduled',
+  home_away: 'Home', location, opponent_name: 'Wall', game_date: '2031-09-01', start_time: time, teams: { sport: 'Soccer', gender, level } });
+
+test('a game is a duplicate only for the same gender and level', async () => {
+  for (const saved of [savedGame('Girls', 'JV'), savedGame('Boys', 'Varsity')]) {
+    const { rows } = await importRows(['2031-09-01,3:00 PM,Girls Varsity Soccer,,,Home,Visitor,Field'], [saved]);
+    assert.equal(rows()[0].className, 'is-ready');
+  }
+  const { rows } = await importRows(['2031-09-01,3:00 PM,Girls Varsity Soccer,,,Home,Visitor,Field'], [savedGame('Girls', 'Varsity')]);
+  assert.equal(rows()[0].className, 'is-duplicate');
+});
+
+test('rows for two levels at the same time both import; a true repeat is skipped', async () => {
+  const { rows } = await importRows(['2031-09-01,3:00 PM,Girls Varsity Soccer,,,Home,Visitor,Field',
+    '2031-09-01,3:00 PM,Girls JV Soccer,,,Home,Visitor,Field B', '2031-09-01,3:00 PM,Girls JV Soccer,,,Home,Visitor,Field B']);
+  assert.deepEqual([...rows()].map(row => row.className).filter(name => !name.startsWith('import-problem-row')).sort(),
+    ['is-duplicate', 'is-ready', 'is-ready']);
+});
+
+test('a double-booked venue is flagged and asks once before posting', async () => {
+  const saves = [];
+  const client = { rpc: async (name, args) => { saves.push(args.input); return { data: 'saved' }; } };
+  const { elements, rows } = await importRows(['2031-09-01,3:30 PM,Girls Varsity Soccer,,,Home,Visitor,Main Field'],
+    [savedGame('Boys', 'JV', '15:00:00', 'Main Field')], client);
+  assert.match(rows()[1].children[0].textContent, /Double-check: Main Field is booked within an hour: Boys JV Soccer, 3:00 PM/);
+  const save = elements.get('import-save');
+  assert.equal(save.textContent, 'Post 1 game');
+  await save.onclick();
+  assert.equal(saves.length, 0);
+  assert.equal(save.textContent, 'Post 1 game anyway');
+  await save.onclick();
+  assert.equal(saves.length, 1);
+});
+
+test('the summary says unfixed rows are left out, and the button counts only the ready ones', async () => {
+  const { elements } = await importRows(['2031-09-01,3:00 PM,Girls Varsity Soccer,,,Home,Visitor,Field',
+    '2031-09-02,3:00 PM,Girls Varsity Soccer,,,Home,Visitor,']);
+  assert.equal(elements.get('import-save').textContent, 'Post 1 game');
+  assert.match(elements.get('import-summary').textContent, /1 needs a fix\. That row won’t be posted until you fix it\./);
 });

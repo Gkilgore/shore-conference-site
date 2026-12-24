@@ -6,7 +6,7 @@
 function startStaffTeams(client, { currentSchool, games, groups, states, links, coaches, schoolName, filterValues,
   openGame, addGame, importFor = () => {}, copyFor = () => {}, reviewTeam, unpublishTeam, postSeason = async () => 0,
   editCoach, addCoach, assignments = () => [], openAssignment = () => {},
-  homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
+  comparePanel = () => null, homeVenues = () => [], venuesFor = () => [], finishAssignments = async () => ({ failed: [] }) }) {
   const list = document.getElementById('team-list');
   const detail = document.getElementById('team-detail');
   const status = document.getElementById('teams-status');
@@ -368,7 +368,10 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       publish.id = 'team-post-schedule';
       stateLine.append(words, publish);
     } else if (group?.published_at) {
-      stateLine.append(node('span', '✓ Posted', 'team-posted-line'), ' Families can see this schedule.');
+      stateLine.append(node('span', '✓ Posted', 'team-posted-line'), team.assignments?.length
+        ? ' Families can see this schedule, except the ' + (team.assignments.length === 1 ? 'conference game' : team.assignments.length + ' conference games') +
+          ' below. Finish and post ' + (team.assignments.length === 1 ? 'it.' : 'them.')
+        : ' Families can see this schedule.');
     }
     const actions = node('div', undefined, 'actions');
     actions.append(button('Add game', 'primary', () => addGame(team)));
@@ -416,9 +419,14 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     const misses = unmatched(team);
     if (misses.length) {
       const games = node('ul', undefined, 'game-list staff-attention team-games');
-      games.append(...misses.map(game => gameRow(game, links().get(game.id).reason, seasonUnposted)));
+      games.append(...misses.map(game => {
+        const row = gameRow(game, links().get(game.id).reason, seasonUnposted);
+        const compare = comparePanel(game);
+        if (compare) row.append(compare);
+        return row;
+      }));
       parts.push(section('Not matched with the other school',
-        node('p', 'These aren’t on the conference calendar yet. Fix the detail shown, or ask the other school to fix theirs.', 'staff-hint'), games));
+        node('p', 'These aren’t on the conference calendar yet. What differs is in yellow. Use theirs, or ask the other school to fix it.', 'staff-hint'), games));
     }
 
     const schedule = node('ul', undefined, 'game-list staff-attention team-games');

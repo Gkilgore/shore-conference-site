@@ -670,6 +670,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .import-preview .is-duplicate:not(.import-problem-row) td:first-child { background: var(--paper); }
 .import-preview .import-problem-row td { border-top: 0; padding-top: 0; font-weight: 700; }
 .import-preview .import-problem-row.is-duplicate td { font-weight: 400; }
+/* A ready row that may be double-booked: its note is yellow, and it can still be posted. */
+.import-preview .import-problem-row.has-warning td { background: var(--yellow); color: var(--ink); padding-top: 0.4rem; }
 
 /* After saving: a framed box whose title bar says whether it worked (school color), needs attention (yellow) or failed (maroon). */
 .import-result { display: grid; gap: 0.6rem; padding: 0 1rem 1rem; border: var(--frame); background: white; }
@@ -1960,4 +1962,84 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .site-header:has(#sign-out:not([hidden])) > #staff-menu-toggle { display: grid; min-height: 2.75rem; }
   .site-header:has(#sign-out:not([hidden])) > :is(nav, #sign-out) { grid-column: 1 / -1; }
   .site-header:has(#sign-out:not([hidden])):not(.is-open) > :is(nav, #sign-out) { display: none; }
+}
+
+/* Game editor: Preview email and Delete sit at the end of the form, above the bar with Save and Cancel. */
+.game-editor-more { justify-content: flex-end; margin-block: 0; }
+.game-editor-more:not(:has(> :not([hidden]))) { display: none; }
+.game-editor-foot { z-index: 11; }
+.game-editor-foot #game-form-status:empty { display: none; }
+@media (max-width: 640px) {
+  .game-details.game-editor { width: calc(100% - 1rem); max-height: calc(100dvh - 1rem); }
+  .game-editor-band { padding-block: 0.75rem; }
+  .game-editor-foot { gap: 0.4rem; padding-block: 0.5rem; }
+  .game-editor-foot > .staff-hint { font-size: 0.8rem; line-height: 1.3; }
+  .game-editor-foot .actions { gap: 0.4rem; margin: 0; }
+  .game-editor-foot .actions .button { flex: 1 1 auto; padding-inline: 0.6rem; font-size: 0.92rem; }
+  .game-editor-more { justify-content: flex-start; }
+  /* Adding a game has three buttons: Cancel joins the note on the second line, so the bar stays short. */
+  .game-editor-foot:has(#save-add-another:not([hidden])) { display: flex; flex-wrap: wrap; align-items: center; }
+  .game-editor-foot:has(#save-add-another:not([hidden])) .actions { display: contents; }
+  .game-editor-foot:has(#save-add-another:not([hidden])) #game-form-status { flex: 1 0 100%; }
+  .game-editor-foot:has(#save-add-another:not([hidden])) .button { flex: 1 1 auto; padding-inline: 0.6rem; font-size: 0.92rem; }
+  .game-editor-foot:has(#save-add-another:not([hidden])) > .staff-hint { order: 1; flex: 1 1 8rem; }
+  .game-editor-foot:has(#save-add-another:not([hidden])) #close-game-editor { order: 2; flex: 0 0 auto; }
+  #game-form .filters > label:has(select[name="sport"]) { flex-basis: 100%; }
+  #game-form .opponent-combobox { scroll-margin-top: 0.5rem; }
+}
+
+/* Buses on a phone: one card per game, with every box on screen, and Save held under the site header. */
+@media (max-width: 640px) {
+  #bus-form .report-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #bus-section .report-result > .actions { position: sticky; top: 3.6rem; z-index: 3; margin-inline: -1rem; padding: 0.5rem 1rem; background: var(--paper); }
+  #bus-sheet { overflow: visible; border: 0; background: none; }
+  .bus-table, .bus-table tbody { display: grid; gap: 0.75rem; }
+  .bus-table thead { display: none; }
+  .bus-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 0.75rem; border: var(--frame); background: white; }
+  .bus-table tr.is-changed { background: color-mix(in srgb, var(--yellow) 22%, white); }
+  .bus-table td, .bus-table tbody tr:nth-child(even) td, .bus-table tbody tr td:first-child, .bus-table tbody tr.is-changed td { display: grid; align-content: start; min-width: 0; padding: 0;
+    border: 0; background: none; box-shadow: none; position: static; white-space: normal; }
+  .bus-table tbody tr:nth-child(n) td:first-child { display: block; background: none; }
+  .bus-table tbody tr td:nth-child(2) { white-space: normal; }
+  .bus-table td:nth-child(2) br { display: none; }
+  .bus-table td:nth-child(2) strong { display: block; }
+  .bus-table tbody tr td:not([data-label]) { grid-column: 1 / -1; }
+  .bus-table tbody tr td:nth-child(3):empty { display: none; }
+  #bus-section .report-result > .actions { flex-wrap: nowrap; }
+  #bus-section .report-result > .actions .button { padding-inline: 0.8rem; }
+  .bus-table td.bus-when br { display: none; }
+  .bus-table td.bus-when b::after { content: ' \b7  '; }
+  .bus-table td[data-label] { gap: 0.2rem; }
+  .bus-table td[data-label]::before { content: attr(data-label); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .bus-table input, .bus-table input[type="time"], .bus-table input[name="pickup_location"] { min-width: 0; min-height: 2.75rem; }
+}
+
+/* Import on a phone: each row is a card too, so its notes and boxes fit without scrolling sideways. */
+@media (max-width: 640px) {
+  .import-preview { min-width: 0; }
+  .import-preview, .import-preview tbody { display: grid; }
+  .import-preview thead { display: none; }
+  .import-preview tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: var(--frame); }
+  .import-preview tr:first-child, .import-preview tr.import-problem-row { border-top: 0; }
+  .import-preview td { border-top: 0; min-width: 0; }
+  .import-preview tr:not(.import-problem-row) td:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+  .import-preview tr:not(.import-problem-row) td:nth-child(n + 4), .import-preview .import-problem-row td { grid-column: 1 / -1; }
+  .import-preview td:nth-child(4) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+  .import-preview td:nth-child(4) select { margin: 0; }
+}
+
+/* A game that doesn't match: this school's entry beside the other school's posted one (js/staff-compare.js). */
+.game-compare { display: grid; gap: 0.6rem; justify-items: start; }
+.team-games li > .game-compare { grid-column: 2 / -1; padding-bottom: 0.75rem; }
+#game-compare { padding: 0.85rem 1rem; border: var(--frame); background: white; }
+.game-compare p { margin: 0; }
+.game-compare table { width: 100%; border-collapse: collapse; border: var(--frame); background: white; font-size: 0.92rem; }
+.game-compare :is(th, td) { padding: 0.4rem 0.6rem; border-top: 1px solid var(--steel); text-align: left; overflow-wrap: break-word; vertical-align: top; }
+.game-compare th { white-space: nowrap; }
+.game-compare thead th:last-child { white-space: normal; }
+.game-compare thead th { border-top: 0; background: var(--school-color); color: var(--school-ink); }
+.game-compare .is-different td { background: var(--yellow); color: #002857; font-weight: 700; }
+@media (max-width: 640px) {
+  .team-games li > .game-compare { grid-column: 1 / -1; padding: 0.6rem 0; }
+  .game-compare :is(th, td) { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
 }

@@ -9,7 +9,7 @@ Status: live on `main` since November 12 (dashboard side). The delete and postin
 ## What an AD sees
 
 - **Save game** in the editor. After it: "Game posted."
-- **Import and post N games** at the end of an import, after the same preview and row checks as before.
+- **Post N games** at the end of an import, after the preview and row checks. Rows that need a fix are left out. A game that may be double-booked is noted in yellow and asks once more before posting.
 - **Delete game** also takes the game off the public schedule.
 - Postponed and Canceled are saved the same way and show that status publicly.
 - The old Publish tab is now **Match checks**: the totals and the list of games that don't match the other school's entry.
