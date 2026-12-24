@@ -55,7 +55,7 @@ The table below preserves the 13-file review checkpoint before baseline repair. 
 | `20261106000100_school_branding.sql` | Branding columns and logo bucket were absent in the Nov. 16 security review. | Not applied; do not mark applied. |
 | `20261107000100_schedule_tools.sql` | bus_confirmed and game_link_status are present, but the current save function includes later changes and no ledger entry exists. | Partially represented or separately applied; do not reapply or mark applied until compared. |
 | `20261108000100_coach_emails.sql` | Coach and outbox tables/functions are absent from the current schema. | Not applied; draft. |
-| `20261122000100_transportation_contacts_multiple.sql` | The current contacts table still uses school_id as its primary key. | Not applied; it replaces the existing table; review before use. |
+| `20261122000100_transportation_contacts_multiple.sql` | The current contacts table still uses school_id as its primary key. | Never applied. Replaced December 24, 2026 by `20261224130943_transportation_contacts_multiple.sql`, which changes the table in place. |
 | `20261126000100_tournament_info.sql` | File identifies itself as a draft and says it was not applied or tested. | Not applied; draft. |
 | `20261128000100_saved_rules_links.sql` | File identifies itself as a draft and says it was not applied or tested. | Not applied; draft. |
 | `20261210000100_website_pages.sql` | site_pages tables and related functions are absent. | Not applied; pending. |

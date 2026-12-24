@@ -3,132 +3,108 @@ function startStaffTransportation(client, invite, selectedSchool, gameTitle) {
   const form = document.getElementById('transportation-contact-form');
   const email = document.getElementById('transportation-email');
   const status = document.getElementById('transportation-contact-status');
-  const contactsList = document.getElementById('transportation-contacts-list');
-  const contactsUL = document.getElementById('transportation-contacts');
+  const contactsList = document.getElementById('transportation-contacts');
   const preview = document.getElementById('preview-transportation-email');
   const previewFromEditor = document.getElementById('preview-editor-transportation-email');
   const dialog = document.getElementById('transportation-draft');
   const submit = form.querySelector('button[type="submit"]');
-  
-  console.log('startStaffTransportation initialized', { form: !!form, email: !!email, submit: !!submit });
-  
-  if (!form || !email || !status || !submit) {
-    console.error('Transportation form elements not found', { form, email, status, submit });
-    return {};
-  }
-  
   let active = true;
-  let requestNumber = 0;
+  // Only the latest contact list and the latest preview may draw; each keeps its own count.
+  let listRequest = 0;
+  let draftRequest = 0;
 
   const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
   const timeFormat = new Intl.DateTimeFormat('en-US', { timeStyle: 'short' });
 
   function readContacts(school) {
     return client.from('school_transportation_contacts')
-      .select('id, email').eq('school_id', school).order('created_at');
+      .select('id,email').eq('school_id', school).order('created_at');
   }
 
-  async function renderContacts(contacts) {
-    contactsUL.innerHTML = '';
-    if (contacts.length === 0) {
-      contactsList.style.display = 'none';
+  function contactRow(contact) {
+    const item = document.createElement('li');
+    const address = document.createElement('span');
+    address.className = 'contact-email';
+    address.textContent = contact.email;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'button secondary';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ' + contact.email);
+    remove.onclick = async () => {
+      // One change at a time: Add is off while a contact is being added, removed or loaded.
+      if (submit.disabled) return;
+      const request = ++listRequest;
+      submit.disabled = remove.disabled = true;
+      status.textContent = 'Removing contact…';
+      const { error } = await client.from('school_transportation_contacts').delete().eq('id', contact.id);
+      if (!active || request !== listRequest) return;
+      if (error) {
+        status.textContent = 'The contact could not be removed. Try again.';
+        submit.disabled = remove.disabled = false;
+        return;
+      }
+      await load(contact.email + ' removed.');
+      // The pressed button is gone, so keyboard users continue from the address box.
+      if (active) email.focus();
+    };
+    item.append(address, remove);
+    return item;
+  }
+
+  function renderContacts(contacts) {
+    if (contacts.length) {
+      contactsList.replaceChildren(...contacts.map(contact => contactRow(contact)));
       return;
     }
-    contactsList.style.display = 'block';
-    for (const contact of contacts) {
-      const li = document.createElement('li');
-      
-      const email_span = document.createElement('span');
-      email_span.textContent = contact.email;
-      
-      const badge = document.createElement('span');
-      badge.className = 'badge';
-      badge.textContent = 'Will receive emails';
-      
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'button secondary';
-      removeBtn.textContent = 'Remove';
-      removeBtn.onclick = async () => {
-        removeBtn.disabled = true;
-        const { error } = await client.from('school_transportation_contacts').delete().eq('id', contact.id);
-        if (!active) return;
-        if (error) {
-          status.textContent = 'Could not remove contact. Try again.';
-          removeBtn.disabled = false;
-        } else {
-          status.textContent = 'Contact removed.';
-          email.value = '';
-          await load();
-        }
-      };
-      
-      li.appendChild(email_span);
-      li.appendChild(badge);
-      li.appendChild(removeBtn);
-      contactsUL.appendChild(li);
-    }
+    const empty = document.createElement('li');
+    empty.className = 'staff-empty';
+    empty.textContent = 'No contacts yet. Bus emails can’t be sent until you add one.';
+    contactsList.replaceChildren(empty);
   }
 
-  async function load() {
-    const request = ++requestNumber;
+  // Reads the school's contacts again. message is the result of the change that led here, shown once the list is current.
+  async function load(message = '') {
+    const request = ++listRequest;
     const school = selectedSchool().slug;
-    form.reset();
+    if (!message) {
+      form.reset();
+      contactsList.replaceChildren();
+    }
     submit.disabled = true;
-    status.textContent = 'Loading contacts…';
+    status.textContent = message || 'Loading contacts…';
     const { data, error } = await readContacts(school);
-    if (!active || request !== requestNumber) return;
+    if (!active || request !== listRequest) return;
     if (error) {
-      status.textContent = 'Contacts could not be loaded. Open Transportation again to retry.';
+      status.textContent = (message ? message + ' ' : '') + 'Contacts could not be loaded. Open Transportation again to retry.';
       return;
     }
-    email.value = '';
-    status.textContent = '';
+    status.textContent = message;
     submit.disabled = false;
-    await renderContacts(data || []);
+    renderContacts(data ?? []);
   }
 
   form.onsubmit = async event => {
-    console.log('Form submitted');
     event.preventDefault();
-    const request = ++requestNumber;
+    if (submit.disabled) return;
+    const request = ++listRequest;
     const school = selectedSchool().slug;
     const address = email.value.trim();
-    console.log('Adding contact for school:', school, 'email:', address);
-    
-    if (!address) {
-      status.textContent = 'Please enter an email address.';
-      return;
-    }
-    
     submit.disabled = true;
     status.textContent = 'Adding contact…';
     const { error } = await client.from('school_transportation_contacts').insert({ school_id: school, email: address });
-    
-    if (!active || request !== requestNumber) return;
-    
+    if (!active || request !== listRequest) return;
     if (error) {
-      console.error('Transportation contact insert error:', error);
-      if (error.message.includes('unique')) {
-        status.textContent = 'This email is already added.';
-      } else {
-        status.textContent = 'The contact could not be added. Try again.';
-      }
+      // 23505: the database already has this address for this school. 23514: it isn't a usable address.
+      status.textContent = error.code === '23505' ? address + ' is already on the list.'
+        : error.code === '23514' ? 'Enter a full email address, like coordinator@school.edu.'
+          : 'The contact could not be added. Try again.';
       submit.disabled = false;
-    } else {
-      status.textContent = 'Contact added!';
-      email.value = '';
-      await load();
+      return;
     }
+    email.value = '';
+    await load(address + ' added.');
   };
-
-  // Fallback: also handle button click directly in case form submission doesn't fire
-  submit.addEventListener('click', (event) => {
-    console.log('Button clicked');
-    if (form.reportValidity()) {
-      form.dispatchEvent(new Event('submit'));
-    }
-  });
 
   function clear(button) {
     button.hidden = true;
@@ -166,7 +142,7 @@ function startStaffTransportation(client, invite, selectedSchool, gameTitle) {
   async function openDraft(game) {
     if (!active) return;
     const school = selectedSchool();
-    const request = ++requestNumber;
+    const request = ++draftRequest;
     const bus = game.transportation;
     const date = new Date(game.game_date + 'T12:00');
     const time = value => value ? timeFormat.format(new Date(game.game_date + 'T' + value)) + ' ET' : 'Not specified';
@@ -191,8 +167,10 @@ function startStaffTransportation(client, invite, selectedSchool, gameTitle) {
     ].join('\n');
     dialog.showModal();
     const { data, error } = await readContacts(school.slug);
-    if (!active || request !== requestNumber || !dialog.open) return;
-    if (error || !data || data.length === 0) {
+    if (!active || request !== draftRequest || !dialog.open) return;
+    if (error) {
+      document.getElementById('transportation-draft-to').textContent = 'Contacts could not be loaded. Close this and try again.';
+    } else if (!data?.length) {
       document.getElementById('transportation-draft-to').textContent = 'No contacts saved. Add one in Transportation.';
     } else {
       document.getElementById('transportation-draft-to').textContent = data.map(c => c.email).join(', ');
@@ -200,11 +178,12 @@ function startStaffTransportation(client, invite, selectedSchool, gameTitle) {
   }
 
   return {
-    load,
+    load: () => load(),
     setPreview,
     sendForSavedGame,
     reset() {
-      requestNumber++;
+      listRequest++;
+      draftRequest++;
       clear(preview);
       clear(previewFromEditor);
       if (dialog.open) dialog.close();

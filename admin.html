@@ -437,19 +437,13 @@
             </section>
             <section class="staff-section">
             <h4>Transportation contacts</h4>
-            <p class="staff-hint">Email addresses added here will receive bus departure information when it's saved.</p>
-            <form id="transportation-contact-form" class="prose">
-              <label for="transportation-email">Add contact email</label>
-              <div>
-                <input id="transportation-email" type="email" maxlength="254" autocomplete="off" placeholder="coordinator@school.edu">
-                <button class="button primary" type="submit">Add</button>
-              </div>
-              <p id="transportation-contact-status" role="status"></p>
+            <p class="staff-hint">Everyone on this list gets the bus details when a game with a bus time is saved. Add as many people as you need.</p>
+            <form id="transportation-contact-form" class="filters contact-add">
+              <label>New contact email <input id="transportation-email" type="email" required maxlength="254" autocomplete="off" placeholder="coordinator@school.edu"></label>
+              <button class="button primary" type="submit">Add contact</button>
             </form>
-            <div id="transportation-contacts-list">
-              <p>Active transportation contacts:</p>
-              <ul id="transportation-contacts"></ul>
-            </div>
+            <p id="transportation-contact-status" role="status"></p>
+            <ul id="transportation-contacts" class="venue-list"></ul>
             </section>
           </section>
           <section id="staff-coaches-panel" class="staff-panel" aria-labelledby="coaches-title" hidden>

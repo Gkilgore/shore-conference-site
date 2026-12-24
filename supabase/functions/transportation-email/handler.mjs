@@ -1,4 +1,4 @@
-// Sends a saved school's scheduled bus details to its transportation contact.
+// Sends a saved school's scheduled bus details to all of its transportation contacts.
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -91,7 +91,8 @@ export function createHandler({
       ]);
       const transport = transportRows[0];
       if (!transport?.bus_departure) return json(200, { sent: false, skipped: true });
-      const contactEmails = contacts.map(c => c.email);
+      // Always in the same order, so saving the same bus again makes the same message and isn't delivered twice.
+      const contactEmails = contacts.map(contact => contact.email).sort();
       if (contactEmails.length === 0) return json(409, { error: 'Add the school\u2019s transportation contact email, then save the game again.' });
       if (!teams[0] || !schools[0]) throw new Error('School schedule information could not be checked.');
 
