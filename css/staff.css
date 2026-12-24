@@ -974,15 +974,15 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 
 .team-list, .team-coaches { margin: 0.75rem 0 0; padding: 0; list-style: none; border: var(--frame); background: white; }
 .team-list > li + li, .team-coaches > li + li { border-top: 1px solid var(--rule); }
-.team-row, .team-columns { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 6rem 5.5rem 6.5rem; align-items: center; gap: 0.25rem 1rem; width: 100%; min-height: 3rem; padding: 0.6rem 0.85rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.team-row, .team-columns { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 6rem 6.5rem; align-items: center; gap: 0.25rem 1rem; width: 100%; min-height: 3rem; padding: 0.6rem 0.85rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .team-row:is(:hover, :focus-visible) { background: var(--school-accent); color: var(--accent-ink); }
 .team-row:focus-visible { outline-offset: -4px; }
 .team-meta { color: var(--muted); font-size: 0.92rem; }
-/* Column labels, and check marks for matched and posted. */
+/* Column labels, and check marks for posted. */
 .team-columns { min-height: 0; padding-block: 0.4rem; background: var(--paper); cursor: default; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
-.team-columns > :nth-last-child(-n+2) { text-align: center; }
+.team-columns > :last-child { text-align: center; }
 .team-row .team-tags { justify-content: center; }
-.team-row span:is(.team-matched, .team-posted):not(.team-tags) { text-align: center; }
+.team-row .team-posted:not(.team-tags) { text-align: center; }
 .team-flag.is-done { background: var(--school-color); color: var(--school-ink); }
 .team-flag { display: inline-grid; place-items: center; width: 1.6rem; aspect-ratio: 1; font-size: 0.95rem; line-height: 1; }
 
@@ -1029,7 +1029,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .team-games .team-game-side { justify-self: start; padding: 0.1rem 0.45rem; font-size: 0.74rem; }
 .team-games .team-game-opponent { padding: 0.55rem 0; overflow-wrap: anywhere; }
 .team-games .team-game-venue { padding: 0.55rem 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
-.game-list.team-games li > .staff-reason { grid-column: 2 / -1; padding-bottom: 0.55rem; }
+.game-list.team-games li > .team-game-note { grid-column: 2 / -1; padding-bottom: 0.55rem; color: var(--muted); font-size: 0.85rem; }
 .team-games { background: white; }
 .team-games .staff-tag.is-postponed { background: var(--yellow); border-color: var(--yellow); }
 .team-games .staff-tag.is-canceled { background: var(--red); border-color: var(--red); color: white; }
@@ -1039,8 +1039,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 @media (max-width: 640px) {
   .team-columns { display: none; }
   .team-year { flex: 1 1 100%; justify-content: space-between; }
-  .team-row { grid-template-columns: auto auto 1fr auto; }
-  .team-row .team-matched { justify-content: flex-end; text-align: right; }
+  .team-row { grid-template-columns: auto 1fr auto; }
   .team-row > strong { grid-column: 1 / -1; }
     .team-count::after { content: attr(data-unit); }
   .team-next::before { content: "Next "; }
@@ -1059,7 +1058,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .game-list.team-games li.is-assignment .team-game-opponent { grid-column: 2 / -1; }
   .game-list.team-games li.is-assignment > .button { grid-column: 2 / -1; grid-row: 4; justify-self: start; margin-bottom: 0.55rem; }
   .game-list.team-games li > .button { grid-column: 3; grid-row: 2 / span 2; align-self: center; }
-  .game-list.team-games li > .staff-reason { grid-column: 2 / -1; grid-row: 4; }
+  .game-list.team-games li > .team-game-note { grid-column: 2 / -1; grid-row: 4; }
 }
 
 /* Games tab: the two ways to enter games sit side by side at the top; the import section opens under them. */
@@ -1219,6 +1218,8 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-status:empty { display: none; }
 /* Sticks just below the masthead (about 3.9rem tall; on phones only its bottom 3.1rem stays in view). */
 .website-banner { position: sticky; top: 4rem; z-index: 5; display: grid; gap: 0.5rem; padding: 1rem; border: 2px solid var(--ink); background: var(--yellow); color: var(--ink); }
+/* Divisions and Tournaments are always editable, so their banner is yellow only while changes are unpublished. */
+.website-banner.is-calm:not(.has-changes) { border: var(--frame); background: white; }
 .website-banner p { margin: 0; font-size: 1.05rem; line-height: 1.45; }
 .website-banner .website-banner-title { font-size: 1.35rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 .website-banner .website-banner-title:focus { outline: none; }
@@ -1239,7 +1240,9 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .website-tab[aria-current="true"] { background: var(--school-color); color: var(--school-ink); }
 .website-tab:focus-visible { outline-offset: -5px; outline-color: white; }
 .website-tab[hidden] { display: none; }
-.website-tab.is-tool { flex: 0 1 auto; font-size: 0.85rem; color: var(--muted); }
+.website-tab.is-tool { flex: 0 1 auto; font-size: 0.85rem; }
+/* Quieter only at rest: selected, hovered and focused, these tabs keep the same readable text color as the others. */
+.website-tab.is-tool:not([aria-current="true"], :hover, :focus-visible) { color: var(--muted); }
 .website-tabs-divider { display: flex; align-items: center; padding: 0 0.75rem; background: var(--paper); color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .website-sections { display: grid; min-width: 0; }
 @media (max-width: 700px) {
@@ -1807,6 +1810,10 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 .staff-nav[hidden], .staff-nav-heading[hidden] { display: none; }
 .is-role-preview :is(#staff-other-schools, #staff-other-office, #staff-group-title) { display: none; }
 .staff-nav-heading { flex-basis: 100%; padding: .5rem .85rem; background: var(--navy); color: var(--school-ink); }
+/* The office's tabs in three named groups. */
+.staff-nav-group { flex-basis: 100%; padding: 0.7rem 0.85rem 0.35rem; border-bottom: var(--frame); background: var(--paper); color: var(--muted);
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.staff-nav-group[hidden] { display: none; }
 /* Working as: a drop-down like the School picker, for someone with more than one kind of staff access. */
 .staff-role-picker { display: grid; flex: 1 1 100%; gap: 0.3rem; padding: 0.75rem; border-bottom: var(--frame); background: white; }
 .staff-role-picker label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
@@ -1949,7 +1956,7 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
 /* Signed in on a phone, the site's own menu folds too. */
 @media (max-width: 640px) {
   .site-header:has(#sign-out:not([hidden])) { grid-template-columns: 1fr auto; }
-  .site-header:has(#sign-out:not([hidden])) > .brand { display: block; }
+  .site-header:has(#sign-out:not([hidden])) > .brand { display: flex; }
   .site-header:has(#sign-out:not([hidden])) > #staff-menu-toggle { display: grid; min-height: 2.75rem; }
   .site-header:has(#sign-out:not([hidden])) > :is(nav, #sign-out) { grid-column: 1 / -1; }
   .site-header:has(#sign-out:not([hidden])):not(.is-open) > :is(nav, #sign-out) { display: none; }
@@ -2017,20 +2024,4 @@ input[type="color"] { padding: 0.25rem; cursor: pointer; }
   .import-preview tr:not(.import-problem-row) td:nth-child(n + 4), .import-preview .import-problem-row td { grid-column: 1 / -1; }
   .import-preview td:nth-child(4) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
   .import-preview td:nth-child(4) select { margin: 0; }
-}
-
-/* A game that doesn't match: this school's entry beside the other school's posted one (js/staff-compare.js). */
-.game-compare { display: grid; gap: 0.6rem; justify-items: start; }
-.team-games li > .game-compare { grid-column: 2 / -1; padding-bottom: 0.75rem; }
-#game-compare { padding: 0.85rem 1rem; border: var(--frame); background: white; }
-.game-compare p { margin: 0; }
-.game-compare table { width: 100%; border-collapse: collapse; border: var(--frame); background: white; font-size: 0.92rem; }
-.game-compare :is(th, td) { padding: 0.4rem 0.6rem; border-top: 1px solid var(--steel); text-align: left; overflow-wrap: break-word; vertical-align: top; }
-.game-compare th { white-space: nowrap; }
-.game-compare thead th:last-child { white-space: normal; }
-.game-compare thead th { border-top: 0; background: var(--school-color); color: var(--school-ink); }
-.game-compare .is-different td { background: var(--yellow); color: #002857; font-weight: 700; }
-@media (max-width: 640px) {
-  .team-games li > .game-compare { grid-column: 1 / -1; padding: 0.6rem 0; }
-  .game-compare :is(th, td) { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
 }

@@ -1,5 +1,5 @@
 // Handles read-only public calendar requests and one consistent server-side data projection.
-import { parseOptions, publicSchedule, pageSchedule, buildCalendar } from './calendar.mjs';
+import { parseOptions, publicSchedule, listedForSchool, pageSchedule, buildCalendar } from './calendar.mjs';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' };
@@ -45,10 +45,23 @@ export function databaseLoader(base, key) {
     const response = await fetch(new URL('/rest/v1/' + path, base), { headers, signal: AbortSignal.timeout(15000) }).catch(() => null);
     return response?.ok ? response.json() : null;
   };
-  const schedule = async options => {
-    const response = await call('read_published_schedule', { p_school: options.scope === 'school' ? options.school : null });
+  const published = async school => {
+    const response = await call('read_published_schedule', { p_school: school });
     if (!response.ok) throw new Error('Calendar data unavailable.');
     return response.json();
+  };
+  const schedule = async options => {
+    if (options.scope !== 'school') return published(null);
+    const data = await published(options.school);
+    // A school that doesn't use the calendar also shows the games other schools posted against it, which only the
+    // conference-wide read has. Its own tournaments and history stay as read above.
+    const school = data.schools?.find(item => item.slug === options.school);
+    if (!school?.is_conference_member || school.on_platform !== false) return data;
+    const everyone = await published(null);
+    const listed = listedForSchool(everyone.schools, everyone.games, options.school);
+    const ids = new Set(listed.map(game => game.id));
+    return { ...data, schools: everyone.schools, games: [...data.games, ...listed],
+      moves: [...(data.moves ?? []), ...(everyone.moves ?? []).filter(move => ids.has(move.game_id))] };
   };
   const builderDefaults = async () => {
     const response = await call('read_schedule_builder_defaults', {});

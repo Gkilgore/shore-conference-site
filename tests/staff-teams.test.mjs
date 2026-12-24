@@ -30,7 +30,7 @@ function descendants(element) {
 
 // years: the yearly team lists ({ team_id, season_year } rows). Leave it out for a database without them.
 // starts: seasons already started, as "Fall|2026"; by default every season and year in years.
-function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map(), assignments = [] } = {}) {
+function mount({ records = [], games = [], groups = [], years = null, starts = null, pending = new Map(), assignments = [], links = [] } = {}) {
   const started = new Set(starts ?? (years ?? []).map(row => records.find(team => team.id === row.team_id)?.season + '|' + row.season_year));
   const elements = new Map();
   const document = {
@@ -135,6 +135,8 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
   vm.runInContext(readFileSync(new URL('../js/publication-review.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-assignment-bulk.js', import.meta.url), 'utf8'), context);
   vm.runInContext(readFileSync(new URL('../js/staff-teams.js', import.meta.url), 'utf8'), context);
+  // A Map from the page's own context, as the match check makes it.
+  const checked = vm.runInContext('new Map(' + JSON.stringify(links) + ')', context);
   const controller = context.startStaffTeams(client, {
     currentSchool: () => ({ slug: 'marlboro' }),
     assignments: () => assignments,
@@ -145,7 +147,7 @@ function mount({ records = [], games = [], groups = [], years = null, starts = n
     games: () => games,
     groups: () => groups,
     states: () => ({ map: pending }),
-    links: () => new Map(),
+    links: () => checked,
     coaches: () => null,
     schoolName: () => '',
     filterValues: () => ({}),
@@ -646,4 +648,21 @@ test('a team’s conference games are finished in one table: fill home and away,
   await findButton(table, 'Save privately').onclick();
   assert.equal(app.finished[1].posting, false);
   assert.equal(app.finished[1].rows.length, 4);
+});
+
+test('a game the other school lists differently gets a quiet note, not a warning or a second list', async () => {
+  const day = new Date(); const year = day.getMonth() >= 6 ? day.getFullYear() : day.getFullYear() - 1;
+  const base = { team_id: 'v1', status: 'Scheduled', home_away: 'Home', start_time: '16:00:00', location: 'Gym',
+    teams: { sport: 'Basketball', gender: 'Girls', level: 'Varsity', season: 'Winter' }, game_date: (year + 1) + '-01-20' };
+  const app = mount({ records: [{ id: 'v1', school_id: 'marlboro', sport: 'Basketball', gender: 'Girls', level: 'Varsity', season: 'Winter' }],
+    games: [{ ...base, id: 'a', opponent_name: 'Colts Neck' }, { ...base, id: 'b', opponent_name: 'Holmdel' }],
+    links: [['a', { linked: false, reason: "Time, Location doesn't match" }], ['b', { linked: false, reason: 'Holmdel has no matching game on this date' }]] });
+  await app.controller.load();
+  showSeason(app, 'Winter');
+  app.document.getElementById('team-list').children[1].children[0].onclick();
+  const text = descendants(app.document.getElementById('team-detail')).map(item => item.textContent);
+  assert.doesNotMatch(text.join(' '), /Not matched|no matching game|Use theirs/);
+  if (base.game_date >= new Date().toISOString().slice(0, 10)) {
+    assert.equal(text.filter(words => words === 'Colts Neck lists a different time and location.').length, 1);
+  }
 });

@@ -142,7 +142,7 @@ function combineGenders(events, combinedSports) {
   const sports = new Set(combinedSports.map(sportName));
   const key = event => JSON.stringify([titleParts(event), event.start, event.location, event.status, event.school,
     event.home_away ?? null, event.schools, sportName(event.sport), event.level, event.season, event.game_type ?? null,
-    event.listed_by?.school ?? null, Boolean(event.matched), Boolean(event.divisional), Boolean(event.builder_default),
+    event.listed_by?.school ?? null, event.not_confirmed_by ?? null, Boolean(event.matched), Boolean(event.divisional), Boolean(event.builder_default),
     event.moved_from?.text ?? null, event.moved_to?.text ?? null, event.tournament_id ?? null, event.match_id ?? null]);
   const waiting = new Map(), partners = new Map();
   for (const event of events) {
@@ -170,6 +170,53 @@ function combineGenders(events, combinedSports) {
     if (JSON.stringify(boys.transportation ?? null) !== JSON.stringify(girls.transportation ?? null)) delete combined.transportation;
     return [combined];
   });
+}
+
+// The other schools in a game as its school entered it: the opponent, then any more teams in a multi-team event.
+const gameOpponents = game => [{ opponent_school_id: game.opponent_school_id, opponent_name: game.opponent_name }, ...(game.extra_opponents ?? [])];
+
+// Posted games that name a conference school that doesn't use the site's calendar (Greg, December 24, 2026). Nobody there
+// can enter or answer them, so its calendar follows the schools that do: an edit, a postponement or a removal carries over
+// on its own. Schools that both use the calendar never change each other's.
+export function listedForSchool(schools, games, slug) {
+  const directory = new Map(schools.map(school => [school.slug, school]));
+  const school = directory.get(slug);
+  if (!school?.is_conference_member || school.on_platform !== false) return [];
+  return games.filter(game => {
+    const poster = directory.get(game.school_id);
+    return game.school_id !== slug && game.teams && poster?.schedule_published === true && poster.is_conference_member &&
+      poster.on_platform !== false && gameOpponents(game).some(item => item.opponent_school_id === slug);
+  });
+}
+
+// Those games written from that school's side: home and away swapped, and the posting school's bus left out.
+function gamesFromOtherSchools(schools, games, slug) {
+  const day = game => [game.game_date, sportKey(game.teams.sport), game.teams.gender, game.teams.level];
+  // When several schools posted the same event, one school's version is used: the host's, or the first by name.
+  const chosen = new Map();
+  const rows = listedForSchool(schools, games, slug).map(game => ({ game,
+    event: JSON.stringify([...day(game), [game.school_id, ...gameOpponents(game).map(item => item.opponent_school_id ?? item.opponent_name)].sort()]) }));
+  for (const { game, event } of [...rows].sort((a, b) => (a.game.home_away !== 'Home') - (b.game.home_away !== 'Home') ||
+    a.game.school_id.localeCompare(b.game.school_id))) if (!chosen.has(event)) chosen.set(event, game.school_id);
+  const listed = rows.filter(row => chosen.get(row.event) === row.game.school_id).map(({ game }) => {
+    const poster = { opponent_school_id: game.school_id, opponent_name: null };
+    const [first, ...more] = gameOpponents(game);
+    const others = [first, ...more].filter(item => item.opponent_school_id !== slug);
+    const hosting = game.home_away === 'Away' && first.opponent_school_id === slug;
+    // Two visitors at the same event: the host stays the opponent, and the posting school is another visitor.
+    const [opponent, ...extras] = game.home_away === 'Away' && !hosting ? [first, poster, ...others.slice(1)] : [poster, ...others];
+    return { ...game, ...opponent, extra_opponents: extras, school_id: slug, home_away: hosting ? 'Home' : 'Away',
+      transportation: null, feed_id: game.id + '-' + slug, not_confirmed: true };
+  });
+  // This school's own old entries, from when it used the calendar, never count against a school that still does: that
+  // school may have moved or removed the game since. The conference calendar follows the same rule.
+  const directory = new Map(schools.map(school => [school.slug, school]));
+  const following = directory.get(slug)?.is_conference_member && directory.get(slug).on_platform === false;
+  const replaced = game => following && gameOpponents(game).some(({ opponent_school_id: other }) => {
+    const active = directory.get(other);
+    return active?.is_conference_member && active.on_platform !== false && active.schedule_published === true;
+  });
+  return { listed, replaced };
 }
 
 // moves: games that were Postponed and then posted at a new date or time ({ game_id, from_date, from_time }).
@@ -233,7 +280,10 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       emitted.add(key);
       selected.push({ ...game, listed_by: game.school_id, feed_id: game.id });
     }
-  } else selected = publicGames.filter(game => game.school_id === options.school);
+  } else {
+    const { listed, replaced } = gamesFromOtherSchools(schools, publicGames, options.school);
+    selected = publicGames.filter(game => game.school_id === options.school && !replaced(game)).concat(listed);
+  }
 
   // Defaults are conference-only. Prefer a posted school listing, and never manufacture a school calendar entry.
   const defaults = [], defaultKeys = new Set();
@@ -292,6 +342,7 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
       event.listed_by = { school: game.listed_by, name: directory.get(game.listed_by)?.name ?? '' };
     }
     if (isConference && game.matched) event.matched = true;
+    if (game.not_confirmed) event.not_confirmed_by = directory.get(game.school_id).name;
     // Posted from the conference's divisional schedule. Shown as a tag; the title stays the same.
     if (game.divisional) event.divisional = true;
     if (!isConference) {
@@ -330,7 +381,8 @@ export function publicSchedule(schools, games, options, tournamentGames = [], mo
   return {
     scope: options.scope, name: [isConference ? 'Shore Conference' : school.name,
       options.gender, options.level === 'All' ? 'All levels' : options.level, options.sport, options.season].filter(Boolean).join(' \u00b7 '),
-    published: isConference || school.schedule_published === true || tournaments.length > 0 || meetDays.length > 0,
+    published: isConference || school.schedule_published === true || tournaments.length > 0 || meetDays.length > 0 ||
+      selected.some(game => game.not_confirmed),
     // A calendar for one gender has nothing to combine.
     events: options.gender ? events : combineGenders(events, combinedSports),
   };
@@ -388,6 +440,7 @@ export function buildCalendar(schedule) {
   for (const game of schedule.events.filter(event => !event.moved_to)) {
     const description = [game.notes];
     if (game.listed_by) description.push('Listed by ' + game.listed_by.name + '.');
+    if (game.not_confirmed_by) description.push('Not confirmed by ' + game.not_confirmed_by + '.');
     if (game.divisional) description.push('Divisional game: counts toward the division title.');
     if (game.moved_from) description.push('Originally ' + game.moved_from.text + '.');
     if (schedule.scope === 'school') {

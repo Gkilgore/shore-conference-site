@@ -442,7 +442,9 @@ function mountStaffSchedule(role) {
       return registry.get(id);
     },
     createElement(tag){return new Element(tag,registry);},
+    querySelectorAll:()=>officeHeadings,
   };
+  const officeHeadings=[{hidden:true}];
   const el=id=>document.getElementById(id);
   const makeSelect=id=>{
     const element=el(id);element.tagName='SELECT';
@@ -487,7 +489,7 @@ function mountStaffSchedule(role) {
   });
   for(const file of ['staff-import.js','tournament-engine.js'])vm.runInContext(readFileSync(new URL('../js/'+file,import.meta.url),'utf8'),context);
   vm.runInContext(readFileSync(new URL('../js/tournament-public.js',import.meta.url),'utf8').split('(async () => {')[0],context);
-  for(const name of ['startStaffSavedSchedules','startStaffAccess','startStaffOverview','startStaffStart','startStaffCompare','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
+  for(const name of ['startStaffSavedSchedules','startStaffAccess','startStaffOverview','startStaffStart','startStaffCoaches','startCoachImport','startStaffImport','startStaffSettings','startStaffPublication','startStaffTransportation','startStaffVenues','startStaffDocuments','startStaffWebsite','startStaffDivisions','startStaffSocial','startStaffLiveStream','startStaffSchoolInfo','startStaffReports','startStaffBusSheet','startStaffTeams','startStaffTeamSchedule','startStaffCopySchedule','startStaffOpponents'])context[name]=stub;
   context.startStaffOpponentPicker=()=>({set(){},selected(){return null;},refresh(){}});
   context.startStaffExtraOpponents=()=>({set(){},values(){return [];},problem(){return '';},reset(){},refresh(){},stop(){}});
   context.startStaffNjcom=()=>({setAccess(){},stop(){}});

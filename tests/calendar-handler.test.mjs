@@ -102,3 +102,28 @@ test('public calendars use approved copies even when the working game is changed
   assert.equal(calendar.events[0].start, '2031-09-01T15:00:00');
   assert.equal(calendar.events[0].revision, 2);
 });
+
+test('a school that does not use the calendar also reads the games posted against it, and nobody else pays for that read', async t => {
+  const schools = active => [{ slug: 'marlboro', name: 'Marlboro', is_conference_member: true, schedule_published: true, on_platform: true },
+    { slug: 'colts-neck', name: 'Colts Neck', is_conference_member: true, schedule_published: false, on_platform: active }];
+  const game = (id, opponent) => ({ id, school_id: 'marlboro', opponent_school_id: opponent, home_away: 'Home', teams: { sport: 'Soccer' } });
+  const load = async active => {
+    const asked = [];
+    t.mock.method(globalThis, 'fetch', async (url, init) => {
+      if (!String(url).endsWith('/read_published_schedule')) return Response.json([]);
+      const school = JSON.parse(init.body).p_school;
+      asked.push(school);
+      return Response.json(school ? { schools: schools(active), games: [], moves: [], updates: ['own'] }
+        : { schools: schools(active), games: [game('one', 'colts-neck'), game('two', 'holmdel')], updates: [],
+          moves: [{ game_id: 'one', from_date: '2026-11-01' }, { game_id: 'two', from_date: '2026-11-01' }] });
+    });
+    return { data: await databaseLoader('https://example.org', 'server-only')({ scope: 'school', school: 'colts-neck' }), asked };
+  };
+  const off = await load(false);
+  assert.deepEqual(off.asked, ['colts-neck', null]);
+  assert.deepEqual([off.data.games, off.data.moves].map(rows => rows.map(row => row.id ?? row.game_id)), [['one'], ['one']]);
+  assert.deepEqual(off.data.updates, ['own']);
+  const on = await load(true);
+  assert.deepEqual(on.asked, ['colts-neck']);
+  assert.deepEqual(on.data.games, []);
+});
