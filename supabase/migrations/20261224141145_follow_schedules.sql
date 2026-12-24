@@ -7,7 +7,8 @@
 --
 -- The school's own AD, the conference office and site admins change it, through set_follows_schedules. The public calendar
 -- function reads the column itself, so read_published_schedule and game_link_status are not replaced here. games_on_other_dates is new.
--- Undo: supabase/rollbacks/20261224200000_follow_schedules.sql.
+-- Applied to production (ShoreConfNJSite) on 2026-12-24 with Greg's approval, as version 20261224141145.
+-- Undo: supabase/rollbacks/20261224141145_follow_schedules.sql.
 
 alter table public.schools add column follows_schedules boolean not null default false;
 

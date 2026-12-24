@@ -2,7 +2,7 @@
 
 Prepared December 23, 2026 from the site audit (DB-01, DB-02, DB-04, DB-06, DB-07). **Nothing here is live yet.** The two database updates and the calendar function each need Greg's go-ahead. Pages, calendars and feeds show exactly what they did before.
 
-**Live function, December 24:** production runs `public-calendar` version 20: version 19 plus the games of schools that don't use the calendar (PR 195), without step 3. The copy in this repository also holds step 3, the "follow other schools' schedules" setting and the home school's version rule, so deploying it turns them all on. Save the live source first, for the undo. Get Greg's go-ahead for each, or deploy the live source plus only the approved change.
+**Live function, December 24:** production runs `public-calendar` version 21: version 19 plus the games of schools that don't use the calendar (PR 195), the "follow other schools' schedules" setting and the home school's version rule (PR 197), without step 3. The copy in this repository also holds step 3, so deploying it turns that on. Save the live source first, for the undo. Get Greg's go-ahead for step 3, or deploy the live source plus only the approved change.
 
 | Step | What it changes | 48 schools, before | After |
 |---|---|---|---|

@@ -1,4 +1,4 @@
--- Undoes 20261224200000_follow_schedules.sql. Every school goes back to running its own schedule; no game is touched.
+-- Undoes 20261224141145_follow_schedules.sql. Every school goes back to running its own schedule; no game is touched.
 -- Run only with Greg's approval, then record it. The calendar function works with or without the column.
 begin;
 
