@@ -18,10 +18,9 @@ December 24, 2026 (Greg). Under **Sent to ADs**, each schedule says how many sch
 
 Sending also emails each AD of the schools in it once, through the `schedule-email` Edge Function. Replies go to the person who sent it. If the email fails, the schedule is still sent and the message says so; **Email ADs** on the sent schedule emails only those who haven't had one. An AD added later can be emailed the same way.
 
-**Status: not live yet; waits for Greg's approval.** Until then the pages work as before, without progress or email.
+**Live December 24, 2026 with Greg's approval:** database update `20261224170151_schedule_progress` (it only adds: the table `schedule_emails` and three functions; undo with the same name in `supabase/rollbacks/`) and `schedule-email` version 1, with JWT verification on. `supabase/tests/schedule-progress.sql` checks the update in a throwaway database. Games and assignments were unchanged by it. No real email has been sent yet.
 
-1. Apply `supabase/migrations/20261224180000_schedule_progress.sql` and rename it to the version Supabase records. It only adds: the table `schedule_emails` and three functions. Undo with the same name in `supabase/rollbacks/`. `supabase/tests/schedule-progress.sql` checks it in a throwaway database.
-2. Deploy `supabase/functions/schedule-email` with JWT verification on. It uses the transportation email's provider key and sender (`RESEND_API_KEY`, `TRANSPORTATION_EMAIL_FROM`), or its own sender in `SCHEDULE_EMAIL_FROM`. `STAFF_PAGE_URL` sets the link in the email once the site has its own domain.
+The function uses the transportation email's provider key and sender (`RESEND_API_KEY`, `TRANSPORTATION_EMAIL_FROM`), or its own sender in `SCHEDULE_EMAIL_FROM`. `STAFF_PAGE_URL` sets the link in the email once the site has its own domain. Without a key and sender, the office is told that email isn't set up yet.
 
 ## Ownership and access
 

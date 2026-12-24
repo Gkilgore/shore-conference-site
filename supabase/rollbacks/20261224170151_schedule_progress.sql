@@ -1,4 +1,4 @@
--- Undoes 20261224180000_schedule_progress.sql. Schedules, assignments and games are untouched; only the record of which
+-- Undoes 20261224170151_schedule_progress.sql. Schedules, assignments and games are untouched; only the record of which
 -- ADs were emailed is lost. Run only with Greg's approval, then record it.
 begin;
 drop function public.read_schedule_progress();

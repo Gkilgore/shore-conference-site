@@ -1,5 +1,5 @@
 -- Schedule Builder after sending: how far each school has got with posting a sent schedule, and one email per AD when a
--- schedule arrives. Pending Greg's approval; rename this file to the version Supabase records when it is applied.
+-- schedule arrives. Approved by Greg, December 24, 2026.
 -- New objects only: no existing table, function, permission or schedule changes. The office sees counts, never a
 -- school's private details (times, places, buses). Undo with the file of the same name in supabase/rollbacks/.
 
