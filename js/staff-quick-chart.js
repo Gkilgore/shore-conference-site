@@ -9,6 +9,8 @@ function startQuickChart(section, {
   today = () => new Date(),
   client = null,
   canEdit = () => false,
+  // Runs after a save, with the new chart; its sentence, if any, joins the "Saved" message.
+  onSaved = async () => '',
   confirmDiscard = message => typeof confirm === 'function' ? confirm(message) : true,
 } = {}) {
   if (!section || !chart?.seasons?.length) return { render() {}, reset() {}, editing: () => false };
@@ -232,7 +234,8 @@ function startQuickChart(section, {
       if (published.error) throw published.error;
       chart = withSources(content);
       saving = false;
-      message = { kind: 'status', text: 'Saved. Every AD sees the new chart now.' };
+      const more = await onSaved(chart);
+      message = { kind: 'status', text: 'Saved. Every AD sees the new chart now.' + (more ? ' ' + more : '') };
       stopEditing();
     } catch (error) {
       saving = false;

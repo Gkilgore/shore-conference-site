@@ -73,7 +73,8 @@ function startStaffSchedule(client, invite) {
     ? startSctRules(document.getElementById('sct-rules'), { client, canEdit: () => conferenceView() })
     : { render() {}, reset() {} };
   const quickChart = typeof startQuickChart === 'function'
-    ? startQuickChart(document.getElementById('quick-chart'), { client, canEdit: () => conferenceView() })
+    ? startQuickChart(document.getElementById('quick-chart'), { client, canEdit: () => conferenceView(),
+      onSaved: chart => tournamentEditor.followChart?.(chart) })
     : { render() {}, reset() {} };
   const websitePanel = document.getElementById('staff-website-panel');
   const website = startStaffWebsite(client);
@@ -86,7 +87,9 @@ function startStaffSchedule(client, invite) {
   const divisionsPanel = document.getElementById('staff-divisions-panel');
   const divisionsEditor = startStaffDivisions(client, { onPublished: () => startPublicDivisionEdits() });
   // The Tournaments tab's editor: each sport's season, regulations, bracket and past champions.
-  const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client) : { open() {}, stop() {} };
+  const tournamentEditor = typeof startStaffTournamentEditor === 'function' ? startStaffTournamentEditor(client, {
+    chart: () => quickChart.current?.(), ensureChart: () => quickChart.ensure?.(), openChart: () => openAdResources(),
+  }) : { open() {}, stop() {} };
   // Tournaments: the conference office's own tab for each sport's tournament page (it used to sit in Website updates).
   const tournamentPagesTab = document.getElementById('staff-tournament-pages-tab');
   const tournamentPagesPanel = document.getElementById('staff-tournament-pages-panel');

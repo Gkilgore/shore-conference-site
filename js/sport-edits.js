@@ -93,6 +93,8 @@ function sportEditCurrent(current) {
   const season = sportEditText(current.season, 10);
   if (!/^\d{4}$/.test(season)) return null;
   const clean = { season };
+  // Its dates follow the Quick Chart (js/tournament-chart-dates.js).
+  if (current.fromChart === true) clean.fromChart = true;
   for (const field of ['start', 'end', 'seedingDate']) {
     const date = sportEditDate(current[field]);
     if (date && date.length === 10) clean[field] = date;

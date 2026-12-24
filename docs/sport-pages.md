@@ -88,6 +88,11 @@ the conference office's **Tournaments** tab (conference admins and site admins).
    - A new sport starts with the conference's main tournament, named once in `data/sport-pages.js`
      (`sportDefaultTournament`); another conference changes that one line.
 2. **This season:** the year, first and last day, and site, then Save this season. Then:
+   - **Use the Quick Chart's dates:** the conference championship's days are entered once, on the Quick Chart in AD
+     Resources. Ticked, this page takes them from there, and saving the chart updates and publishes them here too
+     (`js/tournament-chart-dates.js`). If this tab has unpublished changes, the new dates join them and wait for
+     Publish. Unticked, the page keeps its own dates and the sport is tagged "Dates differ from Quick Chart" when the
+     two disagree. Coaches Cups and other second tournaments aren't on the chart, so their dates are typed here.
    - **Regulations:** a pointer to AD Resources, where the rules PDF is uploaded for staff only. A PDF uploaded
      here before December 24, 2026 is still listed, with Remove.
    - **Bracket:** two separate lines, each filling its own button. **1. Bracket PDF** (Upload PDF) fills the
