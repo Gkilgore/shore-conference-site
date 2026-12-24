@@ -65,6 +65,16 @@ test('a saved scheduled bus emails the saved contact and copies the verified AD'
   assert.match(sent[0].body.text, /no confirmation is needed/i);
 });
 
+test('every saved contact gets the email, and their order never makes a second one', async () => {
+  const contacts = [{ email: 'second@bus.example.org' }, { email: 'first@bus.example.org' }];
+  const one = backend({ contacts });
+  const other = backend({ contacts: [...contacts].reverse() });
+  await one.handler(request());
+  await other.handler(request());
+  assert.deepEqual(one.sent[0].body.to, ['first@bus.example.org', 'second@bus.example.org']);
+  assert.equal(one.sent[0].headers['Idempotency-Key'], other.sent[0].headers['Idempotency-Key']);
+});
+
 test('repeat sends use the same provider idempotency key', async () => {
   const { handler, sent } = backend();
   await handler(request());

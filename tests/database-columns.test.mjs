@@ -11,7 +11,6 @@ const read = path => readFileSync(new URL(path, root), 'utf8');
 const waiting = {
   'coaches': 'supabase/drafts/20261108000100_coach_emails.sql',
   'coach_email_outbox': 'supabase/drafts/20261108000100_coach_emails.sql',
-  'school_transportation_contacts.id': 'supabase/drafts/20261122000100_transportation_contacts_multiple.sql',
 };
 
 // Splits on commas that are not inside parentheses: "id,coaches(name,email)" is two parts.

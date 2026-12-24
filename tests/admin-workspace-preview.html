@@ -151,6 +151,27 @@ const saveCalls = [];
 window.previewSaveCalls = saveCalls;
 let uploadCount = 0;
 const transportationEmails = [];
+// Transportation contacts, in memory: one address per school once, whatever its capitals, as the database keeps it.
+let transportationContacts = [{id:'contact-1', school_id:'marlboro', email:'buses@marlboro.example.org'}];
+function contactTable() {
+  const filters = {};
+  let result = null, removing = false;
+  const query = {then: callback => {
+    const match = row => Object.entries(filters).every(([field, value]) => row[field] === value);
+    if (removing) { transportationContacts = transportationContacts.filter(row => !match(row)); result = {error:null}; }
+    return Promise.resolve(result ?? {data:transportationContacts.filter(match)}).then(callback);
+  }};
+  query.select = query.order = () => query;
+  query.eq = (field, value) => { filters[field] = value; return query; };
+  query.delete = () => { removing = true; return query; };
+  query.insert = row => {
+    const taken = transportationContacts.some(item => item.school_id === row.school_id && item.email.toLowerCase() === row.email.toLowerCase());
+    if (!taken) transportationContacts.push({...row, id:'contact-' + Math.random()});
+    result = {error:taken ? {code:'23505'} : null};
+    return query;
+  };
+  return query;
+}
 // Website updates preview store: draft, published copy and versions, in memory only.
 // One in-memory store per site page (about, divisions, sports).
 const sitePages = {};
@@ -180,6 +201,7 @@ const client = {
         then:callback=>{const rows=savedBuilds.filter(row=>Object.entries(filters).every(([field,value])=>row[field]===value));return Promise.resolve({data:single?rows[0]:rows}).then(callback);}};
       return query;
     }
+    if (table === 'school_transportation_contacts') return contactTable();
     if (table === 'school_social_accounts') return socialTable();
     if (table === 'school_live_streams') return streamTable();
     if (table === 'team_seasons') {
@@ -922,6 +944,20 @@ await new Promise(resolve => setTimeout(resolve, 400));
 check('Save changes saves the bus with the rest of the game unchanged, and sends the transportation email',
   saveCalls.at(-1)?.return_time === '19:15' && saveCalls.at(-1)?.bus_departure === '15:00' && saveCalls.at(-1)?.location === 'Marlboro High School' &&
   transportationEmails.length === busEmailsBefore + 1 && /1 game saved/.test(get('bus-status').textContent) && get('bus-save').disabled);
+const contactRows = () => [...get('transportation-contacts').querySelectorAll('.contact-email')].map(item => item.textContent);
+check('Transportation lists the saved contact', contactRows().join() === 'buses@marlboro.example.org');
+get('transportation-email').value = 'second@marlboro.example.org';
+get('transportation-contact-form').querySelector('button').click();
+await wait();
+check('one press of Add contact adds a second contact once', contactRows().length === 2 &&
+  get('transportation-contact-status').textContent === 'second@marlboro.example.org added.');
+get('transportation-email').value = 'Second@Marlboro.example.org';
+get('transportation-contact-form').querySelector('button').click();
+await wait();
+check('an address already on the list is refused', contactRows().length === 2 && /already on the list/.test(get('transportation-contact-status').textContent));
+get('transportation-contacts').querySelector('button').click();
+await wait();
+check('Remove takes away only that contact', contactRows().join() === 'second@marlboro.example.org');
 check('Transportation no page overflow', document.documentElement.scrollWidth <= innerWidth);
 check('an AD gets five school settings tabs for one school, opening on logo, colors and school info together', !get('staff-settings-tab').hidden &&
   get('schedule-school').options.length === 1 &&
