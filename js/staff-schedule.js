@@ -188,7 +188,8 @@ function startStaffSchedule(client, invite) {
     chart: () => quickChart.current?.(),
     actions: {
       add: () => addGameFor(null), game: game => openEditor(game), schedule: () => showSchedule(true), chart: () => openAdResources(),
-      assignments: () => { const first = builderInbox.pending()[0]; openTeams(); if (first) teams.openForAssignment(first); },
+      // The team is picked first: opening My Teams reloads the assignments, and this one would no longer be found.
+      assignments: () => { const first = builderInbox.pending()[0]; if (first) teams.openForAssignment(first); openTeams(); },
       unposted: () => openTeams(),
       unmatched: item => item.games.length === 1 ? openEditor(item.games[0]) : openUnmatched(item.games[0]),
       buses: () => { openTransportation(); busSheet.showMissing(); },
