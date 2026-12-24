@@ -101,7 +101,7 @@ function startLimitedView(client, { layout, panel, tab = null, schoolName = slug
     for (const text of ['Post divisional games together with one home time and venue',
       'Public school calendar and subscriptions',
       'Bus times, transportation sheets and reports',
-      'Conference calendar matching']) list.append(node('li', text));
+      'Your own games on the conference calendar']) list.append(node('li', text));
     offer.append(list);
     if (access?.request) {
       offer.append(node('p', 'Request sent ' + stamp.format(new Date(access.request.requested_at)), 'limited-requested'));

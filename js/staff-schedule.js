@@ -144,7 +144,7 @@ function startStaffSchedule(client, invite) {
   const overview = startStaffOverview(client, {
     currentSchool, gameTitle, canEdit: () => canEdit,
     openEditor: game => openEditor(game),
-    onLinks: () => { teams.render(); start.render(); },
+    onLinks: () => teams.render(),
   });
   const coachesTab = document.getElementById('staff-coaches-tab');
   const coachesPanel = document.getElementById('staff-coaches-panel');
@@ -182,7 +182,7 @@ function startStaffSchedule(client, invite) {
   });
   const start = startStaffStart(startPanel, {
     read: () => ({ ready: scheduleState === 'ready', failed: scheduleState === 'failed', games: allGames,
-      assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved, links: overview.links() }),
+      assignments: builderInbox.pending(), unposted: unpublished.size + unpublishedRemoved }),
     title: game => gameTitle(game),
     opponent: game => matchupOpponents(game, schoolNameOf(game.opponent_school_id) || game.opponent_name || 'Opponent', schoolNameOf),
     chart: () => quickChart.current?.(),
@@ -191,22 +191,11 @@ function startStaffSchedule(client, invite) {
       // The team is picked first: opening My Teams reloads the assignments, and this one would no longer be found.
       assignments: () => { const first = builderInbox.pending()[0]; if (first) teams.openForAssignment(first); openTeams(); },
       unposted: () => openTeams(),
-      unmatched: item => item.games.length === 1 ? openEditor(item.games[0]) : openUnmatched(item.games[0]),
       buses: () => { openTransportation(); busSheet.showMissing(); },
     },
   });
-  // Both schools' versions of a game that doesn't match, in My Teams and at the top of the editor.
-  const compare = startStaffCompare({ currentSchool, schoolName: slug => schoolNameOf(slug), games: () => allGames,
-    useTheirs: (game, values, other) => fillFromOther(game, values, other) });
-  const compareBox = document.getElementById('game-compare');
-  function showCompare(game) {
-    const links = overview.links();
-    const unmatched = game?.status === 'Scheduled' && links instanceof Map && links.get(game.id)?.linked === false;
-    compareBox.hidden = !unmatched;
-    compareBox.replaceChildren(...(unmatched ? [compare.panel(game)] : []));
-  }
   const teams = startStaffTeams(client, {
-    currentSchool, comparePanel: game => game.status === 'Scheduled' ? compare.panel(game) : null,
+    currentSchool,
     assignments: () => builderInbox.pending(), openAssignment,
     homeVenues: () => venues.homeNames(), venuesFor: slug => venues.namesFor(slug), finishAssignments,
     games: () => allGames, groups: () => canEdit ? publication.groups() : [], states: () => publication.states(),
@@ -587,7 +576,6 @@ function startStaffSchedule(client, invite) {
         else field.value = values[field.name] ?? '';
       }
     }
-    showCompare(game);
     syncOpponentOptions(game);
     startTimeTbd.checked = Boolean(game && !game.start_time);
     syncStartTime();
@@ -675,7 +663,6 @@ function startStaffSchedule(client, invite) {
     liveStream.reset();
     schoolInfo.reset();
     overview.reset();
-    compare.reset();
     importer.reset();
     allGames = [];
     filterForm.reset();
@@ -1474,12 +1461,6 @@ function startStaffSchedule(client, invite) {
       document.getElementById('start-title').focus();
     }
   }
-  // Several games that don't match: the Schedule list from the first of them, where each one is flagged.
-  function openUnmatched(first) {
-    showSchedule(true);
-    calendar?.changeView('listMonth', first.game_date);
-  }
-
   // The Schedule tab: every team's games, opening on the list, for day-to-day adds and changes.
   function showSchedule(focus = false) {
     hidePanels();
@@ -1582,25 +1563,6 @@ function startStaffSchedule(client, invite) {
     transportation.load();
     busSheet.show();
     if (focus) transportationTitle.focus();
-  }
-
-  // "Use theirs": the editor with the other school's details filled in, for the AD to check and save as usual.
-  function fillFromOther(game, values, other) {
-    if (form.hidden || activeGame?.id !== game.id) openEditor(game);
-    if (activeGame?.id !== game.id) return;
-    fields.game_date.value = values.game_date;
-    fields.start_time.value = values.start_time ?? '';
-    startTimeTbd.checked = !values.start_time;
-    syncStartTime();
-    fields.home_away.value = values.home_away;
-    fields.game_type.value = values.game_type;
-    venues.sync(values.location);
-    // Exactly as the other school wrote it: matching compares the wording, capitals included.
-    fields.location.value = values.location;
-    syncBusSection({ venueChanged: true });
-    dirty = true;
-    formStatus.textContent = 'Filled in from ' + other + '’s posted game. Check it, then choose Save game.';
-    saveButton.focus();
   }
 
   function openEditor(game, date) {

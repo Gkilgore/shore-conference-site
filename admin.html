@@ -61,8 +61,6 @@
   <script defer src="js/staff-combined-sports.js"></script>
   <script defer src="js/staff-same-day.js"></script>
   <script defer src="js/staff-start.js"></script>
-  <script defer src="js/public-calendar.js"></script>
-  <script defer src="js/staff-compare.js"></script>
   <script defer src="js/staff-schedule.js"></script>
   <script defer src="js/staff-platform-access.js"></script>
   <script defer src="js/staff-limited.js"></script>
@@ -349,11 +347,11 @@
               </ul>
               <p id="schedule-status" role="status"></p>
             </div>
-            <!-- Kept for the overview script's totals; unmatched games are flagged on their rows above. -->
+            <!-- Kept for the overview script's totals, and not shown: two schools' entries never have to match. -->
             <section id="match-section" class="staff-section" aria-labelledby="overview-title" hidden>
               <h4 id="overview-title" tabindex="-1">Match checks</h4>
               <ul id="overview-stats" class="staff-stats" aria-label="Schedule totals"></ul>
-              <p class="staff-hint">Games below don’t match what the other school entered, so they aren’t on the conference calendar yet. Fix the detail shown in red.</p>
+              <p class="staff-hint">Games below are listed differently by the other school.</p>
               <ul id="link-list" class="game-list staff-attention"></ul>
             </section>
           </section>
@@ -590,7 +588,7 @@
             </section>
             <section id="settings-venues" class="staff-section" role="tabpanel" aria-labelledby="settings-tab-venues" hidden>
               <h4 id="venues-title" class="visually-hidden">Venues</h4>
-              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so the venue always matches. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
+              <p class="staff-hint">Your fields, gyms and courts. Both schools pick from this list, so a venue is always spelled the same way. Mark a venue off-site, like a pool or bowling alley, and home games there get bus times.</p>
               <p id="venue-status" class="venue-status" role="status"></p>
               <ul id="venue-list" class="venue-list"></ul>
               <form id="venue-add" class="filters venue-add">
@@ -1017,8 +1015,6 @@
               <h3 id="game-form-title">Add a game</h3>
               <p id="game-form-context" class="staff-subhead"></p>
             </div>
-            <!-- A game that doesn't match: both schools' versions (js/staff-compare.js). -->
-            <div id="game-compare" hidden></div>
             <fieldset class="prose">
               <legend>Team and game</legend>
               <div class="filters">
