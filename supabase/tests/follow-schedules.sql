@@ -75,4 +75,66 @@ begin
   if function_count <> 0 then raise exception 'The other school''s posting should replace the assignment'; end if;
 end;
 $$;
+
+-- Games the two schools list on different dates. School years run July to June.
+do $$
+declare mine uuid := gen_random_uuid(); theirs uuid := gen_random_uuid(); d date := make_date(extract(year from now())::int + 2, 1, 10);
+begin
+  set local session_replication_role = replica;
+  update public.schools set platform_access = true, follows_schedules = false where slug in ('marlboro','colts-neck');
+  delete from public.games where school_id in ('marlboro','colts-neck');
+  insert into public.teams(id,school_id,sport,gender,level,season) values(mine,'marlboro','Fencing','Girls','Varsity','Winter'),(theirs,'colts-neck','Fencing','Girls','Varsity','Winter');
+  perform set_config('test.mine',mine::text,true), set_config('test.theirs',theirs::text,true), set_config('test.day',d::text,true);
+end;
+$$;
+create function pg_temp.add_game(p_school text, p_days integer, p_side text, p_status text default 'Scheduled') returns void language sql as $$
+  insert into public.games(school_id,team_id,game_date,opponent_school_id,home_away,location,status)
+  values(p_school,current_setting(case p_school when 'marlboro' then 'test.mine' else 'test.theirs' end)::uuid,current_setting('test.day')::date+p_days,
+    case p_school when 'marlboro' then 'colts-neck' else 'marlboro' end,p_side,'Gym',p_status);
+$$;
+create function pg_temp.expect(p_name text, p_mine integer[], p_theirs integer[]) returns void language plpgsql as $$
+declare found integer[]; slug text; wanted integer[];
+begin
+  foreach slug in array array['marlboro','colts-neck'] loop
+    wanted := case slug when 'marlboro' then p_mine else p_theirs end;
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',(select id from auth.users where email='follow-office@example.org'),'role','authenticated')::text,true);
+    select coalesce(array_agg(g.game_date-current_setting('test.day')::date order by g.game_date),'{}') into found
+      from public.games_on_other_dates(slug) o join public.games g on g.id=o.game_id;
+    if found is distinct from wanted then raise exception '%: % got %, expected %', p_name, slug, found, wanted; end if;
+  end loop;
+end;
+$$;
+do $$
+begin
+  perform pg_temp.add_game('marlboro',0,'Home');
+  perform pg_temp.expect('entered by one school', '{}', '{}');
+  perform pg_temp.add_game('colts-neck',2,'Away');
+  perform pg_temp.expect('different dates', '{0}', '{2}');
+  -- The return game, entered by one school only, is not mistaken for it.
+  perform pg_temp.add_game('marlboro',21,'Away');
+  perform pg_temp.expect('return game not entered', '{0}', '{2}');
+  -- A second home game only Marlboro has entered stays quiet, and one both agree on never counts.
+  perform pg_temp.add_game('marlboro',40,'Home');
+  perform pg_temp.expect('second home game', '{0}', '{2}');
+  perform pg_temp.add_game('colts-neck',40,'Away');
+  perform pg_temp.expect('agreed game', '{0}', '{2}');
+  -- Next season's game is another game.
+  delete from public.games where school_id='colts-neck';
+  perform pg_temp.add_game('colts-neck',330,'Away');
+  perform pg_temp.expect('next school year', '{}', '{}');
+  delete from public.games where school_id='colts-neck';
+  perform pg_temp.add_game('colts-neck',2,'Away','Canceled');
+  perform pg_temp.expect('canceled', '{}', '{}');
+  update public.games set status='Scheduled' where school_id='colts-neck';
+  perform pg_temp.expect('scheduled again', '{0}', '{2}');
+  update public.schools set follows_schedules=true where slug='colts-neck';
+  perform pg_temp.expect('one school follows', '{}', '{}');
+  update public.schools set follows_schedules=false where slug='colts-neck';
+  -- An AD sees only their own school's.
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',(select id from auth.users where email='follow-ad@example.org'),'role','authenticated')::text,true);
+  if (select count(*) from public.games_on_other_dates('marlboro')) <> 1 then raise exception 'The AD should see their own'; end if;
+  if exists (select 1 from public.games_on_other_dates('colts-neck')) then raise exception 'An AD read another school'; end if;
+  if has_function_privilege('anon','public.games_on_other_dates(text)','execute') then raise exception 'anon can call it'; end if;
+end;
+$$;
 rollback;

@@ -20,6 +20,7 @@ AS $function$
       where a.build_id=b.id and a.match_id=m.id);
 $function$;
 
+drop function public.games_on_other_dates(text);
 drop function public.set_follows_schedules(text, boolean);
 drop function shore_private.school_runs_schedule(text);
 alter table public.schools drop column follows_schedules;

@@ -98,9 +98,14 @@ function startStaffOverview(client, { currentSchool, gameTitle, canEdit, openEdi
     links = null;
     render(visible);
     if (!school) return;
-    const { data, error } = await client.rpc('game_link_status', { school: school.slug });
+    // The match check compares one date at a time. The second list names games the other school has on another date;
+    // before its database update there are none.
+    const [{ data, error }, moved] = await Promise.all([client.rpc('game_link_status', { school: school.slug }),
+      Promise.resolve(client.rpc('games_on_other_dates', { p_school: school.slug })).catch(() => ({}))]);
     if (!active || current !== request) return;
-    links = error ? 'unavailable' : new Map(data.map(item => [item.game_id, item]));
+    const otherDates = new Set((Array.isArray(moved?.data) ? moved.data : []).map(item => item.game_id));
+    links = error ? 'unavailable' : new Map(data.map(item => [item.game_id,
+      otherDates.has(item.game_id) && !item.linked ? { ...item, reason: 'Date doesn\'t match' } : item]));
     render();
     onLinks?.();
   }

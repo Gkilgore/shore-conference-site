@@ -15,7 +15,7 @@ const startTime = time => {
 // The things only the AD can clear, in the order to do them. Buses look two weeks ahead, the same games the
 // Transportation tab opens on. `differs` says how the other school lists a game ("Colts Neck lists a different time."),
 // or nothing. When both schools run their schedules here, both ADs see that alert (Greg, December 24, 2026). It never
-// blocks anything, never shows the other school's version, and a game only one school has entered is left alone.
+// blocks anything, never shows the other school's version, and a game only one school has entered is left alone. A different date counts too (games_on_other_dates).
 function staffStartAttention({ games = [], assignments = [], unposted = 0, differs = () => '', today, title = () => '' }) {
   const end = new Date(today + 'T12:00:00Z');
   end.setUTCDate(end.getUTCDate() + 13);
