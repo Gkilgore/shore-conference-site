@@ -1,6 +1,6 @@
 // The Tournaments tab (conference office view): conference admins keep each sport's tournament pages up to date.
 //   1. Pick a sport, then its tournament (SCT, Coaches Cup, Kim Cole Cup).
-//   2. This season: dates, site and the Bracket buttons (upload a PDF, or give the bracket a website). Rules are for
+//   2. This season: dates (the championship's come from the Quick Chart), site and the Bracket buttons (upload a PDF, or give the bracket a website). Rules are for
 //      staff only, so they are uploaded in AD Resources → SCT Rules and Regulations, not here.
 //   3. Add a result: the year's champion, runner-up and score, or its individual champions; or mark a year not held.
 //   4. Past champions: every year, each with Edit and Delete.
@@ -30,7 +30,8 @@ function tournamentResultProblems(result, honors) {
   return problems;
 }
 
-function startStaffTournamentEditor(client) {
+// chart: the published Quick Chart; ensureChart loads it; openChart shows it in AD Resources.
+function startStaffTournamentEditor(client, { chart = () => null, ensureChart = async () => {}, openChart = () => {} } = {}) {
   const slug = 'sports';
   const get = id => document.getElementById(id);
   const editor = get('website-tournaments-editor');
@@ -42,7 +43,7 @@ function startStaffTournamentEditor(client) {
   const discardButton = get('tournaments-discard');
   const versions = get('tournaments-versions');
   const versionList = get('tournaments-version-list');
-  if (!editor || typeof shoreSportPages === 'undefined' || typeof cleanSportEdits !== 'function') return { load() {}, open() {}, stop() {} };
+  if (!editor || typeof shoreSportPages === 'undefined' || typeof cleanSportEdits !== 'function') return { load() {}, open() {}, stop() {}, followChart: async () => '' };
 
   const missingSetup = 'Tournament changes need a database update before they can be saved. Ask the site admin to apply it.';
   const stamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -97,6 +98,7 @@ function startStaffTournamentEditor(client) {
   // ----- Opening: the conference office's Tournaments tab loads the page the first time it opens -----
   function open() {
     if (!loaded) load();
+    Promise.resolve(ensureChart()).then(() => { if (active && !selected) render(); });
   }
 
   // ----- Loading, and what a sport holds now -----
@@ -169,6 +171,11 @@ function startStaffTournamentEditor(client) {
             get('website-tournaments-title').focus();
           });
           if (edits[tile.slug]) pick.append(node('small', 'Changed', 'divisions-changed'));
+          const sport = sportNow({ slug: tile.slug, label: tile.label });
+          if (sport.tournaments.some(({ key, current }) => {
+            const dates = current && !current.sample && tournamentChartDates(chart(), sport.name, key, current.season);
+            return dates && ((current.start ?? '') !== dates.start || (current.end ?? '') !== dates.end);
+          })) pick.append(node('small', 'Dates differ from Quick Chart', 'divisions-changed'));
           return pick;
         }));
         return [node('h3', group.label, 'eyebrow'), buttons];
@@ -301,6 +308,35 @@ function startStaffTournamentEditor(client) {
     const site = input(current.site ?? current.finalSite ?? '', { maxLength: 120, placeholder: 'Lakewood High School' });
     const grid = node('div', '', 'filters tournament-fields');
     grid.append(field('Year', season), field('First day', start), field('Last day', end), field('Site', site));
+    // The conference championship's dates are entered once, on the Quick Chart. Ticked, they come from there and move
+    // with it; unticked, this page has its own.
+    const follow = input('', { type: 'checkbox' });
+    const followText = node('span');
+    const followLabel = node('label', '', 'tournament-check');
+    followLabel.append(follow, followText);
+    const chartNote = node('p', '', 'staff-hint');
+    const chartRow = node('div', '', 'tournament-chart-dates');
+    chartRow.append(followLabel, chartNote, button('Open the Quick Chart', () => openChart()));
+    let chartDates = null;
+    const showDates = () => {
+      if (follow.checked && chartDates) { start.value = chartDates.start; end.value = chartDates.end; }
+      start.disabled = end.disabled = Boolean(follow.checked && chartDates);
+      chartNote.textContent = follow.checked ? 'To change them, change the Quick Chart. This page follows.'
+        : start.value === chartDates?.start && end.value === chartDates?.end ? '' : 'The dates here don’t match the Quick Chart.';
+    };
+    const matchChart = () => {
+      chartDates = tournamentChartDates(chart(), sport.name ?? selected.label, tournament.key, season.value.trim());
+      chartRow.hidden = !chartDates;
+      if (chartDates) {
+        followText.textContent = ' Use the Quick Chart’s dates: ' + chartDatesText(chartDates);
+        // A year entered before keeps its choice; a new one, or one with no dates yet, starts from the chart.
+        follow.checked = current.season !== season.value.trim() || (!current.start && !current.end) || followsChart(current, chartDates);
+      }
+      showDates();
+    };
+    follow.onchange = start.onchange = end.onchange = showDates;
+    season.onchange = matchChart;
+    matchChart();
     const problem = node('p', '', 'edit-problem');
     const save = button('Save this season', () => {
       if (!/^\d{4}$/.test(season.value.trim())) { problem.textContent = 'Enter the year, like 2027.'; return; }
@@ -309,7 +345,7 @@ function startStaffTournamentEditor(client) {
       change((next, item) => {
         const old = item.current?.season === season.value.trim() ? item.current : {};
         item.current = { ...old, season: season.value.trim(), start: start.value || undefined, end: end.value || undefined,
-          site: site.value.trim() || undefined, finalSite: undefined };
+          fromChart: (chartDates && follow.checked) || undefined, site: site.value.trim() || undefined, finalSite: undefined };
       });
     }, 'button primary');
     const actions = node('div', '', 'actions');
@@ -317,7 +353,7 @@ function startStaffTournamentEditor(client) {
     if (tournament.current) actions.append(button('Clear this season', () => ask(
       'Take ' + tournament.current.season + ' off the public page? Its dates, site and buttons are removed.', 'Yes, clear it',
       () => change((next, item) => { delete item.current; }))));
-    card.append(grid, actions, problem);
+    card.append(grid, chartRow, actions, problem);
     if (tournament.current) card.append(regulationsBox(tournament), bracketBox(sport, tournament));
     else card.append(node('p', 'Save the season first, then add its bracket.', 'staff-hint'));
     return card;
@@ -708,9 +744,33 @@ function startStaffTournamentEditor(client) {
     }));
   }
 
+  // After the Quick Chart is saved: tournaments that follow it get its new dates, public at once like the chart. With
+  // changes still waiting in this tab, the dates join them instead, so nothing unfinished goes public. Returns a
+  // sentence for the chart's own message, or '' when no tournament changed.
+  async function followChart(saved) {
+    const problem = 'The Tournaments pages couldn’t be updated. Check their dates in the Tournaments tab.';
+    try {
+      await flushDraft();
+      const read = await client.rpc('read_site_page_draft', { p_slug: slug });
+      if (read.error) return problem;
+      const waiting = Boolean(read.data?.draft);
+      const sports = cleanSportEdits(read.data?.draft ?? read.data?.published ?? { sports: {} });
+      const names = applyChartDates(sports, saved);
+      if (!names.length) return '';
+      const draft = await client.rpc('save_site_page_draft', { p_slug: slug, p_content: { sports: cleanSportEdits({ sports }) } });
+      if (draft.error) return problem;
+      const published = waiting ? {} : await client.rpc('publish_site_page', { p_slug: slug });
+      if (loaded && active) await load();
+      if (published.error) return problem;
+      return waiting ? 'New dates for ' + names.join(', ') + ' are in the Tournaments tab with your other changes. Publish them there.'
+        : 'The public tournament page' + (names.length === 1 ? ' for ' : 's for ') + names.join(', ') + (names.length === 1 ? ' has' : ' have') + ' the new dates too.';
+    } catch { return problem; }
+  }
+
   return {
     load,
     open,
+    followChart,
     stop() {
       active = false;
       clearTimeout(saveTimer);
