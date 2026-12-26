@@ -135,7 +135,7 @@ function startPlatformAccess(client, section, { onChange = () => {} } = {}) {
         toggle.append(node('span', '', 'platform-switch-track'), node('span', live ? 'On' : 'Off', 'platform-switch-label'));
         toggle.disabled = busy || (!school.has_ad && !live);
         switchCell.append(toggle);
-        if (!school.has_ad) switchCell.append(node('small', 'Add the AD below first', 'platform-note'));
+        if (!school.has_ad) switchCell.append(node('small', 'Add the AD above first', 'platform-note'));
       }
       row.append(node('th', school.name), node('td', school.has_ad ? 'Yes' : 'None yet'), switchCell);
       row.firstChild.scope = 'row';
@@ -159,6 +159,13 @@ function startPlatformAccess(client, section, { onChange = () => {} } = {}) {
 
   return {
     load,
+    // After an AD is added: whether their school still has divisional schedules only, and the switch itself.
+    isOff: slug => schools.some(school => school.slug === slug && !school.platform_access),
+    turnOn: async slug => {
+      const school = schools.find(item => item.slug === slug);
+      if (school) await set(school, true);
+      return Boolean(schools.find(item => item.slug === slug)?.platform_access);
+    },
     reset() { requestNumber++; schools = []; confirming = null; message = ''; section.hidden = true; section.replaceChildren(); },
   };
 }
