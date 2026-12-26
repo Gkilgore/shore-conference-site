@@ -36,7 +36,11 @@ test('a game the other school lists differently is an alert; one it has not ente
   assert.deepEqual([one.kind, one.count, one.action, one.title], ['different', 1, 'Check game', 'Game the other school lists differently']);
   assert.equal(one.text, 'Game a, Jan 5. Colts Neck lists a different time. Correct yours if it’s wrong.');
   const [two] = items({ games: [game('a', home), game('c', home)], differs });
-  assert.deepEqual([two.count, two.action, two.games.map(item => item.id)], [2, 'Check first game', ['a', 'c']]);
+  assert.deepEqual([two.count, two.action, two.games.map(item => item.id)], [2, '', ['a', 'c']]);
+  // Each game has its own line, so one the other school must correct never hides the rest.
+  assert.deepEqual(two.lines.map(line => [line.game.id, line.name, line.note]),
+    [['a', 'Game a, Jan 5', 'Colts Neck lists a different time.'], ['c', 'Game c, Jan 5', 'Colts Neck lists a different time.']]);
+  assert.equal(one.lines.length, 0);
   assert.doesNotMatch(read('js/staff-start.js'), /Not matched|Use theirs/);
 });
 

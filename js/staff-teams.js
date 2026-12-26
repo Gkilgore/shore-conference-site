@@ -204,6 +204,9 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     })));
   }
 
+  // A team with games families can't see yet: never posted, changed since, or waiting from the conference.
+  const needsPosting = team => Boolean(team.assignments?.length || (team.group && (!team.group.published_at || team.group.pending_count)));
+
   // The year arrows and the three season buttons, each with its number of teams.
   function renderSeasons() {
     yearLabel.textContent = shownYear + '–' + String(shownYear + 1).slice(-2);
@@ -217,7 +220,9 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
     yearPrev.disabled = shownYear <= first;
     yearNext.disabled = shownYear >= last;
     seasonTabs.replaceChildren(...seasons.map(season => {
-      const count = seasonTeams(season, shownYear).length;
+      const inSeason = seasonTeams(season, shownYear), count = inSeason.length;
+      // Work waiting in another season shows on its button, so nobody has to open each one to find it.
+      const waiting = inSeason.filter(needsPosting).length;
       const item = button('', 'secondary team-season', () => {
         shownSeason = season;
         selected = selectedId = null;
@@ -225,7 +230,7 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
         render();
       });
       item.append(node('span', staffTeamSeasonLabel(season, staffTeamSeasonYear(season, shownYear))),
-        node('small', count === 1 ? '1 team' : count + ' teams'));
+        node('small', (count === 1 ? '1 team' : count + ' teams') + (waiting ? ' · ' + waiting + ' to post' : '')));
       item.setAttribute('aria-pressed', String(season === shownSeason));
       return item;
     }));
@@ -640,6 +645,22 @@ function startStaffTeams(client, { currentSchool, games, groups, states, links, 
       status.textContent = '';
       render();
       document.getElementById('team-title')?.focus();
+      return true;
+    },
+    // From Overview's "not on the public schedule": the season with teams to post, or the team itself when only one is.
+    // The season already on screen comes first, then the current one or the next ones, then earlier ones.
+    openForUnposted() {
+      const waiting = groups().filter(group => !group.published_at || group.pending_count)
+        .map(group => ({ group, order: staffTeamSchoolYear(group.season, group.season_year) * 3 + seasons.indexOf(group.season) }))
+        .sort((a, b) => a.order - b.order);
+      if (!waiting.length) return false;
+      const now = opening.schoolYear * 3 + seasons.indexOf(opening.season), shown = shownYear * 3 + seasons.indexOf(shownSeason);
+      const { group } = waiting.find(item => item.order === shown) ?? waiting.find(item => item.order >= now) ?? waiting.at(-1);
+      shownSeason = group.season;
+      shownYear = staffTeamSchoolYear(group.season, group.season_year);
+      selected = waiting.length === 1 ? group.team_id + '|' + group.season_year : null;
+      selectedId = waiting.length === 1 ? group.team_id : null;
+      status.textContent = '';
       return true;
     },
     setStatus(text) { status.textContent = text; },

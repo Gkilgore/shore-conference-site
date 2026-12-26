@@ -1,4 +1,15 @@
 // Reviews invited staff access changes through the database's permission and revision checks.
+
+// The message the office sends a person it just added: the site itself emails nobody about new access.
+function staffWelcomeMessage({ name, email, role, school, address }) {
+  return ['Hi ' + name + ',', '',
+    'You now have ' + (role === 'ad' ? 'athletic director access for ' + school : 'conference admin access') + ' on the Shore Conference website.', '',
+    'To sign in:', '1. Go to ' + address,
+    '2. Choose Continue with Google, or type your email and choose Email me a sign-in link.',
+    '3. Use this address: ' + email + '. Another address won’t work.', '',
+    'If you use the email link, open it in the same browser you asked for it in.'].join('\n');
+}
+
 function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
   const get = name => document.getElementById('staff-access-' + name);
   const panel = get('panel'), form = get('form'), list = get('list'), status = get('status');
@@ -62,7 +73,66 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
     syncFields();
   }
 
+  // What's left to do for someone just added: turn their school on, and tell them.
+  function showNext(person) {
+    const next = get('next');
+    const words = (tag, text, className) => {
+      const item = document.createElement(tag);
+      item.textContent = text;
+      if (className) item.className = className;
+      return item;
+    };
+    const button = (text, action, className = 'button secondary') => {
+      const item = words('button', text, className);
+      item.type = 'button'; item.onclick = action;
+      return item;
+    };
+    const parts = [words('h5', 'Next, for ' + person.name)];
+    if (person.role === 'ad' && platform.isOff?.(person.school_id)) {
+      const line = document.createElement('div');
+      line.className = 'access-next-line';
+      const text = words('p', schoolName(person.school_id) + ' is off, so its AD sees only divisional schedules.');
+      const turnOn = button('Turn on full access', async () => {
+        turnOn.disabled = true;
+        const on = await platform.turnOn(person.school_id);
+        if (!active) return;
+        turnOn.disabled = false; turnOn.hidden = on;
+        text.textContent = on ? schoolName(person.school_id) + ' has full access.' : 'Full access could not be turned on. Try again.';
+      }, 'button primary');
+      line.append(text, turnOn);
+      parts.push(line);
+    }
+    const message = document.createElement('textarea');
+    message.rows = 11;
+    message.value = staffWelcomeMessage({ ...person, school: schoolName(person.school_id),
+      address: typeof location === 'undefined' ? 'admin.html' : new URL('admin.html', location.href).href });
+    const label = words('label', 'Message to send them');
+    label.append(message);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    const copied = words('p', '', 'staff-hint');
+    copied.setAttribute('role', 'status');
+    const mail = words('a', 'Open in your email', 'button secondary');
+    const link = () => { mail.href = 'mailto:' + encodeURIComponent(person.email) + '?subject=' + encodeURIComponent('Your Shore Conference website access') +
+      '&body=' + encodeURIComponent(message.value.replace(/\n/g, '\r\n')); };
+    message.oninput = link;
+    link();
+    actions.append(button('Copy message', async () => {
+      try { await navigator.clipboard.writeText(message.value); copied.textContent = 'Copied.'; }
+      catch { message.focus(); message.select(); copied.textContent = 'Press Ctrl+C, or Command+C on a Mac, to copy it.'; }
+    }), mail, button('Done', hideNext));
+    parts.push(label, actions, copied);
+    next.replaceChildren(...parts);
+    next.hidden = false;
+  }
+  function hideNext() {
+    const next = get('next');
+    next.hidden = true;
+    next.replaceChildren();
+  }
+
   function reset() {
+    hideNext();
     requestNumber++;
     schedulerAccess?.reset();
     platform.reset();
@@ -196,8 +266,8 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
     panel.hidden = false;
     status.textContent = '';
     // Adding or removing an AD changes which schools can be switched on, so the switches load with the list.
-    platform.load();
-    return true;
+    try { await platform.load(); } catch { /* The switches stay hidden; the people list still works. */ }
+    return active && request === requestNumber;
   }
 
   function validate() {
@@ -256,6 +326,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
   dialog.onclose = () => { pending = null; confirm.disabled = true; };
   confirm.onclick = async () => {
     if (!pending || busy || !active || !actorRole) return;
+    hideNext();
     const action = pending, request = ++requestNumber;
     // Consume the review once; failures require a new review instead of resending old revisions.
     pending = null;
@@ -281,6 +352,7 @@ function startStaffAccess(client, invite, schoolsFn, directoryFn = () => []) {
           : action.remove ? 'Access removed.' : enrolling
             ? 'School added to the platform and AD access added. Refresh the dashboard to open its schedule.'
             : action.previous ? 'Access updated.' : 'Access added. They sign in with that email.';
+    if (!error && !action.remove && !action.previous) showNext(action.draft);
   };
 
   reset();

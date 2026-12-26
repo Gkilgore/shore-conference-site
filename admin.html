@@ -581,6 +581,7 @@
                 <label>Photo caption <input name="caption" type="text" maxlength="200" placeholder="Home of the Mustangs since 1971" autocomplete="off"></label>
                 <label>Address <textarea name="address" rows="2" maxlength="200" placeholder="1 School Road&#10;Marlboro, NJ 07746" autocomplete="off"></textarea></label>
                 <label>School office phone <input name="school_phone" type="tel" maxlength="30" autocomplete="off"></label>
+                <button id="info-use-mine" class="button secondary" type="button" hidden>Use my name and email for athletic director</button>
                 <label>Athletic director <input name="ad_name" type="text" maxlength="100" autocomplete="off"></label>
                 <label>Email <input name="ad_email" type="email" maxlength="120" autocomplete="off"></label>
                 <label>Phone <input name="ad_phone" type="tel" maxlength="30" autocomplete="off"></label>
@@ -988,11 +989,9 @@
                 <form class="filters"><label>Invited email<input type="email" required maxlength="254"></label><button class="button secondary">Grant scheduling access</button></form>
                 <ul></ul><p role="status"></p>
               </section>
-              <!-- Using the platform: each school's On/Off switch and any requests for full access. -->
-              <section id="staff-access-platform" class="staff-section platform-access" aria-label="Using the platform" hidden></section>
               <section class="staff-section" aria-labelledby="staff-access-add-title">
               <h4 id="staff-access-add-title">Add a person</h4>
-              <p class="staff-hint">Use their school email. More than one AD can share a school. To give someone a second role, such as a conference admin who is also a school's AD, add their email again with the other access. No email is sent, so let them know yourself.</p>
+              <p class="staff-hint">Use their school email. More than one AD can share a school. To give someone a second role, such as a conference admin who is also a school's AD, add their email again with the other access. The site doesn't email them: after you add them, it gives you a message to send.</p>
               <form id="staff-access-form">
                 <div class="filters access-fields">
                   <label>Email<input id="staff-access-email" type="email" maxlength="254" autocomplete="off" required></label>
@@ -1005,7 +1004,10 @@
                   </div>
                 </div>
               </form>
+              <div id="staff-access-next" class="access-next" role="region" aria-label="Next steps" hidden></div>
               </section>
+              <!-- Using the platform: each school's On/Off switch and any requests for full access. -->
+              <section id="staff-access-platform" class="staff-section platform-access" aria-label="Using the platform" hidden></section>
               <section class="staff-section" aria-labelledby="staff-access-list-title">
               <h4 id="staff-access-list-title">People with access</h4>
               <div class="filters access-filters" role="search" aria-label="Find people with access">
