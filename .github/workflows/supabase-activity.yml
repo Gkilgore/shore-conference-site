@@ -28,9 +28,9 @@ jobs:
           url=$(sed -n "s/^ *url: '\(.*\)',.*/\1/p" js/supabase-config.js)
           key=$(sed -n "s/^ *publishableKey: '\(.*\)'.*/\1/p" js/supabase-config.js)
           test -n "$url" && test -n "$key"
-          for table in schools school_venues school_live_streams; do
-            echo "Reading $table"
+          for read in "schools?select=slug" "school_venues?select=school_id" "school_live_streams?select=school_id"; do
+            echo "Reading $read"
             curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
               --output /dev/null --write-out 'Answered with HTTP %{http_code}\n' \
-              -H "apikey: $key" "$url/rest/v1/$table?select=*&limit=1"
+              -H "apikey: $key" "$url/rest/v1/$read&limit=1"
           done
