@@ -1446,6 +1446,10 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
 .history-photos figcaption { display: grid; align-content: center; gap: 0.4rem; padding: 0.85rem 1rem; }
 .history-photo-title { color: var(--ink); font-size: 1.05rem; }
 .history-photo-credit { font-size: 0.85rem; }
+/* A photo inside a timeline entry (Ranney, March 2019): under the entry's text, with the usual caption sizes. */
+.milestone-photo { margin-top: 0.6rem; }
+.milestone .milestone-photo p:not(.milestone-date) { max-width: none; font-size: 0.95rem; line-height: 1.55; }
+.milestone .milestone-photo .history-photo-credit { font-size: 0.85rem; }
 
 /* Athletes and the record. */
 .history .chapter > h3 { margin: 0; font-size: clamp(1.6rem, 3.2vw, 2.2rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
