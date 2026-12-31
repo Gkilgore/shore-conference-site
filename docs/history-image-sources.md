@@ -1,6 +1,6 @@
 # History photographs
 
-The History tab uses locally stored photographs listed in [history-photos.js](../data/history-photos.js). Their captions, credits, source links, dimensions, and publication status are in that file. The current set has three cleared images. Fifteen candidates from the supplied shortlist still need a documented reuse basis, including the proposed hero. The track collection is a separate research lead.
+The History tab uses locally stored photographs listed in [history-photos.js](../data/history-photos.js). Their captions, credits, source links, dimensions, and publication status are in that file. The current set has three cleared images. Fifteen candidates from the supplied shortlist still need a documented reuse basis, including the proposed hero. The Ranney 2019 Tournament of Champions photo is staged in its spot and waits for permission from the Asbury Park Press. The track collection is a separate research lead.
 
 ## Publication records
 
@@ -32,6 +32,7 @@ These captions are proposals for review. For **yearbook** items, ask the [Red Ba
 | Red Bank Regional girls’ basketball, 1972–73. Coach Onnalee Gaze speaks to the team. | [1973 yearbook, PDF p. 117]. The printed credit spells the coach’s first name “Onnalee.” | 1970s timeline | Yearbook. Get authorization for the huddle photo. |
 | Red Bank Regional field hockey, 1973. Red Bank players defend their goal. | [1974 yearbook, PDF p. 103], second image | 1970s timeline or gallery | Yearbook. Request permission for the goalmouth frame. |
 | Jennifer Newman, 1973. Newman contests possession during a Red Bank Regional field hockey game. | [1974 yearbook, PDF p. 103], top image | 1970s timeline or gallery | Yearbook. Request permission for the top image. The spread includes two other action frames. |
+| Ranney boys’ basketball, March 2019. Ranney’s players and coaches with the Tournament of Champions trophy at Rutgers’ RAC, the first for a Shore boys’ basketball team. | Asbury Park Press photograph supplied by Alexa (December 31, 2026). The local copy is `assets/history/ranney-boys-basketball-toc-2019.webp`, resized to 1200 × 819 from the supplied 1733 × 1183. | Inside the March 2019 entry, 2010s (`data-history-photos="ranney-toc-2019"`). | News photograph. Ask the Asbury Park Press (USA TODAY Network) for written permission for public web reuse and the photographer’s name and credit line, then add the entry to `data/history-photos.js` as `permission-granted` with the source link. |
 | Red Bank High School, circa 1920. Exterior of the school before the Shore Conference formed. | [Historical Photos collection], item labeled “red bank high school c1920” | Before the conference | Confirm the specific item, its publication history and the archive’s reproduction terms. A date in the catalog may refer to when a photograph was taken. |
 
 ### Further research
