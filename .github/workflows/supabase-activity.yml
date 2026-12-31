@@ -1,0 +1,36 @@
+# Reads a little public data from Supabase every six hours, so the Free plan
+# does not pause the site's database for low activity. It never writes.
+# Delete this file once the project is on the Pro plan, which never pauses.
+name: Supabase activity
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/supabase-activity.yml']
+  pull_request:
+    paths: ['.github/workflows/supabase-activity.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  read-public-data:
+    name: Read public data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Read three public tables with the site's own public key
+        run: |
+          url=$(sed -n "s/^ *url: '\(.*\)',.*/\1/p" js/supabase-config.js)
+          key=$(sed -n "s/^ *publishableKey: '\(.*\)'.*/\1/p" js/supabase-config.js)
+          test -n "$url" && test -n "$key"
+          for table in schools school_venues school_live_streams; do
+            echo "Reading $table"
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 30 \
+              --output /dev/null --write-out 'Answered with HTTP %{http_code}\n' \
+              -H "apikey: $key" "$url/rest/v1/$table?select=*&limit=1"
+          done
