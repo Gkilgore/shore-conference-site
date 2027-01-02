@@ -39,7 +39,8 @@ function mount(rpc, invite = {role: 'site_admin', email: site.email}, directory 
   };
   const review = () => element('form').onsubmit({preventDefault() {}});
   const buttons = () => element('list').querySelectorAll('button');
-  return {controller, element, fill, review, buttons};
+  const remount = () => context.startStaffAccess({rpc}, invite, () => schoolList, () => directory);
+  return {controller, element, fill, review, buttons, context, remount};
 }
 
 test('access list filters and sorts without clearing an access edit or making requests', async () => {
@@ -351,4 +352,32 @@ test('a conference admin cannot change a person who also holds conference access
     {role: 'site_admin', email: 'pres@conference.org'});
   await self.controller.load();
   assert.equal(self.buttons().length, 0);
+});
+
+test('adding an AD offers their school’s switch when it is off, and a message to send', async () => {
+  const accounts = [];
+  const ui = mount(async (name, args) => {
+    if (name === 'manage_staff_access') { accounts.push(ad(args.p_email)); return {data: {}}; }
+    return {data: {actor_role: 'site_admin', accounts}};
+  });
+  const switched = [];
+  ui.context.startPlatformAccess = () => ({load: async () => {}, reset() {}, isOff: slug => slug === 'marlboro' && !switched.length,
+    turnOn: async slug => { switched.push(slug); return true; }});
+  const again = ui.remount();
+  await again.load();
+  ui.fill('new@school.org');
+  await ui.review();
+  await ui.element('review-confirm').onclick();
+  const next = ui.element('next');
+  assert.equal(next.hidden, false);
+  const message = next.querySelectorAll('textarea')[0].value;
+  assert.match(message, /^Hi New Person,[\s\S]*athletic director access for Marlboro[\s\S]*new@school\.org/);
+  const turnOn = next.querySelectorAll('button').find(item => item.textContent === 'Turn on full access');
+  await turnOn.onclick();
+  assert.deepEqual(switched, ['marlboro']);
+  assert.equal(turnOn.hidden, true);
+  // Removing someone, or leaving the tab, clears it.
+  ui.buttons()[1].onclick();
+  await ui.element('review-confirm').onclick();
+  assert.equal(next.hidden, true);
 });

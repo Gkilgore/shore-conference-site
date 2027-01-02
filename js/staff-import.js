@@ -1063,8 +1063,8 @@ function startStaffImport(client, { currentSchool, schools, opponents = () => []
       if (!active || request !== requestNumber) return;
       postFailed = !result.ok;
       if (result.ok) saved.forEach(row => { if (!result.heldIds.has(row.id)) row.state = 'imported'; });
-      heldNote = !result.ok ? 'Posting didn’t go through. The games are saved. Open Teams and choose Post schedule for each team.'
-        : 'Open Teams and choose Post schedule for ' + result.held.join(', ') + '. Those teams have other games that aren’t public, so nothing was posted for them.';
+      heldNote = !result.ok ? 'Posting didn’t go through. The games are saved. Open My Teams and choose Post schedule for each team.'
+        : 'Open My Teams and choose Post schedule for ' + result.held.join(', ') + '. Those teams have other games that aren’t public, so nothing was posted for them.';
     }
     fileInput.disabled = false;
     clear.disabled = false;

@@ -139,7 +139,8 @@ function startStaffSchedule(client, invite) {
   // The live stream link sits beside it, with the same access.
   const liveStream = startStaffLiveStream(client, { currentSchool: () => currentSchool() });
   // School info (photo, address, athletic director) has the same access.
-  const schoolInfo = startStaffSchoolInfo(client, { currentSchool: () => currentSchool() });
+  const schoolInfo = startStaffSchoolInfo(client, { currentSchool: () => currentSchool(),
+    signedIn: () => invite.role === 'ad' ? { name: invite.name, email: invite.email } : null });
   // Whether the school runs its own schedule or follows other schools' has the same access.
   const followSchedules = startStaffFollowSchedules(client, { currentSchool: () => currentSchool() });
   const filterForm = document.getElementById('staff-filters');
@@ -197,7 +198,7 @@ function startStaffSchedule(client, invite) {
       add: () => addGameFor(null), game: game => openEditor(game), schedule: () => showSchedule(true), chart: () => openAdResources(),
       // The team is picked first: opening My Teams reloads the assignments, and this one would no longer be found.
       assignments: () => { const first = builderInbox.pending()[0]; if (first) teams.openForAssignment(first); openTeams(); },
-      unposted: () => openTeams(),
+      unposted: () => { teams.openForUnposted(); openTeams(); },
       different: item => openEditor(item.games[0]),
       buses: () => { openTransportation(); busSheet.showMissing(); },
       // The conference office's Overview.
@@ -437,7 +438,7 @@ function startStaffSchedule(client, invite) {
     sports.sort((first, second) => first.localeCompare(second));
     const prompt = state === 'error' ? 'Team list unavailable'
       : state === 'loading' ? 'Loading listed sports…'
-        : sports.length ? 'Choose a sport' : 'Add a team on the Teams tab first';
+        : sports.length ? 'Choose a sport' : 'Add a team in My Teams first';
     fields.sport.replaceChildren(new Option(prompt, ''), ...sports.map(sport => new Option(sport, sport)));
     fields.sport.value = preferredTeam.sport && sports.includes(preferredTeam.sport) ? preferredTeam.sport : '';
     fields.sport.disabled = state !== 'ready' || !sports.length;
@@ -469,7 +470,7 @@ function startStaffSchedule(client, invite) {
     gameSportHint.hidden = state === 'ready' && sports.length > 0;
     gameSportHint.textContent = state === 'error' ? 'Your team list could not load. Refresh before adding a game.'
       : state === 'loading' ? 'Loading sports from your team list…'
-        : 'Add a team on the Teams tab before adding a game.';
+        : 'Add a team in My Teams before adding a game.';
   }
 
   fields.sport.addEventListener('change', () => refreshGameSports({
@@ -615,12 +616,17 @@ function startStaffSchedule(client, invite) {
       (home && homeNeedsBus.checked));
   }
 
+  const busNotTold = 'This game has a bus. The transportation contacts aren’t emailed about this, so let them know.';
   function syncStatusHint() {
     document.getElementById('status-hint').textContent = fields.status.value === 'Postponed'
       ? 'Postponed: leave the original date for now. When the new date is set, change Date and switch Status back to Scheduled.'
       : fields.status.value === 'Canceled' ? (activeGame?.divisional
         ? 'Canceled: families see this game marked Canceled. Divisional games stay on the schedule; only the conference office can remove one.'
         : 'Canceled: families see this game marked Canceled. To remove a game entered by mistake, use Delete game.') : '';
+    // Bus emails go out for Scheduled games only (saveGame), so nobody is told when a bus is no longer needed.
+    if (fields.status.value !== 'Scheduled' && activeGame?.transportation?.bus_departure) {
+      document.getElementById('status-hint').textContent += ' ' + busNotTold;
+    }
   }
 
   function setHeading() {
@@ -1318,9 +1324,9 @@ function startStaffSchedule(client, invite) {
       await loadGames(game.game_date, false, savedId);
       if (stopped) return;
       const { posted, transportationEmail } = completion;
-      const savedMessage = !posted.ok ? 'Time saved, but it didn’t post. Open Teams and choose Post schedule for its team.'
+      const savedMessage = !posted.ok ? 'Time saved, but it didn’t post. Open My Teams and choose Post schedule for its team.'
         : posted.held.length ? 'Time saved, but not posted. ' + posted.held[0] +
-          ' has other games that aren’t public. Open Teams and choose Post schedule to post them together.'
+          ' has other games that aren’t public. Open My Teams and choose Post schedule to post them together.'
           : 'Time updated.';
       feedback(savedMessage + (transportationEmail?.ok ? ' Transportation email sent.'
         : transportationEmail ? ' Transportation email not sent: ' + transportationEmail.message : ''));
@@ -1989,7 +1995,7 @@ function startStaffSchedule(client, invite) {
     askToLeave(() => button.click());
   };
   sidebar?.addEventListener('click', guardTabs, true);
-  document.getElementById('unpublished-review').onclick = () => openTeams();
+  document.getElementById('unpublished-review').onclick = () => { teams.openForUnposted(); openTeams(); };
   // Small screens keep the four filters behind one button so the games come sooner.
   filtersToggle.onclick = () => {
     const open = filterForm.classList.toggle('is-open');
@@ -2055,7 +2061,7 @@ function startStaffSchedule(client, invite) {
     if (!game) return;
     deleteTarget = game;
     document.getElementById('delete-game-summary').textContent = gameTitle(game) + ' · ' +
-      dateFormat.format(new Date(game.game_date + 'T12:00')) + (game.divisional ? ' · Divisional' : '');
+      dateFormat.format(new Date(game.game_date + 'T12:00')) + (game.divisional ? ' · Divisional' : '') + (game.transportation?.bus_departure ? '. ' + busNotTold : '');
     deleteStatus.textContent = '';
     deleteConfirm.disabled = false;
     deleteDialog.showModal();
@@ -2092,7 +2098,7 @@ function startStaffSchedule(client, invite) {
     const posted = await publication.post([game.id]);
     if (stopped) return;
     feedback(posted.ok && !posted.held.length ? 'Game deleted. It’s off the public schedule.'
-      : 'Game deleted, but it still shows on the public schedule. Open Teams and choose Post schedule for ' + (posted.held[0] ?? 'its team') + '.');
+      : 'Game deleted, but it still shows on the public schedule. Open My Teams and choose Post schedule for ' + (posted.held[0] ?? 'its team') + '.');
     await loadGames(game.game_date);
   };
 

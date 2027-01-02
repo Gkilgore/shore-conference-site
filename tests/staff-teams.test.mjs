@@ -465,6 +465,28 @@ test('Post season shows on the season list when teams have games not yet public,
   assert.match(app.status.textContent, /Everything in Fall \d{4} is already posted/);
 });
 
+test('opening My Teams for unposted games shows their season, and the team itself when only one is waiting', async () => {
+  const { schoolYear } = staffNow();
+  const records = [{ id: 'a', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' },
+    { id: 'b', school_id: 'marlboro', sport: 'Tennis', gender: 'Girls', level: 'Varsity', season: 'Fall' }];
+  const group = (team, year) => ({ team_id: team.id, season_year: year, ...team, published_at: null, pending_count: 1, games: [] });
+  const groups = [group(records[0], schoolYear + 1)];
+  const app = mount({ records, groups });
+  await app.controller.load();
+  assert.equal(app.controller.openForUnposted(), true);
+  app.controller.render();
+  assert.equal(app.document.getElementById('team-year-label').textContent, (schoolYear + 1) + '–' + String(schoolYear + 2).slice(-2));
+  assert.equal(app.document.getElementById('team-detail').hidden, false);
+  groups.push(group(records[1], schoolYear + 1));
+  app.controller.openForUnposted();
+  app.controller.render();
+  assert.equal(app.document.getElementById('team-detail').hidden, true);
+  const fall = descendants(app.document.getElementById('team-season-tabs')).find(item => item.tag === 'small');
+  assert.equal(fall.textContent, '2 teams · 2 to post');
+  groups.length = 0;
+  assert.equal(app.controller.openForUnposted(), false);
+});
+
 test('Post season stays hidden when every team in the season is posted, or has no posting record', async () => {
   const { schoolYear } = staffNow();
   const records = [{ id: 'v', school_id: 'marlboro', sport: 'Soccer', gender: 'Girls', level: 'Varsity', season: 'Fall' },

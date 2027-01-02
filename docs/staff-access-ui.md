@@ -54,6 +54,10 @@ Site admins can manage AD and conference-admin access. Conference admins can man
 
 Automated controller checks: `node --test tests/staff-access.test.mjs`. No connected project or database changes are needed to run them.
 
+## After adding someone
+
+The site sends no email about new access. Once a new person is saved, **Next, for [name]** opens under Add a person (`#staff-access-next`, December 26, 2026): a message with the sign-in address and the email they must use, to copy or open in the office's own email, and **Turn on full access** when the AD's school is still off. Add a person sits above Using the platform, because a school can only be switched on once it has an AD.
+
 ## More than one access per email
 
 One email can hold several access rows, for example the conference president who is also Shore Regional's AD (migration `20261209201439_staff_multiple_roles`). `public.users` is keyed by email and role, so a person has at most one row per role and one school per AD row.

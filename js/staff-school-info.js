@@ -1,12 +1,14 @@
 // Lets staff save their school's public info (School settings → School info): photo and caption, address, and the
 // athletic director's name, email and phone. It shows on the school page's School info tab as soon as it is saved.
-function startStaffSchoolInfo(client, { currentSchool }) {
+// signedIn: the AD's own name and email, offered while the school's athletic director boxes are empty.
+function startStaffSchoolInfo(client, { currentSchool, signedIn = () => null }) {
   const form = document.getElementById('info-form');
   const fields = form.elements;
   const status = document.getElementById('info-status');
   const preview = document.getElementById('info-photo-preview');
   const removePhoto = document.getElementById('info-photo-remove');
   const save = form.querySelector('[type="submit"]');
+  const useMine = document.getElementById('info-use-mine');
   const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
   let saved = null;      // the school's saved row, or null when none
   let photoPath = null;  // the photo that will be saved
@@ -26,6 +28,7 @@ function startStaffSchoolInfo(client, { currentSchool }) {
     if (url) preview.src = url; else preview.removeAttribute('src');
     removePhoto.hidden = !url;
   }
+  const offerMine = () => { useMine.hidden = !signedIn()?.email || Boolean(fields.ad_name.value || fields.ad_email.value); };
   function show(row) {
     saved = row;
     fields.address.value = row?.address ?? '';
@@ -34,6 +37,7 @@ function startStaffSchoolInfo(client, { currentSchool }) {
     fields.ad_email.value = row?.ad_email ?? '';
     fields.ad_phone.value = row?.ad_phone ?? '';
     fields.caption.value = row?.caption ?? '';
+    offerMine();
     photoPath = row?.photo_path ?? null;
     if (fileUrl) URL.revokeObjectURL(fileUrl);
     file = null; fileUrl = ''; fields.photo.value = '';
@@ -80,6 +84,14 @@ function startStaffSchoolInfo(client, { currentSchool }) {
     fileUrl = URL.createObjectURL(chosen);
     status.textContent = '';
     drawPhoto();
+  };
+  // Fills the boxes only: nothing is public until Save school info.
+  useMine.onclick = () => {
+    fields.ad_name.value = signedIn()?.name ?? '';
+    fields.ad_email.value = signedIn()?.email ?? '';
+    offerMine();
+    status.textContent = 'Your name and email are filled in. Choose Save school info to show them on your school page.';
+    fields.ad_phone.focus();
   };
   removePhoto.onclick = () => {
     if (fileUrl) URL.revokeObjectURL(fileUrl);

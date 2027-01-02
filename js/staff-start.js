@@ -37,11 +37,14 @@ function staffStartAttention({ games = [], assignments = [], unposted = 0, diffe
   }
   const different = upcoming.filter(game => differs(game));
   if (different.length) {
-    const [first] = different;
-    items.push({ kind: 'different', count: different.length, action: different.length === 1 ? 'Check game' : 'Check first game', games: different,
-      title: different.length === 1 ? 'Game the other school lists differently' : 'Games the other schools list differently',
-      text: (different.length === 1 ? '' : 'The first is ') + title(first) + ', ' + startDate(first.game_date) + '. ' + differs(first) +
-        ' Correct yours if it’s wrong.' });
+    const [first] = different, one = different.length === 1;
+    // Several games are listed, each with its own way in: one the other school has to correct stays here, and must not
+    // stand in front of the rest.
+    items.push({ kind: 'different', count: different.length, action: one ? 'Check game' : '', games: different,
+      title: one ? 'Game the other school lists differently' : 'Games the other schools list differently',
+      text: one ? title(first) + ', ' + startDate(first.game_date) + '. ' + differs(first) + ' Correct yours if it’s wrong.'
+        : 'Choose a game to check it. Correct yours if it’s wrong.',
+      lines: one ? [] : different.map(game => ({ game, name: title(game) + ', ' + startDate(game.game_date), note: differs(game) })) });
   }
   const buses = upcoming.filter(game => game.home_away === 'Away' && game.game_date <= twoWeeks && !game.transportation?.bus_departure);
   if (buses.length) {
@@ -122,12 +125,30 @@ function startStaffStart(panel, { read, title, opponent, chart, actions, now = (
   };
   const tag = text => node('span', 'start-tag', text);
 
+  // The games under one alert, a few at first.
+  let showAllLines = false;
+  function attentionLines(item) {
+    const list = node('ul', 'start-lines');
+    const shown = showAllLines ? item.lines : item.lines.slice(0, 4);
+    for (const line of shown) {
+      list.append(node('li', '', button(line.name, 'start-link', () => actions[item.kind]({ ...item, games: [line.game] })), node('span', '', line.note)));
+    }
+    if (shown.length < item.lines.length) {
+      list.append(node('li', '', button('Show ' + (item.lines.length - shown.length) + ' more', 'start-link', () => {
+        showAllLines = true;
+        render();
+        body.querySelectorAll('.start-lines button')[shown.length]?.focus();
+      })));
+    }
+    return list;
+  }
+
   function attentionList(items) {
     const list = node('ul', 'start-list');
     for (const item of items) {
       list.append(node('li', 'start-item', node('strong', 'start-count', String(item.count)),
-        node('div', 'start-words', node('h5', '', item.title), node('p', '', item.text)),
-        button(item.action, 'button secondary', () => actions[item.kind](item))));
+        node('div', 'start-words', node('h5', '', item.title), node('p', '', item.text), item.lines?.length ? attentionLines(item) : null),
+        item.action ? button(item.action, 'button secondary', () => actions[item.kind](item)) : null));
     }
     return list;
   }
