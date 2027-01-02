@@ -97,10 +97,11 @@ function showTodaysGames(games) {
     // page loads every level (level=All). A calendar function older than that refuses the option (400), so it falls
     // back to varsity only; any other failure is shown at once rather than waiting through a second try. Scrimmages never show here, and the home page list stays varsity. School pages keep every
     // level and their scrimmages.
+    // The home page draws only the next six games, so it asks for those (view=upcoming), with the same fallback.
     const allLevels = Boolean(document.getElementById('calendar-filters')?.elements.level);
     const [schedule, { colors, logos }] = sample ? [null, { colors: {}, logos: {} }] : await Promise.all([
-      loadPublicCalendar({ scope: 'conference', ...(allLevels ? { level: 'All' } : {}) }).catch(error => {
-        if (!allLevels || error.status !== 400) throw error;
+      loadPublicCalendar({ scope: 'conference', ...(allLevels ? { level: 'All' } : { view: 'upcoming' }) }).catch(error => {
+        if (error.status !== 400) throw error;
         return loadPublicCalendar({ scope: 'conference' });
       }),
       loadSchoolBranding()]);

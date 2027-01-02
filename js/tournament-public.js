@@ -96,7 +96,11 @@ function renderTournamentInfo(tournament, target) {
     return;
   }
   try {
-    const schedule = await loadPublicCalendar({ scope: 'conference' });
+    // Only this bracket is asked for. A calendar function older than that option refuses it (400) and sends everything.
+    const schedule = await loadPublicCalendar({ scope: 'conference', tournament: id }).catch(error => {
+      if (error.status !== 400) throw error;
+      return loadPublicCalendar({ scope: 'conference' });
+    });
     const record = (schedule.tournaments || []).find(tournament => tournament.id === id);
     if (!record) {
       globalThis.hidePageFromSearch?.();
