@@ -6,10 +6,24 @@
   const form = document.getElementById('subscription-filters');
   const fields = form.elements;
   const status = document.getElementById('subscription-status');
+  const retry = document.getElementById('subscription-retry');
+  retry.onclick = update;
   const actions = document.getElementById('subscription-actions');
   const link = document.getElementById('subscription-url');
   const copyStatus = document.getElementById('subscription-copy-status');
   const query = new URLSearchParams(location.search);
+  let search = (query.get('search') ?? '').trim().slice(0, 100);
+  if (search) {
+    const clear = document.getElementById('subscription-clear-search');
+    clear.textContent = 'Clear search “' + search + '”';
+    clear.hidden = false;
+    clear.onclick = () => {
+      search = '';
+      clear.hidden = true;
+      fields.scope.focus();
+      update();
+    };
+  }
   const seasonOrder = ['Fall', 'Winter', 'Spring'];
   let requestNumber = 0;
   // The calendar shown now (only the chosen team's games), for the one-time PDF copy.
@@ -45,11 +59,14 @@
     const teams = new Map();
     const add = (team, season) => {
       if (!team?.sport || !team.gender || !team.level) return;
-      const value = teamValue(team);
+      const value = JSON.stringify([sportKey(team.sport), team.gender, team.level]);
       if (!teams.has(value)) teams.set(value, { sport: team.sport, gender: team.gender, level: team.level, season: season ?? team.season ?? '' });
     };
     for (const group of loaded.seasons ?? []) for (const team of group.teams ?? []) add(team, group.season);
-    for (const event of loaded.events ?? []) if (!school || (event.schools ?? [event.school]).includes(school)) add(event);
+    for (const event of loaded.events ?? []) {
+      if (school && !(event.schools ?? [event.school]).includes(school)) continue;
+      for (const gender of event.genders ?? [event.gender]) add({ ...event, gender });
+    }
     return [...teams.values()];
   }
 
@@ -143,19 +160,24 @@
     logo.src = school?.logo ?? 'assets/logos/shore-conference.svg';
     setPageIcon(logo.src);
     buildLogoWall(band, logo.src, 9, 26, school?.logoBackground);
-    back.hidden = !school;
+    back.hidden = false;
     if (school) {
       const name = document.createElement('em');
       name.textContent = school.name;
       title.replaceChildren('Subscribe to ', name);
       back.href = 'school.html?school=' + encodeURIComponent(slug);
       back.textContent = 'Back to schedule';
-    } else title.textContent = 'Subscribe to a calendar';
+    } else {
+      title.textContent = 'Subscribe to a calendar';
+      back.href = 'calendar.html';
+      back.textContent = 'Back to conference calendar';
+    }
     document.getElementById('subscribe-intro').textContent = (school ? 'Add ' + school.name + ' games to your calendar app.'
       : 'Add games to your calendar app.') + ' Changes show up on their own.';
   }
 
   async function update() {
+    retry.hidden = true;
     applyTheme();
     const request = ++requestNumber;
     actions.hidden = true;
@@ -194,16 +216,20 @@
         for (const name of ['sport', 'gender', 'level']) if (fields[name].value) choice[name] = fields[name].value;
       }
       wanted = {};
+      if (search) choice.search = search;
       const options = { ...base, ...choice };
       history.replaceState(null, '', '?' + new URLSearchParams(options));
       // The chosen team's games. The sport matches however the school typed it, as the calendar function does.
       // A conference calendar with no level chosen (a school's, before picking a team) holds varsity, as its feed does.
       const level = choice.level ?? (conference ? 'Varsity' : '');
       const events = (loaded.events ?? []).filter(event => (!choice.sport || sportKey(event.sport) === sportKey(choice.sport)) &&
-        (!choice.gender || event.gender === choice.gender) && (!level || level === 'All' || event.level === level));
+        (!choice.gender || event.gender === choice.gender || event.genders?.includes(choice.gender)) &&
+        (!level || level === 'All' || event.level === level) && !event.moved_to &&
+        (!search || ((event.title ?? '') + ' ' + (event.location ?? '')).toLowerCase().includes(search.toLowerCase())));
       const name = [school ? schools[school].name : 'Shore Conference',
         ...(byTeam && fields.team.value ? [teamName(choice)]
-          : [choice.gender, choice.level === 'All' ? 'All levels' : choice.level, choice.sport])].filter(Boolean).join(' \u00b7 ');
+          : [choice.gender, choice.level === 'All' ? 'All levels' : choice.level, choice.sport]),
+        search && '“' + search + '”'].filter(Boolean).join(' \u00b7 ');
       const url = calendarFeedUrl(options);
       link.value = url;
       document.getElementById('subscribe-apple').href = url.replace(/^https?:/, 'webcal:');
@@ -213,20 +239,20 @@
       // How many games this calendar holds, split into played and still to come.
       const total = events.length;
       // Game times are Eastern with no zone attached, so compare by day: today's games count as upcoming.
-      const today = new Date();
-      const day = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
       const upcoming = events.filter(event => String(event.start).slice(0, 10) >= day).length;
       status.textContent = !total ? 'No games posted yet. Subscribe now and they’ll show up when they are.'
         : total + (total === 1 ? ' game: ' : ' games: ') + upcoming + ' upcoming, ' + (total - upcoming) + ' past.';
       actions.hidden = false;
     } catch (error) {
-      if (request === requestNumber) status.textContent = error.status === 404
-        ? error.message : 'Subscriptions are temporarily unavailable. Refresh to try again.';
+      if (request !== requestNumber) return;
+      status.textContent = error.status === 404 ? error.message : 'The calendar could not load.';
+      retry.hidden = error.status === 404;
     }
   }
   if (query.get('school') && !Object.hasOwn(schools, query.get('school'))) {
     actions.hidden = true;
-    status.textContent = 'School not found. Choose a school from the directory.';
+    status.textContent = 'School not found. Choose a school above.';
     return;
   }
   update();

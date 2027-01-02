@@ -35,8 +35,7 @@ function sportLiveStage(current, today) {
 }
 
 function sportToday() {
-  const now = new Date();
-  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
 }
 const sportLinkLabels = { seeding: 'Seeding', bracket: 'Bracket', watch: 'Watch the final', coverage: 'Press coverage' };
 // Which links each stage offers in the page, in order. A link shows only when it has an address. The bracket website

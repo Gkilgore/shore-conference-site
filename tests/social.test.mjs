@@ -178,7 +178,7 @@ test('the social sections sit directly beneath the upcoming games and load no pl
       assert.match(html, /<section id="school-info"[^>]*><\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>[\s\S]*?<\/section>\s*<section class="school-upcoming"/, page);
       assert.doesNotMatch(html, /data-tab="social"|data-panel="social"/, page);
     }
-    else assert.match(html, /id="upcoming"><\/ul>\s*<\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>/, page);
+    else assert.match(html, /id="upcoming">(?:<li[^>]*>[^<]*<\/li>)?<\/ul>\s*<\/section>\s*<!--[^>]*-->\s*<section id="social"[^>]*\shidden>/, page);
     assert.ok(html.indexOf('js/social-links.js') < html.indexOf('js/social.js'), page);
     assert.doesNotMatch(html, /instagram\.com|facebook\.net|platform\.twitter\.com/, page);
   }

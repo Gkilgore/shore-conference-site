@@ -39,6 +39,7 @@
   }
   for (const tab of tabs) {
     tab.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault(); // Swap the panel in place instead of jumping down the page.
       if (tab.hash !== location.hash) history.pushState(null, '', tab.hash);
       show(true);

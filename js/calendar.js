@@ -40,6 +40,7 @@ const listViewQuery = matchMedia('(max-width: 768px), (pointer: coarse) and (max
 // Wider than a phone: the conference List view's title is the year alone, since its date rows name the month.
 const wideScreen = matchMedia('(min-width: 641px)');
 const monthYearTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const conferenceDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' });
 
 function preferredCalendarView() {
   return listViewQuery.matches ? 'listMonth' : 'dayGridMonth';
@@ -149,7 +150,7 @@ function showTournamentHero(events, request) {
   document.title = [team, request.names[0], 'Game schedule'].filter(Boolean).join(' ') + ' | The Shore Conference';
   const status = document.createElement('p');
   status.className = 'intro-status';
-  status.textContent = calendarTournamentStatus(events, request, new Date().toLocaleDateString('en-CA'));
+  status.textContent = calendarTournamentStatus(events, request, conferenceDay.format(new Date()));
   title.after(status);
   const backAddress = calendarBackAddress(location.search);
   const actions = hero.querySelector('.actions');
@@ -449,10 +450,77 @@ function afterTyping(run, pause = 200) {
   };
 }
 
+// Keep posted schedules usable when the external calendar library is unavailable.
+function showCalendarList(target, filters, matchingGames, announceView, initialDate, school, schoolLogo) {
+  const details = createGameDetails(target, { schoolColors: Boolean(school), school, schoolLogo });
+  const month = document.createElement('select');
+  const label = document.createElement('label');
+  label.append('Month', month);
+  const controls = document.createElement('div');
+  controls.className = 'filters';
+  controls.append(label);
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const list = document.createElement('ul');
+  list.className = 'calendar-basic-list';
+  target.replaceChildren(controls, status, list);
+  target.dataset.view = 'listMonth';
+  filters.classList.add('is-open');
+  filters.querySelector('.calendar-show-games').hidden = true;
+  const dateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const timeLabel = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
+  let preferred = (initialDate || conferenceDay.format(new Date())).slice(0, 7);
+
+  function draw() {
+    const games = matchingGames().sort((a, b) => a.start.localeCompare(b.start));
+    const months = [...new Set(games.map(game => game.start.slice(0, 7)))];
+    const selected = months.find(value => value >= preferred) ?? months.at(-1);
+    month.replaceChildren(...months.map(value => new Option(monthYearTitle.format(new Date(value + '-01T12:00:00Z')), value)));
+    controls.hidden = !selected;
+    if (selected) month.value = selected;
+    const rows = games.filter(game => game.start.startsWith(selected + '-'));
+    status.textContent = rows.length ? rows.length + (rows.length === 1 ? ' listing' : ' listings') + ' this month.' : 'No games match these filters.';
+    list.replaceChildren(...rows.map(game => {
+      const allDay = !game.start.includes('T');
+      const start = new Date(game.start + (allDay ? 'T12:00:00' : ''));
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button secondary';
+      button.dataset.game = game.id ?? '';
+      const when = document.createElement('strong');
+      when.textContent = dateLabel.format(start) + ' · ' + (allDay ? 'Time TBD' : timeLabel.format(start));
+      const title = document.createElement('span');
+      const statusLabel = game.status !== 'Scheduled' && !game.title.includes(game.status) ? game.status : '';
+      title.textContent = [game.title, statusLabel, game.location].filter(Boolean).join(' · ');
+      button.append(when, title);
+      button.onclick = () => {
+        if (game.moved_to) {
+          preferred = game.moved_to.start.slice(0, 7);
+          draw();
+          const destination = [...list.querySelectorAll('button')].find(item => item.dataset.game === game.id?.replace(/-moved$/, ''));
+          (destination ?? month).focus();
+        } else details({ title: game.title, start, startStr: game.start, allDay, extendedProps: game });
+      };
+      const item = document.createElement('li');
+      item.append(button);
+      return item;
+    }));
+    announceView((selected || preferred) + '-01');
+  }
+  month.addEventListener('change', () => { preferred = month.value; draw(); });
+  filters.addEventListener('input', afterTyping(draw));
+  filters.addEventListener('reset', () => setTimeout(draw, 0));
+  filters.addEventListener('submit', event => event.preventDefault());
+  window.addEventListener('shore:season-selected', ({ detail }) => {
+    if (detail?.date) { preferred = detail.date.slice(0, 7); draw(); }
+  });
+  draw();
+}
+
 function renderCalendar(events, { schoolSlug = null, schoolSelection = null, schoolLogo = null } = {}) {
   const target = document.getElementById('calendar');
   const filters = document.getElementById('calendar-filters');
-  if (!window.FullCalendar || !target || !filters) {
+  if (!target || !filters) {
     if (filters) filters.hidden = true;
     if (target) target.textContent = 'The calendar could not load. Check your connection and refresh.';
     return;
@@ -561,14 +629,35 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
   // A sport page's Game schedule button turns on the Tournament filter, set to that tournament (Clear filters turns it
   // off), and the calendar opens on the tournament's next game, or its last one once it is over.
   const requested = fields.tournament ? calendarTournamentRequest(location.search) : null;
-  let initialDate = schoolCalendarOpening(events, schoolSelection, new Date().toLocaleDateString('en-CA'));
+  let initialDate = schoolCalendarOpening(events, schoolSelection, conferenceDay.format(new Date()));
   if (requested) {
     fields.tournament.add(new Option(requested.label, requested.label));
     fields.tournament.value = requested.label;
     fields.tournament.closest('label').hidden = false;
-    initialDate = calendarTournamentStart(events, requested, new Date().toLocaleDateString('en-CA'));
+    initialDate = calendarTournamentStart(events, requested, conferenceDay.format(new Date()));
   }
   if (requested) showTournamentHero(events, requested);
+
+  function matchingGames() {
+    const query = (fields.search?.value ?? '').trim().toLowerCase();
+    const inTournament = calendarTournamentTest(fields);
+    return events.filter(game => inTournament(game) &&
+      (!fields.school?.value || (game.schools ?? []).includes(fields.school.value)) &&
+      (!fields.sport?.value || game.sport === fields.sport.value ||
+        (schoolSelection?.sport === fields.sport.value && sportKey(game.sport) === sportKey(fields.sport.value))) &&
+      calendarGenderMatches(game, fields.gender?.value) &&
+      (!fields.level?.value || game.level === fields.level.value) &&
+      (game.title + ' ' + (game.location ?? '')).toLowerCase().includes(query));
+  }
+  function announceView(date) {
+    window.dispatchEvent(new CustomEvent('shore:calendar-view', { detail: {
+      sport: fields.sport?.value, gender: fields.gender?.value ?? '', level: fields.level?.value, date,
+    } }));
+  }
+  if (!window.FullCalendar) {
+    showCalendarList(target, filters, matchingGames, announceView, initialDate, schoolSlug, schoolLogo);
+    return;
+  }
 
   // Shown between the filters and the calendar when nothing matches: says why and offers the way out.
   const empty = document.createElement('div');
@@ -592,6 +681,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     empty.hidden = results.length > 0;
     if (results.length) return;
     const others = ['school', 'sport', 'gender', 'level', 'search'].some(name => fields[name]?.value);
+    const varsityOnly = conferencePage && fields.level?.value === 'Varsity' &&
+      !['school', 'sport', 'gender', 'search', 'tournament'].some(name => fields[name]?.value);
     const filtered = others || Boolean(fields.tournament?.value);
     // Only the Tournament filter is on: that tournament's games are not on the calendar yet.
     const tournamentOnly = Boolean(requested && fields.tournament?.value) && !others;
@@ -604,7 +695,16 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     const inView = wholeMonth
       ? 'No games in ' + new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(firstDay + 'T12:00')) + '.'
       : 'No games in this view.';
-    if (next) {
+    emptyAction.hidden = false;
+    if (varsityOnly && events.some(game => game.level !== 'Varsity' &&
+      game.start.slice(0, 10) >= firstDay && game.start.slice(0, 10) < afterLastDay)) {
+      emptyText.textContent = 'No varsity games in this view. Other levels have games.';
+      emptyAction.textContent = 'Show all levels';
+      emptyAction.onclick = () => {
+        fields.level.value = '';
+        fields.level.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+    } else if (next) {
       const day = monthDay.format(new Date(next.slice(0, 10) + 'T12:00'));
       emptyText.textContent = inView + ' Next game: ' + day + '.';
       emptyAction.textContent = 'Go to ' + day;
@@ -614,8 +714,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
         : filtered ? 'No games match these filters.' : 'No games are posted yet.';
       emptyAction.textContent = 'Clear filters';
       emptyAction.onclick = () => filters.reset();
+      emptyAction.hidden = !filtered || varsityOnly;
     }
-    emptyAction.hidden = !next && !filtered;
   }
 
   const keepFocus = calendarFocusKeeper(target);
@@ -639,12 +739,26 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     // FullCalendar marks it as a pressed-or-not button, which contradicts "expanded" when the filters are open.
     button.removeAttribute('aria-pressed');
   }
+  function closeFilters() {
+    filters.classList.remove('is-open');
+    syncFiltersButton();
+    target.querySelector('.fc-filtersToggle-button')?.focus();
+  }
+  filters.querySelector?.('.calendar-show-games')?.addEventListener('click', closeFilters);
+  filters.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && filters.classList.contains('is-open') &&
+      window.matchMedia('(max-width: 640px)').matches) {
+      event.preventDefault();
+      closeFilters();
+    }
+  });
   // The arrow icons are announced as nameless pictures; their buttons already say "Previous month" and "Next month".
   function hideArrowIcons() {
     for (const icon of target.querySelectorAll?.('.fc-button .fc-icon') ?? []) icon.setAttribute('aria-hidden', 'true');
   }
   const calendar = new FullCalendar.Calendar(target, {
     initialView: preferredCalendarView(),
+    now: () => conferenceDay.format(new Date()),
     ...(initialDate ? { initialDate } : {}),
     headerToolbar: {
       start: 'title',
@@ -654,7 +768,11 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     },
     buttonText: { today: 'Today' },
     customButtons: {
-      filtersToggle: { text: 'Filters', click: () => { filters.classList.toggle('is-open'); syncFiltersButton(); } },
+      filtersToggle: { text: 'Filters', click: () => {
+        const opened = filters.classList.toggle('is-open');
+        syncFiltersButton();
+        if (opened) filters.querySelector('label:not([hidden]) select, label:not([hidden]) input')?.focus();
+      } },
     },
     // The page can tell which view is showing (the calendar page hides its games list in the List and Day views).
     datesSet: ({ view }) => {
@@ -774,17 +892,9 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     height: 'auto',
     noEventsText: 'No games in this view.',
     events(range, showEvents) {
-      const query = (fields.search?.value ?? '').trim().toLowerCase();
       const firstDay = range.startStr.slice(0, 10);
       const afterLastDay = range.endStr.slice(0, 10);
-      const inTournament = calendarTournamentTest(fields);
-      const matches = events.filter(game => inTournament(game) &&
-        (!fields.school?.value || (game.schools ?? []).includes(fields.school?.value)) &&
-        (!fields.sport?.value || game.sport === fields.sport.value ||
-          (schoolSelection?.sport === fields.sport.value && sportKey(game.sport) === sportKey(fields.sport.value))) &&
-        calendarGenderMatches(game, fields.gender?.value) &&
-        (!fields.level?.value || game.level === fields.level?.value) &&
-        (game.title + ' ' + game.location).toLowerCase().includes(query));
+      const matches = matchingGames();
       const results = matches.filter(game =>
         game.start.slice(0, 10) >= firstDay && game.start.slice(0, 10) < afterLastDay);
       // Read aloud by screen readers when filters change; not shown on screen.
@@ -795,10 +905,7 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
       singleTeam = Boolean(fields.sport?.value) &&
         new Set(matches.map(game => [game.sport, game.gender, game.level].join('|'))).size === 1;
       // Tells the page which team and which part of the year are on screen.
-      window.dispatchEvent(new CustomEvent('shore:calendar-view', { detail: {
-        sport: fields.sport?.value, gender: fields.gender?.value ?? '', level: fields.level?.value,
-        date: new Date((range.start.getTime() + range.end.getTime()) / 2).toISOString().slice(0, 10),
-      } }));
+      announceView(new Date((range.start.getTime() + range.end.getTime()) / 2).toISOString().slice(0, 10));
       // School-page squares carry a class so the status fills (yellow, red) step aside for the school's color.
       // The conference calendar keeps its own colors.
       // A "moved" note keeps its plain white look on school pages too.
@@ -1024,9 +1131,8 @@ function renderCalendar(events, { schoolSlug = null, schoolSelection = null, sch
     const view = calendar.view;
     const table = target.querySelector('.fc-list-table');
     if (view.type !== 'listMonth' || !table) return;
-    const today = new Date();
-    const todayKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' +
-      String(today.getDate()).padStart(2, '0');
+    const todayKey = conferenceDay.format(new Date());
+    const today = new Date(todayKey + 'T12:00:00');
     const inMonth = view.activeStart <= today && today < view.activeEnd;
     let past = false;
     let hidden = 0;
@@ -1077,8 +1183,9 @@ function loadVenueAddresses() {
 function findVenueAddress(map, location, schools = []) {
   const name = location.trim().toLowerCase();
   for (const school of schools) if (map.has(school + '|' + name)) return map.get(school + '|' + name);
-  for (const [key, address] of map) if (key.endsWith('|' + name)) return address;
-  return '';
+  const addresses = new Set();
+  for (const [key, address] of map) if (key.endsWith('|' + name)) addresses.add(address);
+  return addresses.size === 1 ? [...addresses][0] : '';
 }
 const directionsUrl = place => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place);
 // The Directions link with the dot before it, in one piece so phones can hide both (the pop-up has Directions).
@@ -1135,22 +1242,24 @@ function loadLiveStreams() {
 // school is a school page's slug (or a function returning the school in view, on staff pages), so the logos read from
 // its side; schoolLogo is its uploaded logo, when it has one. Staff pages pass onEdit to add an Edit game button (canEdit hides it from read-only viewers), and onDelete and
 // canDelete for the conference office's Delete game.
+let gameDialogCount = 0;
 function createGameDetails(calendar, { schoolColors = false, school = null, schoolLogo = null, onEdit = null,
   canEdit = () => true, onDelete = null, canDelete = () => false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'game-details game-card';
-  dialog.setAttribute('aria-labelledby', 'game-details-versus game-details-title');
+  const label = 'game-details-' + ++gameDialogCount;
+  dialog.setAttribute('aria-labelledby', label + '-versus ' + label + '-title');
   dialog.innerHTML = `
     <div class="game-card-band">
       <div class="game-card-heading">
         <p class="game-card-team"></p>
-        <h2 id="game-details-title"></h2>
+        <h2 id="${label}-title"></h2>
       </div>
       <form method="dialog"><button class="button secondary game-card-close" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg></button></form>
     </div>
     <div class="game-card-matchup">
       <div class="game-card-logos" aria-hidden="true" hidden></div>
-      <p class="game-card-versus" id="game-details-versus"></p>
+      <p class="game-card-versus" id="${label}-versus"></p>
       <div class="game-card-info"></div>
     </div>
     <div class="game-card-actions">

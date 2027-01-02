@@ -2,7 +2,9 @@
 // alignment in a pop-up. A link such as divisions.html?team=girls-soccer-fall-2026&division=A%20Central (from a
 // school page's Division line) opens that sport's pop-up, scrolled to the named division.
 (() => {
-  if (!document.getElementById('division-teams')) return;
+  const host = document.getElementById('division-teams');
+  if (!host) return;
+  const filterTiles = setupSportSearch(host);
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text) element.textContent = text;
@@ -18,13 +20,14 @@
   let linked = null, linkedKey = null;
   // Drawn again when published changes arrive: next year's lists, once the office publishes them, join here.
   function draw() {
+    const focusedTile = document.activeElement?.closest('.season-tile')?.id;
     // Only the live year of each season: a newer published list replaces the older one. A link to a replaced list
     // (divisions.html?team=boys-soccer-fall-2026) opens the list that replaced it.
     const all = shoreConferenceResources.divisionLists;
     const asked = all.find(list => divisionListKey(list) === wanted.get('team'));
     const wantedKey = asked ? divisionListKey(liveDivisionListFor(asked, all)) : wanted.get('team');
     const groups = liveDivisionGroups(all);
-    document.getElementById('division-teams').replaceChildren(...groups.flatMap(group => {
+    host.replaceChildren(...groups.flatMap(group => {
       const buttons = node('div', '', 'season-tiles');
       buttons.append(...group.teams.map(team => {
         const count = Object.keys(team.list.divisions || {}).length;
@@ -32,6 +35,7 @@
         if (!count) details = team.list.url ? 'List unavailable' : 'Coming soon';
         else if (!team.list.allDivisions || !team.list.complete) details = 'Partial list';
         const button = node('button', '', 'button secondary season-tile');
+        button.id = 'division-' + tournamentSportSlug(team.label) + '-' + team.list.season;
         button.append(node('span', team.label), node('small', details));
         button.type = 'button';
         button.setAttribute('aria-haspopup', 'dialog');
@@ -44,6 +48,7 @@
       }));
       return [node('h2', group.label, 'eyebrow'), buttons];
     }));
+    filterTiles(focusedTile);
   }
   draw();
   if (linked) linked();

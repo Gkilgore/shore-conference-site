@@ -175,6 +175,7 @@ if (school) {
     gamesLoaded([]);
     // The Schedule tab is the one that opens, so its status line says what happened.
     status.textContent = error.message;
+    document.getElementById('schedule-retry').hidden = false;
     document.getElementById('subscribe-calendar').hidden = true;
     document.getElementById('calendar-filters').hidden = true;
     // Next games is on the School info tab, so it says so too; the other sections that depend on the schedule stay hidden.

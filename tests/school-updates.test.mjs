@@ -144,6 +144,37 @@ test('families can subscribe before the first team is posted, with stable URLs',
   assert.match(fixture.element('subscription-status').textContent,/No games posted yet\. Subscribe now/);
 });
 
+test('a failed subscription can retry the same school and recover', async () => {
+  const fixture = subscriptionContext({events: []});
+  let attempts = 0;
+  fixture.sandbox.loadPublicCalendar = async options => {
+    assert.equal(options.school, 'asbury-park');
+    if (++attempts === 1) throw new Error('Offline');
+    return {events: []};
+  };
+  vm.runInContext(readFileSync(new URL('../js/subscribe.js',import.meta.url),'utf8'),fixture.sandbox);
+  await new Promise(resolve => setImmediate(resolve));
+  const retry = fixture.element('subscription-retry');
+  assert.equal(retry.hidden, false);
+  await retry.onclick();
+  assert.equal(attempts, 2);
+  assert.equal(retry.hidden, true);
+  assert.equal(fixture.element('subscription-actions').hidden, false);
+});
+
+test('a team subscription keeps a venue search and counts a combined meet once', async () => {
+  const meet = {sport:'Swimming', gender:'Boys & Girls', genders:['Boys','Girls'], level:'Varsity',
+    schools:['asbury-park'], start:'2027-01-02T18:00:00', location:'East Pool'};
+  const fixture = subscriptionContext({events:[meet, {...meet, location:'West Pool'}, {...meet, moved_to:{}}]},
+    '?school=asbury-park&sport=Swimming&gender=Girls&level=Varsity&search=East');
+  vm.runInContext(readFileSync(new URL('../js/subscribe.js',import.meta.url),'utf8'),fixture.sandbox);
+  await new Promise(resolve => setImmediate(resolve));
+  const url = new URL(fixture.element('subscription-url').value);
+  assert.equal(url.searchParams.get('gender'), 'Girls');
+  assert.equal(url.searchParams.get('search'), 'East');
+  assert.match(fixture.element('subscription-status').textContent, /^1 game:/);
+});
+
 test('unknown-school subscriptions show a clear error and expose no subscription actions', async () => {
   const fixture = subscriptionContext({published:false,name:'Unknown',events:[]},'?school=unknown');
   vm.runInContext(readFileSync(new URL('../js/subscribe.js',import.meta.url),'utf8'),fixture.sandbox);

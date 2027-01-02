@@ -20,7 +20,9 @@ function schedulePdfMatches(event, filters = {}) {
   const sport = name => String(name ?? '').toLowerCase().replace(/[\u2019']/g, '').replace(/\s+/g, ' ').trim()
     .replace(/^(boys|girls|coed|mens|womens) /, '');
   return (!filters.sport || sport(event.sport) === sport(filters.sport)) &&
-    ['gender', 'level', 'season'].every(key => !filters[key] || event[key] === filters[key]) &&
+    (!filters.gender || event.gender === filters.gender || event.genders?.includes(filters.gender)) &&
+    (!filters.level || filters.level === 'All' || event.level === filters.level) &&
+    (!filters.season || event.season === filters.season) &&
     (!filters.school || !Array.isArray(event.schools) || event.schools.includes(filters.school)) &&
     (!filters.search || (String(event.title ?? '') + ' ' + String(event.location ?? '')).toLowerCase()
       .includes(String(filters.search).trim().toLowerCase()));

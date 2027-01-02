@@ -740,6 +740,12 @@ body:has(#calendar[data-view="listMonth"]) .upcoming-after-calendar { display: n
 .filters label { flex: 1 1 9rem; }
 .directory-search { max-width: 28rem; margin-inline: auto; }
 #directory-count { text-align: center; }
+.calendar-basic-list { display: grid; gap: 0.4rem; list-style: none; margin: 0; padding: 0; }
+.calendar-basic-list .button { width: 100%; display: grid; justify-content: start; gap: 0.2rem; text-align: start; }
+.sport-search { text-align: center; }
+.sport-search label { text-align: start; }
+.sport-search .filter-count:empty { display: none; }
+#directory-reset { text-align: center; margin-bottom: 1rem; }
 /* Lists drawn by scripts (Schools, Divisions, Tournaments) hold their space until they appear, so the footer doesn't
    show first and then jump down. A search with no matches holds none, and nor does a browser with scripts off. */
 @media (scripting: enabled) {
@@ -1073,6 +1079,7 @@ section.wrap > #public-schedule-status:not(:empty) { position: absolute; margin:
 /* Phones: month and arrows on the first row; the view buttons fill the second row, with Filters at its end.
    The filters stay folded until Filters is tapped. */
 #calendar .fc-filtersToggle-button[aria-expanded="true"] { background: var(--school-color); border-color: var(--school-color); color: var(--school-ink); }
+@media (min-width: 641px) { .calendar-show-games { display: none; } }
 @media (min-width: 641px) { body:not(:has(#workspace)) #calendar .fc-filtersToggle-button { display: none; } }
 @media (max-width: 640px) {
   /* Phones: the calendar page's games list puts the date block on each row, as the List view does. */

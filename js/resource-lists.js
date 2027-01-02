@@ -124,3 +124,41 @@ function tournamentTileGroups(lists, records, pages = {}) {
     }),
   }));
 }
+// Filter the visible season groups in place so a division button keeps its dialog and focus target.
+function setupSportSearch(host) {
+  const input = document.getElementById('sport-search');
+  if (!input) return () => {};
+  const count = document.getElementById('sport-search-count');
+  const clear = document.getElementById('sport-search-clear');
+  input.closest('.sport-search').hidden = false;
+  function filter() {
+    const terms = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let matches = 0;
+    for (const group of host.querySelectorAll('.season-tiles')) {
+      const heading = group.previousElementSibling;
+      let visible = 0;
+      for (const tile of group.children) {
+        const name = (heading.textContent + ' ' + tile.firstElementChild.textContent).toLowerCase();
+        tile.hidden = !terms.every(term => name.includes(term));
+        if (!tile.hidden) visible++;
+      }
+      heading.hidden = group.hidden = visible === 0;
+      matches += visible;
+    }
+    count.textContent = !terms.length ? '' : matches ? matches + (matches === 1 ? ' result' : ' results') : 'No sports match your search.';
+    clear.hidden = !terms.length;
+  }
+  input.addEventListener('input', filter);
+  clear.addEventListener('click', () => {
+    input.value = '';
+    filter();
+    input.focus();
+  });
+  return focusedTile => {
+    filter();
+    if (focusedTile) {
+      const replacement = document.getElementById(focusedTile);
+      (replacement && !replacement.hidden ? replacement : input).focus({ preventScroll: true });
+    }
+  };
+}

@@ -1,4 +1,6 @@
 // Builds school directories, logo backdrops and upcoming-game previews.
+const scheduleRetry = document.getElementById('schedule-retry');
+if (scheduleRetry) scheduleRetry.onclick = () => location.reload();
 // Sport names are normalized here so public pages share one small icon set.
 const sportIconNames = new Set(['football', 'basketball', 'baseball', 'soccer', 'lacrosse', 'wrestling', 'track', 'swimming', 'volleyball', 'tennis', 'hockey', 'golf', 'fieldhockey', 'gymnastics', 'bowling', 'cheer', 'fencing']);
 function sportIconName(sport) {
@@ -149,7 +151,7 @@ function renderUpcoming(events, { showChanged = false, school = null, limit = 4,
   empty = 'No upcoming games are listed.', matchups = false, schoolLogo = null } = {}) {
   const list = document.getElementById('upcoming');
   if (!upcomingDetails && typeof createGameDetails === 'function') upcomingDetails = createGameDetails(list, { schoolColors: Boolean(school), school, schoolLogo });
-  const now = new Date().toISOString().slice(0, 10);
+  const now = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
   const scheduled = game => !game.status || game.status === 'Scheduled';
   // "Moved" notes mark an old date on the calendar; they are not games.
   const games = events.filter(game => !game.moved_to && (showChanged || scheduled(game)) &&
@@ -251,6 +253,13 @@ if (directory) {
   const favoriteList = document.getElementById('school-favorites');
   const favoriteGroup = document.getElementById('favorite-schools');
   const hint = document.getElementById('favorite-hint');
+  const reset = document.getElementById('directory-reset');
+  const otherHeading = document.getElementById('other-schools');
+  reset?.querySelector('button').addEventListener('click', () => {
+    search.value = '';
+    showSchools();
+    search.focus();
+  });
   const favorites = new Set([...readFavoriteSchools()].filter(slug => schools.some(([known]) => known === slug)));
   search.addEventListener('input', showSchools);
   showSchools();
@@ -284,12 +293,17 @@ if (directory) {
   }
 
   function showSchools() {
-    const query = search.value.trim().toLowerCase();
-    const matches = schools.filter(([, school]) => school.name.toLowerCase().includes(query));
+    const normalize = text => text.toLowerCase().replace(/\./g, '').replace(/[-\s]+/g, ' ').trim().replace(/\bst\b/g, 'saint');
+    const query = normalize(search.value);
+    const matches = schools.filter(([slug, school]) => normalize(school.name).includes(query)
+      || schoolInitials(slug, school.name).toLowerCase() === query);
+    if (reset) reset.hidden = matches.length > 0;
+    if (hint) hint.hidden = !matches.length || favorites.size > 0;
     document.getElementById('directory-count').textContent =
       matches.length ? matches.length + (matches.length === 1 ? ' school' : ' schools') : 'No schools match your search.';
     // Starred schools go in their own list above the rest, when the page has one.
     const starred = favoriteList ? matches.filter(([slug]) => favorites.has(slug)) : [];
+    if (otherHeading) otherHeading.hidden = starred.length === matches.length;
     if (favoriteList) favoriteList.replaceChildren(...starred.map(schoolCard));
     if (favoriteGroup) favoriteGroup.hidden = !starred.length;
     directory.classList?.add('is-drawn');
@@ -311,7 +325,7 @@ if (directory) {
     logo.loading = 'lazy';
     logo.decoding = 'async';
     label.textContent = school.name;
-    note.textContent = 'View website →';
+    note.textContent = 'View school schedule →';
     label.append(note);
     link.append(logo, label);
     item.append(link, favoriteStar(slug, school, item));

@@ -11,6 +11,22 @@ vm.runInContext(read('js/calendar.js'), context);
 const request = search => JSON.parse(JSON.stringify(context.calendarTournamentRequest(search)));
 const soccer = '?team=Boys+Soccer&tournament=Shore+Conference+Tournament&tournament=SCT';
 
+test('calendar dates turn over at midnight in New Jersey in winter and summer', () => {
+  const day = iso => vm.runInContext(`conferenceDay.format(new Date('${iso}'))`, context);
+  assert.equal(day('2027-01-02T04:59:00Z'), '2027-01-01');
+  assert.equal(day('2027-01-02T05:00:00Z'), '2027-01-02');
+  assert.equal(day('2027-07-02T03:59:00Z'), '2027-07-01');
+  assert.equal(day('2027-07-02T04:00:00Z'), '2027-07-02');
+});
+
+test('a shared venue name uses a participating school address or a unique fallback', () => {
+  const map = new Map([['shore-regional|main gym','First Street'],['marlboro|main gym','Second Street']]);
+  assert.equal(context.findVenueAddress(map, 'Main Gym', ['marlboro']), 'Second Street');
+  assert.equal(context.findVenueAddress(map, 'Main Gym', ['colts-neck']), '');
+  map.delete('marlboro|main gym');
+  assert.equal(context.findVenueAddress(map, 'Main Gym', ['colts-neck']), 'First Street');
+});
+
 test('the address names the team, then the tournament by its name and short name', () => {
   assert.deepEqual(request(soccer), { names: ['Shore Conference Tournament', 'SCT'], gender: 'Boys', sport: 'Soccer',
     label: 'Boys Soccer · Shore Conference Tournament', sentence: 'Boys Soccer Shore Conference Tournament' });
@@ -70,7 +86,7 @@ test('the filter passes every game while it is off, and only the tournament’s 
 test('the calendar shows the filter, follows it in the list under it, and says when nothing is posted', () => {
   assert.match(read('calendar.html'), /<label class="tournament-filter" hidden>Tournament<select name="tournament"><option value="">All games<\/option><\/select><\/label>/);
   const calendar = read('js/calendar.js');
-  assert.match(calendar, /const inTournament = calendarTournamentTest\(fields\);\s*const matches = events\.filter\(game => inTournament\(game\) &&/);
+  assert.match(calendar, /const inTournament = calendarTournamentTest\(fields\);\s*return events\.filter\(game => inTournament\(game\) &&/);
   assert.match(calendar, /\.\.\.\(initialDate \? \{ initialDate \} : \{\}\)/, 'it opens on the tournament’s games');
   assert.match(calendar, /if \(requested\) showTournamentHero\(events, requested\);/, 'the hero says when nothing is posted');
   assert.match(read('js/conference.js'), /const inTournament = calendarTournamentTest\(filters\.elements\);\s*showTodaysGames\(games\.filter\(game => inTournament\(game\) &&/);

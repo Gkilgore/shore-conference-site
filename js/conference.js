@@ -79,7 +79,7 @@ async function loadSchoolBranding() {
 // labels. On a day without games it shows the next four games instead, under "Upcoming games". The games are drawn
 // as the calendar's List rows. The List view hides the list, since it shows the same games.
 function showTodaysGames(games) {
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/New_York' });
   const days = games.filter(game => !game.moved_to).map(game => game.start.slice(0, 10));
   const nextOnly = !days.includes(today) && days.some(date => date > today);
   document.getElementById('upcoming-title').textContent = nextOnly ? 'Upcoming games' : 'Today’s games';
@@ -134,6 +134,8 @@ function showTodaysGames(games) {
     setSubscriptionLink({ scope: 'conference' });
   } catch (error) {
     if (status) status.textContent = error.message;
+    const retry = document.getElementById('schedule-retry');
+    if (retry) retry.hidden = false;
     if (document.getElementById('calendar-filters')) document.getElementById('calendar-filters').hidden = true;
     if (document.getElementById('upcoming')) document.getElementById('upcoming').textContent = 'The schedule didn’t load. Refresh to try again.';
     const link = document.getElementById('subscribe-calendar');

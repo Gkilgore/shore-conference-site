@@ -4,6 +4,7 @@
 (() => {
   const host = document.getElementById('tournament-tiles');
   if (!host) return;
+  const filterTiles = setupSportSearch(host);
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text) element.textContent = text;
@@ -17,6 +18,7 @@
   };
 
   function drawTiles() {
+    const focusedTile = document.activeElement?.closest('.season-tile')?.id;
     const pages = typeof shoreSportPages === 'undefined' ? {} : shoreSportPages;
     const groups = tournamentTileGroups(shoreConferenceResources.divisionLists, shorePublicResources.tournaments, pages);
     host.replaceChildren(...groups.flatMap(group => {
@@ -29,14 +31,16 @@
         const brackets = tile.files.some(file => /^bracket$/i.test(file.category ?? ''))
           || Boolean(pages[tile.slug]?.tournaments?.some(item => !item.current?.sample && (item.current?.links?.bracket || item.current?.links?.bracketPdf)));
         const empty = !champions && !brackets;
-        const meta = empty ? 'Coming soon' : champions ? 'Champions' : 'Brackets';
+        const meta = empty ? 'Coming soon' : champions && brackets ? 'Champions and brackets' : champions ? 'Champions' : 'Brackets';
         const element = link('', 'sport.html?sport=' + encodeURIComponent(tile.slug),
           'button secondary season-tile' + (empty ? ' is-empty' : ''));
+        element.id = 'tournament-' + tile.slug;
         element.append(node('span', tile.label), node('small', meta));
         return element;
       }));
       return [node('h2', group.label, 'eyebrow'), tiles];
     }));
+    filterTiles(focusedTile);
   }
 
   window.drawResourceLists = drawTiles;

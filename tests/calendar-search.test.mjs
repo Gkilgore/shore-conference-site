@@ -8,7 +8,7 @@ test('search waits for a pause in typing and the other filters do not', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const source = readFileSync(new URL('../js/calendar.js', import.meta.url), 'utf8');
   const context = vm.createContext({ setTimeout, clearTimeout });
-  vm.runInContext(source.match(/function afterTyping[\s\S]*?\n}\n/)[0], context);
+  vm.runInContext(source.match(/function afterTyping[\s\S]*?\r?\n}\r?\n/)[0], context);
   let draws = 0;
   const changed = context.afterTyping(() => { draws += 1; });
   const search = { target: { name: 'search' } };

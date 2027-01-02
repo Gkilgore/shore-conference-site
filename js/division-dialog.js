@@ -131,7 +131,12 @@ function startDivisionDialog() {
   }
 
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus(); opener = selection = null; });
+  dialog.addEventListener('close', () => {
+    const target = opener?.isConnected ? opener : opener?.id && document.getElementById(opener.id);
+    if (target && !target.hidden) target.focus();
+    else if (opener?.id) document.getElementById('sport-search')?.focus();
+    opener = selection = null;
+  });
   window.addEventListener('shore:divisions-updated', () => {
     if (dialog.open && selection) open(selection.team, selection.season, selection.button, selection.divisionName);
   });

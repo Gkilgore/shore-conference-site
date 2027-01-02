@@ -6,7 +6,7 @@ import { checkAddress, siteAddress, sitemapPages, sitemapText, withAddress } fro
 
 test('sitemap.xml matches the schools and sports; if this fails, run: node tools/update-sitemap.mjs', () => {
   const saved = readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
-  assert.equal(saved, sitemapText(siteAddress(), sitemapPages()));
+  assert.equal(saved.replaceAll('\r\n', '\n'), sitemapText(siteAddress(), sitemapPages()));
 });
 
 test('the sitemap lists each school and tournament once, and no duplicate views', () => {

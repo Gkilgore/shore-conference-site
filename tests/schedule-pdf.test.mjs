@@ -45,6 +45,12 @@ test('the PDF keeps only the chosen team, even when the calendar service sent ev
     .map(([sport, gender, level], index) => ({ title: [gender, level, sport].join(' ') + ' vs. Holmdel', start: '2026-12-1' + index + 'T16:00:00',
       location: 'Shore Regional High School', home_away: 'Home', schools: ['shore-regional', 'holmdel'], sport, gender, level }));
   const schedule = { scope: 'school', name: 'Shore Regional · Girls', events: games };
+  assert.equal(run(`schedulePdfTable(${JSON.stringify(schedule)}, '', { level: 'All' })`).body.length, 4);
+  const combined = { ...games[0], gender: 'Boys & Girls', genders: ['Boys', 'Girls'] };
+  for (const gender of ['Boys', 'Girls', 'Coed']) {
+    const result = run(`schedulePdfMatches(${JSON.stringify(combined)}, { gender: '${gender}' })`);
+    assert.equal(result, gender !== 'Coed');
+  }
   const filters = { school: 'shore-regional', gender: 'Girls', level: 'Varsity', sport: 'Basketball' };
   assert.deepEqual(run(`schedulePdfTable(${JSON.stringify(schedule)}, 'shore-regional', ${JSON.stringify(filters)})`).body.map(row => row[3]),
     ['Girls Varsity Basketball vs. Holmdel']);

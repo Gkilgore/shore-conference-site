@@ -117,6 +117,12 @@ test('directory links all members to the reusable school page and searches the f
   search.value = 'no such school';
   search.input();
   assert.equal(directory.children.length, 0);
+  for (const [query, slug] of [['C.B.A.', 'christian-brothers-academy'], ['St. Rose', 'saint-rose'],
+    ['Rumson Fair Haven', 'rumson-fair-haven-regional']]) {
+    search.value = query;
+    search.input();
+    assert.deepEqual(directory.children.map(item => item.children[0].href), ['school.html?school=' + slug]);
+  }
 });
 
 test('directory retains the three-school prototype fallback when the roster is absent', () => {
