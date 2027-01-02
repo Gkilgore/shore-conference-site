@@ -61,3 +61,7 @@ ShoreConfNJ-Test (`jqjkunlfuvfalsgwmyof`, us-east-1) was created December 11, 20
 ## Git workflow
 
 Use one branch per task. Put each schema change in one migration, and open a pull request for code and migration review. Greg reviews and merges code into `main`. Alexa can apply approved database changes herself through the authenticated MCP session; she does not need Greg to run them on her behalf. Do not have two agents edit or apply changes to the same migration concurrently.
+
+## Keeping the Free plan project awake
+
+Supabase pauses a Free plan project after about a week of low activity. `.github/workflows/supabase-activity.yml` reads one row from three public tables every six hours with the site's public key, which is the kind of activity [Supabase's pausing guide](https://supabase.com/docs/guides/platform/free-project-pausing) describes. It covers ShoreConfNJSite only and never writes. Only the Pro plan guarantees no pausing, so delete the workflow after upgrading. GitHub turns off scheduled workflows in a public repository after 60 days without repository activity; turn it back on from the Actions tab if that happens. A paused project keeps its data and can be resumed from the Supabase dashboard for up to a year.
